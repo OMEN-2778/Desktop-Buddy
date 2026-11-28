@@ -368,9 +368,10 @@ const { chromium } = require("playwright");
     await repair.getByText("旋钮一松手就掉。拿着呢，给。",{exact:true}).waitFor();
     await repair.getByRole("button",{name:"接过来修",exact:true}).click();
     await repair.getByRole("button",{name:"接通电源",exact:true}).waitFor();
-    assert.equal(await page.evaluate(()=>snapshot().liweiNeighborhood.plays),20);
+    assert.equal(await page.evaluate(()=>snapshot().liweiNeighborhood.plays),19);
     await page.evaluate(()=>{
       const saved=snapshot();
+      saved.liweiNeighborhood.plays=20;
       restore(saved);
       __workCheck.go("repair_stall");
     });
@@ -378,7 +379,7 @@ const { chromium } = require("playwright");
     assert.equal(await repair.getByRole("button",{name:"接过来修",exact:true}).count(),0);
     await page.evaluate(()=>{sim.t+=1440;});
     await repair.getByRole("button",{name:"接过来修",exact:true}).click();
-    assert.equal(await page.evaluate(()=>snapshot().liweiNeighborhood.plays),1);
+    assert.equal(await page.evaluate(()=>{const n=snapshot().liweiNeighborhood;return n.playDay===springFarm.X.today()?n.plays:0;}),0);
     const mine=await page.evaluate(()=>{
       const saved=snapshot(), n=saved.liweiNeighborhood;
       const order={id:"skip-mines",type:"mines",title:"二楼的门铃",client:"旅馆前台",seed:912,coin:1,day:springFarm.X.today()};
@@ -395,11 +396,83 @@ const { chromium } = require("playwright");
     await repair.locator(".rw-mines-layout > button").waitFor();
     await mines.first().click();
     await mines.nth(mine.index).click();
+    await repair.getByRole("button",{name:"我修不了这个",exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>snapshot().liweiNeighborhood.plays),20);
     await repair.getByRole("button",{name:"我修不了这个",exact:true}).click();
     await repair.getByRole("button",{name:"接过来修",exact:true}).waitFor();
     assert(await page.evaluate(()=>snapshot().liweiNeighborhood.orders["skip-mines"].skipped));
-    assert.equal(await page.evaluate(()=>snapshot().liweiNeighborhood.plays),2);
+    assert.equal(await page.evaluate(()=>snapshot().liweiNeighborhood.plays),1);
     assert.equal(await page.evaluate(()=>springFarm.X.F.coins),mine.money);
+    await page.evaluate(()=>{springFarm.X.F.coins=120;});
+    const store=repair.getByRole("button",{name:"店面升级",exact:true});
+    await store.click();
+    const upgrade=name=>repair.locator(".rw-upgrade").filter({has:page.getByRole("heading",{name,exact:true})}).getByRole("button");
+    await upgrade("装饰招牌").click();
+    await repair.getByRole("button",{name:"取消",exact:true}).click();
+    assert.equal(await page.evaluate(()=>springFarm.X.F.coins),120);
+    await upgrade("装饰招牌").click();
+    await repair.getByRole("button",{name:"确认支付 4 丢丢币",exact:true}).click();
+    assert.equal(await page.evaluate(()=>springFarm.X.F.coins),116);
+    assert.match(await upgrade("装饰招牌").innerText(),/6 币/);
+    await upgrade("装饰店面").click();
+    await repair.getByRole("button",{name:"确认支付 5 丢丢币",exact:true}).click();
+    await upgrade("品牌溢价").click();
+    await repair.getByRole("button",{name:"确认支付 4 丢丢币",exact:true}).click();
+    await upgrade("灵光一现").click();
+    await repair.getByRole("button",{name:"确认支付 5 丢丢币",exact:true}).click();
+    await upgrade("本店拒收").click();
+    await repair.getByRole("button",{name:"五子棋",exact:true}).click();
+    await repair.getByRole("button",{name:"确认支付 7 丢丢币",exact:true}).click();
+    if (!(await upgrade("公事公办").isVisible())) await store.click();
+    await upgrade("公事公办").click();
+    await repair.getByRole("button",{name:"确认支付 14 丢丢币",exact:true}).click();
+    assert(await upgrade("公事公办").isDisabled());
+    const upgrades=await page.evaluate(()=>{
+      const saved=snapshot();
+      restore(saved);
+      const n=snapshot().liweiNeighborhood;
+      return [n.upgrades.sign,n.upgrades.decor,n.upgrades.brand,n.upgrades.spark,n.upgrades.rejected,n.upgrades.businessDay===springFarm.X.today(),springFarm.X.F.coins];
+    });
+    assert.deepEqual(upgrades,[1,1,1,1,"gomoku",true,81]);
+    const payable=await page.evaluate(()=>{
+      const saved=snapshot(), n=saved.liweiNeighborhood;
+      n.orders={};n.counter.pending=null;n.paidDay=springFarm.X.today();
+      restore(saved);__workCheck.go("repair_stall");
+      return snapshot().liweiNeighborhood.orders[snapshot().liweiNeighborhood.counter.pending];
+    });
+    assert(payable.coin>0 && payable.type!=="gomoku");
+    await page.evaluate(()=>{
+      sim.t+=1440;
+      const saved=snapshot(), n=saved.liweiNeighborhood;
+      const order={id:"easy-pipes",type:"pipes",title:"试修水管",client:"洗衣铺老板",seed:912,coin:0,day:springFarm.X.today()};
+      n.orders={[order.id]:order};n.counter.pending=order.id;
+      restore(saved);__workCheck.go("repair_stall");
+    });
+    await repair.getByRole("button",{name:"接过来修",exact:true}).click();
+    assert.equal(await repair.locator(".rw-difficulty-stars").getAttribute("aria-label"),"1 星");
+    await repair.getByRole("button",{name:"开水试流",exact:true}).waitFor();
+    await page.evaluate(()=>{
+      const t=__workCheck, width=5, turn=liweiRepairRandom(912)(3)+1;
+      const cells=[...document.querySelectorAll(".liwei-repair .rw-grid button")];
+      for(let x=0;x<turn;x++)while(cells[x].textContent!=="→"){cells[x].click();cells.splice(0,cells.length,...document.querySelectorAll(".liwei-repair .rw-grid button"));}
+      while(cells[turn].textContent!=="↓"){cells[turn].click();cells.splice(0,cells.length,...document.querySelectorAll(".liwei-repair .rw-grid button"));}
+      for(let x=turn;x<4;x++)while(cells[width+x].textContent!=="→"){cells[width+x].click();cells.splice(0,cells.length,...document.querySelectorAll(".liwei-repair .rw-grid button"));}
+      t.pick("开水试流");
+    });
+    await repair.getByText("品牌溢价 +1 丢丢币",{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>springFarm.X.F.coins),82);
+    assert.equal(await page.evaluate(()=>snapshot().liweiNeighborhood.plays),1);
+    await page.evaluate(()=>{
+      const saved=snapshot(), n=saved.liweiNeighborhood;
+      const order={id:"free-skip",type:"mines",title:"试修短路",client:"旅馆前台",seed:912,coin:0,day:springFarm.X.today()};
+      n.orders={[order.id]:order};n.counter.pending=order.id;
+      restore(saved);__workCheck.go("repair_stall");
+    });
+    await repair.getByRole("button",{name:"接过来修",exact:true}).click();
+    await mines.first().click();
+    await mines.nth(mine.index).click();
+    await repair.getByRole("button",{name:"我修不了这个",exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>{const n=snapshot().liweiNeighborhood;return [n.plays,n.freeSkips];}),[1,1]);
     await page.goto("http://repair.test/?liwei=6&repair-test=1");
     await page.waitForFunction(()=>booted&&window.liweiNeighborhood&&seasonMapTest.state.autumn.state.loaded);
     await page.getByRole("button",{name:"直接测试维修台",exact:true}).click();

@@ -180,3 +180,15 @@
   background:#47384a;border:2px solid #ac876a;color:#ffe5a2;animation:rw-celebrate .26s steps(6) both}
 .rw-difficulty h3{margin:0;font-size:1em}
 .rw-difficulty-stars{letter-spacing:.15em;font-size:1.5em}
+
+.rw-upgrade-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
+.rw-upgrade{display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;gap:5px;
+ padding:8px;background:#ecd4ad;color:#493744;border:2px solid #352634;box-shadow:inset 0 2px #fff0c9,inset 0 -2px #ac886d}
+.rw-upgrade h3{display:flex;align-items:center;gap:5px;margin:0;font-size:1em}
+.rw-upgrade h3 img{width:18px;height:18px}
+.rw-upgrade-level{padding:2px 4px;background:#bac99d;border:1px solid #7f916e;color:#263d32;white-space:nowrap}
+.rw-upgrade p{grid-column:1/-1;margin:0;font-size:.87em}
+.rw-upgrade .rw-btn{grid-column:1/-1;justify-self:end}
+.rw-upgrade-confirm>.rw-pixel-icon{margin:auto}
+.rw-upgrade-confirm .rw-actions{justify-content:center}
+.rw-upgrade-confirm .rw-actions button:first-child{background:#bfd0a6}

@@ -97,10 +97,10 @@ function liweiRepairBoardGames({order, button, row, note, setBody, sound, later,
       sound("select");
       if (lines(i,side).some(([length])=>length>=5)) {
         if (side===1) win();
-        else fail("对手先连成了五颗。看到对方有四连，要先挡住空出来的那头。");
+        else fail("对手先连成五子。");
         return true;
       }
-      if (stones===slots.length) {fail("这盘下满了，两边都没连成五颗。");return true;}
+      if (stones===slots.length) {fail("和棋。");return true;}
       return false;
     }
     function reply() {
@@ -121,8 +121,8 @@ function liweiRepairBoardGames({order, button, row, note, setBody, sound, later,
     }
     function render() {
       setBody(row("rw-game rw-board-game",[
-        status(thinking?"dark":"light",thinking?"对手在想……":"轮到你落白子"),
-        note("横、竖、斜连成五颗就赢。留心对手的四连。"),
+        status(thinking?"dark":"light",thinking?"黑方落子…":"你执白"),
+        note("五子连线即胜。"),
         grid("gomoku",slots.map((stone,i)=>cell(position(i,width)+(stone===1?" 白子":stone===2?" 深色棋子":" 空位"),
           ()=>turn(i),stone===1?"light":stone===2?"dark":null,"",thinking||!!stone))),
       ]));

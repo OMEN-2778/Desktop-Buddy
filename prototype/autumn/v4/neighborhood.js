@@ -5,18 +5,16 @@
   const X = springFarm.X;
   const shopTitle = "栗尾维修记";
   const stallId = "repair_stall";
-  const dailyLimit = 20, closedMessage = "今天好像没有顾客了";
+  const closedMessage = "今天好像没有顾客了";
   const repairStep=2, caseVersion=2;
   const special = {id:"shop",title:shopTitle,kind:"repair",day:0,steps:LIWEI_SHOP_STORY};
   const placeLabels = {bay_market:"草帽湾 · 海棠集市",farm_yard:"茵菲谷 · 农舍"};
   const travelers = {bay_market:"summer_test",farm_yard:"spring_test"};
   const products = {pumpkin:"南瓜",carrot:"胡萝卜"};
-  const equipment = [
-    ["coil","回收线圈",4,"分路塔防开局多 2 格电"],
-    ["display","修理铺的灯牌",3,"柜台点亮一盏店灯"],
-    ["record","刻纹唱片",4,"把维修铺的音乐收进收藏"],
-  ];
-  const blank = () => ({since:null,jobs:{},shopOpen:false,orders:{},counter:{sequence:0,pending:null,lastType:null},playDay:null,plays:0,paidDay:-1,owned:[],effects:[],investment:null,investDay:-1,partners:[]});
+  const newUpgrades = ()=>({sign:0,decor:0,brand:0,spark:0,reject:0,rejected:null,business:0,businessDay:null});
+  const blank = () => ({since:null,jobs:{},shopOpen:false,orders:{},counter:{sequence:0,pending:null,lastType:null},
+    playDay:null,plays:0,paidDay:-1,owned:[],effects:[],investment:null,investDay:-1,partners:[],
+    upgrades:newUpgrades(), skipDay:null, freeSkips:0, startDay:null, started:0, successDay:null});
   let state = blank(), run = null, cancelGame = null, taskWalk = null, talking = false, broadcastNear = false;
   let service = null, departing = null, practiceIndex = 0;
   const stallArt = new Image();
@@ -25,12 +23,24 @@
   const enabled = () => story.progress.done.includes("S14");
   const day = () => X.today();
   const playsToday = () => state.playDay===day() ? state.plays : 0;
+  const dailyLimit = () => 20+(service?.practice?0:2*state.upgrades.sign);
+  const businessToday = () => state.upgrades.businessDay===day();
+  const rewardFor = order=>order.coin||(businessToday()?1:0);
+  const canPay = order=>!rewardFor(order)||businessToday()||state.paidDay!==day();
   function countPlay() {
-    if (playsToday()>=dailyLimit) {showHint(closedMessage);return false;}
     state.plays=playsToday()+1;
     state.playDay=day();
-    persist();
-    return true;
+  }
+  function countSkip(practice) {
+    if (!practice && state.upgrades.decor) {
+      const used=state.skipDay===day()?state.freeSkips:0;
+      if (used<state.upgrades.decor) {
+        state.skipDay=day();
+        state.freeSkips=used+1;
+        return;
+      }
+    }
+    countPlay();
   }
   const randomSeed = (id, number) => hashOf(id + ":" + number + ":" + nameOf()) >>> 0;
   const sound = (id, gain=.38) => gameAudio.sound("liwei-repair-"+id,gain,{gap:.12});
@@ -244,7 +254,8 @@
     const current=day();
     const counter=state.counter;
     if (!practice) {
-      const eligible=order=>order&&!order.delivered&&!order.skipped&&(!order.coin||state.paidDay!==current);
+      const eligible=order=>order&&!order.delivered&&!order.skipped&&canPay(order)&&
+        (order.completed||liweiRepairMode(order.type)!==state.upgrades.rejected);
       const held=state.orders[counter.pending];
       if (eligible(held)) return held;
       // Repair orders accepted before the move are still collected at the new stall.
@@ -256,14 +267,16 @@
     }
     const seq=practice ? ++practiceIndex : ++counter.sequence;
     const rng=liweiRepairRandom(randomSeed((practice?"practice":"walk-in")+"-"+seq,current));
-    const candidates=LIWEI_REPAIR_ORDERS.filter(row=>story.progress.ending!=="B"||row[1]!=="工人代表");
+    const candidates=LIWEI_REPAIR_ORDERS.filter(row=>
+      (story.progress.ending!=="B"||row[1]!=="工人代表") &&
+      (practice||liweiRepairMode(row[0])!==state.upgrades.rejected));
     const lastType=practice ? service.lastType : counter.lastType;
     const pool=candidates.filter(row=>liweiRepairMode(row[0])!==liweiRepairMode(lastType));
     const firstPractice=practice && !service.lastType;
     const [type,client,title,detail]=firstPractice
       ? ["radio","许师傅","柜下的试机收音机","先摆好线圈，再接通电源，听听还有没有杂讯。"]
       : pool[rng(pool.length)];
-    const coin=practice||state.paidDay===current ? 0 : title==="广场的旧广播" ? 3 : current%4===0 ? 2 : 1;
+    const coin=practice ? 0 : businessToday()?1 : state.paidDay===current ? 0 : title==="广场的旧广播" ? 3 : current%4===0 ? 2 : 1;
     const order={id:(practice?"practice-":"walk-in-")+current+"-"+seq,day:current,type,client,title,detail,seed:rng(0x7fffffff),coin};
     if (!practice) {
       state.orders[order.id]=order;
@@ -276,13 +289,15 @@
   function queueCustomer(receipt = "") {
     const s=service;
     s.receipt=receipt;
-    if (playsToday()>=dailyLimit) {
+    const completed=!s.practice&&Object.values(state.orders).find(order=>order.completed&&!order.delivered&&!order.skipped&&canPay(order));
+    if (!completed && playsToday()>=dailyLimit()) {
       s.order=null;
       s.closedDay=day();
       board();
       return;
     }
-    const order=nextOrder(s.practice);
+    const order=completed||nextOrder(s.practice);
+    if (completed) state.counter.pending=order.id;
     s.closedDay=null;
     const now=performance.now();
     s.order=order;
@@ -315,46 +330,57 @@
   function play(order, practice = false) {
     if (order.delivered||order.skipped) return;
     if (order.completed) return deliver(order);
-    if (!countPlay()) {if(service)queueCustomer();return;}
-    if (!practice && order.id!=="tutorial") {
+    const tutorialOrder=order.id==="tutorial";
+    if (!tutorialOrder && playsToday()>=dailyLimit()) {if(service)queueCustomer();return;}
+    if (!practice && !tutorialOrder) {
+      if (order.difficulty==null) {
+        const started=state.startDay===day()?state.started:0;
+        order.difficulty=started<state.upgrades.spark?1:liweiRepairDifficulty(order);
+        state.startDay=day();
+        state.started=started+1;
+      }
       state.orders[order.id]=order;
       persist();
     }
     openRoom(order.title);
     run=order.id;
-    cancelGame=runLiweiRepair({...order,difficulty:liweiRepairDifficulty(order),shopTool:state.owned.includes("coil")?"coil":null},{
+    cancelGame=runLiweiRepair({...order,difficulty:order.difficulty??liweiRepairDifficulty(order),shopTool:state.owned.includes("coil")?"coil":null},{
       element,button,setBody,sound,alive:()=>run===order.id&&!overlay.hidden,reveal:true,
       skip:()=>{
         if (!service) {closeRoom();return;}
+        countSkip(practice);
         if (!practice) {
           order.skipped=true;
           releaseCustomer();
           persist();
-        } else departing={...service,leaveAt:performance.now()};
+        } else {
+          departing={...service,leaveAt:performance.now()};
+          persist();
+        }
         queueCustomer();
-      },
-      retry:()=>{
-        if (countPlay()) return true;
-        if (service) queueCustomer();
-        return false;
       }
     },()=>{
       run=null;
+      if (!tutorialOrder) countPlay();
       if (practice) {
+        persist();
         setBody(result("修好了","",()=>{
           departing={...service,leaveAt:performance.now()};
           queueCustomer("刚刚交给"+order.client);
         },"交给客人"));
         return;
       }
-      if (order.id==="tutorial") {
+      if (tutorialOrder) {
         completeStep(special,special.steps[repairStep][2],repairStep);
         setBody(result("收音机响了","",()=>{closeRoom();doStep(special);},"交还收音机"));
         return;
       }
       order.completed=true;
+      const bonus=state.successDay!==day()?state.upgrades.brand:0;
+      state.successDay=day();
+      if (bonus) pay("品牌溢价",bonus);
       persist();
-      setBody(result("修好了","",()=>deliver(order),"交货"));
+      setBody(result("修好了",bonus?"品牌溢价 +"+bonus+" 丢丢币":"",()=>deliver(order),"交货"));
     });
   }
   function result(title,text,action,label) {
@@ -380,7 +406,7 @@
   };
   function deliver(order) {
     if (!order.completed || order.delivered) return;
-    if (order.coin && state.paidDay===day()) return showHint("今天已经结过一张付费单，这张明天还能交。");
+    if (!canPay(order)) return showHint("今天已经结过一张付费单，这张明天还能交。");
     hideRoom();
     const archive=specialTapes[order.title];
     const lines=LIWEI_REPAIR_COMMENTS[order.title]||customerLines[order.type==="clock"?"defense":order.type];
@@ -390,7 +416,7 @@
     tell(rows,()=>{
       if (order.delivered) return;
       order.delivered=true;
-      const reward=order.coin;
+      const reward=rewardFor(order);
       if (reward) {state.paidDay=day();pay("修理 · "+order.title,reward);}
       if (!state.effects.includes(order.type)) state.effects.push(order.type);
       if (order.type==="radio" && order.title.includes("广播") && !state.effects.includes("broadcast")) state.effects.push("broadcast");
@@ -426,7 +452,8 @@
       card.append(name);
     } else {
       const mode=liweiRepairMode(order.type);
-      const stamp=element("span","rw-customer-stamp",order.coin?order.coin+" 丢丢币":"人情单");
+      const reward=practice?0:rewardFor(order);
+      const stamp=element("span","rw-customer-stamp",reward?reward+" 丢丢币":"人情单");
       name.append(stamp);
       const report=element("p","rw-fault",orderReports.get(order.title)||order.detail);
       const isPracticeDefense=practice&&mode==="defense";
@@ -439,28 +466,87 @@
       card.append(name,ticket,controls);
     }
     const footer=element("nav","rw-counter-tools");
-    const tally=element("small","rw-counter-tally",playsToday()+" / "+dailyLimit+" 局");
+    const tally=element("small","rw-counter-tally",playsToday()+" / "+dailyLimit()+" 局");
     if (receipt) footer.append(element("small","rw-counter-receipt",receipt));
     footer.append(tally);
-    if (!practice) footer.append(tab("街坊合伙",partners),tab("工具和摆件",supplies));
+    if (!practice) footer.append(tab("街坊合伙",partners),tab("店面升级",supplies));
     const wrap=element("div","rw-counter-content");
     wrap.append(card,footer);
     setBody(wrap);
   }
+  const upgradeOptions = [
+    {id:"sign",name:"装饰招牌",icon:"seal",price:n=>4+2*n,detail:n=>"每日容量增加 "+(2*n)+" 局"},
+    {id:"decor",name:"装饰店面",icon:"spark",max:10,price:n=>5+3*n,
+      detail:n=>"看到美丽的摊位布置，就算维修失败也无妨。每天前 "+n+" 次跳单免扣局数"},
+    {id:"brand",name:"品牌溢价",icon:"bolt",max:20,price:n=>Math.ceil(4*1.13**n),
+      detail:n=>"每天首次修好奖励 +"+n+" 丢丢币"},
+    {id:"spark",name:"灵光一现",icon:"chill",max:3,price:n=>[5,9,15][n],
+      detail:n=>"每天前 "+n+" 单固定一星"},
+    {id:"reject",name:"本店拒收",icon:"guard",max:1,price:n=>n?3:7},
+    {id:"business",name:"公事公办",icon:"flag",price:()=>Math.ceil(dailyLimit()*.6),
+      detail:()=>"今天只接付费单"},
+  ];
   function supplies() {
-    openRoom("工具和摆件");
-    const items=equipment.map(([id,name,price,detail])=>{
-      const owned=state.owned.includes(id);
-      return button(name+(owned?" · 已拥有":" · "+price+" 币"),()=>{
-        if (state.owned.includes(id)||X.F.coins<price) return;
-        state.owned.push(id);
-        pay("添置 · "+name,-price);
-        persist();
-        sound("success");supplies();
-      },{info:detail,disabled:owned||X.F.coins<price});
+    openRoom("店面升级");
+    const cards=upgradeOptions.map(option=>{
+      const n=state.upgrades[option.id];
+      const isFilter=option.id==="reject", daily=option.id==="business";
+      const maxed=!isFilter && option.max!=null && n>=option.max;
+      const active=daily&&businessToday();
+      const price=option.price(n);
+      const card=element("article","rw-upgrade");
+      const header=element("h3","",option.name);
+      header.prepend(liweiRepairIcon(option.icon));
+      const detail=isFilter ? (state.upgrades.rejected?"已拒收 "+LIWEI_REPAIR_TYPES[state.upgrades.rejected]:"可指定一种玩法不再接收")
+        : option.detail(maxed?n:n+1);
+      const progress=daily?(active?"今日生效":"每日可买一次"):isFilter?(n?"已开通":"未开通"):
+        "等级 "+n+(option.max?" / "+option.max:"");
+      const label=maxed?"已满级":active?"今日已购买":isFilter?"设置 · "+price+" 币":(daily?"购买":"升级")+" · "+price+" 币";
+      const purchase=button(label,()=>isFilter?chooseRejection(option):confirmUpgrade(option),{
+        disabled:maxed||active||X.F.coins<price,
+      });
+      card.append(header,element("small","rw-upgrade-level",progress),element("p","",detail),purchase);
+      return card;
     });
-    if (state.owned.includes("record")) items.push(button("听唱片的开头",()=>sound("broadcast",.5)));
-    setBody(makeList("余额 "+X.F.coins+" 丢丢币",[tab("回摊位",board)],items));
+    const wrap=element("div","rw-upgrade-grid");
+    wrap.append(...cards);
+    setBody(makeList("余额 "+X.F.coins+" 丢丢币",[tab("回摊位",board)], [wrap]));
+  }
+  function chooseRejection(option) {
+    const choices=Object.entries(LIWEI_REPAIR_TYPES).map(([mode,name])=>
+      button(name,()=>confirmUpgrade(option,mode),{disabled:mode===state.upgrades.rejected}));
+    if (state.upgrades.rejected) choices.push(button("恢复接收所有类型",()=>confirmUpgrade(option,null)));
+    setBody(makeList("拒收一种玩法",[tab("返回",supplies)],choices));
+  }
+  function confirmUpgrade(option, rejected) {
+    const id=option.id, level=state.upgrades[id], price=option.price(level), today=day();
+    const copy=id==="reject"?(rejected?"拒收 "+LIWEI_REPAIR_TYPES[rejected]:"恢复接收所有类型"):option.detail(level+1);
+    const wrap=element("div","rw-result rw-upgrade-confirm");
+    const actions=element("div","rw-actions");
+    const cancel=button("取消",supplies);
+    const confirm=button("确认支付 "+price+" 丢丢币",()=>{
+      if (overlay.hidden || !wrap.isConnected || state.upgrades[id]!==level ||
+          day()!==today || X.F.coins<price || id==="business"&&businessToday() ||
+          id==="reject"&&rejected===state.upgrades.rejected ||
+          id!=="reject"&&id!=="business"&&option.max!=null&&level>=option.max) return;
+      confirm.disabled=true;
+      if (id==="business") state.upgrades.businessDay=today;
+      else if (id==="reject") {
+        state.upgrades.reject=1;
+        state.upgrades.rejected=rejected;
+      } else state.upgrades[id]++;
+      pay("店面升级 · "+option.name,-price);
+      persist();
+      sound("success");
+      if (id==="reject" && service?.order && !service.order.completed && liweiRepairMode(service.order.type)===rejected)
+        queueCustomer();
+      else supplies();
+    });
+    actions.append(cancel,confirm);
+    wrap.append(liweiRepairIcon(option.icon),element("h3","",option.name),element("p","rw-note",copy),
+      element("p","rw-note","支付后余额 "+X.coins(X.F.coins-price)+" 丢丢币"),actions);
+    setBody(wrap);
+    cancel.focus({preventScroll:true});
   }
   function partners() {
     openRoom("街坊合伙");
@@ -667,8 +753,13 @@
     if((state.shopOpen||service)&&store){
       const x=store.x-16,y=store.y-38;
       ctx.fillStyle="#342331";ctx.fillRect(x,y,32,10);
-      ctx.fillStyle=state.owned.includes("display")?"#f7b85e":"#a76542";ctx.fillRect(x+1,y+1,30,8);
+      ctx.fillStyle=(state.upgrades.sign||state.owned.includes("display"))?"#f7b85e":"#a76542";ctx.fillRect(x+1,y+1,30,8);
       ctx.font="7px sans-serif";ctx.textAlign="center";ctx.fillStyle="#fff1c5";ctx.fillText(service?.order?"营业中":"维修摊",x+16,y+7);
+      if (state.upgrades.decor) {
+        ctx.fillStyle="#362b35";ctx.fillRect(x-7,y+4,5,8);ctx.fillRect(x+34,y+4,5,8);
+        ctx.fillStyle="#c77769";ctx.fillRect(x-6,y+5,3,5);ctx.fillRect(x+35,y+5,3,5);
+        ctx.fillStyle="#ffe0a3";ctx.fillRect(x-6,y+5,2,2);ctx.fillRect(x+35,y+5,2,2);
+      }
     }
     for(const id of new Set(offers().map(q=>current(q)?.[0]).filter(id=>id&&!travelers[id]))){
       const loc=landmark(id);
@@ -711,6 +802,7 @@
     broadcastNear=false;
     const out=previousRestore(save);
     state=Object.assign(blank(),save?.liweiNeighborhood);
+    state.upgrades={...newUpgrades(),...state.upgrades};
     if (!state.shopOpen && state.jobs.shop && state.jobs.shop.caseVersion!==caseVersion) {
       const {shop, ...otherJobs}=state.jobs;
       state.jobs=otherJobs;
