@@ -192,3 +192,11 @@
 .rw-upgrade-confirm>.rw-pixel-icon{margin:auto}
 .rw-upgrade-confirm .rw-actions{justify-content:center}
 .rw-upgrade-confirm .rw-actions button:first-child{background:#bfd0a6}
+
+.liwei-repair.rw-viewport{position:fixed;transform:translate(-50%,-50%) scale(var(--rw-viewport-scale,1))}
+.liwei-repair.rw-viewport.rw-counter,.liwei-repair.rw-viewport.rw-defense-active:not(.rw-counter){transform:translate(-50%,-50%) scale(var(--rw-viewport-scale,1))}
+.rw-body{overscroll-behavior:contain}
+@container (max-width:340px){
+  .rw-defense-tools .rw-btn{white-space:normal;line-height:1.12}
+  .rw-ticket-action .rw-btn{white-space:nowrap}
+}

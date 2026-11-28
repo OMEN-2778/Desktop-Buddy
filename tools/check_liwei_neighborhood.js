@@ -473,6 +473,41 @@ const { chromium } = require("playwright");
     await mines.nth(mine.index).click();
     await repair.getByRole("button",{name:"我修不了这个",exact:true}).click();
     assert.deepEqual(await page.evaluate(()=>{const n=snapshot().liweiNeighborhood;return [n.plays,n.freeSkips];}),[1,1]);
+    const selection=await page.evaluate(()=>{
+      const saved=snapshot(), n=saved.liweiNeighborhood;
+      const locals=new Set(seasonMapTest.state.autumn.DATA.town.residents.map(person=>person.name));
+      const clients=new Set(), titles=new Set();
+      const catalog=new Map(LIWEI_REPAIR_ORDERS.map(row=>[row[2],row]));
+      const base=LIWEI_REPAIR_ORDERS.length;
+      let sample=null;
+      for(let sequence=0;sequence<36;sequence++){
+        n.counter={sequence,pending:null,lastType:null};
+        n.orders={};
+        restore(saved);
+        __workCheck.go("repair_stall");
+        const live=snapshot().liweiNeighborhood;
+        const order=live.orders[live.counter.pending];
+        if(catalog.get(order.title)?.[1]==="街坊"){
+          if(!locals.has(order.client))throw Error("random customer is not a city resident");
+          clients.add(order.client);
+          titles.add(order.title);
+          sample=order;
+        }
+      }
+      if(!sample)throw Error("no new catalog orders were sampled");
+      sample.completed=true;
+      saved.liweiNeighborhood.counter.pending=sample.id;
+      saved.liweiNeighborhood.orders={[sample.id]:sample};
+      saved.liweiNeighborhood.paidDay=-1;
+      restore(saved);
+      __workCheck.go("repair_stall");
+      return {base,unique:catalog.size,clients:clients.size,titles:titles.size};
+    });
+    assert.equal(selection.base,100);
+    assert.equal(selection.unique,100);
+    assert(selection.clients>=8 && selection.titles>=8);
+    await repair.getByRole("button",{name:"交给客人",exact:true}).click();
+    await page.evaluate(()=>__workCheck.speak());
     await page.goto("http://repair.test/?liwei=6&repair-test=1");
     await page.waitForFunction(()=>booted&&window.liweiNeighborhood&&seasonMapTest.state.autumn.state.loaded);
     await page.getByRole("button",{name:"直接测试维修台",exact:true}).click();

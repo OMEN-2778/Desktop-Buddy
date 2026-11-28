@@ -48,6 +48,7 @@
   const pay = (text,amount) => X.record("coin",text,amount);
   const landmark = id => city.DATA.landmarks.find(item=>item.id===id);
   const all = [special,...LIWEI_SIDE_STORIES];
+  const localCustomers=city.DATA.town?.residents||[];
   const orderReports = new Map(LIWEI_REPAIR_ORDERS.map(([, ,title,detail])=>[title,detail]));
   const status = q => state.jobs[q.id];
   const current = q => q.steps[status(q)?.step || 0];
@@ -136,13 +137,28 @@
     const height=counter ? Math.min(208,rect.height*.58) : Math.min(550,maxHeight);
     const center=tall ? rect.height-height/2 : rect.height/2;
     const top=counter ? rect.height-padding : defense ? center : center-height/2;
+    const left=rect.left+(rect.width-width)/2;
+    const panelTop=rect.top+top-(counter?height:defense?height/2:0);
+    const viewport=window.visualViewport;
+    const zoom=viewport?.scale||1, viewLeft=viewport?.offsetLeft||0, viewTop=viewport?.offsetTop||0;
+    const screenWidth=viewport?.width||document.documentElement.clientWidth;
+    const screenHeight=viewport?.height||window.innerHeight;
+    const floating=zoom<.98 || rect.width<(counter?245:400) || (!counter&&rect.height<300) ||
+      left<viewLeft+6 || left+width>viewLeft+screenWidth-6 ||
+      panelTop<viewTop+6 || panelTop+height>viewTop+screenHeight-6;
+    overlay.classList.toggle("rw-viewport",floating);
+    const fittedWidth=Math.min(counter?470:620,screenWidth*zoom-16);
+    const fittedHeight=Math.min(counter?230:550,screenHeight*zoom-16);
+    overlay.style.setProperty("--rw-viewport-scale",String(1/zoom));
     Object.assign(overlay.style,{
-      left:rect.left-host.left+(rect.width-width)/2+"px",
-      top:rect.top-host.top+top+"px",
-      width:width+"px",height:counter||defense?"auto":height+"px",maxHeight:height+"px",
+      left:(floating?viewLeft+screenWidth/2:left-host.left)+"px",
+      top:(floating?viewTop+screenHeight/2:rect.top-host.top+top)+"px",
+      width:(floating?fittedWidth:width)+"px",
+      height:counter||defense?"auto":(floating?fittedHeight:height)+"px",
+      maxHeight:(floating?fittedHeight:height)+"px",
     });
     // On a narrow screen, keep the customer and table above the order card.
-    const lift=counter && rect.width<400 ? 65 : 0;
+    const lift=counter && !floating && rect.width<400 ? 65 : 0;
     if (lift!==counterLift) city.snapCamera(counterLift=lift);
   }
   function openRoom(title, counter = false) {
@@ -180,16 +196,28 @@
     if (priorFocus?.isConnected) priorFocus.focus({preventScroll:true});
     priorFocus=null;
   }
-  addEventListener("resize",()=>{if(!overlay.hidden)position();});
+  function reposition() {if(!overlay.hidden)position();}
+  addEventListener("resize",reposition);
+  addEventListener("scroll",reposition,{passive:true});
+  window.visualViewport?.addEventListener("resize",reposition);
+  window.visualViewport?.addEventListener("scroll",reposition,{passive:true});
   overlay.addEventListener("keydown",e=>{
     if (e.key==="Escape") {e.stopImmediatePropagation(); e.preventDefault(); closeRoom();}
   });
   STORY_HOLDS.push(()=>talking||!overlay.hidden);
   const previousHolds=cardHolds;
   cardHolds=()=>previousHolds()||talking||!overlay.hidden;
+  function customerPortrait(name) {
+    const portrait=story.frameFor(name);
+    if (portrait) return portrait;
+    const person=localCustomers.find(resident=>resident.name===name);
+    if (!person) return null;
+    const look=doll.normalize(person), model={look,ramps:doll.rampsOf(look),cache:new Map()};
+    return npcCanvas(model,{expr:"neutral",look:0,bob:0,sway:0},"stand",false);
+  }
   const speech=createStorySpeech({
     view,
-    speakerFor:name=>({name,id:"liwei-neighborhood:"+name,anonymous:true,portrait:()=>story.frameFor(name)}),
+    speakerFor:name=>({name,id:"liwei-neighborhood:"+name,anonymous:true,portrait:()=>customerPortrait(name)}),
     onClose:()=>{talking=false;speech.hide();if(service&&inTown())board();},
   });
   function tell(rows, done) {
@@ -273,15 +301,18 @@
     const lastType=practice ? service.lastType : counter.lastType;
     const pool=candidates.filter(row=>liweiRepairMode(row[0])!==liweiRepairMode(lastType));
     const firstPractice=practice && !service.lastType;
-    const [type,client,title,detail]=firstPractice
+    const [type,speaker,title,detail]=firstPractice
       ? ["radio","许师傅","柜下的试机收音机","先摆好线圈，再接通电源，听听还有没有杂讯。"]
       : pool[rng(pool.length)];
+    const neighbors=speaker==="街坊"?localCustomers.filter(person=>person.name!==(practice?service.lastClient:counter.lastClient)):[];
+    const client=neighbors.length?neighbors[rng(neighbors.length)].name:speaker;
     const coin=practice ? 0 : businessToday()?1 : state.paidDay===current ? 0 : title==="广场的旧广播" ? 3 : current%4===0 ? 2 : 1;
     const order={id:(practice?"practice-":"walk-in-")+current+"-"+seq,day:current,type,client,title,detail,seed:rng(0x7fffffff),coin};
     if (!practice) {
       state.orders[order.id]=order;
       counter.pending=order.id;
       counter.lastType=type;
+      counter.lastClient=client;
       persist();
     }
     return order;
@@ -302,6 +333,7 @@
     const now=performance.now();
     s.order=order;
     s.lastType=order.type;
+    s.lastClient=order.client;
     s.walkAt=now+(departing?1550:220);
     s.arriveAt=s.walkAt+(reduceMotionUI?250:1650);
     board();

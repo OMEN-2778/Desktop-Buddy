@@ -113,7 +113,7 @@ function autumnPedestrians(data) {
   for(const guest of window.liweiNeighborhood?.visitors()||[]){
    const {x,y,seed,direction,distance,moving,alpha}=guest;
    if(x<state.camX-12||x>state.camX+354||y<state.camY||y-28>state.camY+height)continue;
-   const identity=people[seed%people.length];
+   const identity=people.find(person=>person.name===guest.name)||people[seed%people.length];
    let variants=models.get(identity);
    if(!variants){variants=new Map();models.set(identity,variants);}
    if(!variants.has("visitor")){
