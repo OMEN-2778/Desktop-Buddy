@@ -212,12 +212,12 @@ const { chromium } = require("playwright");
       if(snapshot().liweiNeighborhood.jobs.shop?.step!==6 || !snapshot().liweiNeighborhood.shopOpen)
         throw Error("previous business was lost");
       restore({...older,liweiNeighborhood:{...older.liweiNeighborhood,shopOpen:false}});
-      for (const [index,id] of ["repair_stall","repair_stall","canteen","laundry","repair_stall"].entries()){
+      for (const [index,id] of ["repair_stall","canteen","repair_stall"].entries()){
         t.go(id);
         if(!storySpeechOpen())t.pick("栗尾维修记");
         if(!storySpeechOpen())await t.wait(250);
         await t.speak();
-        if(snapshot().liweiNeighborhood.jobs.shop?.step!==Math.min(4,index+1))throw Error("bad tutorial step "+index+" "+JSON.stringify({mode:sim.mode,call:phoneHolds(),open:storySpeechOpen(),text:document.querySelector(".story-words")?.textContent,active:liweiStory.active,remote:!!remoteSocial}));
+        if(snapshot().liweiNeighborhood.jobs.shop?.step!==Math.min(2,index+1))throw Error("bad tutorial step "+index+" "+JSON.stringify({mode:sim.mode,call:phoneHolds(),open:storySpeechOpen(),text:document.querySelector(".story-words")?.textContent,active:liweiStory.active,remote:!!remoteSocial}));
       }
       if(gameAudio.chooseMusic()!=="BGM/liwei/repair-after-hours.mp3")throw Error("music did not switch");
       if(!GAME_AUDIO_FILES.includes("SFX/game/liwei-repair-success.mp3"))throw Error("repair cues missing");
@@ -235,8 +235,8 @@ const { chromium } = require("playwright");
     assert(await page.evaluate(()=>snapshot().liweiNeighborhood.shopOpen));
     assert(await page.evaluate(()=>{
       const job=snapshot().liweiNeighborhood.jobs.shop;
-      return job.caseVersion===1 && job.log[0].lines[0][0]==="阿简" &&
-        job.log.at(-1).lines.some(([who,line])=>who==="洗衣铺老板"&&line.includes("钥匙"));
+      return job.caseVersion===2 && job.log[0].lines[0][0]==="阿简" &&
+        job.log.at(-1).lines.some(([who,line])=>who==="老郑"&&line.includes("钥匙"));
     }));
     await page.evaluate(async()=>{
       const t=__workCheck;

@@ -6,6 +6,7 @@
   const shopTitle = "栗尾维修记";
   const stallId = "repair_stall";
   const dailyLimit = 20, closedMessage = "今天好像没有顾客了";
+  const repairStep=2, caseVersion=2;
   const special = {id:"shop",title:shopTitle,kind:"repair",day:0,steps:LIWEI_SHOP_STORY};
   const placeLabels = {bay_market:"草帽湾 · 海棠集市",farm_yard:"茵菲谷 · 农舍"};
   const travelers = {bay_market:"summer_test",farm_yard:"spring_test"};
@@ -202,7 +203,7 @@
   function completeStep(q, rows, step) {
     const job=state.jobs[q.id] ||= {step:0, day:day(),log:[]};
     if (job.step!==step) return;
-    if (q===special) job.caseVersion=1;
+    if (q===special) job.caseVersion=caseVersion;
     job.log.push({day:day(),title:q.steps[step][1],lines:rows.map(([who,text])=>[who==="我"?nameOf():who,text])});
     job.day=day();
     job.step++;
@@ -223,10 +224,10 @@
     const s=current(q);
     if (!s || day()<taskDay(q) || safeToPlay()) return;
     if (q===special) {
-      if (step===4 && status(q)?.briefed) return play(tutorial());
+      if (step===repairStep && status(q)?.briefed) return play(tutorial());
       const rows=s[2];
       return tell(rows,()=>{
-        if (step===4) {
+        if (step===repairStep) {
           state.jobs.shop.briefed=true;
           persist();
           play(tutorial());
@@ -237,7 +238,7 @@
     tell(rows,()=>completeStep(q,rows,step));
   }
   function tutorial() {
-    return {id:"tutorial",type:"radio",title:"阿简进水的收音机",client:"阿简",detail:"试试能不能重新收到广播。",seed:912,coin:0};
+    return {id:"tutorial",type:"radio",title:"阿简的收音机",client:"阿简",detail:"试试能不能重新收到广播。",seed:912,coin:0};
   }
   function nextOrder(practice) {
     const current=day();
@@ -347,7 +348,7 @@
         return;
       }
       if (order.id==="tutorial") {
-        completeStep(special,LIWEI_SHOP_STORY[4][2],4);
+        completeStep(special,special.steps[repairStep][2],repairStep);
         setBody(result("收音机响了","",()=>{closeRoom();doStep(special);},"交还收音机"));
         return;
       }
@@ -710,7 +711,7 @@
     broadcastNear=false;
     const out=previousRestore(save);
     state=Object.assign(blank(),save?.liweiNeighborhood);
-    if (!state.shopOpen && state.jobs.shop && !state.jobs.shop.caseVersion) {
+    if (!state.shopOpen && state.jobs.shop && state.jobs.shop.caseVersion!==caseVersion) {
       const {shop, ...otherJobs}=state.jobs;
       state.jobs=otherJobs;
     }
