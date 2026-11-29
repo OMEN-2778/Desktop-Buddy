@@ -56,7 +56,7 @@ function liweiRepairBoardGames({order, button, row, note, setBody, sound, later,
       flag.setAttribute("aria-pressed",String(flagging));
       setBody(row("rw-game rw-board-game",[
         status("flag","标记 "+flags.size+" / "+count+"　安全格 "+opened.size+" / "+(slots.length-count)),
-        note("点格子找出所有安全线路。数字是周围八格的短路数，第一下可以放心点。"),
+        note("请排查出所有坏点数"),
         row("rw-mines-layout",[grid("mines",slots.map(i=>{
           const revealed=opened.has(i);
           const number=neighbors[i].filter(j=>faults.has(j)).length;
@@ -122,7 +122,7 @@ function liweiRepairBoardGames({order, button, row, note, setBody, sound, later,
     function render() {
       setBody(row("rw-game rw-board-game",[
         status(thinking?"dark":"light",thinking?"黑方落子…":"你执白"),
-        note("五子连线即胜。"),
+        note("和来客对弈…这是正经维修摊吗？"),
         grid("gomoku",slots.map((stone,i)=>cell(position(i,width)+(stone===1?" 白子":stone===2?" 深色棋子":" 空位"),
           ()=>turn(i),stone===1?"light":stone===2?"dark":null,"",thinking||!!stone))),
       ]));

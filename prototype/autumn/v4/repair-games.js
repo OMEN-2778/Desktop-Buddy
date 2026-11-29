@@ -1,5 +1,5 @@
 const LIWEI_REPAIR_TYPES = {
-  bike: "修车试跑", defense: "分路塔防", mines: "线路扫雷", gomoku: "五子棋", pipes: "洗衣铺止漏", tape: "磁带抢救",
+  bike: "修车试跑", defense: "分路塔防", mines: "线路扫雷", gomoku: "五子棋", pipes: "洗衣铺止漏", tape: "线路搭建",
   gears:"齿轮追踪", conversation:"街坊问答", cannon:"炮台试机",
 };
 
@@ -93,7 +93,8 @@ function runLiweiRepair(order, ui, complete) {
       const visual = row("rw-bike",slots);
       setBody(row("rw-game",[
         note("校正进度 " + fixed + " / " + required),
-        note(parts[problem] + "试转时有异响。选中零件，指针走到绿色区时点「校正」。"),
+        note("找出晃动的部件，在信号经过目标位置时校正"),
+        note(parts[problem]+"试转时有异响。"),
         row("rw-actions",parts.map((part,i) => {
           const b=button(part,()=>{ picked=i; sound("select"); render(); });
           b.classList.toggle("rw-picked",i===picked);
@@ -139,7 +140,7 @@ function runLiweiRepair(order, ui, complete) {
       }
       for (const [i] of board.entries()) if (!path.includes(i)&&draw(7)===0) locked.add(i);
     }
-    let trace=[], successes=0, text=difficulty>=4?"接到蓝桶。红色管格不能转。":"点格转管，让水流到蓝桶。";
+    let trace=[], successes=0, text="转动管路，让水从起点流到桶里";
     function test() {
       trace=[];let at=0;
       for (let i=0;i<board.length;i++) {
@@ -165,7 +166,7 @@ function runLiweiRepair(order, ui, complete) {
       }));
       boardNode.style.setProperty("--rw-pipe-width",width);
       boardNode.classList.add("rw-pipe-grid");
-      setBody(row("rw-game",[note(text),boardNode,row("rw-actions",[
+      setBody(row("rw-game",[note(text),...(locked.size?[note("红格不能转。")]:[]),boardNode,row("rw-actions",[
         button("开水试流",test),
         button("看看中段",()=>{hint=path[Math.floor(path.length/2)];sound("select");render();},{disabled:successes===0||difficulty>=3}),
         ...(successes&&ui.skip?[button("我修不了这个",ui.skip)]:[])
@@ -181,7 +182,7 @@ function runLiweiRepair(order, ui, complete) {
     const first=route[1+draw(3)], last=20+draw(4);
     const reels=difficulty===1?[first,last]:difficulty===2?[first,9,last]:difficulty===3?[first,9,15,last]:difficulty===4?[first,9,12,15,last]:[first,9,14,12,15,last];
     reels.forEach(i=>obstacles.delete(i));
-    let walked=[0], next=0, hint="依次经过号码导轮，最后绕到右下角。空格只绕一次。";
+    let walked=[0], next=0, hint="按提示让线路绕过导轮";
     function move(i) {
       const last=walked.at(-1);
       if (walked.length>1 && i===walked.at(-2)) {
@@ -200,11 +201,11 @@ function runLiweiRepair(order, ui, complete) {
       setBody(row("rw-game",[
         note(hint),row("rw-grid",Array.from({length:25},(_,i)=>{
           const reel=reels.indexOf(i);
-          const b=button(obstacles.has(i)?"■":i===24?"盘":i===0?"起":reel>=0?String(reel+1):"·",()=>move(i),{disabled:obstacles.has(i),label:"磁带格 "+(i+1)});
+          const b=button(obstacles.has(i)?"■":i===24?"盘":i===0?"起":reel>=0?String(reel+1):"·",()=>move(i),{disabled:obstacles.has(i),label:"线路格 "+(i+1)});
           if (walked.includes(i)) b.classList.add("rw-stream");
           if (i===walked.at(-1)) b.classList.add("rw-picked");
           return b;
-        })),button("从头绕",()=>{walked=[0];next=0;hint="依次经过号码导轮。";render();})
+        })),button("从头绕",()=>{walked=[0];next=0;hint="按提示让线路绕过导轮";render();})
       ]));
     }
     render();

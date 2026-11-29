@@ -15,7 +15,7 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     let picking=false, step=0, direction=1, firstTransferStep=null;
     const angles=[...phase], length=[6,9,12,16,20][level-1];
     const stepTime=[540,480,440,410,380][level-1];
-    const label=note("记住亮起的齿。");
+    const label=note("请记住并找出亮着的零件最后的位置");
     const track=row("rw-gear-track",[]);
     const discs=[], teeth=[];
     for(let i=0;i<3;i++){
@@ -94,6 +94,7 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     }
     setBody(row("rw-game rw-conversation",[
       row("rw-customer-quote",[note(question.prompt)]),
+      note("你的答案是？"),
       ...choices.map(i=>button(question.choices[i],()=>answer(i))),
     ]));
   }
@@ -118,18 +119,19 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     const sprites=Object.fromEntries(Object.entries(LIWEI_ARCADE_ART).map(([key,src])=>{
       const image=new Image();image.src=src;return [key,image];
     }));
+    const opening=note("尝试解决所有问题…开火！");
     const hud=note(""), gauge=element("progress","rw-cannon-gauge"), controls=row("rw-cannon-controls",[]);
     gauge.setAttribute("aria-label","升级电量");
     const offers=row("rw-cannon-offers",[]);
     offers.hidden=true;
     const pause=button("暂停",()=>{paused=!paused;pause.textContent=paused?"继续":"暂停";});
     pause.hidden=true;
-    const start=button("启动炮台",()=>{running=true;pause.hidden=false;start.hidden=true;});
+    const start=button("启动炮台",()=>{running=true;opening.remove();pause.hidden=false;start.hidden=true;});
     const enemies=[],bullets=[],effects=[];
     const gun={damage:2.6,reload:.50,hp:maxHealth,split:1,slow:0,gain:1,splash:0};
     let stopped=false,running=false,paused=false,choosing=false,anim=0,last=0,time=0,spawnIn=.6,fireIn=0,experience=0,rank=1,threshold=5,angle=-Math.PI/2;
     setBody(row("rw-game rw-board-game rw-cannon",[
-      row("rw-cannon-status",[liweiRepairIcon("bolt"),hud,controls]),gauge,row("rw-cannon-field",[canvas,offers]),
+      row("rw-cannon-status",[liweiRepairIcon("bolt"),hud,controls]),gauge,row("rw-cannon-field",[canvas,offers]),opening,
     ]));
     controls.append(start,pause);
     function shoot() {

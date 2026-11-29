@@ -60,7 +60,7 @@ function liweiRepairDefense({order, button, cell, row, note, setBody, sound, lat
       row("rw-defense-stat",[liweiRepairIcon("bolt"),amount]),part(waves),
       row("rw-defense-stat",[liweiRepairIcon("guard"),fuses]),
     ]),
-    board,row("rw-defense-tools",toolbar),row("rw-defense-controls",[wrench,start]),
+    note("选择下方的零件保卫它！"),board,row("rw-defense-tools",toolbar),row("rw-defense-controls",[wrench,start]),
   ]));
 
   function showAt(node,x,lane) {

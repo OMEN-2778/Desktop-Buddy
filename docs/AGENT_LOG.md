@@ -6,6 +6,9 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
 
 ---
 
+## 2026-11-29 · Codex · 同步维修摊文案修订
+- 按用户的 Word 修订更新前置对白、店面升级、街坊合伙、报修单和九个小游戏提示。旧收音机订单改名时保留存档编号。
+
 ## 2026-11-29 · Codex · 茵菲谷跨午夜浇水
 - 「全部浇水」跨午夜时按开始的日期结算，完成浇水的田块同批生长。中途取消仍只计算已经浇过的田。
 

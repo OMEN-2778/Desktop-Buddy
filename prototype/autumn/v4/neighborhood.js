@@ -466,7 +466,7 @@
   };
   function deliver(order) {
     if (!order.completed || order.delivered) return;
-    if (!canPay(order)) return showHint("今天已经结过一张付费单，这张明天还能交。");
+    if (!canPay(order)) return showHint("今天已经结过一张付费单了，等明天交吧");
     hideRoom();
     const archive=specialTapes[order.title];
     const lines=LIWEI_REPAIR_COMMENTS[order.title]||customerLines[order.type==="clock"?"defense":order.type];
@@ -535,15 +535,15 @@
     setBody(wrap);
   }
   const upgradeOptions = [
-    {id:"sign",name:"装饰招牌",icon:"seal",flavor:"好看的招牌，隔条街都能认出来。",price:n=>4+2*n,detail:n=>"每日容量增加 "+(2*n)+" 局"},
+    {id:"sign",name:"装饰招牌",icon:"seal",flavor:"好看的招牌靓靓靓",price:n=>4+2*n,detail:n=>"每日容量增加 "+(2*n)+" 局"},
     {id:"decor",name:"装饰店面",icon:"spark",max:10,price:n=>5+3*n,
-      flavor:"看到美丽的摊位布置，就算维修失败也无妨。",detail:n=>"每天前 "+n+" 次跳单免扣局数"},
-    {id:"brand",name:"品牌溢价",icon:"bolt",flavor:"街坊念得出你的招牌，工钱也肯多给一点。",max:20,price:n=>Math.ceil(4*1.13**n),
+      flavor:"看到美丽的摊位布置，就算维修失败也无妨",detail:n=>"每天前 "+n+" 次跳单免扣局数"},
+    {id:"brand",name:"品牌溢价",icon:"bolt",flavor:"首先，我们要学会讲好品牌故事",max:20,price:n=>Math.ceil(4*1.13**n),
       detail:n=>"每天首次修好奖励 +"+n+" 丢丢币"},
-    {id:"spark",name:"灵光一现",icon:"chill",flavor:"早上脑子最清亮，拧哪颗螺丝一眼就知道。",max:3,price:n=>[5,9,15][n],
+    {id:"spark",name:"灵光一现",icon:"chill",flavor:"逗煲逗煲，这个怎么修啊？",max:3,price:n=>[5,9,15][n],
       detail:n=>"每天前 "+n+" 单固定一星"},
-    {id:"reject",name:"本店拒收",icon:"guard",flavor:"什么都接，写招牌的人可没答应。",max:1,price:n=>n?3:7},
-    {id:"business",name:"公事公办",icon:"flag",flavor:"今天收起人情簿，只开收据。",price:()=>Math.ceil(dailyLimit()*.6),
+    {id:"reject",name:"本店拒收",icon:"guard",flavor:"不好意思，这个真没法干",max:1,price:n=>n?3:7},
+    {id:"business",name:"公事公办",icon:"flag",flavor:"谈钱伤感情，谈感情伤钱！",price:()=>Math.ceil(dailyLimit()*.6),
       detail:()=>"今天只接付费单"},
   ];
   function supplies() {
@@ -656,7 +656,7 @@
     const win=stake.roll<45, even=stake.roll>=45&&stake.roll<70;
     const first=!state.partners.some(item=>item.id===offer.id&&item.win);
     const returned=win?offer.cost+(first?1:0):even?offer.cost:Math.max(1,offer.cost-2);
-    tell([[offer.host,win?offer.win:even?"忙了一圈，钱刚好都回来。下回我想先少做几份，看看哪样卖得快。":offer.lose],["我",win?"那下回开门，记得叫我。":"行，你慢慢来。账我记下了。"]],()=>{
+    tell([[offer.host,win?offer.win:even?"忙了一圈，钱刚好都回来。下回我想先少做几份，看看哪样卖得快。":offer.lose],["我",win?"那下回开门，记得叫我。":"行，你慢慢来。"]],()=>{
       if(state.investment!==stake) return;
       state.investment=null;
       state.partners.push({id:offer.id,win,day:day()});
@@ -871,6 +871,11 @@
     const out=previousRestore(save);
     state=Object.assign(blank(),save?.liweiNeighborhood);
     state.upgrades={...newUpgrades(),...state.upgrades};
+    for(const [id,order] of Object.entries(state.orders)){
+      if(order.type==="radio"&&order.title==="灶边那台旧收音机"){
+        state.orders={...state.orders,[id]:{...order,title:"旧收音机"}};
+      }
+    }
     if (!state.shopOpen && state.jobs.shop && state.jobs.shop.caseVersion!==caseVersion) {
       const {shop, ...otherJobs}=state.jobs;
       state.jobs=otherJobs;
