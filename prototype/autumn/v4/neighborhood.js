@@ -52,7 +52,7 @@
   const orderReports = new Map(LIWEI_REPAIR_ORDERS.map(([, ,title,detail])=>[title,detail]));
   const status = q => state.jobs[q.id];
   const current = q => q.steps[status(q)?.step || 0];
-  const taskDay = q => q.steps[status(q)?.step || 0]?.[5] ? (status(q)?.day ?? day())+q.steps[status(q).step][5] : -1;
+  const taskDay = q => current(q)?.[5] ? (status(q)?.day ?? day())+current(q)[5] : -1;
   const titleAt = id => placeLabels[id] || landmark(id)?.name || "栗尾市";
   function offers() {
     if (!enabled() || state.since == null) return [];
@@ -234,7 +234,7 @@
         return;
       }
       const [who,line]=rows[index++];
-      speech.show(who==="我"?nameOf():who,line,{asNpc:who!=="我",last:index===rows.length,advance:next});
+      speech.show(who==="我"?nameOf():who,line,{asNpc:who!=="我",variant:who===""?"event":null,last:index===rows.length,advance:next});
     }
     next();
   }
@@ -272,7 +272,7 @@
         } else completeStep(q,rows,step);
       });
     }
-    const rows=[[s[2],s[3]],["我",s[4]]];
+    const rows=Array.isArray(s[3])?s[3]:[[s[2],s[3]],["我",s[4]]];
     tell(rows,()=>completeStep(q,rows,step));
   }
   function tutorial() {
@@ -688,6 +688,7 @@
         canteen:"吃点东西吧",market:"挑点吃的",syrup:"尝点枫糖",swing:"荡秋千",plaza:"坐一会儿",
         lookout:"看看远处",notice:"看公告",hotel:"看看客房",clinic:"找苏医生聊聊",pier:"看看旧码头",
         nursery:"看看苗圃",koi:"喂锦鲤",bath:"回住处洗澡",townhall:"看看市政厅的告示",
+        detective_home:"看看事务所",reeds:"在芦苇荡走走",
       };
       const normal=activities[id];
       city.panel(titleAt(id),"",[
@@ -909,6 +910,13 @@
     }));
     const direct=button("直接测试维修台",()=>startTest(()=>{placeAt(stallId);openStall(true);}));
     controls.append(stepLabel,skip,direct);
+    if(testUrl.searchParams.get("side-test")==="1"){
+      controls.append(button("测试新支线",()=>startTest(()=>{
+        state.since=Math.min(state.since,day()-Math.max(...LIWEI_SIDE_STORIES.map(quest=>quest.day)));
+        persist();
+        questBoard.open();
+      })));
+    }
     seasonMapTest.root.querySelector("header").append(controls);
     function placeAt(id) {
       const spot=landmark(id);
