@@ -103,6 +103,8 @@ const {chromium}=require("playwright");
               assert.match(await panel.locator(".rw-grid button").nth(next).getAttribute("class"),/rw-picked/);
             } else if(kind==="gears"){
               assert.equal(await panel.locator(".rw-gear-tooth").count(),24);
+              const marker=panel.locator(".rw-gear-token");
+              assert.equal(await marker.count(),1);
               const tooth=await page.evaluate(()=>{
                 const draw=liweiRepairRandom(912);
                 let phase=[draw(8),draw(8),draw(8)],piece={gear:draw(3),tooth:draw(8)},direction=1;
@@ -113,6 +115,9 @@ const {chromium}=require("playwright");
                 return "第 "+(piece.gear+1)+" 个轮 "+(piece.tooth+1)+" 号齿";
               });
               await mode(control("转动齿轮"));
+              assert.equal(await marker.count(),0);
+              await panel.getByText("零件停在哪一齿？",{exact:true}).waitFor();
+              assert.equal(await marker.count(),0);
               await mode(control(tooth));
               await panel.getByText("修好了",{exact:true}).waitFor();
             } else if(kind==="conversation"){

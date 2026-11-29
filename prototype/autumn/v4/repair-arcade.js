@@ -12,7 +12,7 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
   function gears() {
     const draw=liweiRepairRandom(order.seed);
     let phase=[draw(8),draw(8),draw(8)], piece={gear:draw(3),tooth:draw(8)};
-    let shown=true, picking=false, step=0, direction=1;
+    let picking=false, step=0, direction=1;
     const angles=[...phase], length=[6,9,12,16,20][level-1];
     const label=note("记住亮起的齿。");
     const track=row("rw-gear-track",[]);
@@ -37,14 +37,14 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
           const angle=(j+angles[i])*Math.PI/4;
           key.style.left=(50+39*Math.cos(angle))+"%";
           key.style.top=(50+39*Math.sin(angle))+"%";
-          key.classList.toggle("rw-gear-token",shown&&piece.gear===i&&piece.tooth===j);
+          key.classList.toggle("rw-gear-token",step===0&&piece.gear===i&&piece.tooth===j);
           key.disabled=!picking;
         });
       });
     }
     function rotate(){
       if(step===length){
-        shown=false;picking=true;
+        picking=true;
         label.textContent="零件停在哪一齿？";
         paint();return;
       }
@@ -52,13 +52,15 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
       ({phase,piece}=liweiGearStep(phase,piece,direction));
       for(let i=0;i<3;i++)angles[i]+=direction*(i===1?-1:1);
       step++;
-      shown=step<length-(level>=4?4:2);
-      label.textContent="看着零件";
       paint();
       sound("tick",.16);
       later(rotate,[540,480,440,410,380][level-1]);
     }
-    const start=button("转动齿轮",()=>{start.hidden=true;rotate();});
+    const start=button("转动齿轮",()=>{
+      start.hidden=true;
+      label.textContent="留意齿轮的转向。";
+      rotate();
+    });
     setBody(row("rw-game rw-board-game rw-gears",[label,track,start]));
     paint();
   }
