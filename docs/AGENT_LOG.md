@@ -6,6 +6,9 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
 
 ---
 
+## 2026-11-29 · Codex · 维修小游戏三首正拍 BGM
+- 三首 64 小节的原创循环按玩法自动切换，柜台沿用原曲。BGM 试听页新增栗尾维修摊曲目。
+
 ## 2026-11-29 · Codex · 街坊问答增加生活咨询
 - 一至四星追加 125／125／100／100 道生活咨询题，五星及原题编号保留。
 

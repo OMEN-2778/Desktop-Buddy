@@ -161,7 +161,14 @@
     const lift=counter && !floating && rect.width<400 ? 65 : 0;
     if (lift!==counterLift) city.snapCamera(counterLift=lift);
   }
-  function openRoom(title, counter = false) {
+  let repairMusic="repair-after-hours";
+  const miniGameMusic={
+    mines:"repair-paper",gomoku:"repair-paper",conversation:"repair-paper",
+    gears:"repair-turn",bike:"repair-turn",pipes:"repair-turn",tape:"repair-turn",
+    defense:"repair-power",cannon:"repair-power",
+  };
+  function openRoom(title, counter = false, track = "repair-after-hours") {
+    repairMusic=track;
     cancelGame?.();
     cancelGame=null;
     if (overlay.hidden) priorFocus=document.activeElement;
@@ -396,7 +403,7 @@
       state.orders[order.id]=order;
       persist();
     }
-    openRoom(order.title);
+    openRoom(order.title,false,miniGameMusic[liweiRepairMode(order.type)]);
     run=order.id;
     const difficulty=order.difficulty??liweiRepairDifficulty(order);
     cancelGame=runLiweiRepair({...order,difficulty,shopTool:state.owned.includes("coil")?"coil":null},{
@@ -973,6 +980,6 @@
     site:id=>!ignoreSite&&site(id),
     choices:id=>ignoreSite?[]:activeAt(id).map(q=>[q.title,()=>doStep(q)]),
     drawOutdoor,drawAway,
-    music:()=>!overlay.hidden?"BGM/liwei/repair-after-hours.mp3":null,
+    music:()=>!overlay.hidden?"BGM/liwei/"+repairMusic+".mp3":null,
   };
 })();

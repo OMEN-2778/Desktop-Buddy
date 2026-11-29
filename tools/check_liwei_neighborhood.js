@@ -271,7 +271,10 @@ const { chromium } = require("playwright");
         await t.speak();
         if(snapshot().liweiNeighborhood.jobs.shop?.step!==Math.min(2,index+1))throw Error("bad tutorial step "+index+" "+JSON.stringify({mode:sim.mode,call:phoneHolds(),open:storySpeechOpen(),text:document.querySelector(".story-words")?.textContent,active:liweiStory.active,remote:!!remoteSocial}));
       }
-      if(gameAudio.chooseMusic()!=="BGM/liwei/repair-after-hours.mp3")throw Error("music did not switch");
+      if(gameAudio.chooseMusic()!=="BGM/liwei/repair-power.mp3")throw Error("music did not switch to the defense theme");
+      for(const track of ["repair-paper","repair-turn","repair-power"]){
+        if(!GAME_AUDIO_FILES.includes("BGM/liwei/"+track+".mp3"))throw Error("missing repair theme "+track);
+      }
       if(!GAME_AUDIO_FILES.includes("SFX/game/liwei-repair-success.mp3"))throw Error("repair cues missing");
     });
     const repair = page.locator(".liwei-repair");

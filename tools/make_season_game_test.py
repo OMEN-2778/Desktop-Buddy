@@ -217,8 +217,9 @@ def main():
     shutil.copytree(ROOT/'AUDIO_LIBRARY/INFEI/BGM',out.parent/'audio/BGM/infei',dirs_exist_ok=True)
     liwei_dir=out.parent/'audio/BGM/liwei'
     liwei_dir.mkdir(exist_ok=True)
-    for name in ('lake-radio-polluted.mp3','lake-radio-clean.mp3','repair-after-hours.mp3'):
-        shutil.copy2(ROOT/'AUDIO_LIBRARY/LIWEI'/name,liwei_dir/name)
+    for f in (ROOT/'AUDIO_LIBRARY/LIWEI').glob('*.mp3'):
+        if not f.name.startswith('liwei-repair-'):
+            shutil.copy2(f,liwei_dir/f.name)
     for f in (ROOT/'AUDIO_LIBRARY/LIWEI').glob('liwei-repair-*.mp3'):
         shutil.copy2(f,out.parent/'audio/SFX/game'/f.name)
     shutil.copy2(ROOT/'prototype/map-test/bgm.html',out.parent/'bgm.html')   # 茵菲谷 music listening page (/map-test/bgm.html)
