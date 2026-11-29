@@ -6,6 +6,9 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
 
 ---
 
+## 2026-11-29 · Codex · 街坊问答增加生活咨询
+- 一至四星追加 125／125／100／100 道生活咨询题，五星及原题编号保留。
+
 ## 2026-11-29 · Codex · 齿轮追踪首次换轮后融入
 - 零件在起始齿轮上保持可见，首次经过啮合处换轮后才逐渐融入。
 
