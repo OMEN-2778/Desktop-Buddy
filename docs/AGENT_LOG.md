@@ -6,6 +6,9 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
 
 ---
 
+## 2026-11-29 · Codex · 茵菲谷跨午夜浇水
+- 「全部浇水」跨午夜时按开始的日期结算，完成浇水的田块同批生长。中途取消仍只计算已经浇过的田。
+
 ## 2026-11-29 · Codex · 维修摊回用原曲并整理节拍
 - 柜台与小游戏统一使用《收工前再试一次》的正拍整理版。试听页与游戏同步更新。
 

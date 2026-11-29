@@ -72,7 +72,12 @@ const springFarm=(()=>{
  const rained=d=>seasonAt(d)!==3&&(weather.force?rainy(weather.force):planDay(d).some(e=>rainy(e.kind)));
  const rainedSoFar=()=>!winter()&&(weather.force?rainy(weather.force):planDay(today()).some(e=>rainy(e.kind)&&e.from<=sim.t));
  const wet=b=>b.watered===today()||rainedSoFar();
- function roll(){const d=today();if(F.day<0)F.day=d;while(F.day<d){for(const f of X.hooks.day)f(F.day);for(const b of Object.values(F.beds))if((b.watered===F.day||rained(F.day)||CROP[b.crop]?.dry)&&!ripe(b))b.progress++;
+ let waterRound=null;
+ function roll(){
+  // Let an in-flight watering round finish before settling its planting day.
+  const s=C().state;
+  if(waterRound&&(!inSpring()||s.inside||s.scene!==4||s.after!==waterRound.arrive))waterRound=null;
+  const d=waterRound?.day??today();if(F.day<0)F.day=d;while(F.day<d){for(const f of X.hooks.day)f(F.day);for(const b of Object.values(F.beds))if((b.watered===F.day||rained(F.day)||CROP[b.crop]?.dry)&&!ripe(b))b.progress++;
    for(const [i,b] of Object.entries(F.beds))if(CROP[b.crop]?.auto&&ripe(b)){delete F.beds[i];addItem(b.crop,yieldOf(i));log(`菜地里的${CROP[b.crop].name}自己长好了，收了 ${yieldOf(i)} 个进仓库。`);}
    F.day++;if(seasonAt(F.day)!==seasonAt(F.day-1))seasonChange();}}
  function worked(){if(F.workDay!==today()){F.workDay=today();F.work++;}}
@@ -241,9 +246,23 @@ const springFarm=(()=>{
  }
  function sow(item){
   if(item.cost>F.coins||bedOf(item.bed))return;const c=CROP[item.crop];
-  goBed(item.bed,()=>{F.beds[item.bed]={crop:item.crop,progress:0,watered:-1,at:sim.t,picks:0};if(item.cost)record('seeds',`买${c.name}种子`,-item.cost);worked();speak(pick(['一颗一颗埋好了','种下去了，快点长呀','嗯，土挺松的']),true);if(F.phase==='sow')afterSow();});
+  goBed(item.bed,()=>{roll();F.beds[item.bed]={crop:item.crop,progress:0,watered:-1,at:sim.t,picks:0};if(item.cost)record('seeds',`买${c.name}种子`,-item.cost);worked();speak(pick(['一颗一颗埋好了','种下去了，快点长呀','嗯，土挺松的']),true);if(F.phase==='sow')afterSow();});
  }
- function water(i,then,quiet){const b=bedOf(i);if(!b||ripe(b)||b.watered===today()||CROP[b.crop]?.dry)return then?.();goBed(i,()=>{b.watered=today();worked();if(!quiet)speak(pick(['浇透了','喝饱水，好好长','咕嘟咕嘟']),true);then?.();if(F.phase==='water')afterWater();});}
+ function water(i,then,quiet,batch){
+  if(!batch)roll();
+  const b=bedOf(i),day=batch?.day??today();
+  if(!b||ripe(b)||b.watered===day||CROP[b.crop]?.dry)return then?.();
+  const arrive=()=>{
+   if(!batch)roll();
+   if(bedOf(i)===b&&!ripe(b)){
+    b.watered=batch?.day??today();worked();
+    if(!quiet)speak(pick(['浇透了','喝饱水，好好长','咕嘟咕嘟']),true);
+   }
+   then?.();if(F.phase==='water')afterWater();
+  };
+  if(batch)batch.arrive=arrive;
+  goBed(i,arrive);
+ }
  function harvest(i,then,quiet){const b=bedOf(i);if(!ripe(b))return then?.();const c=CROP[b.crop];goBed(i,()=>{
   if(c.regrow&&c.seasons.includes(seasonAt(today()))){b.progress=c.days-c.regrow;b.picks=(b.picks||0)+1;}else delete F.beds[i];   // regrowing plants stay for the next pick
   const n=yieldOf(i);addItem(b.crop,n);worked();if(!quiet)speak(n>1?pick([`收了 ${n} 筐${c.name}！`,`${c.name}收了一大堆`]):pick([`收了一筐${c.name}！`,`${c.name}真不错`,`又是一筐${c.name}`]),true);then?.();
@@ -255,7 +274,16 @@ const springFarm=(()=>{
   goBed(i,()=>{if(F.coins<cost||lvOf(i)!==l)return;(F.lv||={})[i]=l+1;record('hoe',`升级第 ${F.open.indexOf(i)+1} 块地到 ${l+1} 级`,-cost);worked();speak(pick(['土翻得更松了','加了肥，这块地更壮了','下回能多收不少']),true);});}
  // 全部浇水 / 全部收获: bed by bed from left to right; a click elsewhere just ends the round
  function round(list,f,end){let n=0;const step=()=>{const i=list.shift();if(i==null){if(n)end(n);return;}n++;f(i,step,true);};step();}
- function waterAll(){if(rainedSoFar())return;round(needWater(),water,n=>speak(n>1?`${n} 块地都浇好了`:'浇透了',true));}
+ function waterAll(){
+  roll();
+  if(rainedSoFar())return;
+  const beds=needWater();
+  if(!beds.length)return;
+  const batch=waterRound={day:today(),arrive:null};
+  round(beds,(i,next)=>water(i,next,true,batch),n=>{
+   waterRound=null;roll();speak(n>1?`${n} 块地都浇好了`:'浇透了',true);
+  });
+ }
  function harvestAll(){let got=0;round(ripeBeds(),(i,next,q)=>{got+=yieldOf(i);harvest(i,next,q);},()=>speak(`收了 ${got} 筐，全进仓库了`,true));}
  function clear(i){const [,days,cost]=MORE.find(m=>m[0]===i);if(F.work<days||F.coins<cost||F.open.includes(i))return;goBed(i,()=>{F.open.push(i);record('hoe','整理一块新田',-cost);speak('又多了一块地！',true);});}
  function pcState(){
@@ -306,7 +334,7 @@ const springFarm=(()=>{
  const oldReq=requestIncomingCall;requestIncomingCall=function(id,kind='call'){if(inSpring()&&['friend_home','visit'].includes(kind))kind='call';return oldReq(id,kind);};   // nobody can be visited from the farm
  // ---------------------------------------------------------------- saves
  const oldSnap=snapshot;snapshot=function(){const s=oldSnap();s.springFarm=JSON.parse(JSON.stringify(F));return s;};
- const oldRestore=restore;restore=function(save){const r=oldRestore(save);F=Object.assign(blank(),X.blank?.()||{},save?.springFarm||{});if(!(F.coins>=0))F.coins=0;   // the stale-farm bug left some saves below zero (owner 2026-11-04)
+ const oldRestore=restore;restore=function(save){waterRound=null;const r=oldRestore(save);F=Object.assign(blank(),X.blank?.()||{},save?.springFarm||{});if(!(F.coins>=0))F.coins=0;   // the stale-farm bug left some saves below zero (owner 2026-11-04)
  // an unfinished welcome replays on the next landing; a farm that already has crops / takings is past it (a player after an
  // update: the save said 'field' with beds planted, so the beds and her own life in 茵菲谷 never switched on, 2026-11-10)
  if(inSpring()&&!F.unlocked){F.unlocked=true;F.letter=Math.max(1,F.letter||0);}
