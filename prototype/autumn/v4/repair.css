@@ -182,13 +182,15 @@
 .rw-difficulty-stars{letter-spacing:.15em;font-size:1.5em}
 
 .rw-upgrade-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
-.rw-upgrade{display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;gap:5px;
+.rw-upgrade{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;align-items:start;gap:5px;
  padding:8px;background:#ecd4ad;color:#493744;border:2px solid #352634;box-shadow:inset 0 2px #fff0c9,inset 0 -2px #ac886d}
 .rw-upgrade h3{display:flex;align-items:center;gap:5px;margin:0;font-size:1em}
 .rw-upgrade h3 img{width:18px;height:18px}
-.rw-upgrade-level{padding:2px 4px;background:#bac99d;border:1px solid #7f916e;color:#263d32;white-space:nowrap}
-.rw-upgrade p{grid-column:1/-1;margin:0;font-size:.87em}
-.rw-upgrade .rw-btn{grid-column:1/-1;justify-self:end}
+.rw-upgrade-level{color:#64554f;align-self:center;white-space:nowrap;text-align:right}
+.rw-upgrade-description{grid-column:1/-1;border-top:1px solid #ab8b70;padding-top:5px}
+.rw-upgrade p{margin:0;font-size:.87em}
+.rw-upgrade-flavor{color:#67505a;padding-bottom:3px}
+.rw-upgrade .rw-btn{grid-column:1/-1;justify-self:end;align-self:end}
 .rw-upgrade-confirm>.rw-pixel-icon{margin:auto}
 .rw-upgrade-confirm .rw-actions{justify-content:center}
 .rw-upgrade-confirm .rw-actions button:first-child{background:#bfd0a6}
@@ -200,3 +202,15 @@
   .rw-defense-tools .rw-btn{white-space:normal;line-height:1.12}
   .rw-ticket-action .rw-btn{white-space:nowrap}
 }
+
+.rw-pipe-grid{grid-template-columns:repeat(var(--rw-pipe-width,5),minmax(0,1fr))}
+.rw-pipe-grid .rw-pipe-locked:disabled{opacity:1;filter:none;background:#8a4d54;color:#fff0ce;
+ box-shadow:inset 0 2px #c57a72,inset 0 -2px #613940}
+.rw-defense-controls{justify-content:flex-end}
+.rw-defense-controls .rw-btn{min-width:30px}
+.autumn-panel[data-task-choice]{background:#edd6ae;color:#493744;border:3px solid #3b2b3c;box-shadow:inset 0 2px #fff1cf,0 4px #3b2b3c52;padding:9px;gap:8px}
+.autumn-panel[data-task-choice] h2{padding-bottom:5px;border-bottom:1px solid #b39172}
+.autumn-panel[data-task-choice] .autumn-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.autumn-panel[data-task-choice] .autumn-actions button{min-height:29px;padding:3px 5px;background:#f1c786;border-color:#493744;color:#493744;box-shadow:inset 0 2px #ffdf9b}
+.autumn-panel[data-task-choice] .autumn-actions [data-kind="activity"]{background:#cfdbb4;box-shadow:inset 0 2px #e6edcd}
+.autumn-panel[data-task-choice] .autumn-actions [data-kind="leave"]{background:#ead8bc;box-shadow:inset 0 2px #f7efd1}

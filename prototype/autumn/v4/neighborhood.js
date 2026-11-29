@@ -367,7 +367,8 @@
     if (!practice && !tutorialOrder) {
       if (order.difficulty==null) {
         const started=state.startDay===day()?state.started:0;
-        order.difficulty=started<state.upgrades.spark?1:liweiRepairDifficulty(order);
+        const rating=liweiRepairDailyRating(randomSeed("rated-orders",day()),started);
+        order.difficulty=started<state.upgrades.spark?1:rating||liweiRepairDifficulty(order);
         state.startDay=day();
         state.started=started+1;
       }
@@ -507,15 +508,15 @@
     setBody(wrap);
   }
   const upgradeOptions = [
-    {id:"sign",name:"装饰招牌",icon:"seal",price:n=>4+2*n,detail:n=>"每日容量增加 "+(2*n)+" 局"},
+    {id:"sign",name:"装饰招牌",icon:"seal",flavor:"好看的招牌，隔条街都能认出来。",price:n=>4+2*n,detail:n=>"每日容量增加 "+(2*n)+" 局"},
     {id:"decor",name:"装饰店面",icon:"spark",max:10,price:n=>5+3*n,
-      detail:n=>"看到美丽的摊位布置，就算维修失败也无妨。每天前 "+n+" 次跳单免扣局数"},
-    {id:"brand",name:"品牌溢价",icon:"bolt",max:20,price:n=>Math.ceil(4*1.13**n),
+      flavor:"看到美丽的摊位布置，就算维修失败也无妨。",detail:n=>"每天前 "+n+" 次跳单免扣局数"},
+    {id:"brand",name:"品牌溢价",icon:"bolt",flavor:"街坊念得出你的招牌，工钱也肯多给一点。",max:20,price:n=>Math.ceil(4*1.13**n),
       detail:n=>"每天首次修好奖励 +"+n+" 丢丢币"},
-    {id:"spark",name:"灵光一现",icon:"chill",max:3,price:n=>[5,9,15][n],
+    {id:"spark",name:"灵光一现",icon:"chill",flavor:"早上脑子最清亮，拧哪颗螺丝一眼就知道。",max:3,price:n=>[5,9,15][n],
       detail:n=>"每天前 "+n+" 单固定一星"},
-    {id:"reject",name:"本店拒收",icon:"guard",max:1,price:n=>n?3:7},
-    {id:"business",name:"公事公办",icon:"flag",price:()=>Math.ceil(dailyLimit()*.6),
+    {id:"reject",name:"本店拒收",icon:"guard",flavor:"什么都接，写招牌的人可没答应。",max:1,price:n=>n?3:7},
+    {id:"business",name:"公事公办",icon:"flag",flavor:"今天收起人情簿，只开收据。",price:()=>Math.ceil(dailyLimit()*.6),
       detail:()=>"今天只接付费单"},
   ];
   function supplies() {
@@ -537,7 +538,9 @@
       const purchase=button(label,()=>isFilter?chooseRejection(option):confirmUpgrade(option),{
         disabled:maxed||active||X.F.coins<price,
       });
-      card.append(header,element("small","rw-upgrade-level",progress),element("p","",detail),purchase);
+      const descriptions=element("div","rw-upgrade-description");
+      descriptions.append(element("p","rw-upgrade-flavor",option.flavor),element("p","",detail));
+      card.append(header,element("small","rw-upgrade-level",progress),descriptions,purchase);
       return card;
     });
     const wrap=element("div","rw-upgrade-grid");
@@ -654,11 +657,17 @@
     } else if(tasks.length===1 && (id===stallId || travelers[id])) {
       doStep(tasks[0]);
     } else {
+      const activities={
+        canteen:"吃点东西吧",market:"挑点吃的",syrup:"尝点枫糖",swing:"荡秋千",plaza:"坐一会儿",
+        lookout:"看看远处",notice:"看公告",hotel:"看看客房",clinic:"找苏医生聊聊",pier:"看看旧码头",
+        nursery:"看看苗圃",koi:"喂锦鲤",bath:"回住处洗澡",townhall:"看看市政厅的告示",
+      };
+      const normal=activities[id];
       city.panel(titleAt(id),"",[
-        ...tasks.map(q=>[q.title,()=>doStep(q)]),
-        ["继续原本的活动",()=>{ignoreSite=true;try{city.interact(id);}finally{ignoreSite=false;}}],
-        ["先离开"],
-      ]);
+        ...tasks.map(q=>[q.title,()=>doStep(q),"quest"]),
+        ...(normal?[[normal,()=>{ignoreSite=true;try{city.interact(id);}finally{ignoreSite=false;}},"activity"]]:[]),
+        ["先离开",null,"leave"],
+      ],{taskChoice:true});
     }
     return true;
   }

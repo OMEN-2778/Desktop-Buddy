@@ -69,7 +69,8 @@ const { chromium } = require("playwright");
         const start=liweiRepairBoardGames({order,button:labeled,row,note,
           setBody:el=>host.replaceChildren(el),sound:()=>{},later:fn=>{next=fn;},
           win:()=>{won=true;},fail:()=>{failed=true;}});
-        start[type]();
+        if(type==="pipes")runLiweiRepair({...order,type},{element:make,button:labeled,setBody:el=>host.replaceChildren(el),sound:()=>{},alive:()=>!won},()=>{won=true;});
+        else start[type]();
         const cells=()=>[...host.querySelectorAll(".rw-board button")];
         const tick=()=>{const step=next;next=null;step?.();};
         run({cells,tick,press,won:()=>won,failed:()=>failed});
@@ -115,6 +116,57 @@ const { chromium } = require("playwright");
         }
         if(!heavy||!produced||!won())throw Error("full defense did not support mixed towers through the armored wave");
       });
+      for(let seed=0;seed<36;seed++){
+        const grades=Array.from({length:20},(_,i)=>liweiRepairDailyRating(seed,i)).filter(Boolean).sort();
+        if(grades.join()!=="4,4,5")throw Error("daily difficulty reservations");
+      }
+      for(const difficulty of [4,5]){
+        exercise("defense",({cells,tick,press,won,failed})=>{
+          const charge=()=>Number(host.querySelector(".rw-defense-stat").textContent.match(/\d+/)[0]);
+          const starting=charge();
+          cells()[0].click();cells()[0].click();
+          if(charge()!==starting)throw Error("placement refund");
+          cells()[0].click();
+          host.querySelector('[aria-label="扳手"]').click();cells()[0].click();
+          if(charge()!==starting-3)throw Error("wrench refunded charge");
+          press("线圈 3");
+          for(const i of [0,6,12])cells()[i].click();
+          press("接通电源");
+          const max=difficulty===4?6:10;
+          if(!host.textContent.includes("波次 1/"+max))throw Error("incorrect wave count");
+          for(let i=0;i<2400&&!won()&&!failed();i++){
+            if(i>0&&i%18===0&&charge()>=5){
+              const empty=[7,13,1,2,8,14,3,9,15,4,10,16,0,6,12].find(pos=>!cells()[pos].disabled&&!cells()[pos].querySelector("img"));
+              if(empty!=null){press("穿甲管 5");cells()[empty].click();}
+            }
+            tick();
+          }
+          if(!won())throw Error("high difficulty defense lost: "+difficulty+" "+host.textContent.slice(0,55));
+        },{seed:912,difficulty});
+      }
+      for(const difficulty of [4,5]){
+        const seed=9337, draw=liweiRepairRandom(seed), width=difficulty+2, height=difficulty+1;
+        for(let i=0;i<width*height;i++)draw(4);
+        let x=0;
+        const route=[], rows=height-1+draw(2);
+        for(let y=0;y<rows;y++){
+          route.push(y*width+x);
+          const to=y%2?draw(2):width-1-draw(2);
+          while(x!==to){x+=Math.sign(to-x);route.push(y*width+x);}
+        }
+        exercise("pipes",({press,won})=>{
+          const tiles=()=>[...host.querySelectorAll(".rw-pipe-grid button")];
+          const locks=tiles().filter(b=>b.classList.contains("rw-pipe-locked"));
+          if(locks.length<(difficulty===4?4:8)||locks.some(b=>!b.disabled))throw Error("pipe locks");
+          for(let i=0;i<route.length-1;i++){
+            const dir=[1,width,-1,-width].indexOf(route[i+1]-route[i]);
+            for(let attempt=0;attempt<4&&tiles()[route[i]].textContent!==["→","↓","←","↑"][dir];attempt++)
+              tiles()[route[i]].click();
+          }
+          press("开水试流");
+          if(!won())throw Error("fixed cells made the pipes unsolvable");
+        },{seed,difficulty});
+      }
       exercise("mines",({cells,press,won,failed})=>{
         press("改用插旗");cells()[1].click();
         if(!cells()[1].getAttribute("aria-label").includes("已标记"))throw Error("flag missing");
@@ -242,6 +294,7 @@ const { chromium } = require("playwright");
       const t=__workCheck;
       const before=springFarm.X.F.coins;
       t.go("canteen");
+      if(!document.querySelector('.autumn-panel[data-task-choice] [data-kind="activity"]')?.textContent.includes("吃点东西吧"))throw Error("canteen action label");
       t.pick("黑板少了个零");
       await t.speak();
       t.go("laundry");

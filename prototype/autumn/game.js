@@ -266,10 +266,11 @@ function makeSeason_autumn(opts, DATA) {
         if (lastFocus?.isConnected) lastFocus.focus();
         lastFocus = null;
     }
-    function panel(title, text, choices, {sceneConfirm = false} = {}) {
+    function panel(title, text, choices, {sceneConfirm = false, taskChoice = false} = {}) {
         pauseModal();
         gameAudio.sound("ui-open",.43,{tag:"autumn-panel"});
         modal.toggleAttribute("data-scene-confirm",sceneConfirm);
+        modal.toggleAttribute("data-task-choice",taskChoice);
         const h = document.createElement("h2");
         h.textContent = title;
         const body = document.createElement("div");
@@ -280,9 +281,10 @@ function makeSeason_autumn(opts, DATA) {
         body.hidden = !text;
         const actions = document.createElement("div");
         actions.className = "autumn-actions";
-        for (const [label, fn] of choices) {
+        for (const [label, fn, kind] of choices) {
             const b = document.createElement("button");
             b.textContent = label;
+            if (taskChoice && kind) b.dataset.kind=kind;
             b.onclick = () => {
                 close();
                 fn?.();

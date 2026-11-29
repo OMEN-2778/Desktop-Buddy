@@ -15,8 +15,20 @@ function liweiRepairRandom(seed) {
   };
 }
 
+function liweiRepairDailyRating(seed,slot) {
+  const draw=liweiRepairRandom(seed);
+  const slots=Array.from({length:9},(_,i)=>i+3);
+  for (const rating of [5,4,4]) {
+    const [chosen]=slots.splice(draw(slots.length),1);
+    if (chosen===slot) return rating;
+  }
+}
+
 function liweiRepairDifficulty(order) {
-  return order.id==="tutorial" ? 1 : 1+liweiRepairRandom(order.seed ^ 0x729b31)(3);
+  if (order.id==="tutorial") return 1;
+  if (order.rating) return order.rating;
+  const draw=liweiRepairRandom(order.seed ^ 0x729b31);
+  return draw(100)<7 ? 4+draw(2) : 1+draw(3);
 }
 
 function runLiweiRepair(order, ui, complete) {
@@ -46,9 +58,10 @@ function runLiweiRepair(order, ui, complete) {
     const parts = ["前轮","链条","后刹"];
     const problem = draw(parts.length);
     const wobble = 1+draw(2);
+    const required=Math.max(3,difficulty);
     let phase = "idle", position = 0, fixed = 0, picked = -1, attempts = 0, slots=[];
     function tick() {
-      if (document.hidden) { later(tick,[135,105,80][difficulty-1]); return; }
+      if (document.hidden) { later(tick,[135,105,80,76,68][difficulty-1]); return; }
       position = (position+1)%12;
       if (position === 3 && picked === problem) sound("fault");
       if (position === 0 && ++attempts === 8-difficulty) { fail("试转超时。"); return; }
@@ -56,14 +69,14 @@ function runLiweiRepair(order, ui, complete) {
         if(i===position)slot.append(element("b","rw-signal"));
         else slot.replaceChildren();
       });
-      later(tick,[135,105,80][difficulty-1]);
+      later(tick,[135,105,80,76,68][difficulty-1]);
     }
     function align() {
       if (picked !== problem) { sound("fault"); return; }
       const target = (fixed*3+wobble+2)%12;
-      if (Math.abs(target-position)>[2,1,0][difficulty-1]) { sound("fault"); return; }
+      if (Math.abs(target-position)>[2,1,0,1,1][difficulty-1]) { sound("fault"); return; }
       sound("switch");
-      if (++fixed === 3) win();
+      if (++fixed === required) win();
       else render();
     }
     function render() {
@@ -76,7 +89,7 @@ function runLiweiRepair(order, ui, complete) {
       });
       const visual = row("rw-bike",slots);
       setBody(row("rw-game",[
-        note("校正进度 " + fixed + " / 3"),
+        note("校正进度 " + fixed + " / " + required),
         note(parts[problem] + "试转时有异响。选中零件，指针走到绿色区时点「校正」。"),
         row("rw-actions",parts.map((part,i) => {
           const b=button(part,()=>{ picked=i; sound("select"); render(); });
@@ -92,14 +105,38 @@ function runLiweiRepair(order, ui, complete) {
   function pipes() {
     const draw=liweiRepairRandom(order.seed);
     const path=[];
-    const width=5, height=4, board=Array.from({length:width*height},()=>draw(4));
+    const width=difficulty>=4?difficulty+2:5;
+    const height=difficulty>=4?difficulty+1:4;
+    const board=Array.from({length:width*height},()=>draw(4));
     const arrows=["→","↓","←","↑"];
-    const turn=draw(3)+1, endRow=difficulty===2?draw(2)+2:difficulty===1?1:3;
-    for(let x=0;x<turn;x++) path.push(x);
-    for(let y=0;y<endRow;y++) path.push(y*width+turn);
-    for(let x=turn;x<width;x++) path.push(endRow*width+x);
-    const outlet=path.at(-1);
-    let trace=[], successes=0, text="点格子顺时针转向。让水从左上角流到蓝桶。";
+    if (difficulty>=4) {
+      let x=0;
+      const rows=height-1+draw(2);
+      for(let y=0;y<rows;y++) {
+        path.push(y*width+x);
+        const to=y%2?draw(2):width-1-draw(2);
+        while (x!==to) {
+          x+=Math.sign(to-x);
+          path.push(y*width+x);
+        }
+      }
+    } else {
+      const turn=draw(3)+1, endRow=difficulty===2?draw(2)+2:difficulty===1?1:3;
+      for(let x=0;x<turn;x++) path.push(x);
+      for(let y=0;y<endRow;y++) path.push(y*width+turn);
+      for(let x=turn;x<width;x++) path.push(endRow*width+x);
+    }
+    const outlet=path.at(-1), locked=new Set();
+    if (difficulty>=4) {
+      const route=path.slice(1,-1);
+      for (let i=0;i<(difficulty===4?4:8);i++) {
+        const cell=route.splice(draw(route.length),1)[0];
+        locked.add(cell);
+        board[cell]=[1,width,-1,-width].indexOf(path[path.indexOf(cell)+1]-cell);
+      }
+      for (const [i] of board.entries()) if (!path.includes(i)&&draw(7)===0) locked.add(i);
+    }
+    let trace=[], successes=0, text=difficulty>=4?"接到蓝桶。红色管格不能转。":"点格转管，让水流到蓝桶。";
     function test() {
       trace=[];let at=0;
       for (let i=0;i<board.length;i++) {
@@ -117,14 +154,17 @@ function runLiweiRepair(order, ui, complete) {
     let hint=-1;
     function render() {
       const boardNode=row("rw-grid",board.map((d,i)=>{
-        const b=button(i===outlet?"桶":arrows[d],()=>{board[i]=(d+1)%4;trace=[];sound("tick");render();},{label:"第 "+(Math.floor(i/width)+1)+" 行第 "+(i%width+1)+" 格 "+(i===outlet?"出水桶":arrows[d]),disabled:i===outlet});
+        const b=button(i===outlet?"桶":arrows[d],()=>{board[i]=(d+1)%4;trace=[];sound("tick");render();},{label:"第 "+(Math.floor(i/width)+1)+" 行第 "+(i%width+1)+" 格 "+(i===outlet?"出水桶":arrows[d]),disabled:i===outlet||locked.has(i)});
+        if (locked.has(i)) b.classList.add("rw-pipe-locked");
         if (trace.includes(i)) b.classList.add("rw-stream");
         if (i===hint || i===0 || i===outlet) b.classList.add("rw-picked");
         return b;
       }));
+      boardNode.style.setProperty("--rw-pipe-width",width);
+      boardNode.classList.add("rw-pipe-grid");
       setBody(row("rw-game",[note(text),boardNode,row("rw-actions",[
         button("开水试流",test),
-        button("看看中段",()=>{hint=path[Math.floor(path.length/2)];sound("select");render();},{disabled:successes===0||difficulty===3}),
+        button("看看中段",()=>{hint=path[Math.floor(path.length/2)];sound("select");render();},{disabled:successes===0||difficulty>=3}),
         ...(successes&&ui.skip?[button("我修不了这个",ui.skip)]:[])
       ])]));
     }
@@ -134,9 +174,9 @@ function runLiweiRepair(order, ui, complete) {
     const draw=liweiRepairRandom(order.seed);
     const route = draw(2) ? [0,1,2,3,4,9,14,13,12,11,10,15,20,21,22,23,24]
       : [0,5,6,7,8,9,14,13,12,11,10,15,20,21,22,23,24];
-    const obstacles=new Set(Array.from({length:24},(_,i)=>i).filter(i=>!route.includes(i)&&draw(5-difficulty)===0));
+    const obstacles=new Set(Array.from({length:24},(_,i)=>i).filter(i=>!route.includes(i)&&draw(Math.max(2,5-difficulty))===0));
     const first=route[1+draw(3)], last=20+draw(4);
-    const reels=difficulty===1?[first,last]:difficulty===2?[first,9,last]:[first,9,15,last];
+    const reels=difficulty===1?[first,last]:difficulty===2?[first,9,last]:difficulty===3?[first,9,15,last]:difficulty===4?[first,9,12,15,last]:[first,9,14,12,15,last];
     reels.forEach(i=>obstacles.delete(i));
     let walked=[0], next=0, hint="依次经过号码导轮，最后绕到右下角。空格只绕一次。";
     function move(i) {
@@ -170,7 +210,7 @@ function runLiweiRepair(order, ui, complete) {
   restart = {bike,pipes,tape,...boards}[liweiRepairMode(order.type)];
   function begin() {
     if (!ui.reveal) {restart();return;}
-    const stars=element("div","rw-difficulty-stars","★".repeat(difficulty)+"☆".repeat(3-difficulty));
+    const stars=element("div","rw-difficulty-stars","★".repeat(difficulty)+"☆".repeat(5-difficulty));
     stars.setAttribute("aria-label",difficulty+" 星");
     setBody(row("rw-difficulty",[title("难度"),stars]));
     later(restart,950);

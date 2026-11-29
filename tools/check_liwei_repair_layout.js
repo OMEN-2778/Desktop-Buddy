@@ -106,6 +106,12 @@ const {chromium}=require("playwright");
           await open("defense",scale);
           await mode(control("店面升级"));
           await inspect(scale+" 店面升级");
+          assert(await panel.evaluate(el=>[...el.querySelectorAll(".rw-upgrade")].every(card=>{
+            const buy=card.querySelector("button").getBoundingClientRect(), bounds=card.getBoundingClientRect();
+            const divider=getComputedStyle(card.querySelector(".rw-upgrade-description")).borderTopWidth;
+            return Math.abs(bounds.bottom-buy.bottom-(bounds.right-buy.right))<2&&parseFloat(divider)>0;
+          })),name+" "+scale+" 升级按钮没有靠齐卡片右下角");
+
           await mode(panel.locator(".rw-upgrade").filter({hasText:"装饰招牌"}).getByRole("button"));
           await inspect(scale+" 支付确认");
           await mode(control("取消"));

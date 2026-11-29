@@ -20,7 +20,7 @@ function liweiRepairBoardGames({order, button, row, note, setBody, sound, later,
   const defense=()=>liweiRepairDefense({order,button,cell,row,note,setBody,sound,later,win,fail,position});
 
   function mines() {
-    const draw=liweiRepairRandom(order.seed), width=6, count=[4,6,9][(order.difficulty ?? 2)-1];
+    const draw=liweiRepairRandom(order.seed), width=6, count=[4,6,9,11,13][(order.difficulty ?? 2)-1];
     const slots=Array.from({length:width*width},(_,i)=>i);
     const neighbors=slots.map(i=>slots.filter(j=>i!==j &&
       Math.abs(i%width-j%width)<=1 && Math.abs(Math.floor(i/width)-Math.floor(j/width))<=1));
@@ -109,7 +109,7 @@ function liweiRepairBoardGames({order, button, row, note, setBody, sound, later,
         if (stone) return;
         const difficulty=order.difficulty ?? 2;
         const attack=score(i,2), block=score(i,1);
-        const value=attack*(difficulty===1?1.6:1.2)+block*(difficulty===3?1.18:.8)+draw(difficulty===1?27:6);
+        const value=attack*(difficulty===1?1.6:1.2)+block*(difficulty>=3?1.18+(difficulty-3)*.34:.8)+draw(difficulty===1?27:difficulty>=4?2:6);
         if (value>best) {at=i;best=value;}
       });
       thinking=false;

@@ -19,10 +19,11 @@ DRAWINGS = {
     "battery": ("............","...oooooo...","...ohhddo...",".ooohhddooo.",".ohhhhhmddo.",".ohmmhmdddo.",".ohmmhmdddo.",".ommhhmdddo.",".ommmdddddo.",".oddddddddo.","..oooooooo..","............"),
     "runner": ("............","....oooo....","...ohhddo...",".oohhmmddo..",".ohmommddoo.",".ommomdddodo","..ohmdddodoo","...oddddooo.","..oooodoo...","..ohhodo....","...oooo.....","............"),
     "armored": ("............","..oooooooo..",".ohhhhhhddo.",".ohmhhmdddo.",".ohmomomddo.",".ommommdddo.",".ommmmmdddo.",".ommmmddddo.",".oddddddddo.","..oooooooo..","..ooo..ooo..","............"),
+    "wrench": ("............","..ooo..oo...","..ohho.oo...","..ohmoodo...","...ohmdo....","....ohdo....",".....ohdo...","......ohdo..",".......ohdo.","........odo.",".........oo.","............"),
 }
 
 def build():
-    ramps = [P.teal, P.steel, P.clay, P.clay, P.slate, P.linen, P.walnut, P.mustard, P.mustard, P.oak, P.sea_grey, P.mustard, P.sage, P.clay, P.slate]
+    ramps = [P.teal, P.steel, P.clay, P.clay, P.slate, P.linen, P.walnut, P.mustard, P.mustard, P.oak, P.sea_grey, P.mustard, P.sage, P.clay, P.slate, P.steel]
     return {
         f"liwei_repair_icon_{key}": Sprite.from_grid("\n".join(grid), dict(zip("odmh", (ramp[i] for i in (0,1,2,-1)))))
         for (key, grid), ramp in zip(DRAWINGS.items(), ramps, strict=True)
