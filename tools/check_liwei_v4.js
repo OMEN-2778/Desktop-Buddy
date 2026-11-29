@@ -31,7 +31,8 @@ for (const [chapter, scene] of Object.entries(scripts)) {
     executablePath: "/usr/bin/chromium",
     args: ["--no-sandbox"],
   });
-  const html = fs.readFileSync("desktop/dist/map-test/index.html");
+  const formal = process.env.LIWEI_FORMAL_HTML;
+  const html = fs.readFileSync(formal || "desktop/dist/map-test/index.html");
   try {
     await Promise.all(
       [0, 1].map(async (branch) => {
@@ -52,7 +53,7 @@ for (const [chapter, scene] of Object.entries(scripts)) {
             ? r.fulfill({ contentType: "text/html;charset=utf-8", body: html })
             : r.abort(),
         );
-        await p.goto("http://test.local/?liwei=4");
+        await p.goto(formal ? "http://test.local/" : "http://test.local/?liwei=4");
         await p.waitForFunction(
           () =>
             window.liweiStory &&
@@ -81,7 +82,14 @@ for (const [chapter, scene] of Object.entries(scripts)) {
           const now = performance.now.bind(performance);
           performance.now = () => now() + t;
         });
-        await p.locator("[data-dest=autumn_test]").click();
+        if (formal) {
+          assert(await p.evaluate(() => typeof LIWEI_RELEASE !== "undefined" &&
+            document.querySelector("#seasonGameTest").getBoundingClientRect().width === 0 &&
+            !document.querySelector("#liweiRepairTest")));
+          await p.evaluate(() => {sim.t=SEASON_DAYS*2*1440+10*60;throughDoor("front");});
+        } else {
+          await p.locator("[data-dest=autumn_test]").click();
+        }
         await p.waitForFunction(() => sim.place === "front" && !wiping);
         await p.evaluate(() => {
           const now = realClock, frames = new Set();

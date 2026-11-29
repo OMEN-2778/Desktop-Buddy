@@ -677,6 +677,8 @@
     }
     const tasks=activeAt(id);
     if (!tasks.length) return false;
+    // The office already hosts both its lodging action and available task choices.
+    if(id==="detective_home"&&taskWalk?.id!==id)return false;
     if(taskWalk?.id===id&&tasks.includes(taskWalk.quest)){
       const quest=taskWalk.quest;
       taskWalk=null;
@@ -688,7 +690,7 @@
         canteen:"吃点东西吧",market:"挑点吃的",syrup:"尝点枫糖",swing:"荡秋千",plaza:"坐一会儿",
         lookout:"看看远处",notice:"看公告",hotel:"看看客房",clinic:"找苏医生聊聊",pier:"看看旧码头",
         nursery:"看看苗圃",koi:"喂锦鲤",bath:"回住处洗澡",townhall:"看看市政厅的告示",
-        detective_home:"看看事务所",reeds:"在芦苇荡走走",
+        reeds:"在芦苇荡走走",
       };
       const normal=activities[id];
       city.panel(titleAt(id),"",[
