@@ -892,7 +892,9 @@
   setInterval(()=>{control.hidden=!(inTown()&&state.shopOpen);},350);
   const testUrl=new URL(location.href);
   const repairTest=testUrl.searchParams.get("repair-test")==="1";
-  if (repairTest) {
+  if (typeof LIWEI_RELEASE !== "undefined") {
+    control.remove();
+  } else if (repairTest) {
     const controls=element("span","");
     controls.id="liweiRepairTest";
     const stepLabel=element("span","");

@@ -1,8 +1,8 @@
 """Build the full game with the season-map adapters.
   default: test-only page desktop/dist/map-test/index.html (all season maps, cheats, own save keys).
   --mobile: the same 茵菲谷 release injected into prototype/demo/mobile.html (手机版, owner 2026-11-03).
-  --release (owner 2026-11-03 → 0.2 茵菲谷; 2026-11-07 → 0.3 adds 草帽湾): the formal game with 茵菲谷 and 草帽湾 (autumn unreachable,
-  no cheats or test panel, the player's own save), written over prototype/demo/index.html for
+  --release: the formal desktop game with 茵菲谷, 草帽湾 and 栗尾市,
+  no cheats or test panel, written over prototype/demo/index.html for
   desktop/scripts/copy-web.mjs. Run tools/make_demo.py first."""
 from pathlib import Path
 import hashlib,json,sys,re,subprocess,tempfile
@@ -153,15 +153,15 @@ def main():
     page=page.replace("if(place==='park')","if(place==='summer_test'){if(typeof seasonMapTest!=='undefined'&&seasonMapTest.state.summer?.state.inside)return 'BGM/seasons/indoor-all-seasons.mp3';return season==='autumn'?'BGM/seasons/autumn-day.mp3':'BGM/seasons/summer-day.mp3';}if(place==='autumn_test')return 'BGM/park/festival-streetlights.mp3';if(place==='spring_test')return 'BGM/infei/infei-'+(night?'night':season)+'.mp3';if(place==='airport_test')return 'BGM/infei/infei-airport.mp3';if(place==='park')")
     for key in ([] if RELEASE else ['buddy-save','buddy-settings','buddy-look-v2','buddy-look-at']):
         page=page.replace('"'+key+'"','"season-test-'+key+'"')
-    autumn=(ROOT/'prototype/autumn/navigation.js').read_text()+'\n'+(ROOT/'prototype/autumn/story.js').read_text()+(ROOT/'prototype/autumn/game.js').read_text()+'\nconst AUTUMN_MAP_DATA='+json.dumps(autumn_data() if RELEASE else town_runtime_data(),ensure_ascii=False,separators=(',',':'))+';\n'
+    autumn=(ROOT/'prototype/autumn/navigation.js').read_text()+'\n'+(ROOT/'prototype/autumn/story.js').read_text()+(ROOT/'prototype/autumn/game.js').read_text()+'\nconst AUTUMN_MAP_DATA='+json.dumps(autumn_data() if MOBILE else town_runtime_data(),ensure_ascii=False,separators=(',',':'))+';\n'
     source='const SEASON_FURNITURE = '+json.dumps(furniture_masks(),separators=(',',':'))+';\n'+autumn+(ROOT/'prototype/season/effects.js').read_text()+controller('spring',spring_data())+controller('summer',SU.runtime_data())+(ROOT/'prototype/map-test/people.js').read_text()+(RELEASE_CHEATS if RELEASE else (ROOT/'prototype/map-test/cheats.js').read_text())+(ROOT/'prototype/map-test/adapter.js').read_text()
     import base64
     airport_images={k:'data:image/png;base64,'+base64.b64encode((ROOT/('art/out/concept/'+k+'.png')).read_bytes()).decode() for k in ['airport_terminal','airport_vista','airport_terminal_front','airport_plane','airport_cabin','airport_cabin_front','trip_airport']}
     source+=farm_story_source()
-    if RELEASE:source='var SEASON_RELEASE=true;   /* the formal game: 茵菲谷 + 草帽湾 (0.3, owner 2026-11-07), not 栗尾市; first, so every file sees it */\n'+source
+    if RELEASE:source='var SEASON_RELEASE=true;\n'+('' if MOBILE else 'var LIWEI_RELEASE=true;\n')+source
     if not RELEASE:source+='\nconst SEASON_TEST_PAGE=true;   /* 内测: 草帽湾 flights from the airport */\n'
     source+='\nconst AIRPORT_IMAGES='+json.dumps(airport_images)+';\n'+(ROOT/'prototype/airport/flight.js').read_text()+(ROOT/'prototype/airport/planes.js').read_text()+'\n'+(ROOT/'prototype/map-test/airport.js').read_text()+'\n'+(ROOT/'prototype/map-test/spring_cards.js').read_text()+(ROOT/'prototype/map-test/spring_talk.js').read_text()+(ROOT/'prototype/map-test/spring_story.js').read_text()+(ROOT/'prototype/map-test/gift_thanks.js').read_text()+'\n'+(ROOT/'prototype/map-test/infei_farm.js').read_text()+'\n'+(ROOT/'prototype/map-test/infei_more.js').read_text()+'\n'+(ROOT/'prototype/map-test/infei_more2.js').read_text()+'\n'+(ROOT/'prototype/map-test/season_night.js').read_text()+'\n'+(ROOT/'prototype/map-test/season_house.js').read_text()+'\n'+(ROOT/'prototype/map-test/infei_home.js').read_text()+'\nconst QUEST_ICONS='+json.dumps(quest_icons())+';\nconst INFEI_COVERS='+json.dumps({k:SP.uri(ROOT/f'art/out/concept/infei_cover_{k}.png') for k in ('mine','parents')})+';\n'+'\n'+(ROOT/'prototype/map-test/quest_panel.js').read_text()+'\n'+(ROOT/'prototype/map-test/infei_quests.js').read_text()+'\n'+(ROOT/'prototype/map-test/infei_side.js').read_text()+'\n'+(ROOT/'prototype/map-test/infei_audio.js').read_text()+'\n'+(ROOT/'prototype/map-test/infei_hover.js').read_text()+'\nconst SUMMER_LIFE_ART='+json.dumps({'humpback':SP.uri(ROOT/'art/out/concept/summer_humpback.png'),'stall':SP.uri(ROOT/'art/out/concept/summer_hero_stall.png'),'cover':SP.uri(ROOT/'art/out/concept/summer_lodge_cover.png'),'flower':SP.uri(ROOT/'art/out/concept/summer_flower_stall.png'),**{k:SP.uri(ROOT/f'art/out/concept/summer_market_{v}.png') for k,v in (('mbg','bg'),('msky','sky'),('mfar','far'),('mmid','mid'),('fruit','fruit'),('fish','fish'),('hat','hat'),('fountain','fountain'),('cafe','cafe'))}})+';\n'+(ROOT/'prototype/map-test/summer_life.js').read_text()+'\n'+(ROOT/'prototype/map-test/summer_more.js').read_text()+'\n'+(ROOT/'prototype/map-test/bay_friends.js').read_text()+'\n'+(ROOT/'prototype/map-test/summer_cards.js').read_text()+'\n'+(ROOT/'prototype/map-test/summer_float.js').read_text()+'\n'+(ROOT/'prototype/map-test/season_auto.js').read_text()+'\n'+(ROOT/'prototype/map-test/summer_lodge.js').read_text()+'\n'+(ROOT/'prototype/map-test/autumn_home.js').read_text()+'\n'+(ROOT/'prototype/map-test/season_social.js').read_text()+'\n'+(ROOT/'prototype/map-test/season_parents.js').read_text()+'\n'+(ROOT/'prototype/map-test/season_motion.js').read_text()+'\n'+(ROOT/'prototype/map-test/summer_hover.js').read_text()+'\n'+(ROOT/'prototype/map-test/infei_ui.js').read_text()
-    if not RELEASE:
+    if not MOBILE:
         v4 = ROOT / 'prototype/autumn/v4'
         page = page.replace("if(place==='autumn_test')return 'BGM/park/festival-streetlights.mp3';",
             "if(place==='autumn_test')return window.liweiNeighborhood?.music() || 'BGM/liwei/lake-radio-'+(seasonMapTest.state.autumn.state.stage>=4?'clean':'polluted')+'.mp3';")
@@ -169,7 +169,7 @@ def main():
         liwei_audio += [f'SFX/game/{f.name}' for f in sorted((ROOT/'AUDIO_LIBRARY/LIWEI').glob('liwei-repair-*.mp3'))]
         k=page.index('const GAME_AUDIO_FILES = [')+len('const GAME_AUDIO_FILES = [')
         page=page[:k]+','.join(map(json.dumps,liwei_audio))+','+page[k:]
-        # The base version hash does not cover the test-only soundtrack.
+        # The base version hash does not cover the city soundtrack.
         repair_revision=hashlib.sha256((ROOT/'AUDIO_LIBRARY/LIWEI/repair-after-hours.mp3').read_bytes()).hexdigest()[:8]
         page=re.sub(r'(const GAME_AUDIO_VERSION\s*=\s*")([^"]+)(")',
                     lambda token:token[1]+token[2]+'-'+repair_revision+token[3],page,count=1)
@@ -188,11 +188,12 @@ def main():
         source += '\nconst LIWEI_ARCADE_ART=' + json.dumps(arcade) + ';'
         source += '\n' + '\n'.join((v4/name).read_text() for name in ('neighborhood-data.js','repair-defense.js','repair-board-games.js','repair-questions.js','repair-arcade.js','repair-games.js','neighborhood.js'))
         page = page.replace('</style>', (v4/'repair.css').read_text() + '\n</style>', 1)
-        testing = 'new URLSearchParams(location.search).get("repair-test")==="1"'
-        page = page.replace('"season-test-buddy-save"',
-            f'({testing}?"liwei-repair-buddy-save":new URLSearchParams(location.search).has("liwei")?"liwei-v4-buddy-save":"season-test-buddy-save")')
-        for key in ('settings','look-v2','look-at'):
-            page = page.replace(f'"season-test-buddy-{key}"', f'({testing}?"liwei-repair-buddy-{key}":"season-test-buddy-{key}")')
+        if not RELEASE:
+            testing = 'new URLSearchParams(location.search).get("repair-test")==="1"'
+            page = page.replace('"season-test-buddy-save"',
+                f'({testing}?"liwei-repair-buddy-save":new URLSearchParams(location.search).has("liwei")?"liwei-v4-buddy-save":"season-test-buddy-save")')
+            for key in ('settings','look-v2','look-at'):
+                page = page.replace(f'"season-test-buddy-{key}"', f'({testing}?"liwei-repair-buddy-{key}":"season-test-buddy-{key}")')
     # 茵菲谷 audio (AUDIO_LIBRARY/INFEI, never in the release): served from /map-test/audio/ like the game's own files
     infei=[f'BGM/infei/{f.name}' for f in sorted((ROOT/'AUDIO_LIBRARY/INFEI/BGM').glob('*.mp3'))]+[f'SFX/game/{f.name}' for f in sorted((ROOT/'AUDIO_LIBRARY/INFEI/SFX').glob('*.mp3'))]
     k=page.index('const GAME_AUDIO_FILES = [')+len('const GAME_AUDIO_FILES = [')
@@ -205,7 +206,7 @@ def main():
     page=page.replace('</style>',(ROOT/'prototype/map-test/style.css').read_text()+(ROOT/'prototype/demo/farm_ui.css').read_text()+'\n</style>',1)
     if RELEASE:
         page=page.replace('</style>','#seasonGameTest{display:none!important}\n</style>',1)
-        src.write_text(page);print(('mobile' if MOBILE else 'release')+' page with 茵菲谷',round(len(page)/1024),'KiB');return
+        src.write_text(page);print(('mobile' if MOBILE else 'release')+' season-map page',round(len(page)/1024),'KiB');return
     page=page.replace('<title>Buddy 小屋</title>','<title>Desktop Buddy · 季节地图测试</title>')
     start=page.index('<script>')+8;end=page.index('</script>',start)
     with tempfile.TemporaryDirectory(prefix='buddy-season-test-') as tmp:

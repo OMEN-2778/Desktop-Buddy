@@ -84,7 +84,8 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
       const correction=question.kind==="常识"
         ? ["咦？我核了一遍，应该是","我又查了下，这题是","等等，我抄错了。应该是"]
         : ["我再想想。要不这样好了：","啊，我可能还是更愿意这么做：","这句说不出口，我试试这个："];
-      const feedback=correct?question.reply:correction[order.seed%correction.length]+question.choices[0];
+      const reaction=["……这话我回去可不敢照说。","你是不是收摊收早了？","我笑归笑，事还得办。","好，笑完咱们说正经的。"];
+      const feedback=correct?question.reply:(index===1?reaction[order.seed%reaction.length]+" ":"")+correction[order.seed%correction.length]+question.choices[0];
       setBody(row("rw-game rw-conversation",[row("rw-customer-quote",[note(feedback)]),
         button("继续",()=>{
           ui.answerQuestion?.();
@@ -100,8 +101,19 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
   }
 
   function cannon() {
-    const draw=liweiRepairRandom(order.seed), width=264, height=164;
+    const draw=liweiRepairRandom(order.seed), offerDraw=liweiRepairRandom(order.seed^0x4531), width=264, height=164;
     const duration=[60,82,105,135,170][level-1], maxHealth=8;
+    // Only the center shot carries an element. Side shots and splash never trigger it.
+    const elements={
+      fire:{name:"余烬弹",detail:"燃烧 2 秒，重复命中只刷新",ranked:"提高燃烧伤害",icon:"spark",color:"#ff9a5f"},
+      ice:{name:"霜纹弹",detail:"冻结短瞬，重型敌人抗冻",ranked:"延长冻结，仍有冷却",icon:"chill",color:"#a7eef4"},
+      shock:{name:"弧光弹",detail:"电弧跳向附近一个敌人",ranked:"电弧可跳向两个敌人",icon:"bolt",color:"#f2df84"},
+      acid:{name:"蚀刻弹",detail:"破甲 2 秒，后续直击增伤",ranked:"提高破甲增伤",icon:"battery",color:"#a8db84"},
+    };
+    const elementalSpecs=Object.entries(elements).map(([key,element])=>[
+      element.name,element.detail,element.icon,g=>{g.elements[key]=(g.elements[key]||0)+1;},
+      g=>(g.elements[key]||0)<2,element.ranked,key,
+    ]);
     const specs=[
       ["动力线圈","每发伤害 +1.4","coil",g=>g.damage+=1.4],
       ["连发机匣","射速提高 22%","runner",g=>g.reload=Math.max(.115,g.reload*.82),g=>g.reload>.116],
@@ -119,6 +131,7 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     const sprites=Object.fromEntries(Object.entries(LIWEI_ARCADE_ART).map(([key,src])=>{
       const image=new Image();image.src=src;return [key,image];
     }));
+    const ammo=note("");ammo.hidden=true;
     const opening=note("尝试解决所有问题…开火！");
     const hud=note(""), gauge=element("progress","rw-cannon-gauge"), controls=row("rw-cannon-controls",[]);
     gauge.setAttribute("aria-label","升级电量");
@@ -128,22 +141,24 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     pause.hidden=true;
     const start=button("启动炮台",()=>{running=true;opening.remove();pause.hidden=false;start.hidden=true;});
     const enemies=[],bullets=[],effects=[];
-    const gun={damage:2.6,reload:.50,hp:maxHealth,split:1,slow:0,gain:1,splash:0};
+    const gun={damage:2.6,reload:.50,hp:maxHealth,split:1,slow:0,gain:1,splash:0,elements:{},cycle:0};
     let stopped=false,running=false,paused=false,choosing=false,anim=0,last=0,time=0,spawnIn=.6,fireIn=0,experience=0,rank=1,threshold=5,angle=-Math.PI/2;
     setBody(row("rw-game rw-board-game rw-cannon",[
-      row("rw-cannon-status",[liweiRepairIcon("bolt"),hud,controls]),gauge,row("rw-cannon-field",[canvas,offers]),opening,
+      row("rw-cannon-status",[liweiRepairIcon("bolt"),hud,controls]),ammo,gauge,row("rw-cannon-field",[canvas,offers]),opening,
     ]));
     controls.append(start,pause);
     function shoot() {
       const target=enemies.reduce((best,e)=>!best||Math.hypot(e.x-width/2,e.y-height+13)<Math.hypot(best.x-width/2,best.y-height+13)?e:best,null);
       if(!target)return;
       const lead=Math.hypot(target.x-width/2,target.y-height+13)/235;
-      const speed=target.v*(target.slow>0?1-gun.slow:1);
+      const speed=target.frozen>time?0:target.v*(target.slow>0?1-gun.slow:1);
+      const magazines=Object.keys(gun.elements);
+      const element=magazines.length?magazines[gun.cycle++%magazines.length]:null;
       angle=Math.atan2(target.y+lead*speed-height+13,target.x-width/2);
       for(let i=0;i<gun.split;i++){
         const side=i%2?1:-1;
         const heading=angle+side*Math.ceil(i/2)*.16;
-        bullets.push({x:width/2,y:height-13,dx:Math.cos(heading)*235,dy:Math.sin(heading)*235});
+        bullets.push({x:width/2,y:height-13,dx:Math.cos(heading)*235,dy:Math.sin(heading)*235,element:i===0?element:null,rank:gun.elements[element]||0});
       }
       effects.push({x:width/2,y:height-15,life:.09,color:"#ffe5a8"});
       sound("tick",.13);
@@ -157,17 +172,46 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
       enemies.push({x:13+draw(width-26),y:-9,hp,max:hp,heavy,fast,v:(heavy?9:fast?21:14)+(level-1)*.75+progress*6,slow:0});
       spawnIn=(1.40-level*.034-progress*(.25+level*.055))*(0.78+draw(44)/100);
     }
+    function elementHit(hit,bullet){
+      const {element,rank}=bullet;
+      if(element==="fire"){
+        hit.burning=time+2;
+        hit.burnRate=rank===2?2.15:1.55;
+      }else if(element==="ice" && time>=(hit.freezeAgain||0)){
+        hit.frozen=time+(rank===2?.75:.52)*(hit.heavy?.55:1);
+        hit.freezeAgain=time+2.5;
+      }else if(element==="shock" && time>=(hit.shockAgain||0)){
+        hit.shockAgain=time+.65;
+        const nearby=enemies.filter(enemy=>enemy!==hit&&enemy.hp>0&&Math.hypot(enemy.x-hit.x,enemy.y-hit.y)<38);
+        for(const target of nearby.slice(0,rank)){
+          target.hp-=1.6;
+          effects.push({x:target.x,y:target.y,life:.24,color:elements.shock.color,link:hit});
+        }
+      }else if(element==="acid"){
+        hit.etched=time+2;
+        hit.weakness=rank===2?.22:.13;
+      }
+    }
     function levelUp(){
       if(experience<threshold)return;
       experience-=threshold;rank++;threshold=4+Math.ceil(rank*1.13);
       choosing=true;
-      const pool=specs.filter(([, , , , allowed])=>!allowed||allowed(gun));
+      const pool=[...specs,...elementalSpecs].filter(([, , , , allowed])=>!allowed||allowed(gun));
       const offensive=pool.filter(spec=>[specs[0],specs[1],specs[2],specs[6]].includes(spec));
-      const first=offensive[draw(offensive.length)];
+      const first=offensive[offerDraw(offensive.length)];
       pool.splice(pool.indexOf(first),1);
-      const pick=[first,...Array.from({length:2},()=>pool.splice(draw(pool.length),1)[0])];
-      offers.replaceChildren(element("strong","","强化炮台"),...pick.map(([name,detail,icon,apply])=>{
-        const option=button(name,()=>{apply(gun);choosing=false;offers.hidden=true;sound("select");},{label:name,info:detail});
+      const candidates=pool.filter(spec=>spec[6]);
+      const special=candidates.length?candidates[offerDraw(candidates.length)]:pool[offerDraw(pool.length)];
+      pool.splice(pool.indexOf(special),1);
+      const pick=[first,special,pool[offerDraw(pool.length)]];
+      offers.replaceChildren(element("strong","","强化炮台"),...pick.map(([name,detail,icon,apply, ,ranked,key])=>{
+        const title=key&&gun.elements[key]?name+" Ⅱ":name;
+        const option=button(title,()=>{
+          apply(gun);choosing=false;offers.hidden=true;sound("select");
+          const loaded=Object.entries(gun.elements);
+          ammo.hidden=!loaded.length;
+          ammo.textContent=loaded.map(([id,count])=>elements[id].name+(count===2?" Ⅱ":"")).join(" · ");
+        },{label:title,info:title===name?detail:ranked});
         option.prepend(liweiRepairIcon(icon));
         return option;
       }));
@@ -178,14 +222,19 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
       spawnIn-=dt;fireIn-=dt;
       if(time<=duration&&spawnIn<=0)spawn();
       if(fireIn<=0)shoot();
-      for(const e of enemies){e.slow=Math.max(0,e.slow-dt);e.y+=e.v*dt*(e.slow>0?1-gun.slow:1);}
+      for(const e of enemies){
+        e.slow=Math.max(0,e.slow-dt);
+        if(e.burning>time)e.hp-=e.burnRate*dt;
+        if(!(e.frozen>time))e.y+=e.v*dt*(e.slow>0?1-gun.slow:1);
+      }
       for(let i=bullets.length-1;i>=0;i--){
         const b=bullets[i];b.x+=b.dx*dt;b.y+=b.dy*dt;
         const hit=enemies.find(e=>e.hp>0&&Math.hypot(e.x-b.x,e.y-b.y)<(e.heavy?9:6));
         if(hit){
-          hit.hp-=gun.damage;hit.slow=1.2;
+          hit.hp-=gun.damage*(hit.etched>time?1+hit.weakness:1);hit.slow=1.2;
+          if(b.element && hit.hp>0)elementHit(hit,b);
           if(gun.splash)for(const e of enemies)if(e!==hit&&Math.hypot(e.x-hit.x,e.y-hit.y)<gun.splash)e.hp-=gun.damage*.55;
-          effects.push({x:hit.x,y:hit.y,life:.23,color:"#e8ad72"});bullets.splice(i,1);
+          effects.push({x:hit.x,y:hit.y,life:.23,color:elements[b.element]?.color||"#e8ad72"});bullets.splice(i,1);
         }else if(b.y< -10||b.x< -10||b.x>width+10)bullets.splice(i,1);
       }
       for(let i=enemies.length-1;i>=0;i--){
@@ -222,18 +271,22 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
       for(const e of enemies){
         const size=e.heavy?18:13;
         sprite(e.heavy?"heavy":"drone",e.x-size/2,e.y-size/2,size,size);
-        ctx.fillStyle=e.slow>0?"#aae8d5":e.fast?"#ffe1a0":"#dc9469";
+        ctx.fillStyle=e.frozen>time?elements.ice.color:e.burning>time?elements.fire.color:e.etched>time?elements.acid.color:e.fast?"#ffe1a0":"#dc9469";
         if(Math.floor(time*12+e.x)%4<2)ctx.fillRect(Math.round(e.x)-1,Math.round(e.y-size/2)-2,2,e.fast?4:2);
         ctx.fillStyle=e.slow>0?"#b4e6d6":"#efac87";ctx.fillRect(Math.round(e.x-size/2),Math.round(e.y+size/2+2),Math.max(1,Math.round(size*e.hp/e.max)),1);
       }
       for(const b of bullets){
         ctx.fillStyle="#b67759";
         ctx.fillRect(Math.round(b.x-b.dx*.023),Math.round(b.y-b.dy*.023),2,2);
-        ctx.fillStyle="#fff0b5";
+        ctx.fillStyle=elements[b.element]?.color||"#fff0b5";
         ctx.fillRect(Math.round(b.x),Math.round(b.y),3,3);
       }
       for(const fx of effects){
         ctx.fillStyle=fx.color;
+        if(fx.link){
+          ctx.strokeStyle=fx.color;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(fx.link.x,fx.link.y);
+          ctx.lineTo((fx.x+fx.link.x)/2+3,(fx.y+fx.link.y)/2-3);ctx.lineTo(fx.x,fx.y);ctx.stroke();
+        }
         const range=Math.floor((.35-fx.life)*14);
         for(const [x,y] of [[-1,0],[1,0],[0,-1],[0,1]])ctx.fillRect(Math.round(fx.x+x*range),Math.round(fx.y+y*range),2,2);
       }

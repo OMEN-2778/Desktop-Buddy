@@ -53,6 +53,18 @@ if (!process.env.BUDDY_TRIAL && readFileSync(src, "utf8").includes("BGM/infei/")
   cpSync(join(audioSource, "INFEI", "BGM"), join(out, "audio", "BGM", "infei"), { recursive: true });
   cpSync(join(audioSource, "INFEI", "SFX"), join(out, "audio", "SFX", "game"), { recursive: true });
 }
+if (!process.env.BUDDY_TRIAL && readFileSync(src, "utf8").includes("BGM/liwei/")) {
+  const cityAudio = join(audioSource, "LIWEI");
+  const cityMusic = join(out, "audio", "BGM", "liwei");
+  mkdirSync(cityMusic, { recursive: true });
+  for (const track of ["lake-radio-polluted", "lake-radio-clean", "repair-after-hours"]) {
+    cpSync(join(cityAudio, track + ".mp3"), join(cityMusic, track + ".mp3"));
+  }
+  for (const cue of ["broadcast", "fault", "open", "select", "success", "switch", "tick"]) {
+    const name = "liwei-repair-" + cue + ".mp3";
+    cpSync(join(cityAudio, name), join(out, "audio", "SFX", "game", name));
+  }
+}
 if (!process.env.BUDDY_TRIAL && existsSync(lite)) {
   if (existsSync(join(lite, "BGM"))) cpSync(join(lite, "BGM"), join(out, "audio", "BGM"), { recursive: true });
   if (existsSync(join(out, "audio", "BGM", "infei")) && existsSync(join(lite, "INFEI", "BGM"))) cpSync(join(lite, "INFEI", "BGM"), join(out, "audio", "BGM", "infei"), { recursive: true });

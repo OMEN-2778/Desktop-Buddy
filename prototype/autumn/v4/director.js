@@ -1,7 +1,8 @@
 // V4 runs on the actual map, with its own beta save namespace.
 (function installLiweiStory() {
   const toolbar = seasonMapTest.root.querySelector("header");
-  if (!new URLSearchParams(location.search).has("liwei")) {
+  const beta = typeof LIWEI_RELEASE === "undefined";
+  if (beta && !new URLSearchParams(location.search).has("liwei")) {
     const link = document.createElement("a");
     link.href = "?liwei=6";
     link.textContent = "栗尾市剧情内测 V6";
@@ -415,8 +416,8 @@
   }
   frontBtn.onclick = frontStart;
   const entry = toolbar.querySelector('[data-dest="autumn_test"]');
-  entry.textContent = "栗尾市剧情内测";
-  entry.onclick = () => {
+  if (beta) entry.textContent = "栗尾市剧情内测";
+  if (beta) entry.onclick = () => {
     if (active || wiping) return;
     preview = true;
     if (unlocked()) {
