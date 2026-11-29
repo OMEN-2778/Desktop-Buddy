@@ -5,7 +5,7 @@
   no cheats or test panel, the player's own save), written over prototype/demo/index.html for
   desktop/scripts/copy-web.mjs. Run tools/make_demo.py first."""
 from pathlib import Path
-import json,sys,re,subprocess,tempfile
+import hashlib,json,sys,re,subprocess,tempfile
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import make_spring_preview as SP
@@ -169,6 +169,10 @@ def main():
         liwei_audio += [f'SFX/game/{f.name}' for f in sorted((ROOT/'AUDIO_LIBRARY/LIWEI').glob('liwei-repair-*.mp3'))]
         k=page.index('const GAME_AUDIO_FILES = [')+len('const GAME_AUDIO_FILES = [')
         page=page[:k]+','.join(map(json.dumps,liwei_audio))+','+page[k:]
+        # The base version hash does not cover the test-only soundtrack.
+        repair_revision=hashlib.sha256((ROOT/'AUDIO_LIBRARY/LIWEI/repair-after-hours.mp3').read_bytes()).hexdigest()[:8]
+        page=re.sub(r'(const GAME_AUDIO_VERSION\s*=\s*")([^"]+)(")',
+                    lambda token:token[1]+token[2]+'-'+repair_revision+token[3],page,count=1)
 
         source += '\nconst LIWEI_LOOKS=' + json.dumps(story_looks(),ensure_ascii=False) + ';'
         page = page.replace('run = cardHolds() || wiping', 'run = window.liweiStory?.locked() || cardHolds() || wiping')
@@ -217,9 +221,8 @@ def main():
     shutil.copytree(ROOT/'AUDIO_LIBRARY/INFEI/BGM',out.parent/'audio/BGM/infei',dirs_exist_ok=True)
     liwei_dir=out.parent/'audio/BGM/liwei'
     liwei_dir.mkdir(exist_ok=True)
-    for f in (ROOT/'AUDIO_LIBRARY/LIWEI').glob('*.mp3'):
-        if not f.name.startswith('liwei-repair-'):
-            shutil.copy2(f,liwei_dir/f.name)
+    for name in ('lake-radio-polluted.mp3','lake-radio-clean.mp3','repair-after-hours.mp3'):
+        shutil.copy2(ROOT/'AUDIO_LIBRARY/LIWEI'/name,liwei_dir/name)
     for f in (ROOT/'AUDIO_LIBRARY/LIWEI').glob('liwei-repair-*.mp3'):
         shutil.copy2(f,out.parent/'audio/SFX/game'/f.name)
     shutil.copy2(ROOT/'prototype/map-test/bgm.html',out.parent/'bgm.html')   # 茵菲谷 music listening page (/map-test/bgm.html)

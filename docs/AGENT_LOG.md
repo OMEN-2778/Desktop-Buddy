@@ -6,6 +6,9 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
 
 ---
 
+## 2026-11-29 · Codex · 维修摊回用原曲并整理节拍
+- 柜台与小游戏统一使用《收工前再试一次》的正拍整理版。试听页与游戏同步更新。
+
 ## 2026-11-29 · Codex · 维修小游戏三首正拍 BGM
 - 三首 64 小节的原创循环按玩法自动切换，柜台沿用原曲。BGM 试听页新增栗尾维修摊曲目。
 

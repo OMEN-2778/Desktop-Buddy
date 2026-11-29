@@ -27,7 +27,7 @@
 
 ## 接入和验收
 
-`prototype/autumn/v4/neighborhood-data.js` 存对白、玩法单和合伙数据。 `neighborhood.js` 负责地图、存档和任务交付，`repair-games.js` 负责维修小游戏共用流程，`repair-defense.js` 负责塔防波次、移动、子弹与结算。 `tools/make_season_game_test.py` 把脚本和音乐编进栗尾市网页内测。柜台与经营界面播《收工前再试一次》。扫雷、五子棋和问答播《纸上画个圈》，齿轮、试车、止漏和磁带播《齿轮散步》，两种防御玩法播《工作台通电》。新曲由 `tools/render_liwei_repair_tracks.py` 渲染，柜台音乐与工作台音效可由 `tools/render_liwei_repair_audio.py` 重渲染。
+`prototype/autumn/v4/neighborhood-data.js` 存对白、玩法单和合伙数据。 `neighborhood.js` 负责地图、存档和任务交付，`repair-games.js` 负责维修小游戏共用流程，`repair-defense.js` 负责塔防波次、移动、子弹与结算。 `tools/make_season_game_test.py` 把脚本和音乐编进栗尾市网页内测。柜台及所有小游戏沿用 88 BPM 的《收工前再试一次》。正拍整理版保留原旋律、和声和音色，主奏、伴奏、贝斯与底鼓对齐拍点。原曲与工作台音效可由 `tools/render_liwei_repair_audio.py` 重渲染。
 
 `repair-arcade.js` 实现三种新玩法，`repair-questions.js` 提供问答题库。独立试玩可用 `repair-test=1&repair-mode=gears`（或 `conversation`、`cannon`）指定首单。界面、玩法简介、报修单、前置剧情与经营文本汇总在 `prototype/story-review/liwei-repair-texts.html` 和同名 Word 文档中。
 

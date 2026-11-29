@@ -189,7 +189,3 @@ compose_rhythm_reference.py 原创旋律与和声；借鉴用户提供谱面的�
 《封井之后》和《湖面回信》为原创曲目，主旋律、回答声部和逐小节和弦记录在 `AUDIO_LIBRARY/tools/liwei_score_material.py`。参照对象提供织体、动机发展与和声推进的创作思路。两首均以 GeneralUser GS 2.0.3 渲染，编辑器内置同一音源生成的逐轨采样。
 
 生成试听、MIDI 和独立编辑器使用 `python AUDIO_LIBRARY/tools/compose_liwei_scores.py --soundfont /path/to/GeneralUser-GS.sf2`。另传入 `--edit draft.json --out /path/to/mixes` 可读取编辑器导出的修改稿并重新渲染。
-
-## 栗尾维修摊小游戏 BGM
-
-《纸上画个圈》《齿轮散步》《工作台通电》为本项目原创作曲与编曲。渲染使用 FluidSynth 及 Tim Brechbill、David Bolton 的 TimGM6mb SoundFont（GPL-2.0）。试听与游戏只分发成品音频。
