@@ -14,7 +14,7 @@
   const newUpgrades = ()=>({sign:0,decor:0,brand:0,spark:0,reject:0,rejected:null,business:0,businessDay:null});
   const blank = () => ({since:null,jobs:{},shopOpen:false,orders:{},counter:{sequence:0,pending:null,lastType:null},
     playDay:null,plays:0,paidDay:-1,owned:[],effects:[],investment:null,investDay:-1,partners:[],
-    upgrades:newUpgrades(), skipDay:null, freeSkips:0, startDay:null, started:0, successDay:null});
+    upgrades:newUpgrades(), questions:[], skipDay:null, freeSkips:0, startDay:null, started:0, successDay:null});
   let state = blank(), run = null, cancelGame = null, taskWalk = null, talking = false, broadcastNear = false;
   let service = null, departing = null, practiceIndex = 0;
   const stallArt = new Image();
@@ -301,8 +301,12 @@
     const lastType=practice ? service.lastType : counter.lastType;
     const pool=candidates.filter(row=>liweiRepairMode(row[0])!==liweiRepairMode(lastType));
     const firstPractice=practice && !service.lastType;
+    const sampleMode=firstPractice?new URLSearchParams(location.search).get("repair-mode"):null;
+    const sample=["gears","conversation","cannon"].includes(sampleMode)
+      ? candidates.find(row=>row[0]===sampleMode)
+      : null;
     const [type,speaker,title,detail]=firstPractice
-      ? ["radio","许师傅","柜下的试机收音机","先摆好线圈，再接通电源，听听还有没有杂讯。"]
+      ? sample||["radio","许师傅","柜下的试机收音机","先摆好线圈，再接通电源，听听还有没有杂讯。"]
       : pool[rng(pool.length)];
     const neighbors=speaker==="街坊"?localCustomers.filter(person=>person.name!==(practice?service.lastClient:counter.lastClient)):[];
     const client=neighbors.length?neighbors[rng(neighbors.length)].name:speaker;
@@ -359,6 +363,23 @@
     departing={...service,leaveAt:performance.now()};
     state.counter.pending=null;
   }
+  function nextQuestion(order,difficulty) {
+    const bank=LIWEI_QUESTION_BANK[difficulty-1];
+    const saved=bank.find(question=>question.id===order.questionId);
+    if (saved) return saved;
+    const history=state.questions;
+    const recent=new Set(history);
+    const fresh=bank.filter(question=>!recent.has(question.id));
+    const families=new Set(history.slice(-7).map(id=>LIWEI_QUESTION_BY_ID.get(id)?.family));
+    const varied=fresh.filter(question=>!families.has(question.family));
+    const pool=varied.length?varied:fresh;
+    const draw=liweiRepairRandom(randomSeed(order.id,history.length) ^ order.seed);
+    const question=pool.length?pool[draw(pool.length)]:bank.find(question=>question.id===history.find(id=>id.startsWith((difficulty-1)+"-")));
+    order.questionId=question.id;
+    state.questions=[...history.filter(id=>id!==question.id),question.id].slice(-600);
+    persist();
+    return question;
+  }
   function play(order, practice = false) {
     if (order.delivered||order.skipped) return;
     if (order.completed) return deliver(order);
@@ -377,8 +398,11 @@
     }
     openRoom(order.title);
     run=order.id;
-    cancelGame=runLiweiRepair({...order,difficulty:order.difficulty??liweiRepairDifficulty(order),shopTool:state.owned.includes("coil")?"coil":null},{
+    const difficulty=order.difficulty??liweiRepairDifficulty(order);
+    cancelGame=runLiweiRepair({...order,difficulty,shopTool:state.owned.includes("coil")?"coil":null},{
       element,button,setBody,sound,alive:()=>run===order.id&&!overlay.hidden,reveal:true,
+      nextQuestion:()=>nextQuestion(order,difficulty),
+      answerQuestion:()=>{delete order.questionId;persist();},
       skip:()=>{
         if (!service) {closeRoom();return;}
         countSkip(practice);
@@ -425,6 +449,9 @@
   }
   const customerLines = {
     radio:["哎，有声了。"],
+    gears:["这下合得上了。"],
+    conversation:["成，我去试试。"],
+    cannon:["还真的接上了。"],
     bike:["我推一圈啊。"],
     defense:["听，是这个点。"],
     mines:["好了，我带回去试试。"],

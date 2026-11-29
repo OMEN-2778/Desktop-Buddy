@@ -180,7 +180,9 @@ def main():
         icons = {key:SP.uri(ROOT/f'art/out/concept/liwei_repair_icon_{key}.png')
                  for key in ('coil','guard','fault','flag','mine','light','dark','spark','bolt','seal','chill','piercer','battery','runner','armored','wrench')}
         source += '\nconst LIWEI_REPAIR_ICONS=' + json.dumps(icons) + ';'
-        source += '\n' + '\n'.join((v4/name).read_text() for name in ('neighborhood-data.js','repair-defense.js','repair-board-games.js','repair-games.js','neighborhood.js'))
+        arcade = {key:SP.uri(ROOT/f'art/out/concept/liwei_arcade_{key}.png') for key in ('gear','turret','drone','heavy')}
+        source += '\nconst LIWEI_ARCADE_ART=' + json.dumps(arcade) + ';'
+        source += '\n' + '\n'.join((v4/name).read_text() for name in ('neighborhood-data.js','repair-defense.js','repair-board-games.js','repair-questions.js','repair-arcade.js','repair-games.js','neighborhood.js'))
         page = page.replace('</style>', (v4/'repair.css').read_text() + '\n</style>', 1)
         testing = 'new URLSearchParams(location.search).get("repair-test")==="1"'
         page = page.replace('"season-test-buddy-save"',

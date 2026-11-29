@@ -56,7 +56,7 @@ const {chromium}=require("playwright");
         await control("开始塔防").waitFor();
         const sizes=process.env.LIWEI_LAYOUT_SCALE ? [Number(process.env.LIWEI_LAYOUT_SCALE)] : await page.evaluate(()=>[...SCALES,"auto"]);
         for(const scale of sizes){
-          for(const kind of ["defense","mines","gomoku","bike","pipes","tape"]){
+          for(const kind of ["defense","mines","gomoku","bike","pipes","tape","gears","conversation","cannon"]){
             await open(kind,scale);
             await inspect(scale+" "+kind+" 来客卡");
             await mode(control("接过来修"));
@@ -97,10 +97,54 @@ const {chromium}=require("playwright");
             } else if(kind==="pipes"){
               await mode(panel.locator(".rw-grid button").first());
               await mode(control("开水试流"));
-            } else {
+            } else if(kind==="tape"){
               const next=await page.evaluate(()=>liweiRepairRandom(912)(2)?1:5);
               await mode(panel.locator(".rw-grid button").nth(next));
               assert.match(await panel.locator(".rw-grid button").nth(next).getAttribute("class"),/rw-picked/);
+            } else if(kind==="gears"){
+              assert.equal(await panel.locator(".rw-gear-tooth").count(),24);
+              const tooth=await page.evaluate(()=>{
+                const draw=liweiRepairRandom(912);
+                let phase=[draw(8),draw(8),draw(8)],piece={gear:draw(3),tooth:draw(8)},direction=1;
+                for(let i=0;i<9;i++){
+                  if(i%5===0)direction=draw(2)?1:-1;
+                  ({phase,piece}=liweiGearStep(phase,piece,direction));
+                }
+                return "第 "+(piece.gear+1)+" 个轮 "+(piece.tooth+1)+" 号齿";
+              });
+              await mode(control("转动齿轮"));
+              await mode(control(tooth));
+              await panel.getByText("修好了",{exact:true}).waitFor();
+            } else if(kind==="conversation"){
+              const current=()=>page.evaluate(()=>{
+                const n=snapshot().liweiNeighborhood;
+                return LIWEI_QUESTION_BY_ID.get(n.orders.fixture.questionId);
+              });
+              const question=await current();
+              await mode(control(question.choices[1]));
+              await panel.locator(".rw-customer-quote").getByText(question.choices[0],{exact:false}).waitFor();
+              await mode(control("继续"));
+              await mode(control("重新试一次"));
+              await panel.locator(".rw-customer-quote").waitFor();
+              const retry=await current();
+              assert.notEqual(retry.id,question.id);
+              assert.notEqual(retry.family,question.family);
+              assert.equal(await page.evaluate(()=>snapshot().liweiNeighborhood.plays),0);
+              await mode(control(retry.choices[0]));
+              await panel.getByText(retry.reply,{exact:true}).waitFor();
+              await mode(control("继续"));
+              await panel.getByText("修好了",{exact:true}).waitFor();
+            } else {
+              await mode(control("启动炮台"));
+              await mode(control("暂停"));
+              const canvas=panel.locator(".rw-cannon-canvas");
+              const image=()=>canvas.evaluate(el=>el.toDataURL());
+              await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+              const paused=await image();
+              await page.waitForTimeout(1100);
+              assert.equal(await image(),paused);
+              await mode(control("继续"));
+              await page.waitForFunction(frozen=>document.querySelector(".rw-cannon-canvas").toDataURL()!==frozen,paused);
             }
           }
           await open("defense",scale);
@@ -120,7 +164,7 @@ const {chromium}=require("playwright");
           await mode(panel.getByRole("button",{name:"关上维修台",exact:true}));
         }
         assert.deepEqual(errors,[]);
-        console.log("PASS "+name+" · "+sizes.join(" / ")+" · 六种小游戏、来客卡和升级确认");
+        console.log("PASS "+name+" · "+sizes.join(" / ")+" · 九种小游戏、来客卡和升级确认");
       } finally {
         await page.close();
       }

@@ -214,3 +214,22 @@
 .autumn-panel[data-task-choice] .autumn-actions button{min-height:29px;padding:3px 5px;background:#f1c786;border-color:#493744;color:#493744;box-shadow:inset 0 2px #ffdf9b}
 .autumn-panel[data-task-choice] .autumn-actions [data-kind="activity"]{background:#cfdbb4;box-shadow:inset 0 2px #e6edcd}
 .autumn-panel[data-task-choice] .autumn-actions [data-kind="leave"]{background:#ead8bc;box-shadow:inset 0 2px #f7efd1}
+
+.rw-gear-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:510px;margin:8px auto;width:100%}
+.rw-gear{position:relative;aspect-ratio:1}
+.rw-gear-disc{display:block;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;transition:transform .25s steps(10)}
+.rw-gear .rw-gear-tooth{position:absolute;z-index:1;transform:translate(-50%,-50%);font-size:.78em;width:22%;height:22%;min-width:0;min-height:0;padding:0;transition:left .25s steps(10),top .25s steps(10)}
+.rw-gear .rw-gear-tooth:disabled{opacity:1;filter:none;background:#7a8b8b;color:#f3e4b9;box-shadow:inset 0 2px #adc1ac}
+.rw-gear .rw-gear-tooth.rw-gear-token{background:#ffd977;color:#493448;box-shadow:0 0 0 2px #f5c877,0 0 12px #ffcc75}
+.rw-customer-quote{padding:8px 10px;background:#e9d3a9;border:2px solid #302539;box-shadow:inset 0 2px #fff0c6}
+.rw-customer-quote .rw-note{color:#473748}
+.rw-conversation>.rw-btn{text-align:left;justify-content:start;padding:6px 9px}
+.rw-cannon-field{position:relative}
+.rw-cannon-canvas{display:block;width:100%;max-height:290px;object-fit:contain;aspect-ratio:264/164;
+ image-rendering:pixelated;background:#243139;border:2px solid #201e31;box-sizing:border-box}
+.rw-cannon-gauge{width:100%;height:8px;accent-color:#a0daae}
+.rw-cannon-controls{display:flex;justify-content:flex-end}
+.rw-cannon-controls [hidden],.rw-gears button[hidden],.rw-cannon-offers[hidden]{display:none}
+.rw-cannon-offers{position:absolute;inset:0;display:grid;gap:3px;place-content:center;padding:6px;
+ background:#272538e8;text-align:center;color:#fae2ab;overflow:auto}
+.rw-cannon-offers .rw-btn{min-height:26px;padding:2px 6px}

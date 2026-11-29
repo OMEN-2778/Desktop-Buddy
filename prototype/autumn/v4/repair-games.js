@@ -1,5 +1,6 @@
 const LIWEI_REPAIR_TYPES = {
   bike: "修车试跑", defense: "分路塔防", mines: "线路扫雷", gomoku: "五子棋", pipes: "洗衣铺止漏", tape: "磁带抢救",
+  gears:"齿轮追踪", conversation:"街坊问答", cannon:"炮台试机",
 };
 
 // Older orders keep their item type for delivery dialogue and rewards.
@@ -34,7 +35,8 @@ function liweiRepairDifficulty(order) {
 function runLiweiRepair(order, ui, complete) {
   const difficulty=order.difficulty ?? 2;
   const {element, button, setBody, sound, alive} = ui;
-  let timer = 0;
+  let timer = 0, dispose = null;
+  const stop=()=>{clearTimeout(timer);dispose?.();dispose=null;};
   const later = (fn, ms) => { timer = setTimeout(() => { if (alive()) fn(); }, ms); };
   const note = text => element("p", "rw-note", text);
   const title = text => element("h3", "", text);
@@ -44,12 +46,13 @@ function runLiweiRepair(order, ui, complete) {
     return node;
   };
   function win() {
-    clearTimeout(timer);
+    stop();
     sound("success");
     complete();
   }
   let restart;
   function fail(words, icon = "fault") {
+    stop();
     sound("fault");
     setBody(row("rw-result", [liweiRepairIcon(icon), title("测试中断"), note(words), button("重新试一次", () => { if (!ui.retry || ui.retry()) begin(); }), ...(ui.skip?[button("我修不了这个",ui.skip)]:[])]));
   }
@@ -207,7 +210,9 @@ function runLiweiRepair(order, ui, complete) {
     render();
   }
   const boards=liweiRepairBoardGames({order,button,row,note,setBody,sound,later,win,fail});
-  restart = {bike,pipes,tape,...boards}[liweiRepairMode(order.type)];
+  const arcade=liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later,win,fail});
+  const launch={bike,pipes,tape,...boards,...arcade}[liweiRepairMode(order.type)];
+  restart=()=>{dispose=launch();};
   function begin() {
     if (!ui.reveal) {restart();return;}
     const stars=element("div","rw-difficulty-stars","★".repeat(difficulty)+"☆".repeat(5-difficulty));
@@ -216,5 +221,5 @@ function runLiweiRepair(order, ui, complete) {
     later(restart,950);
   }
   begin();
-  return () => clearTimeout(timer);
+  return stop;
 }
