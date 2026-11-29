@@ -106,6 +106,7 @@ const {chromium}=require("playwright");
           await open("defense",scale);
           await mode(control("店面升级"));
           await inspect(scale+" 店面升级");
+          if(!options.hasTouch)await page.mouse.move(0,0);
           assert(await panel.evaluate(el=>[...el.querySelectorAll(".rw-upgrade")].every(card=>{
             const buy=card.querySelector("button").getBoundingClientRect(), bounds=card.getBoundingClientRect();
             const divider=getComputedStyle(card.querySelector(".rw-upgrade-description")).borderTopWidth;
