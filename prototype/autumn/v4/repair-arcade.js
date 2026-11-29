@@ -91,13 +91,13 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     const draw=liweiRepairRandom(order.seed), width=264, height=164;
     const duration=[60,82,105,135,170][level-1], maxHealth=8;
     const specs=[
-      ["动力线圈","每发伤害 +1.4",g=>g.damage+=1.4],
-      ["连发机匣","射速提高 22%",g=>g.reload=Math.max(.115,g.reload*.82),g=>g.reload>.116],
-      ["分束镜","多发一枚侧弹",g=>g.split++,g=>g.split<5],
-      ["冷凝涂层","命中后减慢敌人",g=>g.slow=Math.min(.58,g.slow+.16),g=>g.slow<.58],
-      ["蓄电线","获得的电量增加 22%",g=>g.gain+=.22],
-      ["补给箱","恢复 3 点耐久",g=>g.hp=Math.min(maxHealth,g.hp+3),g=>g.hp<maxHealth],
-      ["扩散弹头","弹丸溅射范围扩大",g=>g.splash=Math.min(27,g.splash+8),g=>g.splash<27],
+      ["动力线圈","每发伤害 +1.4","coil",g=>g.damage+=1.4],
+      ["连发机匣","射速提高 22%","runner",g=>g.reload=Math.max(.115,g.reload*.82),g=>g.reload>.116],
+      ["分束镜","多发一枚侧弹","piercer",g=>g.split++,g=>g.split<5],
+      ["冷凝涂层","命中后减慢敌人","chill",g=>g.slow=Math.min(.58,g.slow+.16),g=>g.slow<.58],
+      ["蓄电线","获得的电量增加 22%","battery",g=>g.gain+=.22],
+      ["补给箱","恢复 3 点耐久","guard",g=>g.hp=Math.min(maxHealth,g.hp+3),g=>g.hp<maxHealth],
+      ["扩散弹头","弹丸溅射范围扩大","spark",g=>g.splash=Math.min(27,g.splash+8),g=>g.splash<27],
     ];
     const canvas=element("canvas","rw-cannon-canvas");
     canvas.width=width;canvas.height=height;
@@ -117,7 +117,9 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     const enemies=[],bullets=[],effects=[];
     const gun={damage:2.6,reload:.50,hp:maxHealth,split:1,slow:0,gain:1,splash:0};
     let stopped=false,running=false,paused=false,choosing=false,anim=0,last=0,time=0,spawnIn=.6,fireIn=0,experience=0,rank=1,threshold=5,angle=-Math.PI/2;
-    setBody(row("rw-game rw-board-game rw-cannon",[hud,gauge,row("rw-cannon-field",[canvas,offers]),controls]));
+    setBody(row("rw-game rw-board-game rw-cannon",[
+      row("rw-cannon-status",[liweiRepairIcon("bolt"),hud,controls]),gauge,row("rw-cannon-field",[canvas,offers]),
+    ]));
     controls.append(start,pause);
     function shoot() {
       const target=enemies.reduce((best,e)=>!best||Math.hypot(e.x-width/2,e.y-height+13)<Math.hypot(best.x-width/2,best.y-height+13)?e:best,null);
@@ -146,13 +148,16 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
       if(experience<threshold)return;
       experience-=threshold;rank++;threshold=4+Math.ceil(rank*1.13);
       choosing=true;
-      const pool=specs.filter(([, , , allowed])=>!allowed||allowed(gun));
+      const pool=specs.filter(([, , , , allowed])=>!allowed||allowed(gun));
       const offensive=pool.filter(spec=>[specs[0],specs[1],specs[2],specs[6]].includes(spec));
       const first=offensive[draw(offensive.length)];
       pool.splice(pool.indexOf(first),1);
       const pick=[first,...Array.from({length:2},()=>pool.splice(draw(pool.length),1)[0])];
-      offers.replaceChildren(element("strong","","强化炮台"),...pick.map(([name,detail,apply])=>
-        button(name,()=>{apply(gun);choosing=false;offers.hidden=true;sound("select");},{info:detail})));
+      offers.replaceChildren(element("strong","","强化炮台"),...pick.map(([name,detail,icon,apply])=>{
+        const option=button(name,()=>{apply(gun);choosing=false;offers.hidden=true;sound("select");},{label:name,info:detail});
+        option.prepend(liweiRepairIcon(icon));
+        return option;
+      }));
       offers.hidden=false;
     }
     function update(dt){
@@ -184,9 +189,17 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
       if(sprites[key]?.complete&&sprites[key].naturalWidth)ctx.drawImage(sprites[key],Math.round(x),Math.round(y),w,h);
     }
     function render(){
-      ctx.fillStyle="#243139";ctx.fillRect(0,0,width,height);
+      ctx.fillStyle="#1d2932";ctx.fillRect(0,0,width,height);
+      ctx.fillStyle="#233941";ctx.fillRect(10,0,width-20,height-11);
       ctx.fillStyle="#34484b";
       for(let x=6;x<width;x+=13)for(let y=4;y<height-15;y+=13)ctx.fillRect(x,y,1,1);
+      for(const x of [7,width-8]){
+        ctx.fillStyle="#536765";ctx.fillRect(x,0,1,height-10);
+        for(let y=5;y<height-15;y+=16){
+          ctx.fillStyle=(Math.floor(time*8)+y/16)%4<1?"#b6cf9b":"#627867";
+          ctx.fillRect(x-3,y,2,4);
+        }
+      }
       ctx.fillStyle="#1b252e";ctx.fillRect(0,height-10,width,10);
       ctx.fillStyle="#6b7163";ctx.fillRect(0,height-10,width,1);
       for(let x=4;x<width;x+=12){
@@ -196,6 +209,8 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
       for(const e of enemies){
         const size=e.heavy?18:13;
         sprite(e.heavy?"heavy":"drone",e.x-size/2,e.y-size/2,size,size);
+        ctx.fillStyle=e.slow>0?"#aae8d5":e.fast?"#ffe1a0":"#dc9469";
+        if(Math.floor(time*12+e.x)%4<2)ctx.fillRect(Math.round(e.x)-1,Math.round(e.y-size/2)-2,2,e.fast?4:2);
         ctx.fillStyle=e.slow>0?"#b4e6d6":"#efac87";ctx.fillRect(Math.round(e.x-size/2),Math.round(e.y+size/2+2),Math.max(1,Math.round(size*e.hp/e.max)),1);
       }
       for(const b of bullets){
