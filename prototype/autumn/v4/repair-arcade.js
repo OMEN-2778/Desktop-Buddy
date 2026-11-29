@@ -12,8 +12,9 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
   function gears() {
     const draw=liweiRepairRandom(order.seed);
     let phase=[draw(8),draw(8),draw(8)], piece={gear:draw(3),tooth:draw(8)};
-    let picking=false, step=0, direction=1;
+    let picking=false, step=0, direction=1, firstTransferStep=null;
     const angles=[...phase], length=[6,9,12,16,20][level-1];
+    const stepTime=[540,480,440,410,380][level-1];
     const label=note("记住亮起的齿。");
     const track=row("rw-gear-track",[]);
     const discs=[], teeth=[];
@@ -37,29 +38,37 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
           const angle=(j+angles[i])*Math.PI/4;
           key.style.left=(50+39*Math.cos(angle))+"%";
           key.style.top=(50+39*Math.sin(angle))+"%";
-          key.classList.toggle("rw-gear-token",step===0&&piece.gear===i&&piece.tooth===j);
+          const holdsPiece=piece.gear===i&&piece.tooth===j;
+          const fading=step===firstTransferStep;
+          key.classList.toggle("rw-gear-token",holdsPiece&&(firstTransferStep===null||fading));
+          key.classList.toggle("rw-gear-token-fading",holdsPiece&&fading);
           key.disabled=!picking;
         });
       });
     }
     function rotate(){
-      if(step===length){
+      if(firstTransferStep!==null&&step>=Math.max(length,firstTransferStep+2)){
         picking=true;
         label.textContent="零件停在哪一齿？";
         paint();return;
       }
-      if(step===0||step%(level>=4?4:5)===0) direction=draw(2)?1:-1;
+      // Keep the initial direction until the piece reaches its first mesh.
+      if(step===0||(firstTransferStep!==null&&step%(level>=4?4:5)===0)) direction=draw(2)?1:-1;
+      const previousGear=piece.gear;
       ({phase,piece}=liweiGearStep(phase,piece,direction));
       for(let i=0;i<3;i++)angles[i]+=direction*(i===1?-1:1);
       step++;
+      if(firstTransferStep===null&&piece.gear!==previousGear){
+        firstTransferStep=step;
+        label.textContent="留意齿轮的转向。";
+      }
       paint();
       sound("tick",.16);
-      later(rotate,[540,480,440,410,380][level-1]);
+      later(rotate,stepTime);
     }
     const start=button("转动齿轮",()=>{
       start.hidden=true;
-      label.textContent="留意齿轮的转向。";
-      rotate();
+      later(rotate,stepTime);
     });
     setBody(row("rw-game rw-board-game rw-gears",[label,track,start]));
     paint();

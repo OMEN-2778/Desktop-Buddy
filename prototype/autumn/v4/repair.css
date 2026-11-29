@@ -221,6 +221,11 @@
 .rw-gear .rw-gear-tooth{position:absolute;z-index:1;transform:translate(-50%,-50%);font-size:.78em;width:22%;height:22%;min-width:0;min-height:0;padding:0;transition:left .25s steps(10),top .25s steps(10)}
 .rw-gear .rw-gear-tooth:disabled{opacity:1;filter:none;background:#7a8b8b;color:#f3e4b9;box-shadow:inset 0 2px #adc1ac}
 .rw-gear .rw-gear-tooth.rw-gear-token{background:#ffd977;color:#493448;box-shadow:0 0 0 2px #f5c877,0 0 12px #ffcc75}
+.rw-gear .rw-gear-token-fading{animation:rw-gear-merge .36s steps(8) both}
+@keyframes rw-gear-merge{
+  20%{background:#ffd977;color:#493448;box-shadow:0 0 0 2px #f5c877,0 0 12px #ffcc75}
+  to{background:#7a8b8b;color:#f3e4b9;box-shadow:inset 0 2px #adc1ac}
+}
 .rw-customer-quote{padding:8px 10px;background:#e9d3a9;border:2px solid #302539;box-shadow:inset 0 2px #fff0c6}
 .rw-customer-quote .rw-note{color:#473748}
 .rw-conversation>.rw-btn{text-align:left;justify-content:start;padding:6px 9px}

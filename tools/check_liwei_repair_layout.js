@@ -108,14 +108,19 @@ const {chromium}=require("playwright");
               const tooth=await page.evaluate(()=>{
                 const draw=liweiRepairRandom(912);
                 let phase=[draw(8),draw(8),draw(8)],piece={gear:draw(3),tooth:draw(8)},direction=1;
-                for(let i=0;i<9;i++){
-                  if(i%5===0)direction=draw(2)?1:-1;
+                let transfer=null;
+                for(let i=0;transfer===null||i<Math.max(9,transfer+2);i++){
+                  if(i===0||(transfer!==null&&i%5===0))direction=draw(2)?1:-1;
+                  const from=piece.gear;
                   ({phase,piece}=liweiGearStep(phase,piece,direction));
+                  if(transfer===null&&piece.gear!==from)transfer=i+1;
                 }
                 return "第 "+(piece.gear+1)+" 个轮 "+(piece.tooth+1)+" 号齿";
               });
               await mode(control("转动齿轮"));
-              assert.equal(await marker.count(),0);
+              assert.equal(await marker.count(),1);
+              await panel.locator(".rw-gear-token-fading").waitFor();
+              await marker.waitFor({state:"hidden"});
               await panel.getByText("零件停在哪一齿？",{exact:true}).waitFor();
               assert.equal(await marker.count(),0);
               await mode(control(tooth));
