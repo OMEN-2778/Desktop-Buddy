@@ -6,6 +6,9 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
 
 ---
 
+## 2026-11-30 · Codex · 街坊问答改用逐题型编写的回复
+- 按 134 种题型重写 1,450 道题的搞怪选项，原有题干、正确答案、编号和分档保留。
+
 ## 2026-11-30 · Codex · 栗尾市剧情角色的联系人范围
 - 只有阿简进入人脉。旧档读取时移除其余剧情角色的联系人和待联系状态，保留剧情登场记录。
 

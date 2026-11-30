@@ -81,11 +81,9 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     for(let i=2;i>0;i--){const j=draw(i+1);[choices[i],choices[j]]=[choices[j],choices[i]];}
     function answer(index){
       const correct=index===0;
-      const correction=question.kind==="常识"
-        ? ["咦？我核了一遍，应该是","我又查了下，这题是","等等，我抄错了。应该是"]
-        : ["我再想想。要不这样好了：","啊，我可能还是更愿意这么做：","这句说不出口，我试试这个："];
-      const reaction=["……这话我回去可不敢照说。","你是不是收摊收早了？","我笑归笑，事还得办。","好，笑完咱们说正经的。"];
-      const feedback=correct?question.reply:(index===1?reaction[order.seed%reaction.length]+" ":"")+correction[order.seed%correction.length]+question.choices[0];
+      const feedback=correct?question.reply:question.kind==="常识"
+        ? "我刚核了一下，是「"+question.choices[0]+"」。"
+        : "我还是试试这个吧。"+question.choices[0];
       setBody(row("rw-game rw-conversation",[row("rw-customer-quote",[note(feedback)]),
         button("继续",()=>{
           ui.answerQuestion?.();
