@@ -2475,7 +2475,7 @@ function speak(text, now = false) {
   if (realClock < sayBusy || listOpen) { if (sayQueue.length < 2 && !sayQueue.includes(text)) sayQueue.push(text); return; }
   showSay(text);
 }
-// The open diary wraps entries that need more room.
+// Wrap the diary and peer rows when their text needs more room.
 function fitText(box, span, base, tail, H0, outVar, inVar) {
   Object.assign(span.style,{fontSize:base+'px',whiteSpace:'nowrap',display:'block',webkitLineClamp:'unset',webkitBoxOrient:'',lineHeight:'1.35',overflowWrap:'anywhere'});
   box.style.height='';box.style.removeProperty(outVar);box.style.removeProperty(inVar);box.classList.remove('two');
@@ -2497,7 +2497,7 @@ function liftDiary() {
   const ch=document.querySelector('.story-choices:not([hidden])');
   if(ch&&peer&&!peer.hidden){const ty=parseFloat((getComputedStyle(peer).translate||'0 0').split(' ')[1])||0,over=peer.getBoundingClientRect().bottom-ty-growth+6-ch.getBoundingClientRect().top;if(over>0)growth+=Math.ceil(over);}   // measured without the running lift animation
   peer?.style.setProperty('--peer-lift',-growth+'px');diary.style.setProperty('--lift',-(growth+diaryGrow)+'px');
-  moodrow.style.setProperty('--buddy-lift',growth/2+'px');
+  moodrow.style.setProperty('--buddy-lift',!listOpen&&popSay.classList.contains('wide')?'0px':growth/2+'px');
   // Align each left-hand icon with the centre of its actual, wrapped text row.
   const gear=document.getElementById('setGear'),upper=peer&&!peer.hidden?peer:diary;
   // the gear rides one row above the diary (user): shown while the diary is pointed at
@@ -2509,12 +2509,17 @@ function liftDiary() {
 }
 
 function fitSay() {
-  const base = 48;
-  const height = popSay.hidden || document.documentElement.classList.contains("m")
-    ? base : Math.max(base, Math.ceil((popSay.querySelector("span").scrollHeight + 16) / 4) * 4);
-  sayGrow = height - base;
-  popSay.style.height = sayGrow ? height + "px" : "";
-  if (sayGrow) {
+  const base = 48, span = popSay.querySelector("span");
+  const desktop = !popSay.hidden && !document.documentElement.classList.contains("m");
+  popSay.classList.remove("wide");
+  // On a high-DPI desktop at 25%, give long lines the space above the emoji too.
+  const wide = desktop && popSay.clientWidth < 185 && span.scrollHeight > 90;
+  popSay.classList.toggle("wide", wide);
+  const height = desktop ? Math.max(base, Math.ceil((span.scrollHeight + 16) / 4) * 4) : base;
+  const top = wide ? Math.max(8 - moodTalk.getBoundingClientRect().top, -height - 4) : 0;
+  sayGrow = wide ? Math.max(0, -top) : height - base;
+  popSay.style.height = height > base ? height + "px" : "";
+  if (height > base) {
     const [outer, inner] = sayClip(height, 18, 12, 12, 2, 0);
     popSay.style.setProperty("--clip-say", outer);
     popSay.style.setProperty("--clip-say-in", inner);
@@ -2522,7 +2527,8 @@ function fitSay() {
     popSay.style.removeProperty("--clip-say");
     popSay.style.removeProperty("--clip-say-in");
   }
-  popSay.style.marginTop = sayGrow ? -sayGrow + "px" : "";
+  popSay.style.top = wide ? top + "px" : "";
+  popSay.style.marginTop = !wide && sayGrow ? -sayGrow + "px" : "";
   liftDiary();
 }
 function fitDiary() {

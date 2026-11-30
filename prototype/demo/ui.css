@@ -201,6 +201,8 @@ body {
   flex: none; height: var(--say-h, 60px); padding-block: 0; align-items: center;   /* whole-pixel height keeps every step crisp */
 }
 .pop.say > span { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
+.pop.say.wide { position: absolute; right: 0; z-index: 24; width: min(260px, calc(var(--house-w) + 44px)); max-width: none; margin-left: 0; }
+.pop.say.wide .dot { display: none; }
 .pop .who { font-style: normal; color: #9a6a3c; margin-right: .15em; }   /* "妈妈：", "【音符】", "评论：" */
 .pop.other span { color: #9a6a3c; }                                          /* and the whole line someone else says */
 @keyframes popin { from { opacity: 0; transform: scale(.5) translateX(-10px); } to { opacity: 1; transform: none; } }
