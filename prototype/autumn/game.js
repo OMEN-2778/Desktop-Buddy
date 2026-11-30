@@ -691,12 +691,25 @@ function makeSeason_autumn(opts, DATA) {
         state.camY += (y - state.camY) * t;
     }
     const snapCamera = lift => camera(Infinity, lift);
-    function load(src) {
+    // A loaded image can be drawn even if a WebView rejects eager decode().
+    function imageReady(image, label, src) {
+        return new Promise((resolve, reject) => {
+            const failed = () => reject(new Error(`栗尾市图片加载失败：${label}`));
+            if (src === undefined && image.complete) {
+                if (image.naturalWidth) resolve();
+                else failed();
+                return;
+            }
+            image.addEventListener("load", resolve, {once:true});
+            image.addEventListener("error", failed, {once:true});
+            if (src !== undefined) image.src = src;
+        });
+    }
+    function load(src, index) {
         if (images.has(src)) return;
-        const im = new Image;
+        const im = new Image();
         images.set(src, im);
-        im.src = src;
-        return im.decode();
+        return imageReady(im, `场景素材 ${index + 1}`, src);
     }
     const [foliageWidth, foliageHeight] = DATA.foliageCell;
     const foliageCol = p => p.frame % DATA.foliageCols * foliageWidth;
@@ -765,13 +778,14 @@ function makeSeason_autumn(opts, DATA) {
     let drawnTown="polluted";
     function loadTown(key) {
         if (townArt.has(key)) return townArt.get(key);
-        const textures=[...town.variants[key],...town.horizon[key]].map(src=>{
+        const textures=[];
+        const pending=[...town.variants[key],...town.horizon[key]].map((src,index)=>{
             const image=new Image();
-            image.src=src;
-            return image;
+            textures.push(image);
+            return imageReady(image, `${key} 图层 ${index + 1}`, src);
         });
         const entry={textures,ready:false};
-        entry.pending=Promise.all(textures.map(image=>image.decode())).then(()=>{
+        entry.pending=Promise.all(pending).then(()=>{
             entry.ready=true;
         });
         entry.pending.catch(error=>console.error('栗尾市场景加载失败',error));
@@ -1545,19 +1559,25 @@ function makeSeason_autumn(opts, DATA) {
     };
     root.querySelector("[data-goal]").onclick = () => panel("当前线索", objective(), [ [ "知道了" ] ]);
     root.querySelector("[data-exit]").onclick = opts.exit;
-    const signFont = new FontFace("Buddy Autumn Signs", 'url("'+DATA.signFont+'")');
-    const fontReady = signFont.load().then(face=>document.fonts.add(face));
+    let loadError = null;
+    // The current town paints its signs into the map. Legacy signs can use the system font.
+    if (DATA.signs.length && typeof FontFace === "function") {
+        const signFont = new FontFace("Buddy Autumn Signs", 'url("'+DATA.signFont+'")');
+        signFont.load().then(face=>document.fonts.add(face)).catch(error=>console.warn("栗尾市招牌字体加载失败",error));
+    }
     const assets = town ? [DATA.inside,DATA.hotelInside,town.runway.plane,...DATA.officeWindows,...DATA.npcs.flat()]
         : [...DATA.scenes,...Object.values(DATA.backdrop||{}).flatMap(b=>Object.values(b)),DATA.front,DATA.inside,
            ...(DATA.officeWindows||[]),DATA.boat,...DATA.npcs.flat(),...DATA.foreground.map(p=>p.img),...DATA.foliageSheets];
-    Promise.all([fontReady,town&&loadTown('polluted').pending,...assets.map(load), ...townClouds.map(image=>image.decode()),
-                 ...landmarkTargets.map(({img})=>img.decode())]).then(() => {
+    Promise.all([town&&loadTown('polluted').pending,...assets.map(load),
+                 ...landmarkTargets.map(({img}, index)=>imageReady(img, `地标 ${index + 1}`))]).then(() => {
         state.loaded = true;
         if (opts.active()) draw();
         updateStatus();
     }).catch(e => {
-        opts.hint("栗尾市加载失败，请刷新");
+        loadError = e;
         console.error(e);
+        if (typeof TAURI !== "undefined" && TAURI)
+            TAURI.core.invoke("log_js", {message: String(e)}).catch(() => {});
     });
     return {
         panel, talk, enter, clearRoute, canPlan, playerInput,
@@ -1568,6 +1588,7 @@ function makeSeason_autumn(opts, DATA) {
         modal: modal,
         speech: speech,
         DATA: DATA,
+        get loadError() { return loadError; },
         foregroundAlpha: foregroundAlpha,
         nodes: nodes,
         edges: edges,

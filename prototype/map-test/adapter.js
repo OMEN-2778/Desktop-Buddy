@@ -112,7 +112,24 @@ const seasonalTest=(function(){
   return originalStart(name,quiet);
  };
  const originalRender=renderOutside;renderOutside=function(){
-  if(!active())return originalRender();const c=ctl();if(!c.state.loaded)return;
+  if(!active())return originalRender();
+  const c=ctl();
+  if(!c.state.loaded){
+   if(sim.place==='autumn_test'){
+    vctx.save();
+    vctx.setTransform(view.width/W,0,0,view.width/W,0,0);
+    const h=view.height*W/view.width;
+    vctx.fillStyle='#f6f4ef';
+    vctx.fillRect(0,0,W,h);
+    vctx.fillStyle='#544c40';
+    vctx.font='16px sans-serif';
+    vctx.textAlign='center';
+    vctx.textBaseline='middle';
+    vctx.fillText(c.loadError?'栗尾市加载失败，请重启游戏后重试。':'栗尾市正在加载…',W/2,h/2);
+    vctx.restore();
+   }
+   return;
+  }
   const dt=Math.min(.1,Math.max(0,realClock-state.last));state.last=realClock;
   c.setWeather(sceneWeatherKind(weather.kind==='snow'&&weather.heavy?'blizzard':weather.kind));people.sync();c.setResolution(Math.max(1,view.width/W));const storyTravel=sim.place==='autumn_test'&&(c.state.goal?.storyWalk||c.state.goal?.storyChapter||
     window.liweiStory?.locked()&&(c.state.goal?.id==='exit_inside'||c.state.door));

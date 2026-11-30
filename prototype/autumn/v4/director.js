@@ -1642,9 +1642,15 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
   const prevThrough = throughDoor;
   throughDoor = function (dest) {
     if (active) return;
-    if (dest === "autumn_test" && !unlocked()) {
-      showHint("先去家门口见阿简");
-      return;
+    if (dest === "autumn_test") {
+      if (!unlocked()) {
+        showHint("先去家门口见阿简");
+        return;
+      }
+      if (!world.loaded) {
+        showHint(city.loadError ? "栗尾市加载失败，请重启游戏后重试。" : "栗尾市正在加载，请稍后再试。");
+        return;
+      }
     }
     return prevThrough(dest);
   };
