@@ -17,11 +17,11 @@ const autumnHome=(function(){
   sofa:{name:'沙发',rect:[9,90,40,19],x:28,y:108,act:'season_sofa',need:'fun',face:1},
   table:{name:'餐桌',rect:[283,102,36,13],x:287,y:108,act:'eat',need:'hunger',face:1},
   tv:{name:'电视',rect:[55,84,32,25],x:28,y:108,act:'tv',need:'fun',face:1},
-  desk:{name:'接待前台',rect:[147,81,52,30],x:149,y:108,look:['来访登记簿摊在台灯下面。','桌上的卷宗都按日期排好了。']},
+  desk:{name:'接待前台',rect:[147,81,52,30],x:149,y:108,look:['来访登记簿摊在台灯底下。','桌上的卷宗按日期码得整整齐齐。']},
   counter:{name:'水槽',rect:[260,87,24,15],x:272,y:108,act:'wash',need:'hygiene',face:1},
   stove:{name:'灶台',rect:[284,88,27,14],x:289,y:108,act:'cook',need:'hunger',face:1},
-  fridge:{name:'冰箱',rect:[320,78,16,31],x:322,y:108,act:'snack',need:'hunger',face:1,log:'从阿简的冰箱里找了点现成的。'},
-  window:{name:'窗户',rect:[11,10,32,22],x:26,y:50,look:['外面的烟囱还在冒烟','楼下有人在搬货']},
+  fridge:{name:'冰箱',rect:[320,78,16,31],x:322,y:108,act:'snack',need:'hunger',face:1,log:'从阿简冰箱里翻出点现成的垫垫肚子。'},
+  window:{name:'窗户',rect:[11,10,32,22],x:26,y:50,look:['外头那根烟囱还在冒烟。','楼下有人在搬货，脚步声咚咚响。']},
   exit:{name:'出门',rect:[216,72,14,36],x:222,y:108}
  };
  const NEED_SPOT={energy:'bed',hygiene:'bath',bladder:'wc',hunger:'stove',fun:'sofa'};
@@ -51,14 +51,14 @@ const autumnHome=(function(){
  function arrived(id,goal={}){const p=SPOTS[id],s=S();if(!p)return;
   if(p.look){
    if(id==='window'){
-    const lines=['玻璃擦过了。外头那层黄灰还在，连对面屋脊都糊了。','风吹开一点，屋顶刚露出个角。','烟色淡了点，远处还是灰的。','能看见山脊了，天边还蒙着一层灰。','窗外那道山梁，原来一直连到这么远。'];
+    const lines=['玻璃擦过了。外头那层黄灰还在，连对面屋脊都糊了。','风吹散了点灰，对面屋顶刚露出个角。','烟色淡了点，远处还是灰的。','能看见山脊了，天边还蒙着一层灰。','窗外那道山梁，原来一直连到这么远。'];
     speakCity(lines[s.stage]);
    }else speakCity(pick(p.look));
    return;
   }
   const auto=goal.auto??!!s.lastAuto,act=id==='wardrobe'&&!auto?'dress':p.act;s.x=p.x;s.y=p.y;s.facing=p.face||(p.x>222?1:-1);svc={id,act};s.homeSpot=id;s.iy=({tv:-3,sofa:-3,table:-4,wc:-3})[id]||0;s.hideHero=!!p.hide;
   if(id==='wc')s.toiletReadyAt=sim.t+AUTUMN_WC.settle;
-  seasonHouse.start(act,{auto,duration:id==='wc'?toiletDuration():undefined,log:hotel()&&id==='fridge'?'从客房冰箱里找了点现成的。':p.log,item:goal.item});}
+  seasonHouse.start(act,{auto,duration:id==='wc'?toiletDuration():undefined,log:hotel()&&id==='fridge'?'从客房冰箱里翻出点现成的。':p.log,item:goal.item});}
  function speakCity(t){showHint(t);}
  // the city's care(need) and the door bring her here
  function need(k){const s=S();if(svc||s.goal?.id==='home_use')return;

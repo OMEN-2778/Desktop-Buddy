@@ -1753,10 +1753,10 @@ function addMood(id, { vars = {}, diary = true, words = true } = {}) {
   if (had) return;                 // refreshed quietly
   const cityOutside=sim.place==="autumn_test"&&!window.seasonMapTest?.state.autumn.state.inside;
   const outdoorWeather=cityOutside&&{
-    rainy:["雨落在石板路和屋檐上，路面一点点湿了。","雨打在街上……"],
-    rainbow:["雨停了，栗尾市的屋顶上方挂起一道彩虹。","快看彩虹！"],
+    rainy:["雨点敲在屋檐和石板路上，路缝里很快积起一汪浅水。","下雨了，檐口直往下滴水。"],
+    rainbow:["雨停了，湿漉漉的瓦片上面挂起一道彩虹。","哟，出彩虹了！"],
     thunder:["雷声从山那边滚过来，街上的人加快了脚步。","打雷了。"],
-    firstSnow:["雪花落在街沿上，石板路一点点变白。","下雪了。"]
+    firstSnow:["细雪落在屋檐和街沿上，石板路一点点积出层薄白。","下雪了。"]
   }[id];
   if (diary && m.diary) log(outdoorWeather?.[0] || fill(one(m.diary), vars));
   if (words && m.say) speak(outdoorWeather?.[1] || fill(pick(m.say), vars));

@@ -105,7 +105,7 @@ function friendVisitRestReply(c){
 }
 function declineJianVisit(c) {
  if(c?.id!=="autumn_jian")return false;
- showPeerSay("事务所这阵子堆满了卷宗，我也走不开。咱们先电话聊，改天在栗尾市碰头。",contactName(c)+"：",c);
+ showPeerSay("事务所这阵子卷宗堆到桌沿了，实在抽不开身。咱先电话聊，改天在栗尾市碰个头。",contactName(c)+"：",c);
  return true;
 }
 function requestFriendVisit(id,incoming=false){

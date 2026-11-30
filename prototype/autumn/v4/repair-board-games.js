@@ -56,7 +56,7 @@ function liweiRepairBoardGames({order, button, row, note, setBody, sound, later,
       flag.setAttribute("aria-pressed",String(flagging));
       setBody(row("rw-game rw-board-game",[
         status("flag","标记 "+flags.size+" / "+count+"　安全格 "+opened.size+" / "+(slots.length-count)),
-        note("请排查出所有坏点数"),
+        note("排查出所有短路点"),
         row("rw-mines-layout",[grid("mines",slots.map(i=>{
           const revealed=opened.has(i);
           const number=neighbors[i].filter(j=>faults.has(j)).length;
@@ -122,8 +122,8 @@ function liweiRepairBoardGames({order, button, row, note, setBody, sound, later,
     function render() {
       setBody(row("rw-game rw-board-game",[
         status(thinking?"dark":"light",thinking?"黑方落子…":"你执白"),
-        note("和来客对弈…这是正经维修摊吗？"),
-        grid("gomoku",slots.map((stone,i)=>cell(position(i,width)+(stone===1?" 白子":stone===2?" 深色棋子":" 空位"),
+        note("陪客人下棋……这真是正经维修摊吗？"),
+        grid("gomoku",slots.map((stone,i)=>cell(position(i,width)+(stone===1?" 白子":stone===2?" 黑子":" 空位"),
           ()=>turn(i),stone===1?"light":stone===2?"dark":null,"",thinking||!!stone))),
       ]));
     }

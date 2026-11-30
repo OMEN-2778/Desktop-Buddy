@@ -15,7 +15,7 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     let picking=false, step=0, direction=1, firstTransferStep=null;
     const angles=[...phase], length=[6,9,12,16,20][level-1];
     const stepTime=[540,480,440,410,380][level-1];
-    const label=note("请记住并找出亮着的零件最后的位置");
+    const label=note("盯紧亮着的零件，转完找出它停在哪儿");
     const track=row("rw-gear-track",[]);
     const discs=[], teeth=[];
     for(let i=0;i<3;i++){
@@ -82,7 +82,7 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
     function answer(index){
       const correct=index===0;
       const feedback=correct?question.reply:question.kind==="常识"
-        ? "我刚核了一下，是「"+question.choices[0]+"」。"
+        ? "我刚对了一遍，是「"+question.choices[0]+"」。"
         : "我还是试试这个吧。"+question.choices[0];
       setBody(row("rw-game rw-conversation",[row("rw-customer-quote",[note(feedback)]),
         button("继续",()=>{
@@ -130,7 +130,7 @@ function liweiRepairArcade({order,ui,element,button,row,note,setBody,sound,later
       const image=new Image();image.src=src;return [key,image];
     }));
     const ammo=note("");ammo.hidden=true;
-    const opening=note("尝试解决所有问题…开火！");
+    const opening=note("解决所有问题……开火！");
     const hud=note(""), gauge=element("progress","rw-cannon-gauge"), controls=row("rw-cannon-controls",[]);
     gauge.setAttribute("aria-label","升级电量");
     const offers=row("rw-cannon-offers",[]);

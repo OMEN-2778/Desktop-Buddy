@@ -304,17 +304,17 @@ function makeSeason_autumn(opts, DATA) {
         }});};show();
     }
     const residentLines = [
-        ["上头风大，站一会儿耳朵就凉了。","沿这条路下去，转过弯就没那么吹了。","我早上走这段，台阶还带着露水。","远处那个山头，天好才看得清。"],
-        ["我来看看今儿排班贴出来没。","门口这条近一点。不过石板松了，脚下留神。","我以前总在这边等人下班。","这条街上午最忙，过了饭点才安静。"],
-        ["食堂的面一出锅，我在街对面都闻得到。","晒了一上午的被单，回去该收了。","这天气我就想喝口热的。","刚才想买盐，出门又忘了带零钱。"],
-        ["有空去公园坐坐呗，那边有两张椅子。","小摊那口锅又响了。得，今天晚饭有着落了。","我等会儿绕到集市去，帮家里带点菜。","别急着走，这阵风就一小会儿。"],
-        ["这几天有人帮着把栈桥边的旧绳子理了。","我喜欢傍晚走这边，水上挺安静的。","湖边石头滑，走木板稳当些。","我小时候放学，总在这儿绕一截才回家。"],
-        ["我走两圈就回去，饭还没做呢。","瞧，池子边那条鱼又冒头了。","今天这张长椅倒是没沾水。","你坐吧，我活动活动腿。"]
+        ["上头风硬，站一会儿耳朵就冻得发凉。","顺着这条往下走，拐过弯儿就没那么顶风了。","今早走这段，石阶上还挂着露水呢。","对面那个山头，得天彻底透亮才看得清。"],
+        ["过来瞅一眼，今儿的排班贴出来没。","从门口抄这条近些，就是那几块石板松了，脚下留神。","早些年我天天站这儿等人下班。","这条街也就上午闹腾，过了饭点立马静下来。"],
+        ["食堂的面一掀锅，我在街对面都能闻见香。","被单晾了一上午了，得赶紧回去收。","这天儿，就想端碗热的暖暖手。","本来出门买袋盐，摸兜又忘带零钱了。"],
+        ["有空去公园歇歇脚呗，那头有两张长椅。","小摊那口锅又滋啦响了。得，今儿晚饭有着落了。","我等会儿绕集市转一圈，顺道给家里捎点菜。","别急着走，这阵风刮一小会儿就过。"],
+        ["前两天有人顺手把栈桥边那堆旧绳子理顺了。","我就爱傍晚来这边溜达，水面上静得很。","湖边石头长苔滑脚，踩木板走稳当些。","小时候放学，总爱绕湖边多走这一截再回家。"],
+        ["溜达两圈就得回，家里饭还没下锅呢。","瞧，池边那条大鱼又探头了。","今儿这张长椅倒是干的，没沾水。","你坐吧，我站着活动活动腿。"]
     ];
     function talkResident(person) {
         const rows=residentLines[person.local>=44?5:Math.floor(person.local/8)];
         const line=rows[(person.local+Math.floor(state.streetTime/45))%rows.length];
-        talk([[person.name,line],["我","嗯，回头我也走走这边。"]],()=>{
+        talk([[person.name,line],["我","嗯，回头我也往这边走走。"]],()=>{
             const needs=opts.needs();
             needs.social=Math.min(100,needs.social+10);
         },false,person);
@@ -443,20 +443,20 @@ function makeSeason_autumn(opts, DATA) {
         if(window.liweiStory && liweiStory.site(id)) return;
         if (id === "hotel") {
             const reserved = lodging() === "hotel";
-            return panel(p.name, reserved ? "前台给你留了钥匙。你的客房在楼上。" : "前台没有你的订房登记。",
+            return panel(p.name, reserved ? "前台留了钥匙，客房在楼上。" : "前台登记簿上还没你的名字。",
                 reserved ? [["回客房", () => enter(null, id)], ["离开"]] : [["离开"]]);
         }
-        if (id === "repair_stall") return panel(p.name,"门口放着两个收拾好的纸箱。",[["离开"]]);
-        if (id === "detective_home") return panel(p.name, lodging() === "hotel" ? "阿简在这里接待来访的人。" : "阿简留下了钥匙。床铺、厨房和洗漱间都能用。", [ [ "进屋", () => enter() ], ...(window.liweiStory?.facilityChoices(id) || []), ...(window.liweiNeighborhood?.choices(id) || []), [ "先不进去" ] ]);
+        if (id === "repair_stall") return panel(p.name,"门口搁着两个封好口的纸箱。",[["离开"]]);
+        if (id === "detective_home") return panel(p.name, lodging() === "hotel" ? "阿简平时在这儿见客人。" : "阿简留了钥匙，床铺、厨房和洗漱间都能用。", [ [ "进屋", () => enter() ], ...(window.liweiStory?.facilityChoices(id) || []), ...(window.liweiNeighborhood?.choices(id) || []), [ "先不进去" ] ]);
         if (id === "hut") return state.quest >= 2 ? converse("father") : panel("山上的小屋", "门虚掩着。先把公司的消息和诊所那边的情况问清楚。", [ [ "好" ] ]);
         if (id === "mine_office") return state.quest >= 6 ? talk(AUTUMN_STORY.office) : converse("qing");
         if (id === "clinic") return converse("doctor");
         if (id === "townhall" && state.quest === 4 && state.flags.ledger) return talk(AUTUMN_STORY.meeting, () => chapter(5, 4, "公开讨论结束。矿区开始分步转型，烟囱停了；也有人准备离开。去中城广场和大家聊聊吧。"));
         if (!window.liweiStory && id === "plaza" && state.quest === 5) return talk(AUTUMN_STORY.epilogue, () => chapter(6,4,"与大家聊过近况。栗尾市从此全年开放；办公室想去就去，不去也没关系。"));
-        if (id === "notice") return panel(p.name, state.quest < 4 ? "墙上贴着运输安排，几张纸被灰盖住了。" : state.quest < 5 ? "公开讨论：工资、债务、河水检测。表上有日期，也有空着的项目。" : "新的河水与空气报告按月贴在这里。做完的和没做完的，都留着。", [ [ "记进日记", () => discover("notice", "看了广场的公告，日期和没完成的项目都还在。") ], [ "离开" ] ]);
+        if (id === "notice") return panel(p.name, state.quest < 4 ? "墙上贴着运输安排，几张纸面都落了层灰。" : state.quest < 5 ? "公开讨论：工资、债务、河水检测。表上有日期，也有空着的项目。" : "新的河水与空气报告按月贴在这里。做完的和没做完的，都留着。", [ [ "记进日记", () => discover("notice", "看了广场的公告，日期和没完成的项目都还在。") ], [ "离开" ] ]);
         if (id === "airstrip") return panel(p.name, state.quest < 6 ? "雾霾还没散，阿简正在等能起飞的天气。测试时也可以随时返回小屋。" : "天清了，飞机随时可以出发。栗尾市以后全年都能来。", [ [ "返回小屋", opts.exit ], [ "再逛逛" ] ]);
-        if (id === "laundry") return panel(p.name, "这里是洗衣服的。", [["离开"]]);
-        if (id === "bath") return panel(p.name, "想洗澡的话，可以回住处用浴缸。", [
+        if (id === "laundry") return panel(p.name, "这儿是洗衣服的。", [["离开"]]);
+        if (id === "bath") return panel(p.name, "想洗澡的话，回住处用浴缸就行。", [
             ["回住处洗澡", () => care("hygiene", true)], ["离开"]
         ]);
         const services = {
@@ -488,8 +488,8 @@ function makeSeason_autumn(opts, DATA) {
             return panel(p.name, "", [[label, () => beginService(need, p.name, label)], ...choices, ["离开"]]);
         }
         const discoveries = {
-            nursery: "苗圃的叶片上积着一层灰。",
-            pier: "旧码头的缆绳还拴着船，木板上的锈水印已经洗不掉了。",
+            nursery: "苗圃的树叶上积着一层细灰。",
+            pier: "旧码头的缆绳还拴着船，木板缝里渗着洗不掉的锈水印。",
             mine: "旧矿道墙上留着工人的照片，最下面那排比上面的新。",
             townhall: "市政厅的告示里夹着旧矿区改造的申请，盖章的日期很早。"
         };
@@ -579,7 +579,7 @@ function makeSeason_autumn(opts, DATA) {
             n[a.need] = Math.min(100, n[a.need] + rate * effective);
             a.elapsed += dt;
             if (n[a.need] >= 97 && (!toilet || a.elapsed >= AUTUMN_WC.minimum)) {
-                opts.record(toilet ? "洗过手，走出卫生间。" : "歇好了，接着在栗尾市走走。");
+                opts.record(toilet ? "洗过手，走出卫生间。" : "歇够了，接着在城里转转。");
                 state.service = null;
                 state.pose = null;
                 state.autoAt = opts.now() + 35;
@@ -1339,7 +1339,7 @@ function makeSeason_autumn(opts, DATA) {
             return;
         }
         if(privateOffice(x,y)) {
-            window.liweiStory?.eventNotice("这是阿简的个人生活区域，不能进去哦");
+            window.liweiStory?.eventNotice("这是阿简自己的屋子，别往里进了。");
             return;
         }
         const p = hit(x, y);
@@ -1373,7 +1373,7 @@ function makeSeason_autumn(opts, DATA) {
             energy: "正在睡觉",
             hygiene: "正在洗漱",
             bladder: "正在使用卫生间",
-            social: "正在聊聊天",
+            social: "正在聊天",
             fun: "正在休息"
         }[state.service.need] + " · " + Math.round(opts.needs()[state.service.need]) + "%" : state.inside ? indoors().name + " · 点击家具使用" : objective();
     }

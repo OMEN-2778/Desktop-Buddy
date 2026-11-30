@@ -18,6 +18,7 @@ const { chromium } = require("playwright");
     assert(await page.evaluate(() => questBoard.isOpen && liweiStory.progress.done.includes("S14")));
     const results = await page.evaluate(async () => {
       prefs.autosave = false;
+      remoteSocial = null;
       speed = 0;
       socialState.nextCall = socialState.nextVisit = Infinity;
       cardMoment = rollCard = rollEvents = () => false;

@@ -413,7 +413,7 @@
   "R01": {
     "opening": "focused",
     "cues": {
-      "我：咱们下一步去哪儿？": "focused"
+      "我：咱下一步往哪儿走？": "focused"
     }
   },
   "R02": {
@@ -425,13 +425,13 @@
   "R03": {
     "opening": "concerned",
     "cues": {
-      "我：赤岩矿业那边吵起来了吧？": "concerned"
+      "我：赤岩矿业那边已经吵起来了吧？": "concerned"
     }
   },
   "R04": {
     "opening": "calm",
     "cues": {
-      "我：今天食堂怎么样？": "calm"
+      "我：郑叔，今天食堂怎么样？": "calm"
     }
   },
   "R05": {
@@ -443,13 +443,13 @@
   "R06": {
     "opening": "impatient",
     "cues": {
-      "我：您还不接电话？": "impatient"
+      "我：您这会儿还不接电话啊？": "impatient"
     }
   },
   "R07": {
     "opening": "concerned",
     "cues": {
-      "我：今天还有人排队看病吗？": "concerned"
+      "我：今天外头还有人排队看病吗？": "concerned"
     }
   },
   "R08": {
@@ -471,7 +471,7 @@
   "R11": {
     "opening": "concerned",
     "cues": {
-      "我：最近家里灰还大吗？": "concerned"
+      "我：最近屋里落灰还大吗？": "concerned"
     }
   },
   "R12": {

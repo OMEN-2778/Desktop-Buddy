@@ -152,7 +152,7 @@ function runLiweiRepair(order, ui, complete) {
         at += [1,width,-1,-width][d];
       }
       successes++;
-      text="水走到这里就断了。转动末端的管向后再试。";
+      text="水到这儿断了，转一下末端管口再试。";
       sound("fault");render();
     }
     let hint=-1;

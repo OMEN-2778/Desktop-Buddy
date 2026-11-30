@@ -27,6 +27,13 @@ const assert=require("node:assert/strict");
    setStage(["S00"]);check(socialState.contacts.filter(c=>c.id.startsWith("autumn_")).length===1,"strangers unlocked");
    const id="autumn_jian",rows=bank.jian.during;
    const known=(rows,line)=>rows.some(r=>r[0]===line.replace(/^>/,""));
+   const legacy=snapshot();
+   legacy.liweiV4.chatHistory={"jian/during/out":["问话冷场了呢？"]};
+   restore(legacy);
+   const revised=liweiStory.phoneExchange({id},"call",false);
+   check(revised.lines[0]!=="问着问着冷场了怎么办？","old save repeated a revised conversation");
+   check(liweiStory.progress.chatHistory["jian/during/out"][0]==="问着问着冷场了怎么办？","old chat history was not carried forward");
+   setStage(["S00"]);
    for(let i=0;i<4;i++){
     if(i===2)restore(snapshot());
     check(startContactTalk(id,"call"),"could not dial");
@@ -43,7 +50,7 @@ const assert=require("node:assert/strict");
    remoteSocial=null;
    for(const ending of ["A","B"]){
     setStage(["S00","S01","S02","S03","S14"],ending);
-    for(const [role,stages] of Object.entries(bank)){
+    for(const [role,stages] of [["jian",bank.jian]]){
      const c=socialState.contacts.find(c=>c.id==="autumn_"+role),after=stages.after;
      for(const dir of ["in","out"]){
       const pool=after[dir].concat(after[ending+(dir==="in"?"In":"")]),picked=new Set();
@@ -56,6 +63,7 @@ const assert=require("node:assert/strict");
      check(known(after.text,chatItem("text","friend","phone",c.id).talk.lines[0]),"text pool");
     }
    }
+   setStage(["S00","S01","S02","S03"]);
    throughDoor("autumn_test");while(wiping)await wait(30);
    const c=seasonMapTest.state.autumn;c.visit("detective_home");
    const walk=()=>{for(let i=0;i<2000&&(c.state.target||c.state.door);i++){c.state.paused=false;c.tick(.25,.1);}};

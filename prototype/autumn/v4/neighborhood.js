@@ -5,7 +5,7 @@
   const X = springFarm.X;
   const shopTitle = "栗尾维修记";
   const stallId = "repair_stall";
-  const closedMessage = "今天好像没有顾客了";
+  const closedMessage = "今天看样子没客人了";
   const repairStep=2, caseVersion=2;
   const special = {id:"shop",title:shopTitle,kind:"repair",day:0,steps:LIWEI_SHOP_STORY};
   const placeLabels = {bay_market:"草帽湾 · 海棠集市",farm_yard:"茵菲谷 · 农舍"};
@@ -63,7 +63,7 @@
   }
   function safeToPlay() {
     if (sim.mode==="down") return "先长按叫醒小人";
-    if (wiping || story.active || storySpeechOpen() || phoneHolds() || talking) return "等眼前这段结束";
+    if (wiping || story.active || storySpeechOpen() || phoneHolds() || talking) return "等这段过完";
     return null;
   }
   function element(tag, className="", text="") {
@@ -276,7 +276,7 @@
     tell(rows,()=>completeStep(q,rows,step));
   }
   function tutorial() {
-    return {id:"tutorial",type:"radio",title:"阿简的收音机",client:"阿简",detail:"试试能不能重新收到广播。",seed:912,coin:0};
+    return {id:"tutorial",type:"radio",title:"阿简的收音机",client:"阿简",detail:"开着光响沙沙声，试试能不能把它修好，重新收到广播。",seed:912,coin:0};
   }
   function nextOrder(practice) {
     const current=day();
@@ -306,7 +306,7 @@
       ? candidates.find(row=>row[0]===sampleMode)
       : null;
     const [type,speaker,title,detail]=firstPractice
-      ? sample||["radio","许师傅","柜下的试机收音机","先摆好线圈，再接通电源，听听还有没有杂讯。"]
+      ? sample||["radio","许师傅","柜下的试机收音机","先摆好线圈再通电，听听还有没有杂音。"]
       : pool[rng(pool.length)];
     const neighbors=speaker==="街坊"?localCustomers.filter(person=>person.name!==(practice?service.lastClient:counter.lastClient)):[];
     const client=neighbors.length?neighbors[rng(neighbors.length)].name:speaker;
@@ -449,24 +449,24 @@
   }
   const customerLines = {
     radio:["哎，有声了。"],
-    gears:["这下合得上了。"],
+    gears:["行了，这下咬得上了。"],
     conversation:["成，我去试试。"],
-    cannon:["还真的接上了。"],
+    cannon:["哟，还真给接上了。"],
     bike:["我推一圈啊。"],
     defense:["听，是这个点。"],
-    mines:["好了，我带回去试试。"],
+    mines:["行，那我拎回去插上试试。"],
     gomoku:["再下半盘？"],
     pipes:["干的。再开大点水。"],
-    tape:["真给接上了啊。"],
+    tape:["哎哟，真给接回来了。"],
   };
   const specialTapes = {
-    "夜班开饭的录音":["老郑，你先别锁门！后头还有人。","嗯。我那晚还多煮了把面。"],
-    "店门口的旧录音":["风挺大。门掩上吧，有人来再开。","是我呀。你再放一遍。"],
+    "夜班开饭的录音":["老郑，你先别锁门！后头还有人。","嗯……我那晚听见这声，又多下了把面。"],
+    "店门口的旧录音":["风挺大。门掩上吧，有人来再开。","是我那会儿的声音。来，再放一遍。"],
     "换班留声带":["你先出去，我把灯关了。明儿还是这点见。","就留这半段吧。"],
   };
   function deliver(order) {
     if (!order.completed || order.delivered) return;
-    if (!canPay(order)) return showHint("今天已经结过一张付费单了，等明天交吧");
+    if (!canPay(order)) return showHint("今天已经结过一张付费单了，明天再交吧");
     hideRoom();
     const archive=specialTapes[order.title];
     const lines=LIWEI_REPAIR_COMMENTS[order.title]||customerLines[order.type==="clock"?"defense":order.type];
@@ -535,14 +535,14 @@
     setBody(wrap);
   }
   const upgradeOptions = [
-    {id:"sign",name:"装饰招牌",icon:"seal",flavor:"好看的招牌靓靓靓",price:n=>4+2*n,detail:n=>"每日容量增加 "+(2*n)+" 局"},
+    {id:"sign",name:"装饰招牌",icon:"seal",flavor:"招牌亮堂，街口拐弯就能瞧见",price:n=>4+2*n,detail:n=>"每日容量增加 "+(2*n)+" 局"},
     {id:"decor",name:"装饰店面",icon:"spark",max:10,price:n=>5+3*n,
-      flavor:"看到美丽的摊位布置，就算维修失败也无妨",detail:n=>"每天前 "+n+" 次跳单免扣局数"},
-    {id:"brand",name:"品牌溢价",icon:"bolt",flavor:"首先，我们要学会讲好品牌故事",max:20,price:n=>Math.ceil(4*1.13**n),
+      flavor:"摊位收拾得体面，客人都多担待两分",detail:n=>"每天前 "+n+" 次跳单免扣局数"},
+    {id:"brand",name:"品牌溢价",icon:"bolt",flavor:"手艺先放一边，名头得先叫响",max:20,price:n=>Math.ceil(4*1.13**n),
       detail:n=>"每天首次修好奖励 +"+n+" 丢丢币"},
     {id:"spark",name:"灵光一现",icon:"chill",flavor:"逗煲逗煲，这个怎么修啊？",max:3,price:n=>[5,9,15][n],
       detail:n=>"每天前 "+n+" 单固定一星"},
-    {id:"reject",name:"本店拒收",icon:"guard",flavor:"不好意思，这个真没法干",max:1,price:n=>n?3:7},
+    {id:"reject",name:"本店拒收",icon:"guard",flavor:"真不好意思，这活儿摊上接不了",max:1,price:n=>n?3:7},
     {id:"business",name:"公事公办",icon:"flag",flavor:"谈钱伤感情，谈感情伤钱！",price:()=>Math.ceil(dailyLimit()*.6),
       detail:()=>"今天只接付费单"},
   ];
@@ -618,7 +618,7 @@
       const offer=LIWEI_PARTNERS.find(item=>item.id===stake.id);
       const due=cur>=stake.due;
       setBody(makeList(offer.host+"正在做「"+offer.name+"」",[tab("回摊位",board)],[
-        element("p","rw-note",due?"已经捎话来，可以看结果了。":"还要等 "+(stake.due-cur)+" 天。"),
+        element("p","rw-note",due?"那边捎话来了，去听听结果吧。":"还要等 "+(stake.due-cur)+" 天。"),
         button("听听做得怎样",()=>settle(stake,offer),{disabled:!due}),
       ]));
       return;
@@ -656,7 +656,7 @@
     const win=stake.roll<45, even=stake.roll>=45&&stake.roll<70;
     const first=!state.partners.some(item=>item.id===offer.id&&item.win);
     const returned=win?offer.cost+(first?1:0):even?offer.cost:Math.max(1,offer.cost-2);
-    tell([[offer.host,win?offer.win:even?"忙了一圈，钱刚好都回来。下回我想先少做几份，看看哪样卖得快。":offer.lose],["我",win?"那下回开门，记得叫我。":"行，你慢慢来。"]],()=>{
+    tell([[offer.host,win?offer.win:even?"忙活一圈，本钱刚好回来了。下回我先少做几份，试探试探哪样走得快。":offer.lose],["我",win?"那下回开门，记得叫我。":"行，你慢慢来。"]],()=>{
       if(state.investment!==stake) return;
       state.investment=null;
       state.partners.push({id:offer.id,win,day:day()});
@@ -707,7 +707,7 @@
     if (wait) return wait;
     const step=current(q);
     if (!step) return "这件事已经做完";
-    if(day()<taskDay(q)) return "请等到明天再去";
+    if(day()<taskDay(q)) return "明天再去吧";
     const id=step[0], dest=travelers[id] || "autumn_test";
     questBoard.close();
     if(sim.place!==dest){

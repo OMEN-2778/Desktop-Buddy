@@ -182,8 +182,8 @@ const { chromium } = require("playwright");
         cells()[40].click();
         if(!cells()[40].getAttribute("aria-label").includes("白子")||!cells().every(b=>b.disabled))
           throw Error("gomoku should wait for the opponent");
-        if(!cells().some(b=>b.getAttribute("aria-label").includes("深色棋子")))tick();
-        if(cells().filter(b=>b.getAttribute("aria-label").includes("深色棋子")).length!==1)
+        if(!cells().some(b=>b.getAttribute("aria-label").includes("黑子")))tick();
+        if(cells().filter(b=>b.getAttribute("aria-label").includes("黑子")).length!==1)
           throw Error("opponent should play exactly one move");
       });
     });
@@ -418,7 +418,7 @@ const { chromium } = require("playwright");
       restore(saved);
       t.go("repair_stall");
     });
-    await repair.getByText("旋钮一松手就掉。拿着呢，给。",{exact:true}).waitFor();
+    await repair.getByText("调台旋钮一松手就往下滑，我攥了一路，给，别弄丢了。",{exact:true}).waitFor();
     await repair.getByRole("button",{name:"接过来修",exact:true}).click();
     await repair.getByRole("button",{name:"接通电源",exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>snapshot().liweiNeighborhood.plays),19);
@@ -428,7 +428,7 @@ const { chromium } = require("playwright");
       restore(saved);
       __workCheck.go("repair_stall");
     });
-    await repair.getByText("今天好像没有顾客了").waitFor();
+    await repair.getByText("今天看样子没客人了").waitFor();
     assert.equal(await repair.getByRole("button",{name:"接过来修",exact:true}).count(),0);
     await page.evaluate(()=>{sim.t+=1440;});
     await repair.getByRole("button",{name:"接过来修",exact:true}).click();
