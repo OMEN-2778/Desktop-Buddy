@@ -247,19 +247,34 @@
     s.liweiV4 = JSON.parse(JSON.stringify(p));
     return s;
   };
+  const jianContactId="autumn_jian";
+  const storyOnlyContact=id=>typeof id==="string"&&id.startsWith("autumn_")&&id!==jianContactId;
+  const loadSocial=restoreSocial;
+  restoreSocial=function(data,...args){
+    if(!Array.isArray(data?.contacts))return loadSocial(data,...args);
+    // Filter before restoring calls, guests and outings, which all resolve by contact ID.
+    return loadSocial({
+      ...data,
+      contacts:data.contacts.filter(c=>!storyOnlyContact(c?.id)),
+      homes:Object.fromEntries(Object.entries(data.homes||{}).filter(([id])=>!storyOnlyContact(id))),
+    },...args);
+  };
   function syncCastContacts() {
     const introduced=["S00","S03","S04","S05","S06","S11","S05","S04","S09"];
     const complete=p.done.includes("S14");
     p.metContacts ||= {};
-    for (const [i, name] of data.npcNames.entries()) {
-      if (!complete && !p.done.includes(introduced[i])) continue;
-      const id="autumn_"+ids[i],model=models.get(name);
-      let c=socialState.contacts.find(entry=>entry.id===id);
-      if (!c&&!p.metContacts[id]&&!p.castContactsAdded) {
-        c={id,name,family:null,affinity:complete&&i===0?50:20,metAt:sim.t,memories:[]};
+    // This saved list also drives actors' appearances around town.
+    const metJian=p.metContacts[jianContactId];
+    for(const [i,id] of ids.entries()){
+      if(complete||p.done.includes(introduced[i]))p.metContacts["autumn_"+id]=true;
+    }
+    if(p.metContacts[jianContactId]){
+      const name=data.npcNames[0],model=models.get(name);
+      let c=socialState.contacts.find(entry=>entry.id===jianContactId);
+      if(!c&&!metJian&&!p.castContactsAdded){
+        c={id:jianContactId,name,family:null,affinity:complete?50:20,metAt:sim.t,memories:[]};
         socialState.contacts.push(c);
       }
-      p.metContacts[id]=true;
       if(c){c.look=model.look;c.child=model.kid;}
     }
     if(complete)p.castContactsAdded=true;
@@ -510,10 +525,8 @@
     return lines.map((line,i)=>((i%2===0)===(channel==="in")?">":"")+line);
   }
   function phoneExchange(c,kind,incoming){
-    if(!["call","text","video"].includes(kind)||!c?.id.startsWith("autumn_"))return null;
-    const id=c.id.slice(7);
-    if(!LIWEI_CHATS[id])return null;
-    const lines=exchange(id,incoming?"in":kind==="text"?"text":"out");
+    if(!["call","text","video"].includes(kind)||c?.id!==jianContactId)return null;
+    const lines=exchange("jian",incoming?"in":kind==="text"?"text":"out");
     return {title:lines[0].replace(/^>/,""),lines,early:true,liwei:true};
   }
   function smallTalk(id){
@@ -1414,9 +1427,8 @@
     frameFor,
     phoneExchange,
     visitExchange(c){
-      const id=c.id.slice(7);
-      if(!c.id.startsWith("autumn_")||!LIWEI_CHATS[id])return null;
-      const lines=exchange(id,"visit");
+      if(c?.id!==jianContactId)return null;
+      const lines=exchange("jian","visit");
       return {title:lines[0],lines};
     },
     heroMood: () => active ? heroMood : null,

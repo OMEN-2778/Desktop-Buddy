@@ -537,8 +537,20 @@ for (const [chapter, scene] of Object.entries(scripts)) {
           if (finishedGroup?.querySelectorAll('.done').length !== s.progress.done.length || finishedGroup.querySelector('.live'))
             throw Error("completed story group after upgrade");
           const cast = socialState.contacts.filter(c => c.id.startsWith("autumn_"));
-          if (cast.length !== 9 || !cast.find(c => c.id === "autumn_child")?.child)
-            throw Error("cast missing after reload");
+          if (cast.length !== 1 || cast[0].id !== "autumn_jian" || cast[0].affinity < 50)
+            throw Error("Only Jian should remain contactable at the finale");
+          const oldRoster=snapshot();
+          const other={id:"autumn_child",name:"老郑的孙子",affinity:100,look:cast[0].look};
+          oldRoster.social.contacts.push(other);
+          oldRoster.social.giftCalls.push({id:other.id,lines:["谢谢。"]});
+          oldRoster.social.guest={id:other.id,phase:"scheduled",until:sim.t+90};
+          restore(oldRoster);
+          if(sortedContacts().some(c=>c.id===other.id) || startContactTalk(other.id) ||
+             requestIncomingCall(other.id) || giftCalls.some(call=>call.id===other.id) ||
+             socialState.guest?.id===other.id || s.phoneExchange(other,"call",true) ||
+             s.visitExchange(other) || !s.progress.metContacts[other.id] ||
+             !socialState.contacts.some(c=>c.id==="autumn_jian"&&c.affinity===cast[0].affinity))
+            throw Error("Legacy city NPC leaked into contacts or migration altered story progress");
           if(c.nearest(418,225).y<237 || c.DATA.landmarks.some(p=>p.id==="pavilion"))
             throw Error("summit fence or telescope still permits movement");
           if(c.DATA.town.egrets.length!==4)throw Error("missing egret animation frames");
