@@ -635,7 +635,7 @@ for (const [chapter, scene] of Object.entries(scripts)) {
             if(c.goTo(241,50)||c.goTo(289,108))throw Error("hotel guest entered private office");
             c.pick(120,45);
             await wait(350);
-            if(!peerHud.classList.contains("story-event") || !line().includes("个人生活区域"))
+            if(!peerHud.classList.contains("story-event") || !line().includes("这是阿简自己的屋子"))
               throw Error("missing office privacy notice");
             stepLine();await wait(350);
             c.leave("hotel","energy");walk();
