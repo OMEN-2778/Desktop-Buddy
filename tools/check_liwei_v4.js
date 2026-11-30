@@ -130,6 +130,21 @@ for (const [chapter, scene] of Object.entries(scripts)) {
           speech.hide();
           if(colors.rim!=="rgb(111, 143, 168)" || colors.tail!==colors.rim ||
             !colors.shadow.includes("rgb(146, 170, 189)"))throw Error(JSON.stringify(colors));
+          const checkSpeech = (line, story) => {
+            if (story) speech.show(nameOf(), line, {advance(){}});
+            else showSay(line);
+            const span = popSay.querySelector("span");
+            if (span.textContent !== line || span.scrollWidth > span.clientWidth + 1 ||
+                span.scrollHeight + 12 > popSay.clientHeight ||
+                getComputedStyle(span).textOverflow !== "clip")
+              throw Error("Hero dialogue clipped at " + prefs.scale + "%: " + line);
+            if (story) speech.hide();
+          };
+          for (const width of [25,50,75,100]) {
+            prefs.scale=width;fit();
+            checkSpeech("……你说话能不能别大喘气？", true);
+            checkSpeech("我想起来了，昨天出门前好像把钥匙落在窗台上了。等等，刚才开门用的又是哪一把？", false);
+          }
         });
         await p.locator(".autumn-actions button").first().click();
         await p.waitForFunction(() => liweiStory.active);
@@ -544,6 +559,28 @@ for (const [chapter, scene] of Object.entries(scripts)) {
           const finishedGroup=questBoard.panel.querySelector('[data-group="liwei"]');
           if (finishedGroup?.querySelectorAll('.done').length !== s.progress.done.length || finishedGroup.querySelector('.live'))
             throw Error("completed story group after upgrade");
+          if (!Number.isFinite(s.progress.completedDays.S00)) throw Error("Completion day did not survive reload");
+          const legacyFinished = snapshot();
+          delete legacyFinished.liweiV4.completedDays;
+          restore(legacyFinished);
+          questBoard.fill();
+          const historyPanel = questBoard.panel;
+          const cards = [...historyPanel.querySelectorAll('[data-group="liwei"] .done')];
+          for (const card of cards) {
+            card.click();
+            if (historyPanel.querySelector(".qb-nolog") || !historyPanel.querySelector(".qb-say"))
+              throw Error("Missing completed dialogue: " + card.textContent);
+          }
+          cards.find(card => card.querySelector("strong").textContent === "空穴来风").click();
+          const opening = historyPanel.querySelector(".qb-tl");
+          const picked = legacyFinished.liweiV4.choices.S00;
+          const options = LIWEI_SCRIPT.S00.rows.find(row => row.choices);
+          if (!opening.textContent.includes("……你说话能不能别大喘气？") ||
+              opening.querySelector(".qb-pick")?.textContent !== "「" + options.choices[picked] + "」" ||
+              opening.textContent.includes(options.paths[1 - picked][0].split("：")[1]) ||
+              opening.textContent.includes("NaN"))
+            throw Error("Old save did not restore the selected opening dialogue");
+          historyPanel.classList.remove("detail");
           const cast = socialState.contacts.filter(c => c.id.startsWith("autumn_"));
           if (cast.length !== 1 || cast[0].id !== "autumn_jian" || cast[0].affinity < 50)
             throw Error("Only Jian should remain contactable at the finale");

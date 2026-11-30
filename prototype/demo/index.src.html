@@ -2475,9 +2475,7 @@ function speak(text, now = false) {
   if (realClock < sayBusy || listOpen) { if (sayQueue.length < 2 && !sayQueue.includes(text)) sayQueue.push(text); return; }
   showSay(text);
 }
-// User: at small sizes her words and the diary line were cut off ("…"). A
-// line that does not fit wraps at its normal readable size; the box grows to hold it,
-// its pixel outline remade for the new height (same 2px steps, same ends).
+// The open diary wraps entries that need more room.
 function fitText(box, span, base, tail, H0, outVar, inVar) {
   Object.assign(span.style,{fontSize:base+'px',whiteSpace:'nowrap',display:'block',webkitLineClamp:'unset',webkitBoxOrient:'',lineHeight:'1.35',overflowWrap:'anywhere'});
   box.style.height='';box.style.removeProperty(outVar);box.style.removeProperty(inVar);box.classList.remove('two');
@@ -2511,7 +2509,19 @@ function liftDiary() {
 }
 
 function fitSay() {
-  sayGrow = fitText(popSay, popSay.querySelector("span"), SAY_FS(), 18, 48, "--clip-say", "--clip-say-in");
+  const base = 48;
+  const height = popSay.hidden || document.documentElement.classList.contains("m")
+    ? base : Math.max(base, Math.ceil((popSay.querySelector("span").scrollHeight + 16) / 4) * 4);
+  sayGrow = height - base;
+  popSay.style.height = sayGrow ? height + "px" : "";
+  if (sayGrow) {
+    const [outer, inner] = sayClip(height, 18, 12, 12, 2, 0);
+    popSay.style.setProperty("--clip-say", outer);
+    popSay.style.setProperty("--clip-say-in", inner);
+  } else {
+    popSay.style.removeProperty("--clip-say");
+    popSay.style.removeProperty("--clip-say-in");
+  }
   popSay.style.marginTop = sayGrow ? -sayGrow + "px" : "";
   liftDiary();
 }

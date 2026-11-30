@@ -158,6 +158,7 @@
   const fresh = () => ({
     scriptRevision: 6,
     done: [],
+    completedDays: {},
     choices: {},
     ending: "",
     chapter: null,
@@ -715,18 +716,43 @@
       show();
     };
   }
-  function rows() {
-    const k = p.chapter,
-      out = [];
+  function rows(k = p.chapter, selected = p.choices[k]) {
+    const out = [];
     for (const row of scenes[k].rows) {
       if (typeof row === "string") out.push(row);
       else if (row.choices) {
         out.push(row);
-        if (p.choices[k] != null) out.push(...row.paths[p.choices[k]]);
+        out.push(...(row.paths[selected] || []));
       } else if (row.ending) out.push(...row.ending[p.ending === "B" ? 1 : 0]);
       else if (row.arrival) out.push(...row.arrival[p.choices.S01 || 0]);
     }
     return out;
+  }
+  function dialogue(row) {
+    const at = row.indexOf(
+      "：",
+      row.includes("）") && row.indexOf("（") < row.indexOf("：")
+        ? row.indexOf("）") + 1
+        : 0,
+    );
+    return [
+      row.slice(0, at),
+      row.slice(at + 1).replace(/「玩家名字」|【玩家名字】/g, () => nameOf()),
+    ];
+  }
+  function chapterLog(k) {
+    const lines = [], selected = p.choices[k] ?? (k === "S11" && p.ending ? Number(p.ending === "B") : undefined);
+    for (const row of rows(k, selected)) {
+      if (row.choices) {
+        lines.push([row.speaker || "选择", row.prompt || "你怎么说？"]);
+        const picked = row.choices[selected];
+        if (picked) lines.push([">", picked]);
+      } else if (!row.startsWith("!")) {
+        const [label, words] = dialogue(row);
+        lines.push([label === "我" ? nameOf() : label, words]);
+      }
+    }
+    return lines.length ? [{ day: p.completedDays[k], title: "对话记录", lines }] : [];
   }
   function advance() {
     if (!active) return;
@@ -813,14 +839,7 @@
       perform(row.slice(1));
       return;
     }
-    const at = row.indexOf(
-        "：",
-        row.includes("）") && row.indexOf("（") < row.indexOf("：")
-          ? row.indexOf("）") + 1
-          : 0,
-      ),
-      label = row.slice(0, at),
-      words = row.slice(at + 1).replace(/「玩家名字」|【玩家名字】/g, () => nameOf());
+    const [label, words] = dialogue(row);
     speaker = label.split("（")[0];
     face = emotionFor(words);
     speech.show(speaker === "我" ? nameOf() : label, words, {
@@ -1001,6 +1020,7 @@
     p.cueLoc = null;
     if (!k.startsWith("R") && !p.done.includes(k)) {
       p.done.push(k);
+      p.completedDays[k] = Math.floor(sim.t / 1440);
       log("任务完成 · " + scenes[k].title);
       gameAudio.sound("ui-result",.4,{tag:"liwei-complete"});
       world.stage = environment();
@@ -1383,6 +1403,7 @@
     const completed = p.done.filter(k => scenes[k]).map(k => ({
       id: "liwei-" + k, group: "liwei", title: scenes[k].title,
       place: "栗尾市", done: true, end: "已完成",
+      get log() { return chapterLog(k); },
     }));
     const current = p.done.includes("S14") ? [] : next();
     return current.map((k) => ({

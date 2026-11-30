@@ -139,11 +139,9 @@ html.m .diary-box .diary-ico img { width: 22px; height: 22px; }
 html.m .mood-face { position: fixed; z-index: 41; left: var(--m-x0); top: var(--m-row2); width: var(--m-r2); height: var(--m-r2); }
 html.m .mood-face canvas { width: var(--m-r2) !important; height: var(--m-r2) !important; }
 html.m .mood-talk { position: fixed; z-index: 41; left: calc(var(--m-x0) + var(--m-r2) + 8px); right: var(--m-x1r); top: var(--m-row2); width: auto; height: var(--m-r2); }
-/* her words: a plain rounded bar, two lines at most */
-html.m .pop.say { position: absolute; inset: 0; width: auto !important; height: auto !important; max-width: none; padding: 0 14px; display: flex; align-items: center;
+html.m .pop.say { position: absolute; inset: 0 0 auto; width: auto; height: auto; min-height: 100%; max-width: none; padding: 6px 14px; display: flex; align-items: center; font-size: 13px;
   background: var(--panel, #fffaf2); border: 2px solid var(--edge, #3a3046); border-radius: 20px; box-shadow: 3px 3px 0 var(--shadow, #0002); clip-path: none; }
 html.m .pop.say .bg, html.m .pop.say .dot { display: none; }
-html.m .pop.say span { font-size: 13px !important; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 0; }
 html.m .pop.say[hidden] { display: none; }
 html.m .incoming-call { position: absolute; inset: 0; min-height: 0; height: auto; border-radius: 20px; padding: 0 8px; display: flex; align-items: center; gap: 8px; }
 html.m .incoming-call .caller-copy { flex: 1; min-width: 0; font-size: 13px; }

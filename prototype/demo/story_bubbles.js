@@ -48,6 +48,7 @@ function createStorySpeech({view,host=view.parentElement,anchor,speakerFor,onClo
   const swapPortrait=!!(npc&&previousNpc&&npc!==previousNpc);
   previousNpc=npc;
   peerHud.classList.toggle('quest',!hero&&special);popSay.classList.toggle('quest',hero&&special);
+  mark();
   if(hero){if(peerSpeech.phase!=='idle')hidePeerSay();showSay(words);}
   else{if(!popSay.hidden)popBubble(popSay,0);showPeerSay(words,speaker?speaker+'：':'',speaker?speakerFor?.(speaker):null,{swapPortrait,story:special,icon});}   // her own row stays quiet while someone else talks
   if(hero&&special)gameAudio.sound('ui-story-note',.31,{tag:'story-note',gap:.10});
@@ -60,7 +61,7 @@ function createStorySpeech({view,host=view.parentElement,anchor,speakerFor,onClo
   requestAnimationFrame(()=>{if(typeof liftDiary==='function')liftDiary();});
   const box=hero?popSay:peerBubble;box.tabIndex=0;box.setAttribute('role','button');
   box.setAttribute('aria-label',`${speaker?speaker+'：':''}${spokenText(words)}${opts?'':last?'（点一下结束）':'（点一下继续）'}`);
-  mark();cancelAnimationFrame(keep);hold();
+  cancelAnimationFrame(keep);hold();
   (opts&&!hero?choices.querySelector('button'):box).focus({preventScroll:true,focusVisible:false});
 
   shownAt=performance.now();   // owner 2026-11-06: a line waits for a click, it never moves on by itself

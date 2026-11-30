@@ -107,7 +107,7 @@ const questBoard=(function(){
 .qb-ent h5 small{font-weight:400;color:var(--muted);margin-right:6px}
 .qb-say{display:flex;flex-direction:column;align-items:flex-start;margin:0 0 4px;max-width:86%}
 .qb-say b{font-size:calc(11px * var(--fs,1));color:var(--muted);font-weight:500;margin:0 0 1px 8px}
-.qb-say span{display:block;padding:5px 12px;font-size:calc(13px * var(--fs,1));line-height:1.45;background:var(--panel-2);clip-path:var(--qb-bubble)}
+.qb-say span{display:block;padding:5px 12px;font-size:calc(13px * var(--fs,1));line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel-2);clip-path:var(--qb-bubble)}
 .qb-say.me{margin-left:auto;align-items:flex-end}.qb-say.me b{margin:0 8px 1px 0}
 .qb-say.me span{background:#fff1c2}
 .qb-pick{margin:2px 0 6px auto;width:max-content;max-width:86%;padding:2px 10px;font-size:calc(12px * var(--fs,1));color:#b5452f;border:2px dashed #e0b58a}
@@ -215,8 +215,8 @@ const questBoard=(function(){
  function detail(q){const me=typeof nameOf==='function'?nameOf():'我',E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
   detailEl.replaceChildren();const head=E('div','qb-dhead'),back=E('button','qb-back','‹ 返回');back.type='button';back.onclick=()=>{panel.classList.remove('detail');list.querySelector('.qb-card')?.focus({preventScroll:true});};
   head.append(back,iconCanvas(q.kind),E('h4',null,q.title));if(q.place)head.append(E('span',null,q.place));
-  const tl=E('div','qb-tl');let i=0;
-  for(const ent of q.log||[]){const box=E('section','qb-ent');box.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,`第 ${ent.day+1} 天`));if(ent.icon)h.append(iconCanvas(ent.icon));h.append(document.createTextNode(ent.title||''));box.append(h);
+  const tl=E('div','qb-tl'),entries=q.log||[];let i=0;
+  for(const ent of entries){const box=E('section','qb-ent');box.style.setProperty('--i',i++);const h=E('h5');if(Number.isFinite(ent.day))h.append(E('small',null,`第 ${ent.day+1} 天`));if(ent.icon)h.append(iconCanvas(ent.icon));h.append(document.createTextNode(ent.title||''));box.append(h);
    let last=null;for(const ln of ent.lines){
     if(ln.letter||ln[0]==='>')last=null;
     if(ln.letter){const l=E('div','qb-letter');l.append(E('i',null,ln.letter),document.createTextNode(ln.text));box.append(l);continue;}
@@ -225,7 +225,7 @@ const questBoard=(function(){
    tl.append(box);}
   if(!q.done){const now=E('section','qb-ent now');now.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,'现在'),document.createTextNode(q.step||''));now.append(h);tl.append(now);}
   else{const end=E('section','qb-ent');end.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,'结局'),document.createTextNode(q.end||'完成了'));end.append(h);tl.append(end);}
-  if(!(q.log||[]).length)tl.prepend(E('p','qb-nolog','这件事还没留下对话记录。'));
+  if(!entries.length)tl.prepend(E('p','qb-nolog','这件事还没留下对话记录。'));
   detailEl.append(head,tl);panel.classList.remove('detail');void panel.offsetWidth;panel.classList.add('detail');back.focus({preventScroll:true});
   requestAnimationFrame(()=>{tl.scrollTop=0;});}
  function badge(){const n=all().filter(q=>!q.done&&q.isNew).length;trigger.querySelector('b').textContent=n?String(n):'';}
