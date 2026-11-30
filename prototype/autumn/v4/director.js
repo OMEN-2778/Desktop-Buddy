@@ -176,12 +176,12 @@
     since = 0,
     pastActions = new Set(),
     timer = 0,
-    preview = false,
     flyNext = false,
     approaching = false,
     routeTo = null;
   const inCity = () => sim.place === "autumn_test";
   const unlocked = () => p.done.includes("S01");
+  const jianAtDoor = () => sim.place === "front" && !unlocked() && !wiping;
   const lodging = () => where("hotel") && p.choices.S02 === 1 ? "hotel" : "detective_home";
   const firstLanding = () => inCity() && unlocked() && !p.done.includes("S02") && !p.chapter;
   const locked = () => firstLanding() || (inCity() && p.returning === "arrived") ||
@@ -310,7 +310,6 @@
       if (where(loc)) relocate(loc);
     }
     syncCastContacts();
-    preview = !!p.enrolled;
     refresh();
     return result;
   };
@@ -334,9 +333,6 @@
   function checkpoint() {
     if (typeof booted !== "undefined" && booted) autoSave();
   }
-  function available() {
-    return preview || seasonOf(sim.t).i === 2 || p.enrolled;
-  }
   function button(parent, label, fn) {
     const b = document.createElement("button");
     b.type = "button";
@@ -346,8 +342,7 @@
     return b;
   }
   function refresh() {
-    frontBtn.hidden =
-      sim.place !== "front" || !available() || unlocked() || wiping;
+    frontBtn.hidden = !jianAtDoor();
     frontBtn.disabled = active;
     display.replaceChildren();
     if (active) return;
@@ -374,7 +369,7 @@
             sim.place === "airport_test" ? "autumn_test" : "airport_test",
           ),
       );
-    else if (sim.place === "front" && available())
+    else if (jianAtDoor())
       button(display, "与门外的阿简交谈", frontStart);
     if (unlocked()) RINGS.airportFlights[2] = ["airport:liwei", "栗尾市"];
   }
@@ -404,7 +399,7 @@
     requestAnimationFrame(walk);
   }
   function frontStart() {
-    if (!available() || unlocked() || wiping || storyWaitsForPhone()) return;
+    if (!jianAtDoor() || storyWaitsForPhone()) return;
     if (!p.done.includes("S00") && !p.enrolled) {
       city.panel(
         "秋季长篇任务",
@@ -417,13 +412,7 @@
               approachJian();
             },
           ],
-          [
-            "再等等",
-            () => {
-              preview = false;
-              refresh();
-            },
-          ],
+          ["再等等"],
         ],
         {sceneConfirm:true},
       );
@@ -434,7 +423,6 @@
   if (beta) entry.textContent = "栗尾市剧情内测";
   if (beta) entry.onclick = () => {
     if (active || wiping) return;
-    preview = true;
     if (unlocked()) {
       if (!inCity())
         throughDoor(
@@ -471,7 +459,7 @@
       flyNext = false;
       throughDoor("autumn_test");
     }
-    const key = [sim.place, wiping, available(), p.chapter, active].join("/");
+    const key = [sim.place, wiping, unlocked(), p.chapter, active].join("/");
     if (key !== lastPlace) {
       refresh();
       lastPlace = key;
@@ -1248,7 +1236,7 @@
   const drawStreetNpcs = drawNpcs;
   drawNpcs = function (ctx, layer) {
     if (!(active && sim.place === "front")) drawStreetNpcs(ctx, layer);
-    if (sim.place !== "front" || !available() || unlocked() || wiping) return;
+    if (!jianAtDoor()) return;
     const lane = heroGround != null && doorFeet > heroGround ? "backAhead" : "back";
     if (layer !== lane) return;
     const headY = doorFeet - DH + 1;

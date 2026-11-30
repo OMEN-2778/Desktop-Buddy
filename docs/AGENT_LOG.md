@@ -6,6 +6,9 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
 
 ---
 
+## 2026-11-30 · Codex · 栗尾市开场全年可接
+- 移除阿简上门的季节条件。未解锁栗尾市的存档可到家门口接取任务，延后接取仍保留入口。
+
 ## 2026-11-30 · Codex · 街坊问答改用逐题型编写的回复
 - 按 134 种题型重写 1,450 道题的搞怪选项，原有题干、正确答案、编号和分档保留。
 

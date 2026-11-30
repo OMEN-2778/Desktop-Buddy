@@ -86,7 +86,7 @@ for (const [chapter, scene] of Object.entries(scripts)) {
           assert(await p.evaluate(() => typeof LIWEI_RELEASE !== "undefined" &&
             document.querySelector("#seasonGameTest").getBoundingClientRect().width === 0 &&
             !document.querySelector("#liweiRepairTest")));
-          await p.evaluate(() => {sim.t=SEASON_DAYS*2*1440+10*60;throughDoor("front");});
+          await p.evaluate(() => {sim.t=SEASON_DAYS*3*1440+10*60;throughDoor("front");});
         } else {
           await p.locator("[data-dest=autumn_test]").click();
         }
@@ -103,6 +103,14 @@ for (const [chapter, scene] of Object.entries(scripts)) {
           } finally { realClock = now; }
           if (frames.size < 2) throw Error("missing idle animation");
         });
+        if (formal) {
+          await p.locator(".liwei-jian").waitFor();
+          assert(await p.evaluate(() => seasonOf(sim.t).i === 3 && !liweiStory.progress.enrolled));
+          await p.locator(".liwei-jian").click();
+          await p.getByRole("button",{name:"再等等",exact:true}).click();
+          assert(await p.evaluate(() => !liweiStory.progress.enrolled));
+          await p.locator(".liwei-jian").waitFor();
+        }
         await p.locator(".liwei-jian").click();
         const confirmation = p.locator(".autumn-panel[data-scene-confirm]");
         assert.equal(await confirmation.locator("p").textContent(), "这会是一个比较长的故事，确定继续吗？");
