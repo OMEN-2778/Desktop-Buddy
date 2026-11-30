@@ -72,6 +72,27 @@ for (const [chapter, scene] of Object.entries(scripts)) {
           questBoard.fill();
           if (questBoard.panel.querySelectorAll('[data-group="liwei"] .live').length !== 1)
             throw Error("accepted opening missing");
+          const formerName="田招娣", residentName="田嘉宁";
+          const names=AUTUMN_MAP_DATA.town.residents.map(person=>person.name);
+          if(names.includes(formerName)||!names.includes(residentName))throw Error("wrong resident name pool");
+          legacy.liweiNeighborhood={
+            orders:{held:{id:"held",type:"radio",title:"灶边那台旧收音机",client:formerName}},
+            counter:{lastClient:formerName,pending:"held"},
+          };
+          legacy.diary=[
+            ["","09:00",formerName+"：我来看看今儿排班贴出来没。"],
+            ["","09:01","修好了"+formerName+"的旧收音机。"],
+            ["","09:02","备忘："+formerName],
+          ];
+          restore(legacy);
+          const renamed=snapshot(), order=renamed.liweiNeighborhood.orders.held;
+          if(order.client!==residentName||order.title!=="旧收音机"||
+             renamed.liweiNeighborhood.counter.lastClient!==residentName||
+             renamed.liweiNeighborhood.counter.pending!=="held"||
+             !renamed.diary.some(entry=>entry[2]===residentName+"：我来看看今儿排班贴出来没。")||
+             !renamed.diary.some(entry=>entry[2]==="修好了"+residentName+"的旧收音机。")||
+             !renamed.diary.some(entry=>entry[2]==="备忘："+formerName))
+            throw Error("resident rename did not migrate recorded city interactions");
           restore(original);
           closeGuide();
           prefs.guided = true;

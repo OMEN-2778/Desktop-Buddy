@@ -865,18 +865,33 @@
   const previousSnapshot=snapshot;
   snapshot=function(){const save=previousSnapshot();save.liweiNeighborhood=JSON.parse(JSON.stringify(state));return save;};
   const previousRestore=restore;
+  const formerResidentName="田招娣", residentName="田嘉宁";
   restore=function(save){
     closeRoom();
     speech.hide();
     taskWalk=null;
     talking=false;
     broadcastNear=false;
-    const out=previousRestore(save);
+    const diary=save?.diary?.map(entry=>{
+      const text=entry[2];
+      if (typeof text!=="string") return entry;
+      const talked=save.look?.name!==formerResidentName && text.startsWith(formerResidentName+"：");
+      const repaired=text.startsWith("修好了"+formerResidentName+"的");
+      if (!talked&&!repaired) return entry;
+      const copy=entry.slice();
+      copy[2]=text.replace(formerResidentName,residentName);
+      return copy;
+    });
+    const out=previousRestore(diary?{...save,diary}:save);
     state=Object.assign(blank(),save?.liweiNeighborhood);
     state.upgrades={...newUpgrades(),...state.upgrades};
+    if (state.counter?.lastClient===formerResidentName)
+      state.counter={...state.counter,lastClient:residentName};
     for(const [id,order] of Object.entries(state.orders)){
-      if(order.type==="radio"&&order.title==="灶边那台旧收音机"){
-        state.orders={...state.orders,[id]:{...order,title:"旧收音机"}};
+      const client=order.client===formerResidentName?residentName:order.client;
+      const title=order.type==="radio"&&order.title==="灶边那台旧收音机"?"旧收音机":order.title;
+      if(client!==order.client||title!==order.title){
+        state.orders={...state.orders,[id]:{...order,client,title}};
       }
     }
     if (!state.shopOpen && state.jobs.shop && state.jobs.shop.caseVersion!==caseVersion) {

@@ -68,7 +68,7 @@ def story_looks():
 
 
 def liwei_residents():
- names='梁阿姨 周庆生 林小满 何顺 宁阿芹 贺长松 罗晓秋 温小河 秦晚禾 伍守明 卢红梅 许力 邱冬晴 韩成安 石玉霞 方一帆 秦月梅 吴小川 田招娣 江新桥 叶桂香 白永春 梁小荻 莫远青 何秋兰 林小松 姚月琴 魏成 武晓梅 姜平 苏玉珍 罗明泉 孙素芹 宋向河 伍阿枝 唐万年 陈春苗 冯雨生 赵青禾 夏有福 宋阿婆 梅小城 伍秀芬 杨立桥 林小杏 李一鸣 覃小荷 韩启亮'.split()
+ names='梁阿姨 周庆生 林小满 何顺 宁阿芹 贺长松 罗晓秋 温小河 秦晚禾 伍守明 卢红梅 许力 邱冬晴 韩成安 石玉霞 方一帆 秦月梅 吴小川 田嘉宁 江新桥 叶桂香 白永春 梁小荻 莫远青 何秋兰 林小松 姚月琴 魏成 武晓梅 姜平 苏玉珍 罗明泉 孙素芹 宋向河 伍阿枝 唐万年 陈春苗 冯雨生 赵青禾 夏有福 宋阿婆 梅小城 伍秀芬 杨立桥 林小杏 李一鸣 覃小荷 韩启亮'.split()
  styles=(('twist','bob_mid','updo','bowl','undercut','flat_top'),('buzz','slick','flat_top','bowl','undercut','twist'))
  eyes=('round','bean','smile','level','droopy','steady')
  shirts=(P.teal,P.mustard,P.clay,P.sea_grey,P.sage,P.oat,P.walnut)
