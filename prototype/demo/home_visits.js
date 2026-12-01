@@ -20,7 +20,7 @@ function previewSleepScene(choice){
   if(!c){c={id:'preview_friend',name:look.gender==='m'?'阿布':'小雨',look:doll.normalize(doll.PRESETS[look.gender]),affinity:75,memories:[]};socialState.contacts.push(c);}
   c.affinity=75;const berth=choice==='chat'?'shared':choice;
   const hero=berth==='hero-sofa'?D.spots.sofa:D.spots.bed;sim.sleepPlace=berth==='hero-sofa'?'sofa':'bed';sim.route=[[hero[1],FLOOR_Y[hero[0]]]];sim.s=sim.target=0;
-  const point=berth==='guest-sofa'?{x:D.spots.sofa[1]+9,y:FLOOR_Y[0]}:{x:D.spots.bed[1]+10,y:FLOOR_Y[1]};
+  const point=berth==='guest-sofa'?{x:D.spots.sofa[1]+9,y:FLOOR_Y[D.spots.sofa[0]]}:{x:D.spots.bed[1]+10,y:FLOOR_Y[D.spots.bed[0]]};
   socialState.guest={id:c.id,phase:'visiting',at:sim.t,arrivedAt:sim.t,until:sim.t+720,s:1,position:point,walkS:0,walkLength:0,next:Infinity,count:0,said:[],sleeping:true,sleepAt:sim.t,
     overnight:{accepted:true,berth,until:sim.t+720,bedTalkDone:choice!=='chat'}};
   lamps.bed_lamp=false;lamps.floor_lamp=false;socialState.nextCall=socialState.nextVisit=Infinity;speed=0;
@@ -59,16 +59,16 @@ function familyMayOfferVisit(c){return sim.t-(c.parentLastVisit??-Infinity)>14*1
 
 function visitRoomTarget(room){
   const p=here();
-  if(room==='study')return {x:sim.act==='guest_seat'?D.spots.computer[1]-15:D.spots.guest_study[1],y:FLOOR_Y[1]};
-  if(room==='bedroom')return {x:D.spots.bed[1]+37,y:FLOOR_Y[1]};
-  if(room==='kitchen')return {x:D.spots.eat[1]+15,y:FLOOR_Y[0]};
-  return {x:D.spots.sofa[1]+13,y:FLOOR_Y[0]};
+  if(room==='study')return {x:sim.act==='guest_seat'?D.spots.computer[1]-15:D.spots.guest_study[1],y:FLOOR_Y[D.spots.guest_study[0]]};
+  if(room==='bedroom')return {x:D.spots.bed[1]+37,y:FLOOR_Y[D.spots.bed[0]]};
+  if(room==='kitchen')return {x:D.spots.eat[1]+15,y:FLOOR_Y[D.spots.eat[0]]};
+  return {x:D.spots.sofa[1]+13,y:FLOOR_Y[D.spots.sofa[0]]};
 }
 function homeGuestDestination(g){
   if(g.petVisit&&sim.t<g.petVisit.until&&!g.sleeping)return g.petVisit.target;
   const o=g.overnight;
   if(o?.accepted&&o.berth&&!o.morning&&(hour()>=21||hour()<6||sim.act==='sleep')){
-    return o.berth==='guest-sofa'?{x:D.spots.sofa[1]+9,y:FLOOR_Y[0]}:{x:D.spots.bed[1]+10,y:FLOOR_Y[1]};
+    return o.berth==='guest-sofa'?{x:D.spots.sofa[1]+9,y:FLOOR_Y[D.spots.sofa[0]]}:{x:D.spots.bed[1]+10,y:FLOOR_Y[D.spots.bed[0]]};
   }
   const heroRoom=roomAt(here()),room=heroRoom==='stairs'?(g.lastHeroRoom||'living'):['living','kitchen','study','bedroom'].includes(heroRoom)&&!asleep()?heroRoom:'living';
   if(g.lastHeroRoom!==room){g.lastHeroRoom=room;g.roamRoom=null;g.roamStage=null;g.roamUntil=0;g.roamAt=sim.t+12+Math.random()*14;}

@@ -38,7 +38,7 @@ function audioActionSource(){
  if(atFriendHome()){
   const f=friendHouseObject(friendVisit.objectId);if(f){const r=friendObjectRoom(f);return{x:(W-visitingHouse().w)/2+f.x+f.w/2,y:r.floor,room:f.room};}
  }
- if(sim.place==='home'&&gameAudio.activity()==='tv')return {x:D.screens.tv.x+12,y:FLOOR_Y[0],room:'living',radius:130,cutoff:6000};
+ if(sim.place==='home'&&gameAudio.activity()==='tv')return {x:D.screens.tv.x+12,y:FLOOR_Y[D.spots.sofa[0]],room:'living',radius:130,cutoff:6000};
  const p=here();return {x:p.x,y:p.y,room:audioRoom(p)};
 }
 function audioSceneBeds(){

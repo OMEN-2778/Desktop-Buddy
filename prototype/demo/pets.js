@@ -9,7 +9,9 @@ function eachPet(fn){for(const p of [...petState.pets])withPet(p,fn);}
 const somePet=fn=>petState.pets.some(p=>withPet(p,fn));
 function focusPet(p){const i=petState.pets.indexOf(p);if(i>=0)petState.sel=i;}
 // the feeder stays where it was; the mats sit right of it, the second one on the left of the first (user)
-const petMatXs=()=>petState.pets.filter(p=>p.status!=='lost').length>1?[145,117]:[142];
+const petLivingX = x => homeLayout.point("living",x,0).x;
+const petLivingY = () => FLOOR_Y[D.spots.sofa[0]];
+const petMatXs=()=>(petState.pets.filter(p=>p.status!=='lost').length>1?[145,117]:[142]).map(petLivingX);
 const petBedX=(p=petState.pet)=>{const xs=petMatXs();return xs[Math.min(xs.length-1,Math.max(0,petState.pets.filter(q=>q.status!=='lost').indexOf(p)))]+13;};
 const petName=()=>petState.pet?.name||'小家伙';
 const petText=key=>{const sp=petState.pet?petBreed(petState.pet.breed).species:'';if(PET_TEXT[key+'_'+sp])key+='_'+sp;const list=PET_TEXT[key]||[''];return list[Math.floor(PetRules.random(petState)*list.length)].replaceAll('{宠物}',petName());};   // a _cat / _dog variant wins
@@ -52,7 +54,7 @@ function petNaming(offer,rename=false){
 function paintPetPortrait(canvas,id){
  if(!petImages.has(id)){ensurePetImage(id).then(()=>paintPetPortrait(canvas,id));return;}const ctx=canvas.getContext('2d'),b=petBreed(id),clip=petClips.get(id)?.get('idle:right'),img=petImages.get(id);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,canvas.width,canvas.height);if(img&&clip)ctx.drawImage(img,0,clip.row*28,32,28,0,0,canvas.width,canvas.height);}
 
-function petPoint(){const p=petState.pet;if(!p)return {x:petBedX(),y:FLOOR_Y[0]};if(p.carried){const h=buddyFeet();return {x:Math.round(h.x),y:Math.round(h.y)-4};}if(p.walk?.position)return p.walk.position;if(p.motion?.route)return routePos(p.motion.route,p.motion.s);return p.position||{x:petBedX(p),y:FLOOR_Y[0]};}
+function petPoint(){const p=petState.pet;if(!p)return {x:petBedX(),y:petLivingY()};if(p.carried){const h=buddyFeet();return {x:Math.round(h.x),y:Math.round(h.y)-4};}if(p.walk?.position)return p.walk.position;if(p.motion?.route)return routePos(p.motion.route,p.motion.s);return p.position||{x:petBedX(p),y:petLivingY()};}
 function petWalkTo(x,y,after='idle',duration=20){const p=petState.pet,from=petPoint();p.motion={route:planRoute(from.x,from.y,x,y),s:0,after,duration};p.activityNow='walk';}
 function petStartAction(action,duration){const p=petState.pet;p.animTime=0;p.activityNow=action;if(action==='eat')p.direction='left';p.actionUntil=sim.t+duration;p.motion=null;}
 function petInteract(kind){closePetHud();if(!petCanSee()){closePetPanel();showHint('回到家再陪小家伙玩吧');return;}const p=petState.pet;
@@ -60,15 +62,15 @@ function petInteract(kind){closePetHud();if(!petCanSee()){closePetPanel();showHi
  closePetPanel();if(petWalkActive()){petOutdoorInteraction(kind);return;}if(kind==='hold'&&petState.pet.carried){dropCarriedPet();return;}if(kind!=='call'){command('pet_'+kind);return;}const h=here();petWalkTo(Math.max(20,Math.min(325,h.x+(h.x>160?-16:16))),h.y,kind==='play'?'play':kind==='pat'?'nuzzle':'happy',kind==='play'?25:12);
  p.interaction={kind,at:sim.t};autoSave();
 }
-function petEvent(type,p){if(type==='arrival'){p.position={x:D.spots.front_door[1]-16,y:FLOOR_Y[0]};log(petText('arrival'));if(petIsHome())speak(petText('welcome'),true);}
+function petEvent(type,p){if(type==='arrival'){p.position={x:Math.max(18,D.spots.front_door[1]-16),y:FLOOR_Y[0]};log(petText('arrival'));if(petIsHome())speak(petText('welcome'),true);}
  else if(type==='escape'){log(petText('escape'));addMood('pet_escape',{diary:false,words:false});moods.get('pet_escape').until=petState.sadUntil;if(petIsHome())speak(petText('missing'),true);autoSave();}
- else if(type==='return'){p.position={x:D.spots.front_door[1]-16,y:FLOOR_Y[0]};log(petText('return'));addMood('pet_return',{diary:false,words:false});autoSave();}
+ else if(type==='return'){p.position={x:Math.max(18,D.spots.front_door[1]-16),y:FLOOR_Y[0]};log(petText('return'));addMood('pet_return',{diary:false,words:false});autoSave();}
  else if(type==='lost'){log(petText('lost'));setTimeout(()=>{const i=petState.pets.indexOf(p);if(i>=0&&p.status==='lost'&&petState.pets.length>1){petState.pets.splice(i,1);petState.sel=0;}},0);autoSave();}
  else if(type.startsWith('warning:')){log(petText(type.replace('warning:','warning_')));}
 }
 function tickPets(from,to){if(!(to>from)||friendHousePreview||visitSleepPreview)return;const p=petState.pet;if(!p)return;
  tickPetActivities(from,to);
- const point=petPoint(),near=petNearby(),atFeeder=Math.hypot(point.x-119,point.y-FLOOR_Y[0])<4;
+ const point=petPoint(),near=petNearby(),atFeeder=Math.hypot(point.x-petLivingX(119),point.y-petLivingY())<4;
  PetRules.tick(petState,from,to,{nearby:near,atFeeder,pal:petState.pets.some(q=>q!==p&&q.status==='home'),rescue:q=>typeof petRescue==='function'&&petRescue(q),slow:typeof petAwaySlow==='function'?petAwaySlow():1,lowHelp:(q,k)=>typeof petLowHelp==='function'&&petLowHelp(q,k)},petEvent);
  if(p.status!=='home')return;
  p.animTime=(p.animTime||0)+(to-from);
@@ -79,8 +81,8 @@ function tickPets(from,to){if(!(to>from)||friendHousePreview||visitSleepPreview)
  else if(p.activityNow==='eat'&&(p.needs.hunger>=97||petState.feeder<=0))petStartAction('groom',8);
  else if(p.activityNow==='eat'){p.actionUntil=to+10;}
  else if(p.activityNow==='sleep'&&p.needs.energy<90){p.actionUntil=to+10;}
- else if(p.needs.hunger<60&&petState.feeder>0&&!petFeederTaken(p))petWalkTo(119,FLOOR_Y[0],'eat',30);
- else if(p.needs.energy<25&&!['sleep','rest'].includes(p.activityNow))petWalkTo(petBedX(p),FLOOR_Y[0],'sleep',300);
+ else if(p.needs.hunger<60&&petState.feeder>0&&!petFeederTaken(p))petWalkTo(petLivingX(119),petLivingY(),'eat',30);
+ else if(p.needs.energy<25&&!['sleep','rest'].includes(p.activityNow))petWalkTo(petBedX(p),petLivingY(),'sleep',300);
  else if(!p.motion&&(!p.actionUntil||to>=p.actionUntil)){
   if(p.attachment==='clingy'&&near&&PetRules.random(petState)<.45){const h=here();petWalkTo(Math.max(20,Math.min(325,h.x-17)),h.y,'sit',25);}
   else if(p.attachment==='clingy'&&petIsHome()&&!['bath','toilet'].includes(sim.act)&&PetRules.random(petState)<.35){const h=here();petWalkTo(Math.max(20,Math.min(325,h.x-17)),h.y,'nuzzle',20);}
@@ -94,7 +96,7 @@ function tickPets(from,to){if(!(to>from)||friendHousePreview||visitSleepPreview)
 const petFeederTaken=p=>petState.pets.some(o=>o!==p&&o.status==='home'&&(o.activityNow==='eat'||o.motion?.after==='eat'));
 function petClip(){const p=petState.pet;if(!p)return null;const id=p.activityNow||'idle',direction=p.direction||'right';return petClips.get(p.breed)?.get(id+':'+direction)||petClips.get(p.breed)?.get('idle:right');}
 function petSpriteFrame(){const c=petClip(),p=petState.pet;return c?Math.floor((p?.animTime||0)*1000/c.ms)%c.frames:0;}
-function drawPetKit(ctx){if(!petState.installed||!petIsHome())return;const mat=petMatImage(),feeder=petFurnitureImages.pet_feeder;if(mat)for(const x of petMatXs())ctx.drawImage(mat,x,FLOOR_Y[0]-5);if(feeder)ctx.drawImage(feeder,91,FLOOR_Y[0]-21);if(petHover==='feeder'&&feeder)drawObjectHover(ctx,feeder,91,FLOOR_Y[0]-21);if(petHover==='mat'&&mat)for(const x of petMatXs())drawObjectHover(ctx,mat,x,FLOOR_Y[0]-5);}
+function drawPetKit(ctx){if(!petState.installed||!petIsHome())return;const mat=petMatImage(),feeder=petFurnitureImages.pet_feeder;if(mat)for(const x of petMatXs())ctx.drawImage(mat,x,petLivingY()-5);if(feeder)ctx.drawImage(feeder,petLivingX(91),petLivingY()-21);if(petHover==='feeder'&&feeder)drawObjectHover(ctx,feeder,petLivingX(91),petLivingY()-21);if(petHover==='mat'&&mat)for(const x of petMatXs())drawObjectHover(ctx,mat,x,petLivingY()-5);}
 const petFrameCache=new Map();
 function petFrameCanvas(){const p=petState.pet,c=petClip(),img=p&&petImages.get(p.breed);if(!c||!img)return null;const frame=petSpriteFrame(),key=p.breed+':'+c.row+':'+frame;let canvas=petFrameCache.get(key);if(!canvas){canvas=document.createElement('canvas');canvas.width=32;canvas.height=28;canvas.getContext('2d').drawImage(img,frame*32,c.row*28,32,28,0,0,32,28);petFrameCache.set(key,canvas);if(petFrameCache.size>96)petFrameCache.delete(petFrameCache.keys().next().value);}return canvas;}
 function drawHoldingHands(ctx,point){   // her two hands cradling it from below (user: 抱的姿势要体面)
@@ -104,7 +106,7 @@ function drawHoldingHands(ctx,point){   // her two hands cradling it from below 
 }
 function drawPetActor(ctx,held=false){if(!petCanSee()||!!petState.pet.carried!==held)return;const img=petFrameCanvas(),point=petPoint();if(!img)return;if(!held)drawPetToy(ctx);const x=Math.round(point.x-16),y=Math.round(point.y-25);ctx.drawImage(img,x,y);if(held)drawHoldingHands(ctx,point);drawPetHearts(ctx,point);if(petHover==='pet'&&petHoverPet===petState.pet)drawObjectHover(ctx,img,x,y);}
 let petHoverPet=null;   // which pet the pointer is on (petHit), so a click focuses that one
-function petHit(x,y){const shapes=[];for(const q of [...petState.pets].reverse())withPet(q,()=>{if(!petIsHome()&&!petWalkActive()||!petCanSee())return;const p=petPoint();shapes.push(['pet',petFrameCanvas(),Math.round(p.x-16),Math.round(p.y-25),q]);});if(petState.installed&&petIsHome()){shapes.push(['feeder',petFurnitureImages.pet_feeder,91,FLOOR_Y[0]-21]);for(const mx of petMatXs())shapes.push(['mat',petMatImage(),mx,FLOOR_Y[0]-5]);}for(const [id,img,ox,oy,q]of shapes)if(img){if(!outlineCache.has(img))outlineCache.set(img,outlineShape(img));if(outlineCache.get(img).near.has(Math.floor(x-ox)+','+Math.floor(y-oy))){petHoverPet=q||null;return id;}}petHoverPet=null;return null;}
+function petHit(x,y){const shapes=[];for(const q of [...petState.pets].reverse())withPet(q,()=>{if(!petIsHome()&&!petWalkActive()||!petCanSee())return;const p=petPoint();shapes.push(['pet',petFrameCanvas(),Math.round(p.x-16),Math.round(p.y-25),q]);});if(petState.installed&&petIsHome()){shapes.push(['feeder',petFurnitureImages.pet_feeder,petLivingX(91),petLivingY()-21]);for(const mx of petMatXs())shapes.push(['mat',petMatImage(),mx,petLivingY()-5]);}for(const [id,img,ox,oy,q]of shapes)if(img){if(!outlineCache.has(img))outlineCache.set(img,outlineShape(img));if(outlineCache.get(img).near.has(Math.floor(x-ox)+','+Math.floor(y-oy))){petHoverPet=q||null;return id;}}petHoverPet=null;return null;}
 
 const petImageLoads=new Map();
 function ensurePetImage(id){if(petImages.has(id))return Promise.resolve(petImages.get(id));if(!petImageLoads.has(id))petImageLoads.set(id,loadImg(petBreed(id).image).then(img=>{petImages.set(id,img);return img;}));return petImageLoads.get(id);}
@@ -125,15 +127,15 @@ function petChoiceScores(score){const p=petState.pet;if(!petCanSee()||p.activity
  if(hungry)score.pet_feed=130;
  else{const id=['pet_pat','pet_play','pet_groom','pet_train','pet_talk'][Math.floor(PetRules.random(petState)*5)];score[id]=p.needs.company<50?90:sim.t>(p.nextHero??0)+60?62:32;}
 }
-function preparePetHumanAction(act){if(act==='pet_feed'&&petState.installed){D.spots.pet_interact=[0,85];if(!petCanSee())return true;}const p=petState.pet;if(!petCanSee()||p.activityNow==='sleep')return false;const point=petPoint();if(point.dy)return false;
+function preparePetHumanAction(act){if(act==='pet_feed'&&petState.installed){D.spots.pet_interact=[D.spots.sofa[0],petLivingX(85)];if(!petCanSee())return true;}const p=petState.pet;if(!petCanSee()||p.activityNow==='sleep')return false;const point=petPoint();if(point.dy)return false;
  if(p.carried)dropCarriedPet();
- const feed=act==='pet_feed';D.spots.pet_interact=[feed?0:storeyOfY(point.y),feed?85:Math.max(21,Math.min(320,point.x+(point.x>160?-17:17)))];
+ const feed=act==='pet_feed';D.spots.pet_interact=[feed?D.spots.sofa[0]:storeyOfY(point.y),feed?petLivingX(85):Math.max(21,Math.min(320,point.x+(point.x>160?-17:17)))];
  p.position={x:point.x,y:point.y};p.playUntil=0;p.toyUntil=0;petStartAction('look',40);p.reservedUntil=sim.t+80;p.interaction=null;return true;
 }
 function onPetHumanArrive(act){const p=petState.pet;if(act==='pet_feed'&&!petCanSee()){petState.feeder=900;log(petText('refill'));autoSave();return;}if(!petCanSee())return;const kind=act.slice(4);
  if(kind==='hold'){petHearts(2);p.carried=true;p.direction=(sim.facing||1)>0?'right':'left';p.motion=null;petStartAction('rest',1e6);p.needs.company=clamp(p.needs.company+12);gainPetAffinity(3,'hold');log(petText('hold'));speak(petText('hero_hold'));return;}
  if(kind==='treat'){servePetTreat(p.pendingTreat);delete p.pendingTreat;return;}p.nextHero=sim.t+75+PetRules.random(petState)*75;p.reservedUntil=sim.t+(ACTS[act]?.dur||15);
- if(kind==='feed'){petState.feeder=900;log(petText('refill'));petWalkTo(119,FLOOR_Y[0],'eat',30);speak(petText('hero_feed'));}
+ if(kind==='feed'){petState.feeder=900;log(petText('refill'));petWalkTo(petLivingX(119),petLivingY(),'eat',30);speak(petText('hero_feed'));}
  else{if(kind==='play')startPetPlay();petStartAction(({pat:'nuzzle',play:petPlayAction(),groom:'sit',train:petBreed(p.breed).species==='dog'?'wag':'pounce',talk:'look',belly:'roll',kiss:'content',photo:'curious',toy:petBreed(p.breed).species==='cat'?'pounce':'run'})[kind]||'happy',ACTS[act].dur);petHearts(kind==='photo'?0:2.5);if(kind==='photo')petFlash=realClock;if(kind==='toy')startPetPlay();p.needs.company=clamp(p.needs.company+(kind==='play'?30:20));gainPetAffinity(kind==='play'?4:2,kind);log(petText(kind));speak(petText('hero_'+kind));addMood('pet_company',{diary:false,words:false});}
 }
 function tickGuestPet(g,c){const p=petState.pet;if(!petCanSee()||g.sleeping||asleep()||sim.mode==='down'||remoteSocial||sim.talk||['bath','toilet'].includes(sim.act)){g.petVisit=null;return;}
@@ -161,8 +163,8 @@ function openPetMini(kind,label){closePetHud();closePetPanel();closeRing();clear
 function openPetFeeder(){if(!petState.installed||!petIsHome())return;const panel=openPetMini('feeder','自动喂食机');panel.append(petNode('span',feederDescription(petState.feeder)),petButton('加满！',()=>{closePetMini();if(petState.feeder>=880){speak('已经是满的啦');return;}command('pet_feed');},'pet-refill'));fitPetMini();}
 function openPetMatColors(){if(!petState.installed||!petIsHome())return;const panel=openPetMini('mat','睡垫颜色');panel.append(petNode('strong','睡垫颜色'));const colors=petNode('div',undefined,'pet-mat-colors');for(const color of D.pets.matColors){const b=petButton('',()=>{petState.matColor=color.id;for(const button of colors.children)button.setAttribute('aria-pressed',String(button.dataset.color===color.id));autoSave();render();});b.dataset.color=color.id;b.setAttribute('aria-label',color.name);b.setAttribute('aria-pressed',String(petState.matColor===color.id));const swatch=petNode('i');swatch.style.backgroundColor=color.color;swatch.setAttribute('aria-hidden','true');b.append(swatch,petNode('span',color.name));colors.append(b);}panel.append(colors);fitPetMini();}
 function fitPetMini(){if(petMini.hidden)return;if(petMini.dataset.kind==='feeder'){const h=petMini.offsetHeight,b=petMini.querySelector('.pet-refill');if(h&&h!==petMini._h){petMini._h=h;const n=Math.max(4,Math.floor(h/4)),pad=6;petMini.style.setProperty('--pm-o',roundClip(n,2));petMini.style.setProperty('--pm-o-in',roundClip(n-1,2));petMini.style.setProperty('--pm-i',roundClip(Math.max(3,n-pad/2),2));petMini.style.setProperty('--pm-i-in',roundClip(Math.max(2,n-pad/2-1),2));}}if(!petIsHome()){closePetMini();return;}if(petMini.dataset.kind==='feeder'){const label=petMini.querySelector('span'),text=feederDescription(petState.feeder);if(label.textContent!==text)label.textContent=text;}
- const mat=petMini.dataset.kind==='mat',x=mat?petBedX(petState.pets[0]):103,padding=4,w=view.offsetWidth;petMini.style.maxWidth=Math.max(0,w-padding*2)+'px';const pw=petMini.offsetWidth,ph=petMini.offsetHeight;
- petMini.style.left=view.offsetLeft+Math.max(padding,Math.min(w-pw-padding,x*scale-pw/2))+'px';petMini.style.top=view.offsetTop+Math.max(padding,Math.min(view.offsetHeight-ph-padding,(FLOOR_Y[0]-28)*scale-ph))+'px';
+ const mat=petMini.dataset.kind==='mat',x=mat?petBedX(petState.pets[0]):petLivingX(103),padding=4,w=view.offsetWidth;petMini.style.maxWidth=Math.max(0,w-padding*2)+'px';const pw=petMini.offsetWidth,ph=petMini.offsetHeight;
+ petMini.style.left=view.offsetLeft+Math.max(padding,Math.min(w-pw-padding,x*scale-pw/2))+'px';petMini.style.top=view.offsetTop+Math.max(padding,Math.min(view.offsetHeight-ph-padding,(petLivingY()-28)*scale-ph))+'px';
 }
 function openPetInteractions(){openPetHud();}
 document.addEventListener('pointerdown',e=>{if(!petMini.hidden&&!petMini.contains(e.target))closePetMini();});

@@ -1,0 +1,90 @@
+.home-layout-editor {
+  box-sizing: border-box;
+  width: min(35rem, calc(100% - 12px));
+  max-height: calc(100% - 12px);
+  margin: auto;
+  padding: 12px;
+  overflow: auto;
+  color: var(--ink, #514539);
+  background: var(--paper, #f6efe4);
+  border: 2px solid #98806b;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+.home-layout-editor::backdrop { background: #33291c72; }
+.home-layout-editor header, .home-layout-editor footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.home-layout-editor header { justify-content: space-between; }
+.home-layout-editor h2 { margin: 0; font-size: 16px; }
+.home-layout-editor canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 8px 0;
+  image-rendering: pixelated;
+}
+.home-layout-options {
+  display: grid;
+  gap: 5px 8px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 8px 0;
+}
+.home-layout-options label {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px;
+}
+.home-layout-editor select, .home-layout-editor button {
+  max-width: 100%;
+  padding: 3px 5px;
+  color: inherit;
+  background: #fff8ed;
+  border: 1px solid #98806b;
+  font: inherit;
+}
+.home-layout-editor footer button:last-child { background: #dbe6cc; }
+.home-layout-editor nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.home-layout-editor nav button[aria-pressed="true"] {
+  background: #ead8be;
+  font-weight: 600;
+}
+.home-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.home-palette span { min-width: 64px; }
+.home-palette button.home-color {
+  width: 27px;
+  height: 27px;
+  background: var(--swatch);
+}
+.home-palette button[aria-pressed="true"] {
+  outline: 2px solid #624c38;
+  outline-offset: 1px;
+}
+
+@media (max-height: 420px) {
+  .home-layout-editor { padding: 6px; }
+  .home-layout-editor canvas {
+    width: auto;
+    max-width: 100%;
+    max-height: 28vh;
+    margin: 5px auto;
+  }
+  .home-layout-editor footer {
+    position: sticky;
+    bottom: -6px;
+    background: var(--paper, #f6efe4);
+    padding: 4px 0;
+  }
+}

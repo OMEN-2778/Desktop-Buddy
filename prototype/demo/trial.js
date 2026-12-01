@@ -47,6 +47,6 @@ openGuide = () => {};
   const apply = applySettings;
   applySettings = function (st) { apply(st); prefs.guided = true; prefs.autosave = false; };
 }
-for (let i = SETTINGS.length - 1; i >= 0; i--) if (["存档", "更新"].includes(SETTINGS[i].label)) SETTINGS.splice(i, 1);
+for (let i = SETTINGS.length - 1; i >= 0; i--) if (["存档", "更新", "房屋装修"].includes(SETTINGS[i].label)) SETTINGS.splice(i, 1);
 document.head.insertAdjacentHTML("beforeend", `<style>#networkTrigger,#contactsPanel,#contactActions,#petHud{display:none!important}</style>`);
 document.title = "Desktop Buddy 试玩版";

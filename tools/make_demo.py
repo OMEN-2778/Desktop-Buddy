@@ -164,6 +164,60 @@ def slim_trial(page):
     return page
 
 
+def home_finishes(clickables, overlays, furniture_fx):
+    def colors(old, new):
+        return {int(a[1:], 16): tuple(bytes.fromhex(b[1:])) for a, b in zip(old, new)}
+
+    def recolor(sprite, old, new):
+        variant = sprite.crop(0, 0, sprite.w, sprite.h)
+        for a, b in zip(old, new):
+            variant.px[(sprite.px == rgba(a)).all(axis=-1)] = rgba(b)
+        return png(variant)
+
+    wall_styles = (("warm", P.plaster_living), ("cool", P.plaster_bath), ("leaf", P.plaster_study))
+    styles = {
+        name: {role: colors(ramp, target) for role, _, _, _, _, ramp, _ in Hs.ROOMS}
+        for name, target in wall_styles
+    }
+    stock = {
+        "living": {"sofa": P.oat, "floor_lamp": P.oat, "plant_living": P.porcelain, "tv": P.steel},
+        "bedroom": {"bed": P.clay, "bed_lamp": P.oat, "wardrobe": P.ash},
+        "bath": {"bathtub": P.porcelain, "toilet": P.porcelain, "vanity": P.oak},
+        "study": {"bookshelf": P.walnut, "computer": P.steel, "desk_lamp": P.sage,
+                  "guest_chair": P.oak, "plant_study": P.porcelain},
+        "kitchen": {"fridge": P.porcelain, "stove": P.sage, "table": P.walnut},
+    }
+    palette = (("teal", "青绿", P.teal), ("sage", "鼠尾草绿", P.sage),
+               ("clay", "陶红", P.clay), ("ash", "浅木色", P.ash))
+    effects = {
+        "bed": {"overlay": {"sleep_cover": overlays["sleep_cover"]},
+                "fx": {"shared_cover": furniture_fx["shared_cover"]}},
+        "bathtub": {"overlay": {"tub_front": overlays["tub_front"]}},
+        "tv": {"overlay": {"tv": overlays["tv"]}},
+        "computer": {"overlay": {"monitor": overlays["monitor"]}},
+        **{item: {"overlay": {item: overlays[item]}}
+           for item in ("floor_lamp", "bed_lamp", "desk_lamp", "plant_living", "plant_study")},
+    }
+    furniture = {}
+    for group in stock.values():
+        for role, old in group.items():
+            furniture[role] = {}
+            for name, _, target in palette:
+                if old == target:
+                    continue
+                furniture[role][name] = {
+                    "sprite": recolor(clickables[role][0], old, target),
+                    **{kind: {key: recolor(sprite, old, target) for key, sprite in frames.items()}
+                       for kind, frames in effects.get(role, {}).items()},
+                }
+    furniture["art"] = {"sun": {"sprite": png(F.art_print(18, 13, "sun"))}}
+    stock["living"]["art"] = None
+    swatches = {name: [label, ramp[2]] for name, label, ramp in palette}
+    swatches["sun"] = ["日出", P.mustard[2]]
+    return {"styles": styles, "furniture": furniture, "swatches": swatches,
+            "rooms": {id: list(group) for id, group in stock.items()}}
+
+
 def main():
     day = empty_house(False)
     night = empty_house(True)
@@ -365,6 +419,7 @@ def main():
         "monitor": {"x": mx + 1, "y": my + 1, "games": {g: [png(F.monitor_screen(g, f)) for f in range(4)] for g in F.GAMES},
                     "apps": {g: [png(F.monitor_screen(g, f)) for f in range(4)] for g in F.APPS}},
     }
+    furniture_fx = Hs.visit_furniture.build()
     fx = {
         "guardian": {"frames": [png(rescue.angel(f)) for f in range(4)]},
         "cook": {"x": hx - 1, "y": hy - 23, "frames": [png(F.cook_fx(f)) for f in range(12)]},
@@ -375,7 +430,7 @@ def main():
         "phone": {"frames": [png(F.phone_held(False, f)) for f in range(2)]},
         "phone_call": {"frames": [png(F.phone_held(True))]},
         "chair": {"frames": [png(F.office_chair_front())]},   # conjured at the computer, placed by the page
-        **{key: {"frames": [png(sprite)]} for key, sprite in Hs.visit_furniture.build().items()},
+        **{key: {"frames": [png(sprite)]} for key, sprite in furniture_fx.items()},
         "sleep_z": {"frames": [png(F.sleep_z_fx(f)) for f in range(12)]},   # over her pillow, placed by the page
     }
 
@@ -470,6 +525,12 @@ def main():
     quest_badges = quest_marker.build()
     data = {
         "friendHouses":friend_houses,
+        "homeFinishes": home_finishes(C, {
+            "sleep_cover": Hs.sleep_cover(), "tub_front": tub_front, "tv": F.tv(on=True),
+            "monitor": F.monitor(on=True), "floor_lamp": F.floor_lamp(on=True),
+            "bed_lamp": F.lamp(on=True), "desk_lamp": F.desk_lamp(on=True),
+            "plant_living": F.plant(), "plant_study": F.plant(),
+        }, furniture_fx),
         "W": Hs.W, "H": Hs.H,
         "doll": mc.doll_data(),   # Buddy's role maps + dressing-room options (shared with the creator)
         "bg": {"day": png(day), "night": png(night)},
@@ -554,6 +615,8 @@ def main():
     html = html.replace("/*__FRIEND_HOUSES_JS__*/", (SRC.parent / "friend_houses.js").read_text())
     html = html.replace("/*__SCENE_TARGETS_JS__*/", (SRC.parent / "scene_targets.js").read_text())
     html = html.replace("/*__QUEST_MARKER_JS__*/", (SRC.parent / "quest_marker.js").read_text())
+    html = html.replace("/*__HOME_LAYOUT_JS__*/", (SRC.parent / "home_layout.js").read_text())
+    html = html.replace("/*__HOME_LAYOUT_CSS__*/", (SRC.parent / "home_layout.css").read_text())
     html = html.replace("/*__TV_PLAYBACK_JS__*/", (SRC.parent / "tv_playback.js").read_text())
     html = html.replace("/*__FRIEND_OUTINGS_JS__*/", "const FRIEND_OUTING_TEXT = " + (SRC.parent / "friend_outing_text.json").read_text() + ";\nCARDS.push(..." + (SRC.parent / "friend_outing_cards.json").read_text() + ");\n" + (SRC.parent / "friend_outings.js").read_text())
     # Audio stays outside the HTML: stream music on demand, keep scene boot small.

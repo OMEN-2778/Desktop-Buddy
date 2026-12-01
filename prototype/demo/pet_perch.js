@@ -11,6 +11,13 @@ const PERCH = {   // base: where it stands to jump (x, storey); at: where it sit
   wardrobe:  { base: [167, 1], at: [167, 18], acts: ["sleep", "rest"], line: "不知怎么跳上了衣柜顶，蜷成一团睡着了。" },
   plant:     { base: [40, 0], at: [20, 101], face: "right", acts: ["look", "curious", "blink"], line: "钻进了盆栽里，只露出一个脑袋，叶子挂在耳朵上。" },
 };
+const perchRooms = {sofa:"living", fridge:"kitchen", table:"kitchen", bookshelf:"study", wardrobe:"bedroom", plant:"living"};
+function perchLocation(id) {
+  const data = PERCH[id], room = perchRooms[id];
+  const base = homeLayout.point(room,data.base[0],FLOOR_Y[data.base[1]]);
+  const at = homeLayout.point(room,...data.at);
+  return {...data,base:[base.x,storeyOfY(base.y)],at:[at.x,at.y]};
+}
 const PERCH_JUMP = 1.4;   // game minutes in the air
 function perchFree(p) { return p && p.status === "home" && !p.carried && !p.walk && !p.interaction && !p.motion && !(p.reservedUntil > sim.t); }
 function perchPick(p) {
@@ -19,7 +26,7 @@ function perchPick(p) {
 }
 function perchLeave(p, jump = true) {
   const st = p.perch; if (!st) return;
-  const P = PERCH[st.id], base = { x: P.base[0], y: FLOOR_Y[P.base[1]] };
+  const P = perchLocation(st.id), base = { x: P.base[0], y: FLOOR_Y[P.base[1]] };
   if (jump && st.phase === "on") { st.phase = "down"; st.t0 = sim.t; st.from = { x: P.at[0], y: P.at[1] }; st.to = base; p.reservedUntil = sim.t + PERCH_JUMP; petStartAction("pounce", PERCH_JUMP); return; }
   p.perch = null; p.position = base; p.reservedUntil = 0;
 }
@@ -29,7 +36,7 @@ function perchTick(from, to) {
   const st = p.perch;
   if (st) {
     if (p.carried || p.walk || p.interaction || (p.motion && st.phase !== "plan")) { p.perch = null; return; }   // someone else moved it
-    const P = PERCH[st.id];
+    const P = perchLocation(st.id);
     if (st.phase === "plan") {                        // walking to the foot of it
       if (p.motion) return;
       const b = petPoint();
@@ -60,7 +67,7 @@ function perchTick(from, to) {
   // now and then, when it's idle and content, head for somewhere up high
   if (!perchFree(p) || to < (p.actionUntil || 0) || p.needs.hunger < 60 || p.needs.energy < 25 || Math.random() > 0.08) return;
   if (to - (p.perchAt ?? -1e9) < 150) return;
-  const id = perchPick(p), P = PERCH[id];
+  const id = perchPick(p), P = perchLocation(id);
   p.perchAt = to; p.perch = { id, phase: "plan" };
   petWalkTo(P.base[0], FLOOR_Y[P.base[1]], "look", 4);
 }

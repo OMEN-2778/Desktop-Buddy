@@ -63,7 +63,7 @@ const petEventOne = petEvent;
 petEvent = function (type, p) {
   petEventOne(type, p);
   const o = petState.pets.find(q => q !== p && q.status === 'home');
-  if (type === 'arrival' && o) { p.position = { x: D.spots.front_door[1] - 30, y: FLOOR_Y[0] }; setTimeout(() => log(pairLine('pair_meet', o, p)), 1500); }
+  if (type === 'arrival' && o) { p.position = { x: Math.max(18, D.spots.front_door[1] - 30), y: FLOOR_Y[0] }; setTimeout(() => log(pairLine('pair_meet', o, p)), 1500); }
 };
 
 // ---------------------------------------------------------------- the two of them together
