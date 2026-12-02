@@ -774,7 +774,12 @@
       const farm=seasonMapTest.state.spring, s=farm.state;
       if(s.edge||s.door)return true;
       if(s.inside){farm.leave();return true;}
-      if(farm.current().id!=="home"){farm.travel(-1);return true;}
+      const direction=Math.sign(farm.sceneIndex("home")-s.scene);
+      if (direction) {
+        if (!farm.directionLabel(direction)) return false;
+        farm.travel(direction);
+        return true;
+      }
       const x=93;
       farm.target(x);
       return true;
@@ -808,7 +813,14 @@
     }
     const c=id==="farm_yard"?seasonMapTest.state.spring:seasonMapTest.state.summer;
     if(c.state.door||c.state.target||c.state.edge) return;
-    if(atHandoff(id)){taskWalk=null;doStep(quest);}else goElsewhere(id);
+    if(atHandoff(id)) {
+      if (safeToPlay()) return;
+      taskWalk=null;
+      doStep(quest);
+    } else if (!goElsewhere(id)) {
+      taskWalk=null;
+      showHint("这会儿过不去，请稍后重试。");
+    }
   }
   setInterval(()=>{
     if(!enabled())return;
