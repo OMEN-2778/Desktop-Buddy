@@ -5092,7 +5092,7 @@ const store = tapSave || (TAURI ? {
   load: async () => JSON.parse(localStorage.getItem(SAVE_KEY) || "null"),
   save: async obj => { if (obj === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, JSON.stringify(obj)); },
 });
-let booted = false, saving = false;
+let booted = false, saving = null;
 // owner 2026-11-12: every wheel-scrolled list moved too far per notch — half the distance everywhere
 window.addEventListener("wheel", e => {
   if (e.ctrlKey || e.defaultPrevented) return;
@@ -5312,20 +5312,32 @@ async function saveGame() {
       return false;
     }
   }
-  if (saving && Date.now() - saving < 15000) { saveWhy = "正在保存"; return false; }   // a save that never came back no longer blocks every later one
-  saving = Date.now(); saveWhy = "";
+  // A manual save or quit can arrive while a quest checkpoint is writing.
+  // Queue the new snapshot behind it and keep the disk writes in order.
+  const previous = saving;
+  const write = (async () => {
+    if (previous) await previous.catch(() => {});
+    await store.save(snapshot());
+  })();
+  saving = write;
+  const clear = () => { if (saving === write) saving = null; };
+  write.then(clear, clear);
+  let deadline;
   try {
-    await Promise.race([store.save(snapshot()), new Promise((_, no) => setTimeout(() => no(new Error("写存档超时")), 12000))]);
+    await Promise.race([write, new Promise((_, no) => { deadline = setTimeout(() => no(new Error("写存档超时")), 12000); })]);
+    saveWhy = "";
     // the 造型室 page (prototype/creator) shares her look through these two keys
     if (!TAURI) try { localStorage.setItem("buddy-look-v2", JSON.stringify(look)); localStorage.setItem("buddy-look-at", String(Date.now())); } catch (e) { /* full */ }
     return true;
   }
   catch (e) { saveWhy = String(e && e.message || e); console.warn("save failed", e); if (TAURI) TAURI.core.invoke("log_js", { message: `save failed: ${e}` }).catch(() => {}); return false; }
-  finally { saving = 0; }
+  finally { clearTimeout(deadline); }
 }
 // 自动保存 on: every 5 minutes, and when the window is hidden or closed.
 // Off: only the 保存 button saves.
 const autoSave = () => (prefs.autosave ? saveGame() : Promise.resolve(false));
+// With autosave off, quitting still needs to wait for a manual save already requested.
+const saveBeforeExit = () => prefs.autosave ? saveGame() : saving?.catch(() => false);
 setInterval(autoSave, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (document.hidden) autoSave(); });
 window.addEventListener("pagehide", () => {
@@ -5519,8 +5531,8 @@ if (TAURI) {
 if (TAURI) {
   const ro = new ResizeObserver(() => { const a = document.getElementById("widget").getAnimations(); if (a.length) { Promise.all(a.map(x => x.finished.catch(() => {}))).then(() => makeRoom()); return; } makeRoom(); });   // measured without a running slide (rects include transforms)   // re-measure the room above first (makeRoom ends in fitWindow): a scene that grew must take it from there, not move the window
   ro.observe(document.getElementById("widget")); ro.observe(setPop);
-  TAURI.event.listen("app-quit", async () => { await autoSave(); TAURI.core.invoke("exit_app"); });
-  TAURI.event.listen("app-restart", async () => { await autoSave(); TAURI.core.invoke("restart_app"); });   // tray 兼容模式
+  TAURI.event.listen("app-quit", async () => { await saveBeforeExit(); TAURI.core.invoke("exit_app"); });
+  TAURI.event.listen("app-restart", async () => { await saveBeforeExit(); TAURI.core.invoke("restart_app"); });   // tray 兼容模式
   TAURI.event.listen("on-top-changed", e => { prefs.onTop = !!e.payload; saveSettings(); buildSettings(); });
 }
 

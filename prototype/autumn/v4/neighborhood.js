@@ -12,10 +12,10 @@
   const travelers = {bay_market:"summer_test",farm_yard:"spring_test"};
   const products = {pumpkin:"南瓜",carrot:"胡萝卜"};
   const newUpgrades = ()=>({sign:0,decor:0,brand:0,spark:0,reject:0,rejected:null,business:0,businessDay:null});
-  const blank = () => ({since:null,jobs:{},shopOpen:false,orders:{},counter:{sequence:0,pending:null,lastType:null},
+  const blank = () => ({since:null,jobs:{},scene:null,shopOpen:false,orders:{},counter:{sequence:0,pending:null,lastType:null},
     playDay:null,plays:0,paidDay:-1,owned:[],effects:[],investment:null,investDay:-1,partners:[],
     upgrades:newUpgrades(), questions:[], skipDay:null, freeSkips:0, startDay:null, started:0, successDay:null});
-  let state = blank(), run = null, cancelGame = null, taskWalk = null, talking = false, broadcastNear = false;
+  let state = blank(), run = null, cancelGame = null, taskWalk = null, talking = false, talkingPlace = null, broadcastNear = false;
   let service = null, departing = null, practiceIndex = 0;
   const stallArt = new Image();
   stallArt.src = LIWEI_REPAIR_STALL;
@@ -206,7 +206,9 @@
   });
   STORY_HOLDS.push(()=>talking||!overlay.hidden);
   const previousHolds=cardHolds;
-  cardHolds=()=>previousHolds()||talking||!overlay.hidden;
+  // A queued line waits for the current call or message. The game clock
+  // must keep running for that conversation to finish.
+  cardHolds=()=>previousHolds()||speech.open||!overlay.hidden;
   function customerPortrait(name) {
     const portrait=story.frameFor(name);
     if (portrait) return portrait;
@@ -218,25 +220,41 @@
   const speech=createStorySpeech({
     view,
     speakerFor:name=>({name,id:"liwei-neighborhood:"+name,anonymous:true,portrait:()=>customerPortrait(name)}),
-    onClose:()=>{talking=false;speech.hide();if(service&&inTown())board();},
+    onClose:()=>{closeTalk();if(service&&inTown())board();},
   });
-  function tell(rows, done) {
+  function closeTalk() {
+    talking=false;
+    talkingPlace=null;
+    speech.hide();
+    if (state.scene) {
+      state.scene=null;
+      persist();
+    }
+  }
+  function tell(rows, done, scene = null) {
     if (safeToPlay()) return;
     questBoard.close();
     if (inTown()) city.close();
     talking=true;
-    let index=0;
+    talkingPlace=sim.place;
+    if (scene) state.scene=scene;
+    let index=scene?.line ?? 0;
     function next() {
       if (index===rows.length) {
         talking=false;
+        talkingPlace=null;
         speech.hide();
+        if (scene) state.scene=null;
         done?.();
         return;
       }
+      if (scene) scene.line=index;
       const [who,line]=rows[index++];
       speech.show(who==="我"?nameOf():who,line,{asNpc:who!=="我",variant:who===""?"event":null,last:index===rows.length,advance:next});
     }
     next();
+    if (speech.waiting) showHint("这段联系结束后会继续支线。");
+    if (scene) persist();
   }
   function completeStep(q, rows, step) {
     const job=state.jobs[q.id] ||= {step:0, day:day(),log:[]};
@@ -257,7 +275,7 @@
     }
     persist();
   }
-  function doStep(q) {
+  function doStep(q, resumeLine = 0) {
     const step=status(q)?.step||0;
     const s=current(q);
     if (!s || day()<taskDay(q) || safeToPlay()) return;
@@ -273,7 +291,19 @@
       });
     }
     const rows=Array.isArray(s[3])?s[3]:[[s[2],s[3]],["我",s[4]]];
-    tell(rows,()=>completeStep(q,rows,step));
+    const line=Number.isInteger(resumeLine) && resumeLine>=0 && resumeLine<rows.length ? resumeLine : 0;
+    tell(rows,()=>completeStep(q,rows,step),{id:q.id,step,line,place:sim.place});
+  }
+  function resumeTalk() {
+    const scene=state.scene;
+    if (!scene || talking || !booted || scene.place!==sim.place || safeToPlay()) return;
+    const q=offers().find(q=>q.id===scene.id && q!==special);
+    if (!q || !current(q) || (status(q)?.step||0)!==scene.step) {
+      state.scene=null;
+      return;
+    }
+    if (!seasonMapTest.active() || (inTown() && !city.state.loaded)) return;
+    doStep(q,scene.line);
   }
   function tutorial() {
     return {id:"tutorial",type:"radio",title:"阿简的收音机",client:"阿简",detail:"开着光响沙沙声，试试能不能把它修好，重新收到广播。",seed:912,coin:0};
@@ -783,6 +813,8 @@
   setInterval(()=>{
     if(!enabled())return;
     if(state.since==null){state.since=day();persist();}
+    if (talking && talkingPlace!==sim.place) closeTalk();
+    resumeTalk();
     trackTravel();
     if (departing && customerPosition(departing,performance.now()).alpha<=0) departing=null;
     if (service?.closedDay!=null && service.closedDay!==day() && !overlay.hidden &&
@@ -871,6 +903,7 @@
     speech.hide();
     taskWalk=null;
     talking=false;
+    talkingPlace=null;
     broadcastNear=false;
     const diary=save?.diary?.map(entry=>{
       const text=entry[2];
