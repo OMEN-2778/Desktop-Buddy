@@ -1,19 +1,21 @@
-// Run against the desktop build: node tools/check_home_layout.js [index.html]
+// Run against map-test and the formal build: node tools/check_home_layout.js [test.html] [formal.html]
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { chromium } = require("playwright");
 
-const html = readFileSync(process.argv[2] || "desktop/dist/index.html", "utf8");
+const html = readFileSync(process.argv[2] || "desktop/dist/map-test/index.html", "utf8");
+const formalHtml = readFileSync(process.argv[3] || "desktop/dist/index.html", "utf8");
 const errors = [];
 const original = "living,stairs,kitchen/bath,bedroom,stairs,study";
 
-async function openPage(browser, save) {
+async function openPage(browser, save, formal = false) {
   const viewport = process.env.HOME_LAYOUT_COMPACT ? {width:360,height:300} : {width:1280,height:900};
   const page = await browser.newPage({viewport,reducedMotion:"reduce"});
   page.on("pageerror", error=>errors.push(error.stack));
-  if (save) await page.addInitScript(raw=>localStorage.setItem("buddy-save",raw),JSON.stringify(save));
+  const saveKey = formal ? "buddy-save" : "season-test-buddy-save";
+  if (save) await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:saveKey,raw:JSON.stringify(save)});
   await page.route("**/*", route=>route.request().isNavigationRequest()
-    ? route.fulfill({contentType:"text/html;charset=utf-8",body:html})
+    ? route.fulfill({contentType:"text/html;charset=utf-8",body:formal ? formalHtml : html})
     : route.abort());
   await page.goto("http://test.local/");
   await page.waitForFunction(()=>typeof booted !== "undefined" && booted);
@@ -101,8 +103,14 @@ async function openPage(browser, save) {
     await restored.evaluate(old=>restore(old),before.save);
     assert.equal(await restored.evaluate(()=>JSON.stringify(D.roomX)),before.house);
     assert.equal(await restored.evaluate(()=>homeLayout.saved.plan),original);
+    const stable = await openPage(browser,save,true);
+    await stable.evaluate(()=>{ setSettingsOpen(true); homeLayout.open(); });
+    assert.equal(await stable.getByRole("button",{name:"调整房屋"}).count(),0);
+    assert.equal(await stable.getByRole("dialog",{name:"房屋装修"}).count(),0);
+    assert.equal(await stable.evaluate(()=>JSON.stringify(D.roomX)),before.house);
+    assert.deepEqual(await stable.evaluate(()=>snapshot().homeLayout),save.homeLayout);
     assert.deepEqual(errors,[]);
-    console.log("PASS: layout editing, palette, relocated activities, pets, guests and save migration");
+    console.log("PASS: test layout editing and reload; formal build uses the original house and retains the design");
   } finally {
     await browser.close();
   }

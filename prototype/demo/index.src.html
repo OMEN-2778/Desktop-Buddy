@@ -2667,6 +2667,7 @@ function pill(text, { glyph, label, pressed, disabled, cls, title, onClick } = {
 const scalePct = () => (prefs.scale === "auto" ? Math.round(devPx * 25) : prefs.scale);   // what the page shows now
 const FONT_SIZES = [[0.8, "小"], [1, "中"], [1.2, "大"]];
 function setScale(v) { prefs.scale = v; fit(); saveSettings(); buildSettings(); }
+const HOME_LAYOUT_ENABLED = false; // Enabled by the isolated map-test build.
 const SETTINGS = [
   { label: "时间流速", role: "radiogroup", items: () => [[0, "暂停", "pause"], [1.5, "0.5 倍", "play"], [3, "一倍", "ff"], [6, "两倍", "fff"]].map(([v, name, g]) =>
       pill(name, { glyph: g, pressed: speed === v, onClick: b => {
@@ -2701,9 +2702,9 @@ const SETTINGS = [
   { label: "置顶游戏", role: "radiogroup", items: () => [[true, "开"], [false, "关"]].map(([v, name]) =>
       pill(name, { pressed: prefs.onTop === v, disabled: !TAURI, title: TAURI ? "" : "桌面版里才能用",
         onClick: b => { setOnTop(v); b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); } })) },
-  { label: "房屋装修", role: "group", items: () => [
+  ...(HOME_LAYOUT_ENABLED ? [{ label: "房屋装修", role: "group", items: () => [
       pill("调整房屋", { onClick: () => { setSettingsOpen(false); homeLayout.open(); } })
-    ] },
+    ] }] : []),
   { label: "存档", role: "group", spans: () => tapSave ? [8, 4, 8, 4] : [8, 4, 4, 4, 4],
     under: () => pill("教程", { title: "重新看一遍新手教程", onClick: () => { setSettingsOpen(false); openGuide(); } }),
     items: () => [

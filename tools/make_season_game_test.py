@@ -146,7 +146,10 @@ def main():
     src=ROOT/('prototype/demo/mobile.html' if MOBILE else 'prototype/demo/index.html')   # --mobile: the 手机版 page gets 茵菲谷 too
     page=src.read_text()
     assert 'seasonalTest' not in page,'run tools/make_demo.py first'
-    # Changes below apply to this page only. The public trial and EXE stay untouched.
+    layout_flag = 'const HOME_LAYOUT_ENABLED = false;'
+    assert page.count(layout_flag) == 1, 'expected the default-off house layout flag'
+    if not RELEASE:
+        page = page.replace(layout_flag, 'const HOME_LAYOUT_ENABLED = true;')
     page=page.replace('const cardHolds =','let cardHolds =')
     page=page.replace("bar:'酒吧'}","bar:'酒吧',spring_test:'茵菲谷',summer_test:'草帽湾',autumn_test:'栗尾市'}")
     page=page.replace('const sceneHouseHeight=()=>','let sceneHouseHeight=()=>')

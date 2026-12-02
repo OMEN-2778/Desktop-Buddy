@@ -213,10 +213,12 @@ const homeLayout = (() => {
   }
 
   function install(next) {
+    // Keep layouts from older saves available for the test build.
+    design = next;
+    if (!HOME_LAYOUT_ENABLED) return;
     const { state, map } = geometry(next);
     Object.assign(D,state);
     offsets = map;
-    design = next;
     for (const id of Object.keys(doorState)) delete doorState[id];
     for (const {id} of D.doors) doorState[id] = {angle:0,side:"r",t:0};
     for (const [id,mask] of Object.entries(WMASK)) {
@@ -227,6 +229,7 @@ const homeLayout = (() => {
     if (originalImages) appearance(next,map,D.doors);
   }
   async function assetsReady() {
+    if (!HOME_LAYOUT_ENABLED) return;
     const variants = {};
     const overlay = {...IMG.ov}, fx = {shared_cover:IMG.fx.shared_cover[0]};
     const loadImages = async group => Object.fromEntries(await Promise.all(
@@ -423,6 +426,7 @@ const homeLayout = (() => {
     editor.scrollTop = y;
   }
   function open() {
+    if (!HOME_LAYOUT_ENABLED) return;
     if (sim.place !== "home" || atFriendHome() || homeGuestPresent() || friendOutingActive() ||
         sim.mode === "down" || wiping || cardHolds()) {
       showHint("等 Buddy 在家、手头方便时再装修吧。");
