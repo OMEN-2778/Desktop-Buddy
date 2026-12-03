@@ -44,6 +44,9 @@ const assets = JSON.parse(execFileSync('python',['-c',
       const mat={id:'mat',kind:'mat',x:44,floor:0,lift:-3};
       plan.items=[mat];plan.stairs=[{floor:0,bay:1,x:50}];if(m.collision(plan,mat))errors.push('stair blocks mat');
       plan.walls=[{floor:0,x:45}];if(!m.collision(plan,mat))errors.push('mat crosses wall');
+      const left={kind:'mat',floor:0,x:12},right={kind:'mat',floor:0,x:56};
+      if(!m.inRoom(plan,0,44,left)||m.inRoom(plan,0,44,right)||!m.inRoom(plan,0,50,right))
+        errors.push('standing beside partition selects wrong room');
       return [...new Set(errors)];
     },assets);
     assert.deepEqual(errors,[]);console.log('PASS · furniture dyes and transparency, quilt boundaries including mirrored prints, mat overlaps and walls');

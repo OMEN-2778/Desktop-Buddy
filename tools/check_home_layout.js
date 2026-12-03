@@ -73,6 +73,12 @@ async function openPage(browser, save, formal = false) {
     assert(added.every(i=>i.flip && i.color==='clay'));assert.notEqual(added[0].id,added[1].id);
     const crt=design.items.find(i=>i.kind==='crt'),tea=design.items.find(i=>i.kind==='oval_tea_table');
     assert(crt && tea && crt.support===tea.id);assert(tea.x>154,'table and TV moved together');
+    const roam=await page.evaluate(()=>{
+      const random=Math.random;
+      try{return FLOOR_Y.map((_,floor)=>{Math.random=()=>(floor+.5)/FLOOR_Y.length;
+        return workshop.petRoamPoint().y===FLOOR_Y[floor];});}
+      finally{Math.random=random;}
+    });assert.deepEqual(roam,[true,true,true,true]);
     const walking=await page.evaluate(()=>{
       const p=homeLayout.saved.free.items.find(i=>i.kind==='fiddle_leaf');
       workshop.interact(p);startAct('water_living',true);const route=structuredClone(sim.route);
