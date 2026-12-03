@@ -112,11 +112,9 @@ def catalogue():
                     im.putpixel((x,y),(*bytes.fromhex(tint[1:]),pixel[3]))
             states[state]=uri(im)
         sprites[key]['panes']=states
-    stairs=Sprite(22,56)
-    stairs.rect(0,0,22,56,P.walnut[0]).rect(1,0,20,56,P.oak[1])
-    for y in range(0,56,7):
-        stairs.rect(1,y,20,3,P.oak[3]).hline(1,20,y,P.oak[4]).hline(1,20,y+3,P.walnut[1])
-    return dict(catalog=sprites, initial=initial, stairs=uri(stairs),
+    stairs=Sprite(house.W,house.H);house.stairs(stairs)
+    rail=Sprite(house.W,house.H);house.stair_railing(rail)
+    return dict(catalog=sprites, initial=initial, stairs=uri(stairs.crop(205,56,22,53)), rail=uri(rail.crop(205,37,22,15)),
                 ramps=dict(cover=P.oat,sage=P.sage,clay=P.clay,oak=P.oak,blue=P.sky_soft,rose=P.wall_blush,linen=P.linen,
                            teal=P.teal,slate=P.slate,walnut=P.walnut,cream=P.wall_butter,lilac=P.linen))
 

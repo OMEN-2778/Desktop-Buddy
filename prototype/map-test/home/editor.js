@@ -170,7 +170,7 @@ function makeWorkshopEditor(assets,m,paint) {
       ctx.fillStyle=tool==='stairs'?'#9f865f88':'#679b9180';
       if(tool==='wall')ctx.fillRect(wallX(p),y,4,51);
       else if(tool==='paper')ctx.fillRect(m.edge(p.bay),y,m.edge(p.bay+1)-m.edge(p.bay),45);
-      else{const floor=Math.max(0,Math.min(p.floor,draft.floors-2));ctx.globalAlpha=.55;ctx.drawImage(paint.images.stairs,m.stairX(p.bay)-11,m.feet(draft,floor)-56);ctx.globalAlpha=1;}
+      else{const floor=Math.max(0,Math.min(p.floor,draft.floors-2));ctx.globalAlpha=.55;ctx.drawImage(paint.images.stairs,m.stairX(p.bay)-11,m.feet(draft,floor)-53);ctx.drawImage(paint.images.rail,m.stairX(p.bay)-11,m.feet(draft,floor)-72);ctx.globalAlpha=1;}
     }
     for(const g of ghosts)paint.furniture(ctx,draft,g,.65);
     const sel=ghosts[0]||chosen();

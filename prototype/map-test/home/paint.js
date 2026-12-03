@@ -10,7 +10,7 @@ function homeWorkshopPainter(assets,m) {
     tide:['深海青','#30535a','#42676a'],ochre:['秋日赭黄','#ad8156','#926d49']};
   function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
   async function load(){
-    await Promise.all([...Object.entries(assets.catalog).map(([id,a])=>[id,a.src]),...Object.entries(assets.catalog).flatMap(([id,a])=>Object.entries(a.panes||{}).map(([k,v])=>[id+'-'+k,v])),['stairs',assets.stairs]].map(async ([id,src])=>{images[id]=await loadImg(src);}));
+    await Promise.all([...Object.entries(assets.catalog).map(([id,a])=>[id,a.src]),...Object.entries(assets.catalog).flatMap(([id,a])=>Object.entries(a.panes||{}).map(([k,v])=>[id+'-'+k,v])),['stairs',assets.stairs],['rail',assets.rail]].map(async ([id,src])=>{images[id]=await loadImg(src);}));
   }
   function sprite(item,source=null) {
     const a=m.spec(item),original=source||images[item.kind];
@@ -67,7 +67,8 @@ function homeWorkshopPainter(assets,m) {
     }
     for(const s of plan.stairs){
       const x=m.stairX(s)-11,fy=m.feet(plan,s.floor);
-      ctx.drawImage(images.stairs,x,fy-56);
+      ctx.drawImage(images.stairs,x,fy-53);
+      ctx.drawImage(images.rail,x,fy-72);
     }
   }
   function furniture(ctx,plan,item,alpha=1){
