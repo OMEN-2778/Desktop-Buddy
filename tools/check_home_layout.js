@@ -49,7 +49,7 @@ async function openPage(browser, save, formal = false) {
     }
     await click('楼梯');
     // Connect second to third beside the original flight, then third to fourth.
-    await at(214,139,230);await at(200,84,230);
+    await at(214,139,230);await at(203,84,230);
     await click('墙纸');await click('酒红碎叶');await at(42,25,230);
     await click('隔墙');await at(90,25,230);
     await click('盆栽');await click('琴叶榕');await click('雾蓝');await at(54,29,230);
