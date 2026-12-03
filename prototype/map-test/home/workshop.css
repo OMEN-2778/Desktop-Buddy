@@ -44,3 +44,25 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
 @media(max-width:540px){.ws-tools{gap:1px}.ws-tools button{font-size:0;width:32px;justify-content:center}.ws-tools img{width:18px;height:18px}.ws-shelf nav img{width:18px;height:18px}.ws-cards{grid-auto-columns:74px}.ws-bar button{min-width:48px}}
 @media(max-height:490px){dialog.workshop[open]{gap:3px}.ws-cards{grid-template-rows:44px}.ws-cards img{max-height:19px}.ws-shelf nav button{min-height:21px}.ws-shelf nav img,.ws-tools img{width:16px;height:16px}.ws-shelf nav{padding-bottom:1px}.ws-shelf{padding:0 2px}.ws-tools button,.ws-bar button{min-height:24px}}
 @media(prefers-reduced-motion:reduce){dialog.workshop,.ws-menu,.ws-colors,.ws-confirm{animation:none!important}}
+
+dialog.workshop :is(.ws-bar,.ws-shelf,.ws-tools,.ws-menu,.ws-colors,.ws-confirm){
+  border-image:none;border:1px solid #b8b8a8;border-radius:24px;background:#f9f8ef;
+  box-shadow:inset 0 2px #fffefa,0 2px 0 #a5aa99,0 5px 12px #484d3823;padding:6px
+}
+dialog.workshop button:not(.ws-swatch){
+  border-image:none;border:1px solid transparent;border-radius:16px;background:#efefe5;
+  box-shadow:inset 0 1px #ffffffa8;transition:background .15s,transform .14s
+}
+dialog.workshop button:is([aria-pressed=true],.ws-yes,[data-cmd=finish]){
+  background:#cce3c9;color:#234833;border-color:#9cba9f
+}
+.ws-menu button{display:grid;place-items:center;width:37px;height:34px;padding:3px}
+.ws-menu img{width:22px;height:22px;object-fit:contain}
+dialog.workshop .ws-cards button{border-radius:14px;border-color:#d6d8ca;background:#f5f4eb}
+.ws-cards button img{animation:ws-arrive .22s ease-out both}
+.ws-cards button:nth-child(even) img{animation-delay:30ms}
+.ws-menu:not([hidden]),.ws-colors:not([hidden]){animation:ws-pop .18s ease-out;transform-origin:center}
+@keyframes ws-arrive{from{opacity:.25;transform:translateY(3px)}}
+@keyframes ws-pop{from{opacity:0;transform:scale(.9) translateY(3px)}}
+@media(max-height:490px){dialog.workshop :is(.ws-bar,.ws-shelf,.ws-tools){padding:3px}}
+@media(prefers-reduced-motion:reduce){.workshop *{animation:none!important;transition:none!important}}

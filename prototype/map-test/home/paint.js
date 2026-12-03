@@ -3,10 +3,14 @@ function homeWorkshopPainter(assets,m) {
   const swatches={sage:'#83957a',clay:'#b0674f',oak:'#b48a62',blue:'#a3bdd8',rose:'#c59c9b',linen:'#bab7c9',teal:'#4f9f97',slate:'#656e82',walnut:'#6b4a37'};
   const papers={warm:['奶油灰泥','#eee4d1','#dfd3bd'],rose:['蔷薇粉','#ece2d9','#dccfc5'],
     leaf:['鼠尾草','#e3e6d5','#d3d6c3'],cool:['雾蓝','#e2e8e4','#cfd7d4'],tile:['瓷砖','#e9e6de','#cbc8c0'],
-    sprig:['碎叶壁纸','#e5eadc','#c1cbb8'],stripe:['细条壁纸','#f1e7d9','#dfccba']};
+    sprig:['碎叶壁纸','#e5eadc','#c1cbb8'],stripe:['细条壁纸','#f1e7d9','#dfccba'],
+    pine:['深松绿','#364c44','#455d50'],ink:['墨蓝细条','#323e54','#414d65'],
+    wine:['酒红碎叶','#643d49','#80535c'],charcoal:['炭灰','#414146','#505158'],
+    dusk:['暮紫','#52445e','#655271'],umber:['可可棕','#614d40','#725e50'],
+    tide:['深海青','#30535a','#42676a'],ochre:['秋日赭黄','#ad8156','#926d49']};
   function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
   async function load(){
-    await Promise.all([...Object.entries(assets.catalog).map(([id,a])=>[id,a.src]),...Object.entries(assets.catalog).flatMap(([id,a])=>Object.entries(a.panes||{}).map(([k,v])=>[id+'-'+k,v])),['stairs',assets.stairs],['rail',assets.rail]].map(async ([id,src])=>{images[id]=await loadImg(src);}));
+    await Promise.all([...Object.entries(assets.catalog).map(([id,a])=>[id,a.src]),...Object.entries(assets.catalog).flatMap(([id,a])=>Object.entries(a.panes||{}).map(([k,v])=>[id+'-'+k,v])),['stairs',assets.stairs]].map(async ([id,src])=>{images[id]=await loadImg(src);}));
   }
   function sprite(item,source=null) {
     const a=m.spec(item),original=source||images[item.kind];
@@ -49,23 +53,21 @@ function homeWorkshopPainter(assets,m) {
         if(style==='tile'){
           rect(x,y+26,w,19,'#dedbd2');
           for(let row=0;row<3;row++){rect(x,y+26+row*7,w,1,shade);for(let j=x+(row%2)*5;j<x+w;j+=10)rect(j,y+27+row*7,1,6,shade);}
-        }else if(style==='stripe'){for(let j=x+3;j<x+w;j+=6)rect(j,y+2,1,42,shade);}
-        else if(style==='sprig'){for(let j=x+4;j<x+w-4;j+=9)for(let k=y+5+(j%2)*4;k<y+40;k+=11){rect(j,k,1,3,shade);rect(j-1,k-1,1,1,shade);rect(j+1,k,1,1,shade);}}
+        }else if((style==='stripe'||style==='ink')){for(let j=x+3;j<x+w;j+=6)rect(j,y+2,1,42,shade);}
+        else if((style==='sprig'||style==='wine')){for(let j=x+4;j<x+w-4;j+=9)for(let k=y+5+(j%2)*4;k<y+40;k+=11){rect(j,k,1,3,shade);rect(j-1,k-1,1,1,shade);rect(j+1,k,1,1,shade);}}
         rect(x,y+43,w,2,shade);rect(x,y+45,w,1,'#ae9580');rect(x,y+46,w,5,style==='tile'?'#c5c2b8':'#b99069');
         rect(x,y+47,w,1,style==='tile'?'#e6e2d9':'#dcbb92');rect(x+Math.min(w-1,13+b%3*6),y+48,1,3,style==='tile'?'#aba9a2':'#987251');
       }
       rect(8,y+51,326,2,'#4a3c39');rect(8,y+53,326,1,'#766661');
       for(const w of plan.walls.filter(w=>w.floor===f)){
         const open=openWalls.some(p=>Math.abs(p.y-m.feet(plan,f))<10 && Math.abs(p.x-w.x)<12);
-        rect(w.x,y,4,open?9:51,'#544848');rect(w.x+1,y,1,open?9:51,'#7b6b65');
+        rect(w.x,y-2,4,open?11:55,'#544848');rect(w.x+1,y-2,1,open?11:55,'#7b6b65');
         if(open){rect(w.x,y+8,4,2,'#493934');rect(w.x+3,y+10,2,34,'#aa8e73');}
       }
     }
     for(const s of plan.stairs){
       const x=m.stairX(s)-11,fy=m.feet(plan,s.floor);
-      ctx.drawImage(images.stairs,x,fy-53);
-      // A shared landing keeps the up flight and the rail individually visible.
-      ctx.drawImage(images.rail,x,fy-72);
+      ctx.drawImage(images.stairs,x,fy-56);
     }
   }
   function furniture(ctx,plan,item,alpha=1){

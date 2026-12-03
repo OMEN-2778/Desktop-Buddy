@@ -51,6 +51,9 @@ function makeHomeWorkshop(assets) {
     plan=m.valid(raw) && !m.check(raw,false).length?structuredClone(raw):null;
     picked=acting=seat=table=tv=null;cachedShell=null;
     if(!plan)return;
+    const chairIndex=assets.initial.findIndex(i=>i.kind==='chair'&&i.flip===true);
+    const chair=byId('f'+chairIndex);
+    if(chair?.kind==='chair' && chair.flip===undefined)chair.flip=true;
     const state=plan.activity||{};
     acting=byId(state.item)?.id;table=byId(state.table)?.id;tv=byId(state.tv)?.id;
     if(state.seat && Number.isFinite(state.seat.x)&&Number.isFinite(state.seat.y))seat=state.seat;

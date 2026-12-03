@@ -95,7 +95,7 @@ function makeWorkshopEditor(assets,m,paint) {
     const names={sage:'鼠尾草',clay:'陶红',oak:'蜜橡',blue:'雾蓝',rose:'烟粉',linen:'亚麻',teal:'孔雀绿',slate:'石青',walnut:'胡桃'};
     const choices=wall?Object.entries(paint.papers).map(([k,p])=>[k,p[0],p[1]]):[['','原色','#f3ede3'],...Object.entries(paint.swatches).map(([k,c])=>[k,names[k],c])];
     for(const [k,name,color] of choices){
-      const b=button('',palette,()=>{if(wall)paper=k;else{if(chosen())remember();item.color=k;}palette.hidden=true;draw();},name);
+      const b=button('',palette,()=>{gameAudio.sound('fabric',.36);if(wall)paper=k;else{if(chosen())remember();item.color=k;}palette.hidden=true;draw();},name);
       b.style.setProperty('--chip',color);b.className='ws-swatch';b.setAttribute('aria-pressed',String(k===(wall?paper:item.color)));
     }
     if(!wall && m.spec(item).role==='bed')for(const [n,name] of ['素面','斜纹','点花'].entries())
@@ -104,17 +104,20 @@ function makeWorkshopEditor(assets,m,paint) {
   }
   function itemMenu(item){
     selected=item.id;placing=null;tool='pick';menu.replaceChildren();menu.hidden=false;
-    button('◀▶',menu,()=>{remember();item.flip=!item.flip;draw();},'镜像');
+    button('◀▶',menu,()=>{gameAudio.sound('switch',.35);remember();item.flip=!item.flip;draw();},'镜像');
     const dye=button('◈',menu,()=>colors(dye),'换色');
-    button('▣',menu,()=>{placing={...item,id:id()};selected=null;tool='place';menu.hidden=true;draw();},'复制');
+    button('▣',menu,()=>{gameAudio.sound('page',.36);placing={...item,id:id()};selected=null;tool='place';menu.hidden=true;draw();},'复制');
     button('×',menu,()=>{
       const children=contents(item), remove=()=>{
-        remember();const ids=new Set([item,...children].map(i=>i.id));
+        gameAudio.sound('drawer',.35);remember();const ids=new Set([item,...children].map(i=>i.id));
         draft.items=draft.items.filter(i=>!ids.has(i.id));clear();refresh();
       };
       if(children.length)confirm('上面放着'+children.map(i=>m.spec(i).name).join('、')+'，一起收起？',remove,'一起收起');
       else remove();
     },'移除');
+    for(const b of menu.children){
+      const img=document.createElement('img');img.src=assets.icons[b.title];img.alt='';b.replaceChildren(img);
+    }
     const x=m.center(item)*cv.clientWidth/W-menu.offsetWidth/2;
     menu.style.left=Math.max(2,Math.min(cv.clientWidth-menu.offsetWidth-2,x))+'px';
     const scale=cv.clientHeight/cv.height, top=m.top(draft,item)*scale;
@@ -133,12 +136,12 @@ function makeWorkshopEditor(assets,m,paint) {
     return nearest?.x??m.edge(Math.max(1,Math.min(7,Math.round((p.x-m.left)*8/(m.right-m.left)))));
   }
   function structure(p){
-    if(tool==='paper'){remember();draft.paper[p.floor][p.bay]=paper;draw();return;}
+    if(tool==='paper'){gameAudio.sound('fabric',.5);remember();draft.paper[p.floor][p.bay]=paper;draw();return;}
     if(tool==='wall'){
       const x=wallX(p),old=draft.walls.find(w=>w.floor===p.floor&&w.x===x);
       if(!old&&(draft.items.some(i=>i.floor===p.floor && i.x<x+4 && i.x+m.spec(i).w>x)||
         draft.stairs.some(s=>(s.floor===p.floor||s.floor+1===p.floor)&&Math.abs(m.stairX(s)-x)<12))){say('这里有东西挡着墙');return;}
-      remember();if(old)draft.walls=draft.walls.filter(w=>w!==old);else draft.walls.push({floor:p.floor,x});draw();return;
+      gameAudio.sound('seat',.45);remember();if(old)draft.walls=draft.walls.filter(w=>w!==old);else draft.walls.push({floor:p.floor,x});draw();return;
     }
     const floor=p.floor===draft.floors-1?p.floor-1:p.floor;
     if(floor<0){say('先加一层，再搭楼梯');return;}
@@ -148,7 +151,7 @@ function makeWorkshopEditor(assets,m,paint) {
     const x=adjacent?m.stairX(adjacent):m.stairX(p.bay);
     if(draft.items.some(i=>!['sconce','pendant','mat'].includes(m.spec(i).role)&&(i.floor===floor||i.floor===floor+1)&&i.x<x+11&&i.x+m.spec(i).w>x-10)||
        draft.walls.some(w=>(w.floor===floor||w.floor===floor+1)&&w.x<x+11&&w.x+4>x-11)){say('楼梯上下两头都要留空');return;}
-    remember();draft.stairs.push({floor,bay:p.bay,x});draw();
+    gameAudio.sound('seat',.45);remember();draft.stairs.push({floor,bay:p.bay,x});draw();
   }
   function moveSet(item,p,old=null){
     const target=m.snap(draft,{...item},old?p.x+(m.center(old)-press.point.x):p.x,p.floor,old&&m.spec(old).layer==='wall'?p.above-(press.point.above-old.lift-m.spec(old).h/2):p.above);
@@ -167,7 +170,7 @@ function makeWorkshopEditor(assets,m,paint) {
       ctx.fillStyle=tool==='stairs'?'#9f865f88':'#679b9180';
       if(tool==='wall')ctx.fillRect(wallX(p),y,4,51);
       else if(tool==='paper')ctx.fillRect(m.edge(p.bay),y,m.edge(p.bay+1)-m.edge(p.bay),45);
-      else{const floor=Math.max(0,Math.min(p.floor,draft.floors-2));ctx.globalAlpha=.55;ctx.drawImage(paint.images.stairs,m.stairX(p.bay)-11,m.feet(draft,floor)-53);ctx.drawImage(paint.images.rail,m.stairX(p.bay)-11,m.feet(draft,floor)-72);ctx.globalAlpha=1;}
+      else{const floor=Math.max(0,Math.min(p.floor,draft.floors-2));ctx.globalAlpha=.55;ctx.drawImage(paint.images.stairs,m.stairX(p.bay)-11,m.feet(draft,floor)-56);ctx.globalAlpha=1;}
     }
     for(const g of ghosts)paint.furniture(ctx,draft,g,.65);
     const sel=ghosts[0]||chosen();

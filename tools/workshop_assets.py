@@ -50,6 +50,7 @@ def catalogue():
     extra('cupboard','吊橱','橱柜','cupboard',F.wall_cabinets(),'wall',(234,69,0))
     extra('chair','餐椅','椅子','guest_chair',F.chair(),'chair',(302,110-F.chair().h,0),1)
     place('chair',323,110-F.chair().h,0)
+    initial[-1]['flip']=True
     extra('round','舷窗','窗户','win_bed',F.round_window(),'wall',(189,15,1))
     extra('sun','晨光版画','挂画','art',F.art_print(22,15,'sun'),'wall')
     extra('clock','挂钟','杂项','clock',F.clock(),'wall')
@@ -111,9 +112,11 @@ def catalogue():
                     im.putpixel((x,y),(*bytes.fromhex(tint[1:]),pixel[3]))
             states[state]=uri(im)
         sprites[key]['panes']=states
-    stairs=Sprite(house.W,house.H);house.stairs(stairs)
-    rail=Sprite(house.W,house.H);house.stair_railing(rail)
-    return dict(catalog=sprites, initial=initial, stairs=uri(stairs.crop(205,56,22,53)), rail=uri(rail.crop(205,37,22,15)),
+    stairs=Sprite(22,56)
+    stairs.rect(0,0,22,56,P.walnut[0]).rect(1,0,20,56,P.oak[1])
+    for y in range(0,56,7):
+        stairs.rect(1,y,20,3,P.oak[3]).hline(1,20,y,P.oak[4]).hline(1,20,y+3,P.walnut[1])
+    return dict(catalog=sprites, initial=initial, stairs=uri(stairs),
                 ramps=dict(cover=P.oat,sage=P.sage,clay=P.clay,oak=P.oak,blue=P.sky_soft,rose=P.wall_blush,linen=P.linen,
                            teal=P.teal,slate=P.slate,walnut=P.walnut,cream=P.wall_butter,lilac=P.linen))
 
@@ -150,4 +153,9 @@ def tool_icons():
       '楼梯':['.......ooo.','.......oho.','.....ooowo.','.....ohhwo.','...ooowwwo.','...ohhhwwo.','.ooowwwwwo.','.ohhhhhwwo.','.owwwwwwwo.','.ooooooooo.','...........'],
       '墙纸':['..ooooooo..','.ohhhhhhho.','.ohssshhho.','..ooooooho.','.......oho.','...oooooho.','...owoooo..','...owo.....','...owo.....','...ooo.....','...........'],
       '选取':['..o........','..oo.......','..oho......','..ohho.....','..ohhho....','..ohhhho...','..ohhhhho..','..ohoooo...','..oo.oho...','......oho..','.......o...']}
+    icons.update({
+      '镜像':['.....s.....','.....s.....','.o...s...o.','.oo..s..oo.','.owo.s.owo.','.owwosowwo.','.oooosoooo.','.....s.....','.....s.....'],
+      '换色':['...ooooo...','.oohhhhhoo.','ohhwwhhssho','ohhwwhhssho','ohhhhhhhhho','ohsshhwwhho','.ohhhooohho','..ohho..oo.','...ooo.....'],
+      '复制':['.oooooo....','.ohhhho....','.ohhoooooo.','.ohhohhhho.','.ohhohhhho.','.oooohhhho.','....ohhhho.','....ohhhho.','....oooooo.'],
+      '移除':['....ooo....','..ooooooo..','.ooooooooo.','..ohhhhho..','..osososo..','..osososo..','..osososo..','..ohhhhho..','...ooooo...']})
     return {k:uri(Sprite.from_grid('\n'.join(rows),{'o':P.walnut[1],'s':P.sage[2],'h':P.oat[4],'w':P.oak[2]})) for k,rows in icons.items()}
