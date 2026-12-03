@@ -149,6 +149,15 @@ def main():
     layout_flag = 'const HOME_LAYOUT_ENABLED = false;'
     assert page.count(layout_flag) == 1, 'expected the default-off house layout flag'
     if not RELEASE:
+        from workshop_assets import catalogue, ui_skin, tool_icons
+        workshop_dir = ROOT / 'prototype/map-test/home'
+        workshop_src = '\n'.join((workshop_dir / (name + '.js')).read_text() for name in ('model','paint','editor','runtime'))
+        # Instantiate after the base game has declared its DOM and geometry, before boot loads art.
+        page = page.replace('/*__FREE_HOME__*/', workshop_src)
+        page = page.replace('const homeLayout = (() => {', 'workshop = makeHomeWorkshop(' + json.dumps(dict(catalogue(),icons=tool_icons()), ensure_ascii=False, separators=(',', ':')) + ');\nconst homeLayout = (() => {')
+        css=(workshop_dir/'workshop.css').read_text()
+        for k,url in ui_skin().items(): css=css.replace('@'+k+'@',url)
+        page = page.replace('</style>', css+'\n</style>',1)
         page = page.replace(layout_flag, 'const HOME_LAYOUT_ENABLED = true;')
     page=page.replace('const cardHolds =','let cardHolds =')
     page=page.replace("bar:'酒吧'}","bar:'酒吧',spring_test:'茵菲谷',summer_test:'草帽湾',autumn_test:'栗尾市'}")

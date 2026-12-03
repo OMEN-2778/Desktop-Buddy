@@ -1897,3 +1897,5 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
   computer ring, shelter panels above the needs strip. Always-light colour scheme, 文字大小
   setting, guide text/shots refreshed, macOS dmg first-launch hint files.
 - Not tested: real Mac hardware; Windows >100% DPI awaiting player feedback.
+
+- 主屋装修内测：独立家具目录、八段隔墙与四层楼、像素工具栏。茶几可承托老电视，宠物用品跟随领养、房屋和存档。桌上物跟随承托物移动，铺床花纹按布面裁切。测试入口在主屋的小人菜单。

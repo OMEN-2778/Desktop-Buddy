@@ -208,6 +208,7 @@ function petAbandon(p) {
   const left = () => petState.pets.find(q => q !== p && q.status === 'home');
   withPet(p, () => { if (p.carried) dropCarriedPet(); log(petText('abandon').replaceAll('{名字}', nameOf())); });
   if (!PetRules.abandon(petState, p, sim.t)) return;
+  workshop?.releasePetKit();
   speak(PET_PAIR_TEXT.hero_goodbye[Math.floor(Math.random() * PET_PAIR_TEXT.hero_goodbye.length)], true);
   addMood('pet_goodbye', { diary: false, words: false });
   const o = left();

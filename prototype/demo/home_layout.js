@@ -41,6 +41,7 @@ const homeLayout = (() => {
       const style = raw?.furniture?.[id];
       if (Object.hasOwn(choices, style)) result.furniture[id] = style;
     }
+    if (raw?.free?.version===1) result.free=JSON.parse(JSON.stringify(raw.free));
     return result;
   }
   function placement(plan) {
@@ -216,6 +217,7 @@ const homeLayout = (() => {
     // Keep layouts from older saves available for the test build.
     design = next;
     if (!HOME_LAYOUT_ENABLED) return;
+    if(workshop)FLOOR_Y.splice(0,FLOOR_Y.length,109,53);
     const { state, map } = geometry(next);
     Object.assign(D,state);
     offsets = map;
@@ -227,9 +229,11 @@ const homeLayout = (() => {
     }
     buildHomeLighting();
     if (originalImages) appearance(next,map,D.doors);
+    workshop?.install(next.free);
   }
   async function assetsReady() {
     if (!HOME_LAYOUT_ENABLED) return;
+    if(workshop)await workshop.load();
     const variants = {};
     const overlay = {...IMG.ov}, fx = {shared_cover:IMG.fx.shared_cover[0]};
     const loadImages = async group => Object.fromEntries(await Promise.all(
@@ -427,6 +431,7 @@ const homeLayout = (() => {
   }
   function open() {
     if (!HOME_LAYOUT_ENABLED) return;
+    if(workshop){workshop.open(design,base,placement(design.plan),free=>install({...design,free}));return;}
     if (sim.place !== "home" || atFriendHome() || homeGuestPresent() || friendOutingActive() ||
         sim.mode === "down" || wiping || cardHolds()) {
       showHint("等 Buddy 在家、手头方便时再装修吧。");
@@ -438,5 +443,5 @@ const homeLayout = (() => {
     editor.querySelector("select").focus();
   }
   return { open, assetsReady, install, normalize, point:homePoint, baseDoors:base.doors,
-    get editing() { return editor.open; }, get saved() { return JSON.parse(JSON.stringify(design)); } };
+    get editing() { return editor.open || !!workshop?.editing; }, get saved() { const out=JSON.parse(JSON.stringify(design));const free=workshop?.saved();if(free)out.free=free;return out; } };
 })();

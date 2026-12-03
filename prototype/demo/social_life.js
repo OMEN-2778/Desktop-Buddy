@@ -186,8 +186,8 @@ function drawHomeGuest(ctx){
   const g=socialState.guest;if(!g||g.phase==='scheduled'||sim.place!=='home')return;const n=guestNpc(g);if(!n)return;
   if(drawSleepingGuest(ctx,g,cForGuest(g)))return;
   const p=homeGuestPoint(g),moving=g.phase!=='visiting'||g.walkS<g.walkLength;
-  const sit=!g.petVisit&&!moving&&(['living','kitchen'].includes(roomAt(p))||roomAt(p)==='study'&&Math.abs(p.x-D.spots.guest_study[1])<2),fr={expr:sit?'happy':'neutral',look:p.dy?0:Math.sign(here().x-p.x),bob:moving?Math.floor(realClock*5)%2:0,sway:Math.floor(realClock*3)%2,wave:null};
-  if(sit&&roomAt(p)==='kitchen'){
+  const sit=!g.petVisit&&!moving&&(workshop?.active()?workshop.seatAt(p):['living','kitchen'].includes(roomAt(p))||roomAt(p)==='study'&&Math.abs(p.x-D.spots.guest_study[1])<2),fr={expr:sit?'happy':'neutral',look:p.dy?0:Math.sign(here().x-p.x),bob:moving?Math.floor(realClock*5)%2:0,sway:Math.floor(realClock*3)%2,wave:null};
+  if(sit&&!workshop?.active()&&roomAt(p)==='kitchen'){
     // A second seat at the table, drawn behind the guest's seated lower body.
     const x=Math.round(p.x),y=Math.round(p.y);ctx.fillStyle='#5d3831';ctx.fillRect(x-6,y-7,2,8);ctx.fillRect(x+4,y-7,2,8);
     ctx.fillStyle='#87573e';ctx.fillRect(x-7,y-9,14,3);ctx.fillStyle='#b0674f';ctx.fillRect(x-6,y-9,12,1);

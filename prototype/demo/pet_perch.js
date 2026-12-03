@@ -14,6 +14,9 @@ const PERCH = {   // base: where it stands to jump (x, storey); at: where it sit
 const perchRooms = {sofa:"living", fridge:"kitchen", table:"kitchen", bookshelf:"study", wardrobe:"bedroom", plant:"living"};
 function perchLocation(id) {
   const data = PERCH[id], room = perchRooms[id];
+  const i=workshop?.active() && workshop.petItem(id==='plant'?'plant_living':id);
+  if(i){const p=workshop.petPoint(i.kind==='plant_study'?'plant_study':id==='plant'?'plant_living':id);
+    return {...data,base:[p.x,i.floor],at:[p.x,workshop.top(i)+(id==='plant'?10:2)]};}
   const base = homeLayout.point(room,data.base[0],FLOOR_Y[data.base[1]]);
   const at = homeLayout.point(room,...data.at);
   return {...data,base:[base.x,storeyOfY(base.y)],at:[at.x,at.y]};
@@ -21,7 +24,7 @@ function perchLocation(id) {
 const PERCH_JUMP = 1.4;   // game minutes in the air
 function perchFree(p) { return p && p.status === "home" && !p.carried && !p.walk && !p.interaction && !p.motion && !(p.reservedUntil > sim.t); }
 function perchPick(p) {
-  const dog = petBreed(p.breed).species === "dog", ids = Object.keys(PERCH).filter(id => !dog || PERCH[id].dog);
+  const dog = petBreed(p.breed).species === "dog", ids = Object.keys(PERCH).filter(id => (!dog || PERCH[id].dog) && (!workshop?.active() || workshop.petItem(id==="plant"?"plant_living":id)));
   return ids[Math.floor(Math.random() * ids.length)];
 }
 function perchLeave(p, jump = true) {
@@ -67,7 +70,7 @@ function perchTick(from, to) {
   // now and then, when it's idle and content, head for somewhere up high
   if (!perchFree(p) || to < (p.actionUntil || 0) || p.needs.hunger < 60 || p.needs.energy < 25 || Math.random() > 0.08) return;
   if (to - (p.perchAt ?? -1e9) < 150) return;
-  const id = perchPick(p), P = perchLocation(id);
+  const id = perchPick(p);if(!id)return;const P=perchLocation(id);
   p.perchAt = to; p.perch = { id, phase: "plan" };
   petWalkTo(P.base[0], FLOOR_Y[P.base[1]], "look", 4);
 }
@@ -83,7 +86,7 @@ tickPets = function (from, to) {
 const drawPetActorPlain = drawPetActor;
 drawPetActor = function (ctx, held = false) {
   const p = petState.pet;
-  if (held || !p?.perch || p.perch.id !== "plant" || p.perch.phase !== "on" || !petCanSee()) return drawPetActorPlain(ctx, held);
+  if (workshop?.active() || held || !p?.perch || p.perch.id !== "plant" || p.perch.phase !== "on" || !petCanSee()) return drawPetActorPlain(ctx, held);
   const o = D.overlays.plant_living, cut = o.y + 15;
   const c = CLICK.plant_living;
   ctx.save(); ctx.beginPath(); ctx.rect(c.x + 1, 0, c.w - 1, cut); ctx.clip(); drawPetActorPlain(ctx, held); ctx.restore();   // its tail stays hidden in the leaves

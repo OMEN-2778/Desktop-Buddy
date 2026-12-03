@@ -6,7 +6,7 @@ let friendHomeSeed=Math.floor(Math.random()*4294967296)>>>0;
 const atFriendHome=()=>sim.place==='friend_home'&&friendVisit?.phase==='inside';
 const visitingFriend=()=>friendVisit&&socialState.contacts.find(c=>c.id===friendVisit.id);
 const visitingHouse=()=>atFriendHome()?D.friendHouses[friendVisit.houseId]:null;
-const sceneHouseHeight=()=>friendHousePreview?D.friendHouses[friendHousePreview.id].h:visitingHouse()?.h||H;
+const sceneHouseHeight=()=>friendHousePreview?D.friendHouses[friendHousePreview.id].h:visitingHouse()?.h||(workshop?.active()?workshop.height:H);
 OUT.friend_home={img:{},kind:'walk',doorX:171,feet:108,walk:[6,336]};
 TRIP_COL.friend_home='#759bc9';TRIP_MOTIF.friend_home=TRIP_MOTIF.home;
 ACTS.friend_visit={label:'在朋友家做客',spot:null,dur:30};

@@ -162,7 +162,12 @@ function cnySay(who, text) {
 }
 function cnyRun(step, live) {
   const A = cnyActors();
-  for (const [id, [x, pose]] of Object.entries(step.pos || {})) if (A[id]) { A[id].tx = x; A[id].pose = pose; if (!live) A[id].x = x; }   // skipped past: already there
+  for (const [id, [x, pose]] of Object.entries(step.pos || {})) if (A[id]) { A[id].tx = x; A[id].pose = pose;
+    if(workshop?.active()){
+      const dest=workshop.seatForParent(A[id],x,pose==='sit');
+      A[id].tx=dest.x;A[id].homeY=dest.y;A[id].pose=dest.sit?'sit':'stand';
+    }
+    if (!live) A[id].x = A[id].tx; }   // skipped past: already there
   if (step.id === "couplets") cny.couplets = true;
   if (step.dish) cny.dish = step.dish; else if (step.id !== "lunch" && step.id !== "feast") cny.dish = null;
   if (step.leave) cny.leaving = true;
@@ -199,8 +204,8 @@ function drawSpringParents(ctx) {
   for (const a of Object.values(cnyActors())) {
     const d = a.tx - a.x, moving = Math.abs(d) > 0.5;
     if (moving && speed) a.x += Math.sign(d) * Math.min(Math.abs(d), 40 * dt * Math.min(2, speed));
-    const sit = !moving && a.pose === "sit", y = FLOOR_Y[0];
-    if (sit && a.x > 232) {                              // a chair at the table, like a guest's
+    const sit = !moving && a.pose === "sit", y = workshop?.active() ? (a.homeY??FLOOR_Y[0]) : FLOOR_Y[0];
+    if (sit && !workshop?.active() && a.x > 232) {                              // a chair at the table, like a guest's
       const x = Math.round(a.x); ctx.fillStyle = "#5d3831"; ctx.fillRect(x - 6, y - 7, 2, 8); ctx.fillRect(x + 4, y - 7, 2, 8);
       ctx.fillStyle = "#87573e"; ctx.fillRect(x - 7, y - 9, 14, 3); ctx.fillStyle = "#b0674f"; ctx.fillRect(x - 6, y - 9, 12, 1);
     }
@@ -217,7 +222,8 @@ function drawSpringParents(ctx) {
 function springClick(x, y) {
   if (sim.place !== "home" || !cnyPresent() || cny.gone) return false;
   for (const a of Object.values(cnyActors())) {
-    if (Math.abs(x - a.x) > 8 || y < FLOOR_Y[0] - DH || y > FLOOR_Y[0] + 1) continue;
+    const fy=workshop?.active()?(a.homeY??FLOOR_Y[0]):FLOOR_Y[0];
+    if (Math.abs(x - a.x) > 8 || y < fy - DH || y > fy + 1) continue;
     const m = cnyMin() % 1440, pool = CNY_TALK[m < 11 * 60 ? "morning" : m < 21 * 60 ? "day" : "night"].filter(([who]) => who === a.c.id);
     const [, text] = pick(pool.length ? pool : CNY_TALK.day);
     cny.q.unshift({ who: a.c.id, text }, { who: "me", text: pick(CNY_REPLY) }); cny.qAt = 0;

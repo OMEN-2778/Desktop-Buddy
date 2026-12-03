@@ -59,6 +59,7 @@ function familyMayOfferVisit(c){return sim.t-(c.parentLastVisit??-Infinity)>14*1
 
 function visitRoomTarget(room){
   const p=here();
+  if(workshop?.active() && room==='living'){const seat=workshop.guestSeat();if(seat)return seat;}
   if(room==='study')return {x:sim.act==='guest_seat'?D.spots.computer[1]-15:D.spots.guest_study[1],y:FLOOR_Y[D.spots.guest_study[0]]};
   if(room==='bedroom')return {x:D.spots.bed[1]+37,y:FLOOR_Y[D.spots.bed[0]]};
   if(room==='kitchen')return {x:D.spots.eat[1]+15,y:FLOOR_Y[D.spots.eat[0]]};

@@ -154,6 +154,8 @@ for (const C of [Array, String]) if (!C.prototype.at) Object.defineProperty(C.pr
   value(i) { i = Math.trunc(i) || 0; if (i < 0) i += this.length; return i < 0 || i >= this.length ? undefined : this[i]; } });
 const DATA = /*__DEMO_DATA__*/null;
 const D = DATA;
+var workshop = null; // Installed only by the house test build.
+/*__FREE_HOME__*/
 /*__BAR_TEXT_JS__*/
 // Inside the desktop app (Tauri, desktop/) the page is the whole frameless,
 // transparent window; in a browser it's a page.
@@ -320,8 +322,9 @@ function drawOverlay(ctx, name) { const o = D.overlays[name]; ctx.drawImage(IMG.
 // position is the distance sim.s walked along it.
 const FLOOR_Y = D.floors;
 const MID_Y = (FLOOR_Y[0] + FLOOR_Y[1]) / 2;
-const storeyOfY = y => (y < MID_Y ? 1 : 0);
+const storeyOfY = y => workshop?.active() ? workshop.storey(y) : (y < MID_Y ? 1 : 0);
 function planRoute(fx, fy, tx, ty) {
+  if (workshop?.active()) return workshop.route(fx,fy,tx,ty);
   if (fy === ty) return [[fx, fy], [tx, ty]];
   return [[fx, fy], [D.stair.x, fy], [D.stair.x, ty], [tx, ty]];
 }
@@ -370,6 +373,7 @@ function roomAt(p) {
   if(atFriendHome()){const h=visitingHouse();return friendVisitRoom(h,p.x-(W-h.w)/2,p.y).role;}
   if (sim.place !== "home") return "outside";
   if (p.dy) return "stairs";
+  if (workshop?.active()) return workshop.room(p);
   const storey = storeyOfY(p.y);
   for (const [k, [st, x0, x1]] of Object.entries(D.roomX)) if (st === storey && p.x >= x0 && p.x < x1) return k;
   return "stairs";
@@ -500,7 +504,7 @@ function choose() {
   if(homeVisitActive()){score.host=20+(100-n.social)*.6;score.go_out=0;}
   if(homeGuestPresent())score.go_out=0;
   for (const a of sim.recent) score[a] *= 0.3;   // don't repeat the last few things
-  const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0][0];
+  const best = Object.entries(score).filter(([act])=>!workshop?.active() || workshop.available(act)).sort((a, b) => b[1] - a[1])[0][0];
   if (best === "go_out") setOuting(h);
   return ['cook','snack'].includes(best)&&homeMeal()?'eat':best;
 }
@@ -595,7 +599,8 @@ function startAct(name, quiet = false) {
     return;
   }
   // spot null: right where she is (stepping off the stairs first)
-  const [st, x] = a.spot ? (name==="sleep"?heroSleepTarget():D.spots[a.spot]) : [storeyOfY(p.y), Math.round(p.x)];
+  const fallback = a.spot ? (name==="sleep"?heroSleepTarget():D.spots[a.spot]) : [storeyOfY(p.y), Math.round(p.x)];
+  const [st,x] = workshop?.active() ? workshop.target(name,fallback) : fallback;
   sim.route = planRoute(Math.round(p.x), Math.round(p.y), x, FLOOR_Y[st]);
   sim.s = 0; sim.target = routeLength(sim.route); sim.crossing = doorsOn(sim.route);
   sim.mode = "walk";
@@ -675,7 +680,7 @@ function command(act, item = null) {
     if (!sim.nap && (h >= 22 || h < 6)) { log(`${nameOf()}睡得正香，等醒了再去${ACTS[act].label}吧。`); sim.queue = [act]; return; }
     log(`你把${nameOf()}从午觉里叫醒了。`);
   }
-  if ((sim.windup ? sim.windup.act : sim.act) === act && sim.mode !== "idle") return;
+  if ((sim.windup ? sim.windup.act : sim.act) === act && sim.mode !== "idle" && !(workshop?.active() && workshop.retarget)) return;
   if (sim.act === "dress" && act !== "dress") closeWardrobe();
   sim.queue = [];
   sim.player = true;
@@ -929,6 +934,7 @@ function drawObjectHover(ctx, img, x = 0, y = 0) {
 }
 function clickableAt(x, y) {
   if(atFriendHome())return null;
+  if(workshop?.active())return workshop.hit(x,y)?.id || null;
   if (mallVisitInside()) return mallInteriorHit(x,y);
   if (sim.place === "bar") return barHit(x, y);
   if (sim.place === "park") return parkHit(x, y);
@@ -1339,6 +1345,7 @@ function render() {
     } finally { questMarkers = previousMarkers; }
     return;
   }
+  if (workshop?.active()) {workshop.render();return;}
   const h = hour(), f = nightness(h);
   bctx.clearRect(0, 0, W, H);
   bctx.globalAlpha = 1; bctx.drawImage(IMG.day, 0, 0);
@@ -2906,13 +2913,14 @@ view.addEventListener("click", e => {
   if(springClick(x,y))return;                    // 春节: a word with 爸爸 or 妈妈
   if (buddyHit(x, y)) {
     if (wasOpen) return;                          // a second click on her closes the menu
-    if (sim.mode === "act" && sim.act === "sleep") { log(`你戳了戳${nameOf()}，${ta()}咂咂嘴继续睡。`); return; }
+    if (!workshop && sim.mode === "act" && sim.act === "sleep") { log(`你戳了戳${nameOf()}，${ta()}咂咂嘴继续睡。`); return; }
     openRing(mallVisitInside() ? "mall_room" : sim.place === "bar" ? "bar" : sim.place === "park" && (sim.park?.seated || parkEating()) ? "park_seated" : AWAY.has(sim.place) ? "away" : "buddy");
     return;
   }
   const person=npcAt(x,y);if(person){requestNpcTalk(person);return;}
   if(sim.place!=="home")stopNpcTalk("先忙眼前的事");
   const id = clickableAt(x, y);
+  if (workshop?.active()) { const item=workshop.hit(x,y);if(item)workshop.interact(item);return; }
   if (id === "computer") { useFurniture(id, true); openRing("computer"); return; }
   if (id === "front_door") { useFurniture(id, true); openRing("door", "door"); return; }
   if (sim.place !== "home") { outsideClick(id, x, y); return; }
@@ -2993,7 +3001,8 @@ function openRing(which, at = which === "computer" ? "computer" : "buddy") {
   ringOf = which; ringAt = at;
   ringEl.classList.add("over-hud");   // every ring stays above the needs / time bar (user: 需求条遮挡选择气泡; was the pet ring only)
   if (at === "pet") skyTipHide();
-  const items = festRing4(which, festLetterRing(which, festRingItems(which, RINGS[which])));
+  const items = [...festRing4(which, festLetterRing(which, festRingItems(which, RINGS[which])))];
+  if(workshop && which==="buddy" && sim.place==="home" && !atFriendHome())items.push(["renovate","装修房屋"]);
   ringEl.innerHTML = "";
   items.forEach(([id, label, cls], i) => {
     const b = document.createElement(cls === "label" ? "span" : "button");
@@ -3076,6 +3085,7 @@ document.addEventListener("pointerdown", e => { if (ringOf && !ringEl.contains(e
 document.addEventListener("keydown", e => { if (e.key === "Escape" && ringOf) closeRing(); });
 let lastChat = -1e9;
 function ringPick(id) {
+  if(id==="renovate"){closeRing();homeLayout.open();return;}
   if (id.startsWith("pet:")) { petRingPick(id.slice(4)); return; }
   if(id==='pet_adopt'){closeRing();openPetAdoption();return;}
   if(id==='pet_abandon'){closeRing();openPetAbandon();return;}
@@ -5164,7 +5174,7 @@ function restore(sv) {
   let [x, storey] = Array.isArray(m.at) ? m.at : [D.spots.bed[1], D.spots.bed[0]];
   if (m.mode === "act" && ACTS[m.act] && m.act !== "dress" && m.act !== "npc_chat") {
     sim.mode = "act"; sim.act = m.act; sim.actEnd = m.actEnd;
-    if (D.spots[ACTS[m.act].spot]) [storey, x] = m.act==="sleep"&&m.sleepPlace==="sofa"?D.spots.sofa:D.spots[ACTS[m.act].spot];       // back at her spot
+    if (!(workshop?.hasPlan && m.place==="home") && D.spots[ACTS[m.act].spot]) [storey, x] = m.act==="sleep"&&m.sleepPlace==="sofa"?D.spots.sofa:D.spots[ACTS[m.act].spot];       // back at her spot
   } else if (m.mode === "down" && m.down && (["hunger","energy",...EXTREME].includes(m.down.cause) || sim.needs.hunger<=0 || sim.needs.energy<=0)) {
     sim.mode = "down"; sim.act = null; sim.down = {...m.down,cause:sim.needs.hunger<=0?"hunger":sim.needs.energy<=0?"energy":m.down.cause};
   } else {
@@ -5567,6 +5577,7 @@ let last = performance.now(), uiT = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if(workshop?.editing){requestAnimationFrame(frame);return;}
   realClock += dt;
   tickPeerSpeech(now);
   tickSocial(dt,now);

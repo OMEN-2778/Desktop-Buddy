@@ -107,9 +107,11 @@ def asset(key,accent=None,timber=None):
  elif key in GROUPS['bed'] or key=='layered_futon':
   if key=='layered_futon':
    wood(s,0,11,48,6,r)
-   for xx in range(2,46,6):s.vline(xx,12,14,P.sage[1])
+   for xx in range(2,46,6):s.set(xx,14,r[1])
    s.rect(4,8,39,4,P.porcelain[1]).hline(5,42,8,P.porcelain[3]);s.rect(15,5,29,8,a[0]).rect(16,5,27,6,a[2]).hline(17,41,5,a[4])
-   for xx in range(18,42,6):s.line(xx,7,xx+1,10,a[1])
+   # Stitches sit inside the folded duvet, clear of the hem and sheet.
+   for xx in (19,25,31,37):
+    s.set(xx,7,a[3]).set(xx+1,8,a[1]).set(xx+1,9,a[1])
    s.rect(5,5,9,4,P.porcelain[0]).rect(6,5,7,3,P.porcelain[3]);return s
   wood(s,0,1,5,18,r);wood(s,4,13,38,5,r);s.rect(7,18,2,2,r[0]).rect(37,18,2,2,r[0])
   if key=='cane_bed':
@@ -123,7 +125,7 @@ def asset(key,accent=None,timber=None):
   if key=='quilt_bed':
    for xx in range(18,40,5):
     for yy in (9,12):s.line(xx,yy-1,xx+2,yy+1,a[3]).set(xx+2,yy,a[1])
-  elif key=='cane_bed':s.rect(32,7,4,10,P.oat[2]).vline(32,7,15,P.oat[4]).hline(33,35,13,P.oat[1])
+  elif key=='cane_bed':s.rect(32,7,4,9,P.oat[2]).vline(32,7,15,P.oat[4]).hline(33,35,13,P.oat[1])
   else:
    for xx in [20,29,37]:s.vline(xx,9,13,a[1]).set(xx-1,8,a[3])
  elif key in GROUPS['sofa']:
@@ -141,7 +143,10 @@ def asset(key,accent=None,timber=None):
   if key=='slipcover_sofa':s.rect(28,6,5,9,a[1]).vline(29,6,13,a[3]).hline(29,32,14,P.oat[3])
  elif key in GROUPS['coffee']:
   s.rect(3,5,2,3,r[0]).rect(17,5,2,3,r[0])
-  if key=='oval_tea_table':s.ellipse(10,3,10,3,r[0]).ellipse(10,2,9,2,r[3]).hline(4,16,1,r[4]);s.hline(6,13,3,r[2])
+  if key=='oval_tea_table':
+   s.ellipse(10,3,10,3,P.walnut[0]).ellipse(10,3,8,2,r[2])
+   s.hline(5,15,2,r[3]).hline(6,11,1,r[4]).hline(8,14,5,r[1])
+   return s
   elif key=='drawer_tea_table':wood(s,0,0,22,5,r);s.hline(8,12,3,P.steel[3]).hline(3,19,5,r[0])
   else:s.rect(1,1,20,4,P.steel[1]).rect(2,1,18,2,P.glass[2]).line(3,2,9,1,P.glass[4]).hline(4,17,5,r[2])
   s.rect(6,0,4,2,P.oat[4]).set(7,1,P.oat[2]).rect(13,0,3,2,P.porcelain[3])
@@ -198,8 +203,15 @@ def asset(key,accent=None,timber=None):
  elif key=='mirror_basin':
   wood(s,0,0,8,8,r);s.rect(1,1,6,6,P.glass[1]).line(1,5,5,1,P.glass[3]);s.rect(1,10,6,6,r[1]).hline(0,7,10,P.porcelain[3]).hline(1,6,11,P.porcelain[1]).rect(3,8,2,2,P.steel[3]).hline(3,4,14,P.steel[3]).vline(1,12,15,r[3])
  elif key=='front_washer':
-  wood(s,0,0,22,25,P.steel);s.rect(1,1,20,23,P.porcelain[2]).hline(2,19,1,P.porcelain[3]).hline(1,20,6,P.steel[3]);s.rect(2,3,5,2,P.steel[2]).ellipse(17,3,2,2,P.steel[3]).set(17,3,P.teal[2])
-  s.ellipse(11,15,8,8,P.steel[1]).ellipse(10,14,6,6,P.steel[3]).ellipse(10,14,5,5,P.glass[0]).line(7,12,11,10,P.glass[3]).hline(8,13,17,P.glass[2]);s.rect(2,23,3,2,P.steel[0]).rect(17,23,3,2,P.steel[0])
+  wood(s,0,0,22,24,P.steel)
+  s.rect(1,1,20,22,P.porcelain[2]).vline(20,2,22,P.porcelain[1]).hline(1,1+18,1,P.porcelain[3])
+  s.rect(2,3,6,3,P.steel[3]).hline(3,6,3,P.porcelain[3]).hline(2,19,7,P.porcelain[1])
+  s.rect(9,3,5,2,P.steel[0]).set(10,3,P.sage[4]).set(12,3,P.sage[3])
+  s.ellipse(17,4,2,2,P.steel[1]).ellipse(17,3,1,1,P.porcelain[3]).set(18,3,P.steel[2])
+  s.ellipse(11,15,8,7,P.steel[1]).ellipse(10,14,7,6,P.steel[4]).ellipse(10,14,5,5,P.glass[0])
+  s.hline(7,12,10,P.glass[2]).line(6,14,9,11,P.glass[3]).set(12,12,P.glass[2])
+  s.hline(8,12,17,P.slate[2]).hline(9,13,16,P.sky_soft[1]).vline(17,14,16,P.steel[2])
+  s.rect(2,23,3,2,P.steel[1]).rect(17,23,3,2,P.steel[1]).hline(2,5,21,P.porcelain[1])
  elif key=='acoustic_guitar':
   s.rect(7,0,3,4,r[1]).rect(7,4,2,14,r[0]).vline(8,3,20,P.oat[3]);s.set(6,1,P.steel[3]).set(10,2,P.steel[3])
   s.ellipse(7,20,6,6,r[0]).ellipse(7,19,5,5,r[2]).ellipse(7,15,4,4,r[3]).ellipse(7,19,2,2,r[0]).vline(8,15,23,P.oat[4]).hline(5,9,23,r[0])
