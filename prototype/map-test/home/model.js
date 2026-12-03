@@ -1,6 +1,6 @@
 // Furniture uses a two-pixel placement grid inside eight structural bays.
 // Heights are measured from the walking surface, so adding a storey never
-// changes saved positions. The stair spans the right half of its bay.
+// changes saved positions.
 function makeHomeModel(assets) {
   const catalog = assets.catalog;
   const left = 10, right = 332, pitch = 56;
@@ -12,6 +12,28 @@ function makeHomeModel(assets) {
   const center = item => item.x + Math.floor(spec(item).w/2);
   const top = (plan,item) => feet(plan,item.floor)-item.lift-spec(item).h;
   const stairX = stair => typeof stair==='object' ? (stair.x ?? edge(stair.bay+1)-12) : edge(stair+1)-12;
+  const stairHalf=7;
+  const stairClear=(x,start,width)=>!within(x-stairHalf,x+stairHalf,start,start+width);
+  function stairTarget(plan,floor,pointer){
+    const onLevel=s=>s.floor===floor;
+    const existing=plan.stairs.find(s=>onLevel(s)&&Math.abs(stairX(s)-pointer)<stairHalf);
+    if(existing)return {x:stairX(existing),existing};
+    const snap=x=>Math.max(left+stairHalf,Math.min(right-stairHalf,Math.round(x/2)*2));
+    const x=snap(pointer),lands=i=>i.floor===floor||i.floor===floor+1;
+    const free=x=>!plan.walls.some(w=>lands(w)&&!stairClear(x,w.x,4)) &&
+      !plan.items.some(i=>lands(i)&&spec(i).layer!=='wall'&&spec(i).role!=='mat'&&!stairClear(x,i.x,spec(i).w)) &&
+      !plan.stairs.some(s=>onLevel(s)&&Math.abs(stairX(s)-x)<2*stairHalf);
+    const lower=plan.stairs.find(s=>Math.abs(s.floor-floor)===1&&Math.abs(stairX(s)-pointer)<stairHalf);
+    if(lower){
+      const base=stairX(lower),dir=pointer<=base?-1:1;
+      for(const side of [dir,-dir]){
+        const other=snap(base+side*16), landing=Math.max(floor,lower.floor);
+        if(Math.abs(other-base)>=2*stairHalf && free(other) &&
+           !plan.walls.some(w=>w.floor===landing&&within(Math.min(base,other),Math.max(base,other),w.x,w.x+4)))return {x:other};
+      }
+    }
+    return {x,blocked:!free(x)};
+  }
   const surfaces = item => ['table','stand'].includes(spec(item).role);
   const within = (a,b,c,d) => a<d && b>c;
   const ranks = {wall:0,door:1,rug:2,floor:3,chair:4,front:5,top:6};
@@ -40,8 +62,8 @@ function makeHomeModel(assets) {
     if (wallsOn(plan,item.floor).some(w=>x<w.x+4 && end>w.x)) return '这里隔着一面墙';
     if(a.role==='mat')return '';
     if(a.layer==='top' && !support(plan,item))return '请放在桌面或矮柜上';
-    for (const s of plan.stairs) if (!['sconce','pendant'].includes(a.role) && (s.floor===item.floor || s.floor+1===item.floor) &&
-      within(x,end,stairX(s)-10,stairX(s)+11)) return '给楼梯留条路吧';
+    for (const s of plan.stairs) if (a.layer!=='wall' && (s.floor===item.floor || s.floor+1===item.floor) &&
+      !stairClear(stairX(s),x,end-x)) return '给楼梯留条路吧';
     if (a.layer==='door' && item.floor!==0) return '入户门要放在一楼';
     for (const b of plan.items) {
       if (ignore.has(b.id) || b.floor!==item.floor || !within(x,end,b.x,b.x+spec(b).w)) continue;
@@ -131,5 +153,5 @@ function makeHomeModel(assets) {
     }
     points.push([tx,ty]);return points;
   }
-  return {left,right,pitch,edge,bayAt,height,feet,spec,center,top,stairX,ordered,inRoom,sameRoom,staircaseAt,support,collision,snap,check,valid,fromLegacy,route};
+  return {left,right,pitch,edge,bayAt,height,feet,spec,center,top,stairX,stairHalf,stairClear,stairTarget,ordered,inRoom,sameRoom,staircaseAt,support,collision,snap,check,valid,fromLegacy,route};
 }

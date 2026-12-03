@@ -140,18 +140,15 @@ function makeWorkshopEditor(assets,m,paint) {
     if(tool==='wall'){
       const x=wallX(p),old=draft.walls.find(w=>w.floor===p.floor&&w.x===x);
       if(!old&&(draft.items.some(i=>i.floor===p.floor && i.x<x+4 && i.x+m.spec(i).w>x)||
-        draft.stairs.some(s=>(s.floor===p.floor||s.floor+1===p.floor)&&Math.abs(m.stairX(s)-x)<12))){say('这里有东西挡着墙');return;}
+        draft.stairs.some(s=>(s.floor===p.floor||s.floor+1===p.floor)&&!m.stairClear(m.stairX(s),x,4)))){say('这里有东西挡着墙');return;}
       gameAudio.sound('seat',.45);remember();if(old)draft.walls=draft.walls.filter(w=>w!==old);else draft.walls.push({floor:p.floor,x});draw();return;
     }
     const floor=p.floor===draft.floors-1?p.floor-1:p.floor;
     if(floor<0){say('先加一层，再搭楼梯');return;}
-    const existing=draft.stairs.find(s=>s.floor===floor&&s.bay===p.bay);
+    const {x,existing,blocked}=m.stairTarget(draft,floor,p.x);
     if(existing){remember();draft.stairs=draft.stairs.filter(s=>s!==existing);draw();return;}
-    const adjacent=draft.stairs.find(s=>s.bay===p.bay&&Math.abs(s.floor-floor)===1);
-    const x=adjacent?m.stairX(adjacent):m.stairX(p.bay);
-    if(draft.items.some(i=>!['sconce','pendant','mat'].includes(m.spec(i).role)&&(i.floor===floor||i.floor===floor+1)&&i.x<x+11&&i.x+m.spec(i).w>x-10)||
-       draft.walls.some(w=>(w.floor===floor||w.floor===floor+1)&&w.x<x+11&&w.x+4>x-11)){say('楼梯上下两头都要留空');return;}
-    gameAudio.sound('seat',.45);remember();draft.stairs.push({floor,bay:p.bay,x});draw();
+    if(blocked){say('楼梯上下两头都要留空');return;}
+    gameAudio.sound('seat',.45);remember();draft.stairs.push({floor,bay:m.bayAt(x),x});draw();
   }
   function moveSet(item,p,old=null){
     const target=m.snap(draft,{...item},old?p.x+(m.center(old)-press.point.x):p.x,p.floor,old&&m.spec(old).layer==='wall'?p.above-(press.point.above-old.lift-m.spec(old).h/2):p.above);
@@ -170,7 +167,8 @@ function makeWorkshopEditor(assets,m,paint) {
       ctx.fillStyle=tool==='stairs'?'#9f865f88':'#679b9180';
       if(tool==='wall')ctx.fillRect(wallX(p),y,4,51);
       else if(tool==='paper')ctx.fillRect(m.edge(p.bay),y,m.edge(p.bay+1)-m.edge(p.bay),45);
-      else{const floor=Math.max(0,Math.min(p.floor,draft.floors-2));ctx.globalAlpha=.55;ctx.drawImage(paint.images.stairs,m.stairX(p.bay)-11,m.feet(draft,floor)-53);ctx.drawImage(paint.images.rail,m.stairX(p.bay)-11,m.feet(draft,floor)-72);ctx.globalAlpha=1;}
+      else if(draft.floors>1){const floor=Math.min(p.floor,draft.floors-2),target=m.stairTarget(draft,floor,p.x);
+        ctx.globalAlpha=target.blocked?.25:.55;paint.flight(ctx,target.x,m.feet(draft,floor));ctx.globalAlpha=1;}
     }
     for(const g of ghosts)paint.furniture(ctx,draft,g,.65);
     const sel=ghosts[0]||chosen();

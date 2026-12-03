@@ -65,11 +65,14 @@ function homeWorkshopPainter(assets,m) {
         if(open){rect(w.x,y+8,4,2,'#493934');rect(w.x+3,y+10,2,34,'#aa8e73');}
       }
     }
-    for(const s of plan.stairs){
-      const x=m.stairX(s)-11,fy=m.feet(plan,s.floor);
-      ctx.drawImage(images.stairs,x,fy-53);
-      ctx.drawImage(images.rail,x,fy-72);
-    }
+    for(const s of plan.stairs)flight(ctx,m.stairX(s),m.feet(plan,s.floor));
+  }
+  function flight(ctx,center,feet){
+    const x=center-m.stairHalf,w=m.stairHalf*2;
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(images.stairs,x,feet-53,w,images.stairs.height);
+    ctx.drawImage(images.rail,x,feet-72,w,images.rail.height);
+    ctx.restore();
   }
   function furniture(ctx,plan,item,alpha=1){
     const pic=sprite(item);if(!pic)return;
@@ -88,5 +91,5 @@ function homeWorkshopPainter(assets,m) {
     const list=m.ordered(plan).map(i=>({item:i,img:sprite(i),x:i.x,y:m.top(plan,i)}));
     return sceneTargetAt(list,x,y)?.item;
   }
-  return {canvas,load,sprite,shell,furniture,hit,papers,swatches,images};
+  return {canvas,load,sprite,shell,flight,furniture,hit,papers,swatches,images};
 }
