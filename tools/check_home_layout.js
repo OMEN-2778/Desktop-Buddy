@@ -49,7 +49,7 @@ async function openPage(browser, save, formal = false) {
     }
     await click('楼梯');
     // Connect second to third beside the original flight, then third to fourth.
-    await at(214,139,230);await at(214,84,230);
+    await at(214,139,230);await at(200,84,230);
     await click('墙纸');await click('酒红碎叶');await at(42,25,230);
     await click('隔墙');await at(90,25,230);
     await click('盆栽');await click('琴叶榕');await click('雾蓝');await at(54,29,230);
@@ -69,7 +69,9 @@ async function openPage(browser, save, formal = false) {
     await click('完工');await dialog.getByRole('alertdialog').getByRole('button',{name:'完工'}).click();
     const design=await page.evaluate(()=>{speed=0;render();return homeLayout.saved.free;});
     assert.equal(design.floors,4);assert.equal(design.paper[3][0],'wine');
-    assert.equal(design.stairs.length,3);assert(design.walls.some(w=>w.floor===3));
+    assert.equal(design.stairs.length,3);
+    const flights=[...design.stairs].sort((a,b)=>a.floor-b.floor);
+    assert(flights[1].x<flights[0].x && flights[2].x>flights[1].x);assert(design.walls.some(w=>w.floor===3));
     const added=design.items.filter(i=>i.kind==='fiddle_leaf');assert.equal(added.length,2);
     assert(added.every(i=>i.flip && i.color==='clay'));assert.notEqual(added[0].id,added[1].id);
     const crt=design.items.find(i=>i.kind==='crt'),tea=design.items.find(i=>i.kind==='oval_tea_table');
