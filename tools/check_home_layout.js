@@ -23,95 +23,104 @@ async function openPage(browser, save, formal = false) {
 }
 
 (async () => {
-  const browser = await chromium.launch({executablePath:"/usr/bin/chromium",args:["--no-sandbox"]});
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try {
-    const page = await openPage(browser);
-    const before = await page.evaluate(()=>{
-      const save = snapshot();
-      delete save.homeLayout;
-      return {save, house:JSON.stringify(D.roomX)};
-    });
-    assert.equal(await page.evaluate(()=>homeLayout.saved.plan),original);
-    await page.evaluate(()=>{ setSettingsOpen(true); });
-    await page.getByRole("button",{name:"调整房屋"}).click();
-    const dialog = page.getByRole("dialog",{name:"房屋装修"});
-    const bounds = await dialog.boundingBox();
-    assert(bounds.x >= 0 && bounds.y >= 0 &&
-      bounds.x + bounds.width <= page.viewportSize().width &&
-      bounds.y + bounds.height <= page.viewportSize().height);
-    const frozen = await page.evaluate(()=>sim.t);
-    const stairs = dialog.getByLabel("楼梯位置"), downstairs = dialog.getByLabel("一楼");
-    assert.equal(await stairs.locator("option").count(),4);
-    await stairs.selectOption({index:1});
-    await downstairs.selectOption("study,stairs,bath,bedroom");
-    await dialog.getByRole("button",{name:"墙面与家具"}).click();
-    await dialog.getByRole("group",{name:"沙发"}).getByRole("button",{name:"青绿"}).click();
-    await dialog.getByRole("group",{name:"电视"}).getByRole("button",{name:"陶红"}).click();
-    await dialog.getByLabel("房间",{exact:true}).selectOption("bath");
-    await dialog.getByRole("group",{name:"浴缸"}).getByRole("button",{name:"鼠尾草绿"}).click();
+    const page=await openPage(browser),dialog=page.getByRole('dialog',{name:'装修房屋',exact:true});
+    const click=name=>dialog.getByRole('button',{name,exact:true}).click();
+    const originalSave=await page.evaluate(()=>{speed=0;return snapshot();});
+    // Open from Buddy's actual hit region while she is still under the blanket.
+    const head=await page.evaluate(()=>{const r=view.getBoundingClientRect();return [r.x+(D.sleepLying[0]+7)*r.width/W,r.y+(D.sleepLying[1]+8)*r.height/H];});
+    await page.mouse.click(...head);
+    await page.getByRole('menuitem',{name:'装修房屋'}).click();
+    const frozen=await page.evaluate(()=>{speed=1;return sim.t;});
+    await click('加一层');await click('加一层');
+    assert(await dialog.getByRole('button',{name:'加一层'}).isDisabled());
+    await click('完工');assert((await dialog.locator('output').textContent()).includes('没有楼梯'));
     assert.equal(await page.evaluate(()=>sim.t),frozen);
-    assert.equal(await page.evaluate(()=>homeLayout.saved.plan),original);
-    if (process.env.HOME_LAYOUT_SHOT) await dialog.screenshot({path:process.env.HOME_LAYOUT_SHOT});
-    await dialog.getByRole("button",{name:"应用装修"}).click();
-
-    const save = await page.evaluate(()=>{
-      if (D.spots.sofa[0] !== 1 || D.spots.bath[0] !== 0 || D.stair.x === 216) throw Error("wrong floor or stair");
-      if (homeLayout.saved.furniture.sofa !== "teal" || homeLayout.saved.furniture.bathtub !== "sage") throw Error("lost swatch");
-      if (petLivingY() !== FLOOR_Y[1] || roomAt(visitRoomTarget("living")) !== "living") throw Error("living room actors");
-      if (roomAt({x:perchLocation("fridge").base[0],y:FLOOR_Y[perchLocation("fridge").base[1]]}) !== "kitchen") throw Error("pet perch");
-      for (const id of ["sofa","bathtub","toilet","bed","stove","fridge","computer","front_door"]) {
-        const hit = [...CLICK[id].inside].some(point=>{
-          const [x,y]=point.split(",").map(Number);
-          return clickableAt(x,y) === id;
-        });
-        if (!hit) throw Error(id+" clicks did not move with furniture");
-      }
-      petState = PetRules.fresh(121);
-      PetRules.adopt(petState,PetRules.weekly(petState,sim.t,D.pets.breeds)[0],"团团",sim.t);
-      petState.feeder = 0;
-      startAct("pet_feed",true);
-      if (sim.route.at(-1)[1] !== petLivingY()) throw Error("wrong feeder floor");
-      sim.s = sim.target;
-      arrive();
-      if (petState.feeder !== 900) throw Error("failed to refill the moved feeder");
-      sim.t = 23*60; // includes lights, lamp states, and window weather positions
-      for (const [name,room] of [["bath","bath"],["toilet","bath"],["computer","study"],["sleep","bedroom"],["cook","kitchen"],["tv","living"]]) {
-        sim.mode = "idle";
-        sim.act = null;
-        sim.queue = [];
-        sim.route = [[D.spots.front_door[1],FLOOR_Y[0]]]; sim.s=0;
-        startAct(name,true);
-        const route = sim.route, spot = D.spots[ACTS[name].spot];
-        if (route.at(-1)[0] !== spot[1] || route.at(-1)[1] !== FLOOR_Y[spot[0]]) throw Error(name+" wrong action anchor");
-        if (spot[0] === 1 && route[1][0] !== D.stair.x) throw Error(name+" wrong stair");
-        sim.s = sim.target;
-        arrive();
-        if (roomAt(here()) !== room || sim.act !== name) throw Error(name+" did not reach room");
-        render();
-      }
-      return snapshot();
+    async function at(x,y,h,drag=null){
+      const canvas=dialog.locator('canvas');
+      await canvas.evaluate((el,ratio)=>{const wrap=el.closest('dialog'),y=el.getBoundingClientRect().top+el.clientHeight*ratio;
+        const r=wrap.getBoundingClientRect();if(y<r.top+20||y>r.bottom-20)wrap.scrollTop+=y-(r.top+r.height/2);
+      },y/h);
+      const r=await canvas.boundingBox();
+      const to=(x,y)=>[r.x+x*r.width/342,r.y+y*r.height/h];
+      if(drag){await page.mouse.move(...to(x,y));await page.mouse.down();await page.mouse.move(...to(...drag),{steps:6});await page.mouse.up();}
+      else await page.mouse.click(...to(x,y));
+    }
+    await click('楼梯');
+    // Connect second to third beside the original flight, then third to fourth.
+    await at(214,139,230);await at(214,84,230);
+    await click('墙纸');await click('碎叶壁纸');await at(42,25,230);
+    await click('隔墙');await at(90,25,230);
+    await click('盆栽');await click('琴叶榕');await click('雾蓝');await at(54,29,230);
+    await click('镜像');await click('换色');await click('陶红');
+    await at(54,40,230,[66,40]);
+    await click('复制');await at(120,26,230);
+    await click('桌子');await click('椭圆茶桌');await click('原色');await at(158,36,230);
+    await click('电器');await click('旋钮老电视');await click('原色');await at(268,36,230);
+    assert.match(await dialog.locator('output').textContent(),/桌面/);
+    await at(158,36,230);
+    await click('选取');await at(158,52,230,[179,52]);
+    await click('减一层');await dialog.getByRole('alertdialog').getByRole('button',{name:'算了'}).click();
+    await click('减一层');await dialog.getByRole('alertdialog').getByRole('button',{name:'移除'}).click();
+    await click('撤回');
+    await click('取消');await dialog.getByRole('alertdialog').getByRole('button',{name:'算了'}).click();
+    await click('完工');await dialog.getByRole('alertdialog').getByRole('button',{name:'完工'}).click();
+    const design=await page.evaluate(()=>{speed=0;render();return homeLayout.saved.free;});
+    assert.equal(design.floors,4);assert.equal(design.paper[3][0],'sprig');
+    assert.equal(design.stairs.length,3);assert(design.walls.some(w=>w.floor===3));
+    const added=design.items.filter(i=>i.kind==='fiddle_leaf');assert.equal(added.length,2);
+    assert(added.every(i=>i.flip && i.color==='clay'));assert.notEqual(added[0].id,added[1].id);
+    const crt=design.items.find(i=>i.kind==='crt'),tea=design.items.find(i=>i.kind==='oval_tea_table');
+    assert(crt && tea && crt.support===tea.id);assert(tea.x>154,'table and TV moved together');
+    const walking=await page.evaluate(()=>{
+      const p=homeLayout.saved.free.items.find(i=>i.kind==='fiddle_leaf');
+      workshop.interact(p);startAct('water_living',true);const route=structuredClone(sim.route);
+      sim.s=sim.target;arrive();render();return {route,y:here().y,scene:sceneHouseHeight(),heights:[...FLOOR_Y]};
     });
-    assert.notEqual(save.homeLayout.plan,original);
-    const restored = await openPage(browser,save);
-    assert.deepEqual(await restored.evaluate(()=>homeLayout.saved),save.homeLayout);
-    assert.equal(await restored.evaluate(()=>roomAt(here())),"living");
-    assert.deepEqual(await restored.evaluate(()=>[D.spots.sofa[0],D.spots.bath[0]]),[1,0]);
-    await restored.evaluate(()=>homeLayout.open());
-    await restored.getByRole("button",{name:"恢复原样"}).click();
-    await restored.getByRole("button",{name:"取消"}).click();
-    assert.deepEqual(await restored.evaluate(()=>homeLayout.saved),save.homeLayout);
-    await restored.evaluate(old=>restore(old),before.save);
-    assert.equal(await restored.evaluate(()=>JSON.stringify(D.roomX)),before.house);
-    assert.equal(await restored.evaluate(()=>homeLayout.saved.plan),original);
-    const stable = await openPage(browser,save,true);
-    await stable.evaluate(()=>{ setSettingsOpen(true); homeLayout.open(); });
-    assert.equal(await stable.getByRole("button",{name:"调整房屋"}).count(),0);
-    assert.equal(await stable.getByRole("dialog",{name:"房屋装修"}).count(),0);
-    assert.equal(await stable.evaluate(()=>JSON.stringify(D.roomX)),before.house);
-    assert.deepEqual(await stable.evaluate(()=>snapshot().homeLayout),save.homeLayout);
-    assert.deepEqual(errors,[]);
-    console.log("PASS: test layout editing and reload; formal build uses the original house and retains the design");
-  } finally {
-    await browser.close();
-  }
-})().catch(error=>{console.error(error);process.exitCode=1;});
+    assert.equal(walking.y,53);assert.equal(walking.scene,230);
+    assert(walking.heights.every(y=>walking.route.some(p=>p[1]===y)));
+    const save=await page.evaluate(()=>snapshot());
+    const restored=await openPage(browser,save);
+    assert.deepEqual(await restored.evaluate(()=>homeLayout.saved.free.items),design.items);
+    assert.equal(await restored.evaluate(()=>here().y),53);
+    await restored.evaluate(()=>{speed=0;homeLayout.open();});
+    await restored.getByRole('button',{name:'减一层'}).click();
+    await restored.getByRole('alertdialog').getByRole('button',{name:'移除'}).click();
+    await restored.getByRole('button',{name:'取消',exact:true}).click();
+    await restored.getByRole('alertdialog').getByRole('button',{name:'放弃修改'}).click();
+    assert.deepEqual(await restored.evaluate(()=>homeLayout.saved.free.items),design.items);
+    const checks=await page.evaluate(()=>{
+      const snapshot=homeLayout.saved,base=snapshot.free;
+      const apply=free=>{homeLayout.install({...snapshot,free});workshop.resetActors();};
+      const room=structuredClone(base);room.items=room.items.filter(i=>!['coffee','guest_chair','chair'].includes(i.kind));
+      const tv=room.items.find(i=>i.kind==='tv'),sofa=room.items.find(i=>i.kind==='sofa'),bed=room.items.find(i=>i.kind==='bed');
+      apply(room);sim.player=true;workshop.interact(tv);closePicker();startAct('tv',true);const chair=sim.route.at(-1);
+      room.items=room.items.filter(i=>i!==sofa);apply(room);startAct('tv',true);const stand=homeLayout.saved.free.activity.seat==null;
+      startAct('cook',true);const dining=homeLayout.saved.free.activity.table===room.items.find(i=>i.kind==='table').id;
+      workshop.interact(bed);startAct('sleep',true);sim.s=sim.target;sim.mode='act';render();
+      const slept=Number.isFinite(D.sleepLying[0])&&here().y===FLOOR_Y[bed.floor];
+      sim.mode='idle';socialState.guest={id:'dad',phase:'visiting'};homeLayout.open();
+      const locked=!homeLayout.editing;socialState.guest=null;apply(base);
+      return {seated:chair[0]>=sofa.x && chair[0]<sofa.x+50,stand,dining,slept,locked};
+    });
+    assert.deepEqual(checks,{seated:true,stand:true,dining:true,slept:true,locked:true});
+    for(const name of ['团团','圆圆']){
+      await page.evaluate(()=>{const offers=PetRules.weekly(petState,sim.t,D.pets.breeds);
+        petConfirm(offers.find(o=>!petState.pets.some(p=>o.id===p.id)));});
+      await page.getByRole('button',{name:'我明白',exact:true}).click();
+      await page.getByRole('textbox',{name:'宠物名字'}).fill(name);
+      await page.getByRole('button',{name:'就叫这个！'}).click();
+      await page.evaluate(()=>{petState.pets.at(-1).status='home';workshop.supplyPetKit();});
+    }
+    const pets=await page.evaluate(()=>{const items=homeLayout.saved.free.items;
+      const mats=items.filter(i=>i.kind==='mat'),feeders=items.filter(i=>i.kind==='feeder');
+      return [mats.length,feeders.length,petBedX(petState.pets[0]),petBedX(petState.pets[1])];});
+    assert.deepEqual(pets.slice(0,2),[2,1]);assert.notEqual(pets[2],pets[3]);
+    const formal=await openPage(browser,save,true);
+    assert.equal(await formal.evaluate(()=>!!workshop),false);
+    assert.deepEqual(await formal.evaluate(()=>snapshot().homeLayout.free.items),design.items);
+    await page.evaluate(old=>restore(old),originalSave);assert.equal(await page.evaluate(()=>workshop.active()),false);
+    assert.deepEqual(errors,[]);console.log('PASS · person menu, frozen clock, floor limits, linked stairs, paper, partitions, paint, mirror, drag, copy, undo, confirmations, travel, bed, seats, meals, guests, beta/formal saves');
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
