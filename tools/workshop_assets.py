@@ -131,7 +131,7 @@ def ui_skin():
         pen.rounded_rectangle((2,1,24,23),radius=8,fill=light)
         pen.rounded_rectangle((2,3,24,23),radius=8,fill=fill)
         return uri(image)
-    return {'frame':panel('#f7f4e8','#d4cebc','#676b62','#fffdf1'),
+    return {'frame':panel('#f7f4e8','#d4cebc','#b8b9a9','#fffdf1'),
             'key':panel('#eeeadd','#cec6b3','#a49c89','#fffdf1'),
             'active':panel('#cadec5','#9db99e','#647e69','#edf6df'),
             'well':panel('#f5f2e7','#dfd9c8','#c1baa9','#fffdf6')}

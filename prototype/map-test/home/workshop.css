@@ -45,7 +45,7 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
 @media(prefers-reduced-motion:reduce){dialog.workshop,.ws-menu,.ws-colors,.ws-confirm{animation:none!important}}
 
 .workshop :is(.ws-bar,.ws-tools,.ws-shelf,.ws-menu,.ws-colors,.ws-confirm,button:not(.ws-swatch)){
-  --skin:var(--frame);--corner:20px;isolation:isolate;border:0;background:transparent
+  --skin:var(--frame);--corner:20px;isolation:isolate;border:0;box-shadow:none;background:transparent
 }
 .workshop :is(.ws-bar,.ws-tools,.ws-shelf,button:not(.ws-swatch)){position:relative}
 .workshop :is(.ws-bar,.ws-tools,.ws-shelf,.ws-menu,.ws-colors,.ws-confirm,button:not(.ws-swatch))::before{
