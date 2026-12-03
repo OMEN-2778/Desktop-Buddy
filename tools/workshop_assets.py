@@ -123,18 +123,14 @@ def ui_skin():
     # Nine-slice sprites: stepped shoulders, warm reflected light on the rim,
     # a second dark row under the lip. Centres can expand without scaling edges.
     def panel(fill,shadow,edge,light):
-        s=Sprite(17,17)
-        for y in range(17):
-            inset=(4,2,1,1,0)[min(4,y,16-y)]
-            s.hline(inset,16-inset,y,edge)
-        for y in range(1,15):
-            inset=(4,3,2,1)[min(y-1,14-y,3)]
-            s.hline(inset,16-inset,y,shadow)
-        for y in range(2,13):
-            inset=(4,3,2)[min(2,y-2,12-y)]
-            s.hline(inset,16-inset,y,fill)
-        s.hline(4,12,2,light).vline(2,4,10,light)
-        return uri(s)
+        from PIL import Image, ImageDraw
+        image=Image.new('RGBA',(27,27))
+        pen=ImageDraw.Draw(image)
+        pen.rounded_rectangle((0,0,26,26),radius=10,fill=edge)
+        pen.rounded_rectangle((1,1,25,25),radius=9,fill=shadow)
+        pen.rounded_rectangle((2,1,24,23),radius=8,fill=light)
+        pen.rounded_rectangle((2,3,24,23),radius=8,fill=fill)
+        return uri(image)
     return {'frame':panel('#f7f4e8','#d4cebc','#676b62','#fffdf1'),
             'key':panel('#eeeadd','#cec6b3','#a49c89','#fffdf1'),
             'active':panel('#cadec5','#9db99e','#647e69','#edf6df'),

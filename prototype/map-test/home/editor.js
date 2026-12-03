@@ -88,7 +88,10 @@ function makeWorkshopEditor(assets,m,paint) {
     node.hidden=false;
     node.style.left=Math.max(4,Math.min(dialog.clientWidth-node.offsetWidth-4,a.left-r.left+a.width/2-node.offsetWidth/2))+'px';
     const y=a.top-r.top+dialog.scrollTop-node.offsetHeight-4;
-    node.style.top=(y>=dialog.scrollTop?y:a.bottom-r.top+dialog.scrollTop+3)+'px';
+    const above=y>=dialog.scrollTop;
+    node.style.top=(above?y:a.bottom-r.top+dialog.scrollTop+3)+'px';
+    node.style.transformOrigin=(a.left-r.left+a.width/2-node.offsetLeft)+'px '+(above?'bottom':'top');
+    node.style.setProperty('--lift',above?'4px':'-4px');
   }
   function colors(anchor,wall=false){
     const item=chosen()||placing;palette.replaceChildren();
@@ -123,6 +126,8 @@ function makeWorkshopEditor(assets,m,paint) {
     const scale=cv.clientHeight/cv.height, top=m.top(draft,item)*scale;
     const above=top-menu.offsetHeight-3, below=top+m.spec(item).h*scale+3;
     menu.style.top=(above>=0?above:Math.min(below,cv.clientHeight-menu.offsetHeight))+'px';
+    menu.style.transformOrigin=(m.center(item)*cv.clientWidth/W-menu.offsetLeft)+'px '+(above>=0?'bottom':'top');
+    menu.style.setProperty('--lift',above>=0?'4px':'-4px');
     draw();
   }
   const contents=item=>draft.items.filter(i=>m.spec(i).layer==='top' && m.support(draft,i)?.id===item.id);
