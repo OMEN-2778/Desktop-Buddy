@@ -50,9 +50,10 @@ async function openPage(browser, save, formal = false) {
     await click('楼梯');
     // Connect second to third beside the original flight, then third to fourth.
     await at(214,139,230);await at(214,84,230);
-    await click('墙纸');await click('碎叶壁纸');await at(42,25,230);
+    await click('墙纸');await click('酒红碎叶');await at(42,25,230);
     await click('隔墙');await at(90,25,230);
     await click('盆栽');await click('琴叶榕');await click('雾蓝');await at(54,29,230);
+    assert.equal(await dialog.locator('.ws-menu img').count(),4);
     await click('镜像');await click('换色');await click('陶红');
     await at(54,40,230,[66,40]);
     await click('复制');await at(120,26,230);
@@ -67,7 +68,7 @@ async function openPage(browser, save, formal = false) {
     await click('取消');await dialog.getByRole('alertdialog').getByRole('button',{name:'算了'}).click();
     await click('完工');await dialog.getByRole('alertdialog').getByRole('button',{name:'完工'}).click();
     const design=await page.evaluate(()=>{speed=0;render();return homeLayout.saved.free;});
-    assert.equal(design.floors,4);assert.equal(design.paper[3][0],'sprig');
+    assert.equal(design.floors,4);assert.equal(design.paper[3][0],'wine');
     assert.equal(design.stairs.length,3);assert(design.walls.some(w=>w.floor===3));
     const added=design.items.filter(i=>i.kind==='fiddle_leaf');assert.equal(added.length,2);
     assert(added.every(i=>i.flip && i.color==='clay'));assert.notEqual(added[0].id,added[1].id);
