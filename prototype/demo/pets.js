@@ -89,7 +89,8 @@ function tickPets(from,to){if(!(to>from)||friendHousePreview||visitSleepPreview)
  else if(!p.motion&&(!p.actionUntil||to>=p.actionUntil)){
   if(p.attachment==='clingy'&&near&&PetRules.random(petState)<.45){const h=here();petWalkTo(Math.max(20,Math.min(325,h.x-17)),h.y,'sit',25);}
   else if(p.attachment==='clingy'&&petIsHome()&&!['bath','toilet'].includes(sim.act)&&PetRules.random(petState)<.35){const h=here();petWalkTo(Math.max(20,Math.min(325,h.x-17)),h.y,'nuzzle',20);}
-  else{const active=p.activity==='active',roll=PetRules.random(petState);if(roll<(active?.35:.16)){const level=PetRules.random(petState)<.25?1:0;const xs=level?[30,85,125,260,300]:[28,90,112,155,255,300];petWalkTo(xs[Math.floor(PetRules.random(petState)*xs.length)],FLOOR_Y[level],'sniff',15);}
+  else{const active=p.activity==='active',roll=PetRules.random(petState);if(roll<(active?.35:.16)){if(workshop?.active()){const spot=workshop.petRoamPoint();petWalkTo(spot.x,spot.y,'sniff',15);}
+     else{const level=PetRules.random(petState)<.25?1:0;const xs=level?[30,85,125,260,300]:[28,90,112,155,255,300];petWalkTo(xs[Math.floor(PetRules.random(petState)*xs.length)],FLOOR_Y[level],'sniff',15);}}
    else if(roll<(active?.72:.85)){const rest=PetRules.random(petState)<(active?.35:.8);petStartAction(rest?'rest':'sit',(rest?45:30)+PetRules.random(petState)*(rest?55:35));}
    else{const a=petBreed(p.breed).species==='cat'?['curious','content','drowsy','surprised','blink','look','groom','scratch','stretch','play','knead','pounce','roll']:['curious','content','drowsy','surprised','blink','look','groom','scratch','stretch','play','wag','pant','bark','shake'];petStartAction(a[Math.floor(PetRules.random(petState)*a.length)],15+PetRules.random(petState)*25);}}
  }

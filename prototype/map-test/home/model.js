@@ -19,8 +19,12 @@ function makeHomeModel(assets) {
     return [...plan.items].sort((a,b)=>ranks[spec(a).layer]-ranks[spec(b).layer]);
   }
   function wallsOn(plan,floor) { return plan.walls.filter(w=>w.floor===floor); }
+  function inRoom(plan,floor,x,item) {
+    const end=center(item);
+    return floor===item.floor && !wallsOn(plan,floor).some(w=>within(Math.min(x,end),Math.max(x,end),w.x,w.x+4));
+  }
   function sameRoom(plan,a,b) {
-    return a.floor===b.floor && !wallsOn(plan,a.floor).some(w=>within(Math.min(center(a),center(b)),Math.max(center(a),center(b)),w.x,w.x+2));
+    return inRoom(plan,a.floor,center(a),b);
   }
   function staircaseAt(plan,floor,bay) {
     return plan.stairs.filter(s=>s.bay===bay && (s.floor===floor || s.floor+1===floor));
@@ -127,5 +131,5 @@ function makeHomeModel(assets) {
     }
     points.push([tx,ty]);return points;
   }
-  return {left,right,pitch,edge,bayAt,height,feet,spec,center,top,stairX,ordered,sameRoom,staircaseAt,support,collision,snap,check,valid,fromLegacy,route};
+  return {left,right,pitch,edge,bayAt,height,feet,spec,center,top,stairX,ordered,inRoom,sameRoom,staircaseAt,support,collision,snap,check,valid,fromLegacy,route};
 }

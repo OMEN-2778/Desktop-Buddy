@@ -89,8 +89,8 @@ function makeHomeWorkshop(assets) {
     return [i.floor,x];
   }
   function room(p){
-    const f=storeyOfY(p.y), x={x:p.x,floor:f,kind:'chair'};
-    const candidates=plan.items.filter(i=>m.sameRoom(plan,x,i));
+    const f=storeyOfY(p.y);
+    const candidates=plan.items.filter(i=>m.inRoom(plan,f,p.x,i));
     const i=nearest(candidates.filter(i=>['bed','tv','stove','bathtub','computer','shower','sofa','toilet'].includes(role(i))),p);
     return i?({bed:'bedroom',tv:'living',sofa:'living',stove:'kitchen',bathtub:'bath',shower:'bath',toilet:'bath',computer:'study'}[role(i)]):'stairs';
   }
@@ -237,6 +237,13 @@ function makeHomeWorkshop(assets) {
     roomForNewPet(){return !plan || furnishPets({...plan,items:[...plan.items]},petState.pets.filter(p=>p.status!=='lost').length+1);},
     selectedMatPoint(){const i=byId(openMatId);return i?pos(i):null;},
     supplyPetKit(){if(plan){furnishPets(plan);cachedShell=null;}},
+    petRoamPoint(){
+      const floor=Math.floor(Math.random()*plan.floors);
+      const spots=Array.from({length:8},(_,bay)=>m.edge(bay)+20).filter(x=>
+        !plan.walls.some(w=>w.floor===floor && Math.abs(w.x+2-x)<5));
+      const x=spots[Math.floor(Math.random()*spots.length)]??m.center(byRole('front_door')[0]);
+      return {x,y:m.feet(plan,floor)};
+    },
     petItem:r=>petFurniture(r),
     petPoint:(r,p)=>{const i=petFurniture(r,p);return i?pos(i):null;},
     releasePetKit(){if(!plan)return;const remaining=petState.pets.filter(p=>p.status!=='lost').length;
