@@ -4948,7 +4948,18 @@ function makeRoom() {
 // slides open upward above the house (never covering it, never moving it).
 let wardrobeOpen = false;
 const studioEl = document.getElementById("studio"), studioSlot = document.getElementById("studioSlot");
-function saveLook() { autoSave(); }
+let lookSaveTimer;
+function flushLookSave() {
+  if (lookSaveTimer == null) return;
+  clearTimeout(lookSaveTimer);
+  lookSaveTimer = null;
+  autoSave();
+}
+function saveLook() {
+  if (typeof MOBILE === "undefined") { autoSave(); return; }
+  clearTimeout(lookSaveTimer);
+  lookSaveTimer = setTimeout(flushLookSave, 280);
+}
 function changeLook(l) {
   const named = l.name !== look.name;
   setLook(l);
@@ -4959,27 +4970,45 @@ function changeLook(l) {
 }
 let studio = null;
 function openWardrobe() {
-  if (wardrobeOpen) return;
+  if (wardrobeOpen || !studio) return;
+  const mobile = typeof MOBILE !== "undefined";
   closeGuide();
-  wardrobeOpen = true;
   closeWardrobePersonality();
-  studio.setLook(look);
   studioEl.hidden = false;
-  studio.refit();
-  studio.start();
+  if (mobile) studioSlot.classList.add("open");
+  try {
+    studio.setLook(look);
+    studio.refit();
+    studio.start();
+  } catch (error) {
+    studio.stop();
+    studioSlot.classList.remove("open");
+    studioEl.hidden = true;
+    console.error("Could not open wardrobe", error);
+    showHint("造型室暂时打不开，点衣柜重试。");
+    return;
+  }
+  wardrobeOpen = true;
   setDiaryOpen(false);
-  makeRoom();                                       // room above first: the house stays put
-  requestAnimationFrame(() => studioSlot.classList.add("open"));
+  makeRoom();
+  if (mobile) document.documentElement.classList.add("s-studio");
+  else requestAnimationFrame(() => { if (wardrobeOpen) studioSlot.classList.add("open"); });
 }
 function closeWardrobe() {
   if (!wardrobeOpen) return;
+  const mobile = typeof MOBILE !== "undefined";
   wardrobeOpen = false;
+  if (mobile) {
+    document.documentElement.classList.remove("s-studio");
+    if (studioEl.contains(document.activeElement)) document.activeElement.blur();
+  }
   closeWardrobePersonality();
   studioSlot.classList.remove("open");
   studio.stop();
-  const hide = () => { if (!wardrobeOpen) { studioEl.hidden = true; makeRoom(); } };   // give the room back once it has folded away
-  if (reduceMotionUI) hide(); else setTimeout(hide, 450);
+  const hide = () => { if (!wardrobeOpen) { studioEl.hidden = true; makeRoom(); } };
+  if (mobile || reduceMotionUI) hide(); else setTimeout(hide, 450);
   log("换好衣服了，美美的！");
+  flushLookSave();
 }
 
 // ================================================================ 新手教程
@@ -5598,7 +5627,7 @@ function frame(now) {
   tickFriendOuting(run ? dt : 0);
   tickStorm(run ? dt : 0);
   updateDoors(run ? dt : 0);
-  render();
+  if (typeof MOBILE === "undefined" || !wardrobeOpen) render();
   fitPetPanel();
   renderSky();
   gameAudio.tick();
@@ -5636,7 +5665,7 @@ document.getElementById("testDown").addEventListener("click", () => { if (sim.mo
   if (!sv) setLook(shared && typeof shared === "object" ? shared : doll.PRESETS.f);
   else if (shared && typeof shared === "object" && sharedAt > sv.savedAt) setLook({ ...shared, name: shared.name || look.name });
   namedAs = namedAs || nameOf();
-  studio = BuddyStudio(studioEl, doll, D.doll, { look, detectiveCoatUnlocked: () => window.seasonMapTest?.state.autumn?.state.quest >= 6, previewScale: 3, thumbH: 40, onChange: changeLook, onClose: closeWardrobe });
+  studio = BuddyStudio(studioEl, doll, D.doll, { look, detectiveCoatUnlocked: () => window.seasonMapTest?.state.autumn?.state.quest >= 6, previewScale: 3, thumbH: 40, deferThumbs: typeof MOBILE !== "undefined", onChange: changeLook, onClose: closeWardrobe });
   installWardrobePersonality();
   fit();
   if (TAURI && !st && !sv) {      // first run of the desktop app: the biggest size that leaves most of the screen free

@@ -123,6 +123,23 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
     g.clearRect(0, 0, c.width, c.height);
     g.putImageData(new ImageData(doll.pixels(variant(key, v), {}), doll.W, doll.H), -x, -y, x, y, w, h);
   }
+  let thumbFrame;
+  function paintActiveThumbs() {
+    cancelAnimationFrame(thumbFrame);
+    const buttons = $$(`.st-panel[data-tab="${tab}"] .st-thumb:not(:disabled)`);
+    if (!opts.deferThumbs) { buttons.forEach(paintThumb); return; }
+    if (!running) return;
+    let next = 0;
+    function batch() {
+      const deadline = performance.now() + 5;
+      for (; next < buttons.length; next++) {
+        paintThumb(buttons[next]);
+        if (performance.now() >= deadline) { next++; break; }
+      }
+      if (next < buttons.length) thumbFrame = requestAnimationFrame(batch);
+    }
+    thumbFrame = requestAnimationFrame(batch);
+  }
   function sizeThumbs() {
     const th = opts.thumbH || 44;
     for (const btn of $$(".st-thumb")) {
@@ -155,7 +172,7 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
       }
       b.setAttribute("aria-pressed", String(k === "acc" ? look.acc.includes(v) : look[k] === v));
     });
-    $$(`.st-panel[data-tab="${tab}"] .st-thumb`).forEach(paintThumb);
+    paintActiveThumbs();
     for (const box of $$(".st-swatches")) {
       const key = box.dataset.color, cur = look[key];
       let matched = false;
@@ -360,8 +377,8 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
   return {
     get look() { return look; },
     setLook(l) { look = doll.normalize(l); sync(); redraw(); },
-    start() { if (running) return; running = true; step = 0; redraw(); },
-    stop() { running = false; clearTimeout(timer); },
+    start() { if (running) return; running = true; step = 0; if (opts.deferThumbs) paintActiveThumbs(); redraw(); },
+    stop() { running = false; clearTimeout(timer); cancelAnimationFrame(thumbFrame); },
     refit() { narrow = null; fitWidth(); },
   };
 }

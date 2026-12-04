@@ -171,7 +171,7 @@ addEventListener("orientationchange", () => setTimeout(() => { mobileTurn(); fit
 }
 const MOBILE_PANELS = "#petPanel:not([hidden]),.card:not([hidden]),.card-res:not([hidden]),.picker:not([hidden]),.social-sheet:not([hidden])";
 // sheets that fill the phone frame get a blurred scrim behind them; a tap on it closes the light ones
-const MOBILE_SHEETS = MOBILE_PANELS + ",#setPop:not([hidden]),#diaryPop:not([hidden]),.contacts-panel[aria-hidden=false],.studio-slot.open,.guide-slot.open,.moodrow.quests-open";
+const MOBILE_SHEETS = MOBILE_PANELS + ",#setPop:not([hidden]),#diaryPop:not([hidden]),.contacts-panel[aria-hidden=false],.guide-slot.open,.moodrow.quests-open";
 const mScrim = document.createElement("div"); mScrim.className = "m-scrim"; deskEl.appendChild(mScrim);   // (inside .desk: a fixed .desk is its own stacking context)
 const mClose = document.createElement("button"); mClose.type = "button"; mClose.className = "m-close"; mClose.textContent = "✕"; mClose.setAttribute("aria-label", "关闭");
 deskEl.appendChild(mClose); mClose.addEventListener("click", () => mScrim.click());
@@ -180,29 +180,43 @@ deskEl.appendChild(mClose); mClose.addEventListener("click", () => mScrim.click(
 for (const ev of ["pointerdown", "mousedown", "touchstart"]) mClose.addEventListener(ev, e => e.stopPropagation(), { passive: true });
 // close by state, never by toggling (a toggle reopens whatever another handler already closed)
 mScrim.addEventListener("click", () => {
-  if (document.getElementById("setGear").getAttribute("aria-expanded") === "true") document.getElementById("setGear").click();
+  if (wardrobeOpen) closeWardrobe();
+  else if (document.getElementById("setGear").getAttribute("aria-expanded") === "true") document.getElementById("setGear").click();
   else if (diaryOn) setDiaryOpen(false);
-  else if (wardrobeOpen) closeWardrobe();
   else if (document.querySelector(".contacts-panel[aria-hidden=false]")) document.getElementById("networkTrigger").click();
   else if (!document.getElementById("picker").hidden) document.querySelector("#picker .x").click();
   else if (document.querySelector(".moodrow.quests-open")) document.getElementById("questTrigger")?.click();
 });
-// 造型室 (owner 2026-11-04: "点任何头型都会瞬间变成其他的"): a swipe through the option list that ends on a
-// button counts as a tap in some phone webviews. Ignore taps that land within 300 ms of the list scrolling.
-(function () {
-  let scrolledAt = 0;
-  document.addEventListener("scroll", e => { if (e.target.closest && e.target.closest("#studio")) scrolledAt = performance.now(); }, true);
-  document.addEventListener("click", e => {
-    if (performance.now() - scrolledAt < 300 && e.target.closest && e.target.closest("#studio .st-panels button")) { e.stopImmediatePropagation(); e.preventDefault(); }
+// Some WebViews send a click at the end of a swipe. Suppress that gesture's click
+// while allowing a new tap as soon as the user puts a finger down again.
+{
+  let touchStart = null, swiped = false;
+  studioEl.addEventListener("touchstart", e => {
+    swiped = false;
+    touchStart = e.target.closest(".st-panels") ? e.touches[0] : null;
+  }, { passive: true });
+  studioEl.addEventListener("touchmove", e => {
+    if (!touchStart) return;
+    const touch = e.touches[0];
+    if (Math.hypot(touch.clientX - touchStart.clientX, touch.clientY - touchStart.clientY) > 8) swiped = true;
+  }, { passive: true });
+  studioEl.addEventListener("touchend", () => { touchStart = null; }, { passive: true });
+  studioEl.addEventListener("touchcancel", () => {
+    if (touchStart) swiped = true;
+    touchStart = null;
+  }, { passive: true });
+  studioEl.addEventListener("click", e => {
+    if (swiped && e.detail && e.target.closest(".st-panels")) {
+      e.preventDefault(); e.stopImmediatePropagation();
+    }
   }, true);
-})();
+}
 let mobileFest = null;
 (function lockLoop() {
   document.documentElement.classList.toggle("lock", !!document.querySelector(MOBILE_PANELS));
   document.documentElement.classList.toggle("sheet", !!document.querySelector(MOBILE_SHEETS));
   document.documentElement.classList.toggle("s-set", !document.getElementById("setPop").hidden);
   document.documentElement.classList.toggle("s-diary", !document.getElementById("diaryPop").hidden);
-  document.documentElement.classList.toggle("s-studio", !!wardrobeOpen);
   // 造型室 (owner 2026-11-04): the 性格 button sits beside the 性格 pill, not in the title bar the ✕ covers
   const stP = document.querySelector("#studio .st-tools .st-personality"), wp = document.getElementById("wardrobePersonality");
   if (stP && wp) { const row = document.createElement("div"); row.className = "st-persrow"; wp.before(row); row.append(wp, stP); }

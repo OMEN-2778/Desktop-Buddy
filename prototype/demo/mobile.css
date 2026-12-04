@@ -286,20 +286,16 @@ html.m .diary-pop::after { clip-path: none; border-radius: 14px; }
 html.m .fest-bar::before, html.m .fest-bar .fb-deco, html.m .fest-bar .fb-sheen, html.m .fb-name, html.m .fb-pill { clip-path: none !important; border-radius: 999px; }
 html.m .fest-bar .fb-deco, html.m .fest-bar .fb-sheen { border-radius: 999px; }
 html.m .fb-name, html.m .fb-pill { height: 20px; min-height: 0; }
-/* the 造型室 scrolls inside its sheet (the rounded-panel rule above set overflow: hidden and cut its lower half off) */
-html.m #studio { overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
-/* ...and its title bar (name, 性格, 随机搭配, ✕) stays put while the options scroll under it */
-html.m #studio .st-title { position: sticky; top: 0; z-index: 6; }
-html.m #studio .st-close { min-width: 34px; min-height: 30px; font-size: 16px; }
-
-/* ---- 造型室 on a phone (owner 2026-11-04): one framed panel like the chance card, the same round ✕ as the
-   other sheets; Buddy + name + a one-line 性格 on the left, the tabs and options on the right (only they scroll) */
-html.m.s-studio .m-close { display: grid; place-items: center; }
-html.m #studio { overflow: hidden !important; display: flex; flex-direction: column; height: 100% !important; box-sizing: border-box; }
-html.m #studio .st-close { display: none; }
-html.m #studio .st-title { position: static; flex: none; padding-right: 52px; }
-html.m #studio .st-body { flex: 1 1 auto; min-height: 0; display: grid !important; grid-template-columns: 196px minmax(0, 1fr); gap: 0 12px; padding: 8px 10px 8px 12px; box-sizing: border-box; overflow: hidden; }
-html.m #studio .st-summary { display: flex !important; flex-direction: column; gap: 6px; min-height: 0; margin: 0; width: auto; }
+/* The header and preview stay put. Only the active tab's options scroll. */
+html.m #studioSlot.open { display: block; transition: none; width: auto !important; }
+html.m #studioSlot .studio-clip { width: 100%; height: 100%; margin: 0; padding: 0; }
+html.m #studio { position: relative; display: flex; flex-direction: column; overflow: hidden !important;
+  width: 100% !important; height: 100%; max-width: none; max-height: none; box-sizing: border-box; }
+html.m #studio .st-title { position: relative; flex: none; z-index: 10; }
+html.m #studio .st-tools .st-close { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 19px; touch-action: manipulation; }
+html.m #studio .st-body { flex: 1 1 auto; min-height: 0; display: grid !important; grid-template-columns: minmax(124px, 29%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0 12px; padding: 8px 10px 8px 12px; box-sizing: border-box; overflow: hidden; }
+html.m #studio .st-summary { display: flex !important; flex-direction: column; gap: 6px; min-height: 0; margin: 0; width: auto; overflow-y: auto; }
 html.m #studio .st-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
 html.m #studio .st-screen { width: auto; height: auto; }
 html.m #studio .st-preview { width: 108px !important; height: 117px !important; }
@@ -309,22 +305,19 @@ html.m #studio .wardrobe-personality { width: auto !important; margin: 0; paddin
 html.m #studio .wardrobe-personality h3 { margin: 0; font-size: 12px; }
 html.m #studio .wardrobe-personality p { margin: 0; font-size: 12px; }
 html.m #studio .wardrobe-personality small { display: none; }
-html.m #studio .st-main { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; margin: 0; padding-right: 4px; }
-html.m.s-studio .m-close { top: calc(var(--m-y0) + 2px); }
+html.m #studio .st-main { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: hidden; }
+html.m #studio .st-tabs { flex: none; padding-top: 4px; }
+html.m #studio .st-panels { display: block; flex: 1 1 auto; min-height: 0; overflow: auto;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 3px 6px 7px 3px; }
+html.m #studio .st-panel:not(.on) { display: none; }
+html.m.s-studio .m-scrim { opacity: 1; pointer-events: auto; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* 造型室 (owner 2026-11-04): no 随机搭配 on the phone; 性格 button beside the 性格 pill */
 html.m #studio .st-random { display: none; }
 html.m #studio .st-persrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
 html.m #studio .st-persrow .wardrobe-personality { flex: 1 1 auto; min-width: 0; }
 html.m #studio .st-persrow .st-personality { flex: none; padding: 4px 8px; font-size: 12px; }
-/* the studio never takes the house's width on the phone: exactly the frame (TapTap iPhone ran off the right edge) */
-html.m .studio-slot.open { width: auto !important; height: auto !important; max-width: none; }
-html.m .studio-slot.open .studio-clip { width: 100% !important; height: 100% !important; }
-html.m .studio-slot.open #studio { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
-/* 造型室 (owner 2026-11-04: taps picked another option): the tab row stays pinned above the options */
-html.m #studio .st-main .st-tabs { position: sticky; top: 0; z-index: 4; background: var(--panel, #f4f2f8); padding-top: 4px; }
 /* 性格 editor (player report 2026-11-04: cut in half on iPhone, 确定性格 out of reach so nothing saved):
    while editing it covers the whole 造型室 under the title bar and scrolls, its buttons pinned at the bottom */
-html.m #studio { position: relative; }
-html.m #studio .wardrobe-personality.editing { position: absolute; left: 0; right: 0; top: 30px; bottom: 0; z-index: 9; margin: 0; border-radius: 0 0 14px 14px;
+html.m #studio .wardrobe-personality.editing { position: absolute; left: 0; right: 0; top: 50px; bottom: 0; z-index: 9; margin: 0; border-radius: 0 0 14px 14px;
   display: block; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 10px 16px 0; background: var(--panel, #f4f2f8); font-size: 13px; }
 html.m #studio .wardrobe-personality.editing .personality-actions { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: flex-end; padding: 8px 0 10px; background: var(--panel, #f4f2f8); }
