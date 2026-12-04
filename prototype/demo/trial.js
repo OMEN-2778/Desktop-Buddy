@@ -30,7 +30,7 @@ const TRIAL_OFF = new Set(["go_out", "phone_call", "phone_video", "phone_text", 
   };
 }
 RINGS.phone = RINGS.phone.filter(([id]) => !["call", "phone_video", "phone_text"].includes(id));
-RINGS.computer = RINGS.computer.filter(([id]) => id !== "video");
+RINGS.computer = RINGS.computer.filter(([id]) => id !== "video" && id !== "pet_services");
 // chance cards: only the ones that happen at home and need nobody else
 {
   const away = /朋友|爸|妈|父母|邻居|同事|宠物|猫|狗|公园|商场|海边|码头|酒吧|迪厅|出门|节/;

@@ -27,9 +27,10 @@ function makeWorkshopEditor(assets,m,paint) {
   }
   function finish(){
     const missing=m.check(draft);
-    if(petState.installed){
+    const pets=PetRules.activeCount(petState);
+    if(pets){
       if(!draft.items.some(i=>m.spec(i).role==='feeder'))missing.push('给宠物留一个喂食器');
-      if(draft.items.filter(i=>m.spec(i).role==='mat').length<Math.max(1,petState.pets.filter(p=>p.status!=='lost').length))missing.push('每只宠物都需要自己的窝垫');
+      if(draft.items.filter(i=>m.spec(i).role==='mat').length<pets)missing.push('每只宠物都需要自己的窝垫');
     }
     if(missing.length){say(missing.join(' · '));return;}
     confirm('就照这样布置，收工吗？',()=>{const result=copy(draft);close();save(result);},'完工');

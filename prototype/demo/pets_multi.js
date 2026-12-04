@@ -176,16 +176,13 @@ function petInteractBoth(kind) {
 // On the computer's ring once a pet has lived here 3 days. Two that qualify: pick one
 // first. The shelter asks once more; then the pet goes back, its mat goes too, and no
 // new pet for 7 days. With no pet left, the feeder and the mat are taken back.
-RINGS.computer.push(['pet_abandon', '放弃领养']);
-const festRingItemsPets = festRingItems;
-festRingItems = function (which, items) {
-  items = festRingItemsPets(which, items);
-  return which === 'computer' && !PetRules.abandonable(petState, sim.t).length ? items.filter(i => i[0] !== 'pet_abandon') : items;
-};
+RINGS.computer.push(['pet_services', '宠物 ▸', 'more']);
+RINGS.pet_services = [['pet_adopt', '领养宠物'], ['pet_abandon', '放弃领养'],
+  ['pet_find', '寻宠启事'], ['back', '返回', 'back']];
 function openPetAbandon() {
   if (!booted || wiping || phoneHolds() || card || sim.mode === 'down') return;
   const list = PetRules.abandonable(petState, sim.t);
-  if (!list.length) { showHint('小家伙入住满 3 天后才能放弃领养'); return; }
+  if (!list.length) { showHint(PetRules.activeCount(petState)?'小家伙在家且入住满 3 天后才能放弃领养':'现在家里没有宠物可以放弃领养'); return; }
   if (list.length === 1) { petAbandonConfirm(list[0]); return; }
   const body = petSheet('放弃领养哪一只？', 'list'), grid = petNode('div', undefined, 'pet-grid');
   for (const p of list) {

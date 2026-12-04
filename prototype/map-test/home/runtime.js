@@ -222,8 +222,9 @@ function makeHomeWorkshop(assets) {
     const n=r==='mat'?Math.max(0,petState.pets.filter(p=>p.status!=='lost').indexOf(pet)):0;
     return candidates[Math.min(n,candidates.length-1)];
   }
-  function furnishPets(home,count=petState.pets.filter(p=>p.status!=='lost').length){
-    const kit=['feeder',...Array(Math.max(1,count)).fill('mat')];
+  function furnishPets(home,count=PetRules.activeCount(petState)){
+    if(!count)return true;
+    const kit=['feeder',...Array(count).fill('mat')];
     const assigned=new Set();
     for(const kind of kit){
       const owned=home.items.find(i=>role(i)===kind&&!assigned.has(i.id));
@@ -250,7 +251,7 @@ function makeHomeWorkshop(assets) {
     hit:(x,y)=>paint.hit(plan,x,y),route:(...args)=>m.route(plan,...args),
     storey:y=>Math.max(0,Math.min(plan.floors-1,Math.round((m.feet(plan,0)-y)/m.pitch))),
     top:i=>m.top(plan,i),
-    roomForNewPet(){return !plan || furnishPets({...plan,items:[...plan.items]},petState.pets.filter(p=>p.status!=='lost').length+1);},
+    roomForNewPet(){return !plan || furnishPets({...plan,items:[...plan.items]},PetRules.activeCount(petState)+1);},
     selectedMatPoint(){const i=byId(openMatId);return i?pos(i):null;},
     supplyPetKit(){if(plan){furnishPets(plan);cachedShell=null;}},
     petRoamPoint(){
@@ -262,7 +263,7 @@ function makeHomeWorkshop(assets) {
     },
     petItem:r=>petFurniture(r),
     petPoint:(r,p)=>{const i=petFurniture(r,p);return i?pos(i):null;},
-    releasePetKit(){if(!plan)return;const remaining=petState.pets.filter(p=>p.status!=='lost').length;
+    releasePetKit(){if(!plan)return;const remaining=PetRules.activeCount(petState);
       for(const r of ['mat','feeder']){const items=byRole(r);const keep=r==='mat'?remaining:Math.min(1,remaining);
         const remove=items.filter(i=>i.kit).reverse().slice(0,Math.max(0,items.length-keep));plan.items=plan.items.filter(i=>!remove.includes(i));}cachedShell=null;},
     dyeMat(color){const i=byId(openMatId);if(i&&role(i)==='mat'){i.color=color;cachedShell=null;}},
@@ -281,7 +282,7 @@ function makeHomeWorkshop(assets) {
         speak('当前家里有活动，暂时不能装修～',true);return;
       }
       const draft=plan?structuredClone(plan):m.fromLegacy(legacy,base,map);
-      if(petState.installed)furnishPets(draft);
+      furnishPets(draft);
       resetActors();
       editor.open(draft,next=>{save(next);resetActors();fit();autoSave();});
     }

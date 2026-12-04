@@ -3092,8 +3092,10 @@ let lastChat = -1e9;
 function ringPick(id) {
   if(id==="renovate"){closeRing();homeLayout.open();return;}
   if (id.startsWith("pet:")) { petRingPick(id.slice(4)); return; }
+  if(id==="pet_services"){openRing("pet_services",ringAt);return;}
   if(id==='pet_adopt'){closeRing();openPetAdoption();return;}
   if(id==='pet_abandon'){closeRing();openPetAbandon();return;}
+  if(id==='pet_find'){closeRing();openPetNotices();return;}
   if(id.startsWith("fv:")){closeRing();if(id==="fv:stay")requestFriendStay();else friendVisitAction(id.slice(3));return;}
   if(id.startsWith('outing:')){const c=socialState.contacts.find(c=>c.id===ringEl.dataset.contactId),place=id.slice(7);closeRing();if(c)scheduleFriendOuting(c,place);return;}
   if (id === "mall_leave") { closeRing();mallLeaveVisit(false);return; }
@@ -3122,6 +3124,7 @@ function ringPick(id) {
     command("go_out");
     return;
   }
+  if (id === "back" && ringOf === "pet_services") { openRing("computer", ringAt); return; }
   if (id === "back") { openRing(ringOf === "call" ? "phone" : ringAt === "computer" ? "computer" : "buddy"); return; }
   if (id === "go_home") { closeRing(); command("go_home"); return; }
   if (id.startsWith("talk:") || id.startsWith("feed:")) {
