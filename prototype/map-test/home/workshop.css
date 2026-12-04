@@ -5,7 +5,7 @@ dialog.workshop{
   box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(784px,98vw);max-width:98vw;max-height:98dvh;
   padding:6px 10px 10px;background:transparent;border:0;overflow:auto;scrollbar-width:thin
 }
-.workshop::backdrop{background-color:#d6d4c6;background-image:repeating-conic-gradient(#deddd1 0 25%,transparent 0 50%);background-size:4px 4px}
+.workshop::backdrop{background:transparent}
 dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .workshop [hidden]{display:none!important}
 .workshop :is(button,.ws-bar,.ws-shelf,.ws-tools,.ws-menu,.ws-colors,.ws-confirm){
@@ -65,8 +65,6 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
 @media(prefers-reduced-motion:no-preference){
   dialog.workshop{opacity:0;transform:translateY(6px);transition:opacity 140ms,transform 180ms ease-out,display 180ms allow-discrete,overlay 180ms allow-discrete}
   dialog.workshop[open]{opacity:1;transform:none}
-  dialog.workshop::backdrop{opacity:0;transition:opacity 160ms,display 180ms allow-discrete,overlay 180ms allow-discrete}
-  dialog.workshop[open]::backdrop{opacity:1}
   .workshop[open] :is(.ws-bar,.ws-shelf,.ws-tools){animation:ws-unpack 240ms cubic-bezier(.18,.8,.25,1) backwards}
   .workshop[open] .ws-shelf{animation-delay:30ms}.workshop[open] .ws-tools{animation-delay:58ms}
   .ws-cards button img{animation:ws-unpack 200ms ease-out backwards}
@@ -80,7 +78,6 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
   }
   @starting-style{
     dialog.workshop[open]{opacity:0;transform:translateY(8px)}
-    dialog.workshop[open]::backdrop{opacity:0}
     .workshop :is(.ws-menu,.ws-colors,.ws-confirm):not([hidden]){opacity:0;transform:translateY(var(--lift,3px)) scale(.90)}
   }
 }

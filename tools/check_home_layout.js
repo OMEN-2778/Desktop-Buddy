@@ -32,6 +32,11 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     const head=await page.evaluate(()=>{const r=view.getBoundingClientRect();return [r.x+(D.sleepLying[0]+7)*r.width/W,r.y+(D.sleepLying[1]+8)*r.height/H];});
     await page.mouse.click(...head);
     await page.getByRole('menuitem',{name:'装修房屋'}).click();
+    const backdrop=await dialog.evaluate(el=>{
+      const style=getComputedStyle(el,'::backdrop');
+      return [style.backgroundColor,style.backgroundImage];
+    });
+    assert.deepEqual(backdrop,['rgba(0, 0, 0, 0)','none']);
     const frozen=await page.evaluate(()=>{speed=1;return sim.t;});
     await click('加一层');await click('加一层');
     assert(await dialog.getByRole('button',{name:'加一层'}).isDisabled());
