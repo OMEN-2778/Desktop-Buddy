@@ -128,6 +128,16 @@ def asset(key,accent=None,timber=None):
   elif key=='cane_bed':s.rect(32,7,4,9,P.oat[2]).vline(32,7,15,P.oat[4]).hline(33,35,13,P.oat[1])
   else:
    for xx in [20,29,37]:s.vline(xx,9,13,a[1]).set(xx-1,8,a[3])
+ elif key=='slipcover_sofa':
+  # Three separate back cushions; the loose skirt falls below the seat.
+  s.rect(3,2,34,12,a[0]).hline(3,36,2,a[1])
+  for x in (4,15,26):
+   s.rect(x,2,10,7,a[2]).hline(x+1,x+8,2,a[4]).vline(x+9,4,8,a[1])
+   s.rect(x,10,10,3,a[3]).hline(x,x+8,12,a[1])
+  for x in (0,35):
+   s.rect(x,7,5,8,a[0]).rect(x+1,7,3,6,a[2]).hline(x+1,x+3,7,a[4])
+  s.rect(2,14,36,2,a[2]).hline(2,37,16,a[0])
+  for x in (6,16,27,34):s.set(x,14,a[1]).set(x+1,15,a[3])
  elif key in GROUPS['sofa']:
   wood(s,2,13,36,3,r);s.rect(4,16,2,1,r[0]).rect(34,16,2,1,r[0]);s.rect(2,1,36,12,a[0]).rect(3,1,34,10,a[2]).hline(4,35,1,a[4])
   if key=='button_sofa':
@@ -140,7 +150,6 @@ def asset(key,accent=None,timber=None):
   for xx in [5,20]:s.rect(xx,10,15,4,a[1]).hline(xx+1,xx+13,10,a[3]).hline(xx+2,xx+12,13,a[0])
   for xx in [0,36]:s.rect(xx,7,4,8,a[0]).rect(xx+1,7,2,6,a[3])
   s.rect(5,6,7,5,P.oat[1]).rect(6,6,5,4,P.oat[3]).set(7,7,P.oat[4])
-  if key=='slipcover_sofa':s.rect(28,6,5,9,a[1]).vline(29,6,13,a[3]).hline(29,32,14,P.oat[3])
  elif key in GROUPS['coffee']:
   s.rect(3,5,2,3,r[0]).rect(17,5,2,3,r[0])
   if key=='oval_tea_table':

@@ -54,7 +54,8 @@ const g=++goGen,t0=Date.now(),c=C();
   if(!seasonHouse.running(svc.act)){s.pose=null;s.hideHero=false;s.iy=0;svc=null;return;}   // the home's act is over
   const p=SPOTS[svc.id],t=s.time;
   if(svc.id==='bed'){const h=lyingHead(SLEEPY);ctx.drawImage(h,52,66-h.height);if(!coverImg){coverImg=new Image();coverImg.src=SUMMER_LIFE_ART.cover;}if(coverImg.complete)ctx.drawImage(coverImg,40,28);seasonHouse.sleepFx(ctx,62,52);}
-  if(svc.id==='shower'){showerShadow(ctx,t);ctx.fillStyle='#bfe3f2';for(let i=0;i<6;i++){const y=38+((t*40+i*7)%36);ctx.fillRect(280+(i*5)%10,Math.round(y),1,2);}seasonHouse.emote(ctx,p.x+3,40);}}
+  if(svc.id==='shower'){drawShower(ctx,t);seasonHouse.emote(ctx,p.x+3,40);}}
+ function drawShower(ctx,t){showerShadow(ctx,t);ctx.fillStyle='#bfe3f2';for(let i=0;i<6;i++){const y=38+((t*40+i*7)%36);ctx.fillRect(280+(i*5)%10,Math.round(y),1,2);}}
  // owner 2026-11-09: in the shower a dark figure behind the steam (no plain empty stall)
  const shade=document.createElement('canvas');shade.width=20;shade.height=28;const shadeCtx=shade.getContext('2d');
  function showerShadow(ctx,t){
@@ -66,6 +67,6 @@ const g=++goGen,t0=Date.now(),c=C();
    ctx.fillStyle=`rgba(255,255,255,${(.85*(1-k)*Math.min(1,k*4)).toFixed(2)})`;const w=2+(i%3);ctx.fillRect(x,y,w,w-1||1);}}
  const COOK_FX=[258,39],MEAL_AT=[227,53],TV_AT=[174,55];   // TV_AT: the screen of the home's TV on its cabinet (24×12)   // the home's pan steam over the burners, the dish on the dining table
  const oArrive=arriveAt;arriveAt=function(pl){stop();hinted=false;return oArrive(pl);};
- return {SPOTS,NEED_SPOT,hit,use,useAct,goUse,stop,cancelWalk:()=>{goGen++;},draw,get svc(){return svc;}};
+ return {drawShower,SPOTS,NEED_SPOT,hit,use,useAct,goUse,stop,cancelWalk:()=>{goGen++;},draw,get svc(){return svc;}};
 })();
 window.summerLodge=summerLodge;

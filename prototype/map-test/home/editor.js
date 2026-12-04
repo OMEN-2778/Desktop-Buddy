@@ -95,11 +95,32 @@ function makeWorkshopEditor(assets,m,paint) {
   }
   function colors(anchor,wall=false){
     const item=chosen()||placing;palette.replaceChildren();
+    palette.classList.toggle('wall-finish',wall);
+    if(wall){
+      const [color,pattern='plain']=paper.split('|');
+      const row=label=>{const group=document.createElement('div');group.setAttribute('role','group');group.setAttribute('aria-label',label);
+        const heading=document.createElement('strong');heading.textContent=label;group.append(heading);palette.append(group);return group;};
+      const colorsRow=row('底色'),patternsRow=row('花纹');
+      const choose=(id,group,b,isColor)=>{
+        const [oldColor,oldPattern='plain']=paper.split('|');
+        paper=isColor?id+'|'+oldPattern:oldColor+'|'+id;
+        for(const el of group.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el===b));
+        gameAudio.sound('fabric',.36);
+      };
+      for(const [id,[name,tint]] of Object.entries(paint.papers)){
+        const b=button('',colorsRow,()=>choose(id,colorsRow,b,true),name);
+        b.className='ws-swatch';b.style.setProperty('--chip',tint);b.setAttribute('aria-pressed',String(id===color));
+      }
+      for(const [id,name] of Object.entries({plain:'素面',stripe:'细条',sprig:'碎叶',tile:'瓷砖',brick:'砖墙',plank:'木板'})){
+        const b=button(name,patternsRow,()=>{choose(id,patternsRow,b,false);palette.hidden=true;});b.setAttribute('aria-pressed',String(id===pattern));
+      }
+      popup(palette,anchor);return;
+    }
     const names={sage:'鼠尾草',clay:'陶红',oak:'蜜橡',blue:'雾蓝',rose:'烟粉',linen:'亚麻',teal:'孔雀绿',slate:'石青',walnut:'胡桃'};
-    const choices=wall?Object.entries(paint.papers).map(([k,p])=>[k,p[0],p[1]]):[['','原色','#f3ede3'],...Object.entries(paint.swatches).map(([k,c])=>[k,names[k],c])];
+    const choices=[['','原色','#f3ede3'],...Object.entries(paint.swatches).map(([k,c])=>[k,names[k],c])];
     for(const [k,name,color] of choices){
-      const b=button('',palette,()=>{gameAudio.sound('fabric',.36);if(wall)paper=k;else{if(chosen())remember();item.color=k;}palette.hidden=true;draw();},name);
-      b.style.setProperty('--chip',color);b.className='ws-swatch';b.setAttribute('aria-pressed',String(k===(wall?paper:item.color)));
+      const b=button('',palette,()=>{gameAudio.sound('fabric',.36);if(chosen())remember();item.color=k;palette.hidden=true;draw();},name);
+      b.style.setProperty('--chip',color);b.className='ws-swatch';b.setAttribute('aria-pressed',String(k===item.color));
     }
     if(!wall && m.spec(item).role==='bed')for(const [n,name] of ['素面','斜纹','点花'].entries())
       button(name,palette,()=>{if(chosen())remember();item.pattern=n;palette.hidden=true;draw();});
@@ -197,6 +218,6 @@ function makeWorkshopEditor(assets,m,paint) {
   cv.onpointercancel=()=>{hover=press=null;dragged=false;draw();};
   cv.onpointerleave=()=>{if(!press){hover=null;draw();}};
   function refresh(){stock();toolbar();draw();$('[data-cmd=undo]').disabled=!history.length;}
-  return {get opened(){return dialog.open;},open(plan,commit){draft=copy(plan);save=commit;category='桌子';paper='warm';uid=0;history=[];clear();prompt.hidden=true;
+  return {get opened(){return dialog.open;},open(plan,commit){draft=copy(plan);save=commit;category='桌子';paper='warm|plain';uid=0;history=[];clear();prompt.hidden=true;
     gameAudio.sound('ui-open',.5);document.body.classList.add('home-workshop-open');dialog.showModal();refresh();}};
 }

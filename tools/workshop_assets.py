@@ -86,6 +86,8 @@ def catalogue():
     collection=workshop_collection.build()
     for key,name,group,role,layer,seats in joinery:
         extra(key,name,group,role,collection[key],layer,seats=seats)
+    for args in workshop_goods.wall_collection():
+        extra(*args)
     for args in workshop_goods.collection():
         extra(*args)
     for key,screen in {'crt':[3,9,14,10],'cinema':[2,2,41,19],'tv_set':[6,2,24,12],'tv':[2,2,24,12]}.items():

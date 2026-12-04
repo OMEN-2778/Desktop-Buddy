@@ -2950,6 +2950,7 @@ const RINGS = {
 };
 let ringOf = null, ringAt = null;
 function ringCenter() {
+  if(ringAt && typeof ringAt==="object")return ringAt;
   if(ringAt==="friend_host"&&atFriendHome())return {x:friendVisit.host.x,y:friendVisit.host.y-13};
   if (ringAt === "pet" && petState.pet) { const p = petPoint(); return { x: p.x, y: p.y - 7 }; }
   if (ringAt === "computer" || ringAt === "door") { const c = CLICK[ringAt === "door" ? "front_door" : "computer"]; return { x: c.x + c.w / 2, y: c.y + c.h / 2 }; }
@@ -2996,6 +2997,10 @@ function layoutRing() {
   const boxX = Rt - L > view.offsetWidth - 8 ? [12 - wr.left, innerWidth - 12 - wr.left] : [view.offsetLeft + 4, view.offsetLeft + view.offsetWidth - 4];
   const boxY = B - T > view.offsetHeight - 8 ? [12 - wr.top, innerHeight - 12 - wr.top] : [view.offsetTop + 4, view.offsetTop + view.offsetHeight - 4];
   ringShift = { x: Math.round(fitIn(boxX[0], boxX[1], L, Rt, cx)), y: Math.round(fitIn(boxY[0], boxY[1], T, B, cy)) };
+  if(ringAt && typeof ringAt==='object'){
+    els.forEach((el,i)=>{el.style.setProperty('--x',pos[i][0]+ringShift.x+'px');el.style.setProperty('--y',pos[i][1]+ringShift.y+'px');});
+    ringShift={x:0,y:0};
+  }
 }
 function openRing(which, at = which === "computer" ? "computer" : "buddy") {
   ringOf = which; ringAt = at;

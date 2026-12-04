@@ -154,3 +154,50 @@ def collection():
     for _,group,role,layer,draw,names in groups:
         for kind,name in names.items():
             yield draw.__name__+'_'+kind,name,group,role,draw(kind),layer
+
+
+def wall_collection():
+    # A change of medium also changes the frame, proportions and subject.
+    for key,name,w,h in [('ferry','末班渡轮海报',17,24),('jazz','周五爵士海报',15,21),
+                         ('herb','蕨叶标本框',15,21),('ridge','雪岭横幅',30,16),
+                         ('cat','窗边猫咪照',17,17),('family','三联小相框',30,12),
+                         ('moon','月相挂布',14,24),('fish','鲭鱼拓印',25,14)]:
+        s=Sprite(w,h)
+        box(s,0,0,w,h,P.oak if key in ('herb','family','cat') else P.walnut,1)
+        s.rect(2,2,w-4,h-4,P.oat[3])
+        if key=='ferry':
+            s.rect(3,3,11,12,P.sky_soft[2]).ellipse(10,6,2,2,P.mustard[3])
+            s.rect(3,12,11,5,P.teal[2]).rect(5,11,8,2,P.walnut[1]).rect(6,9,5,2,P.porcelain[3])
+            s.hline(4,12,19,P.clay[1])
+        elif key=='jazz':
+            s.rect(2,2,11,17,P.slate[0]).vline(8,6,13,P.mustard[3]).hline(8,10,6,P.mustard[3])
+            s.ellipse(6,14,2,2,P.mustard[2]).hline(4,10,4,P.clay[3])
+        elif key=='herb':
+            s.line(4,17,10,5,P.sage[0])
+            for x,y in ((5,15),(6,12),(8,9),(9,7)):
+                s.line(x,y,x-2,y-3,P.leaf[2]).line(x,y,x+3,y-2,P.sage[1])
+        elif key=='ridge':
+            for x in range(2,w-2):
+                y=min(12,4+abs(x-9),5+abs(x-20))
+                s.vline(x,y,13,P.slate[2]).set(x,y,P.porcelain[-1])
+            s.hline(4,24,12,P.sky_soft[2])
+        elif key=='cat':
+            s.rect(3,3,11,11,P.sky_soft[2]).vline(8,3,13,P.oak[1])
+            s.ellipse(8,11,3,3,P.walnut[0]).rect(6,7,5,4,P.walnut[0]).set(6,6,P.walnut[0]).set(10,6,P.walnut[0])
+        elif key=='family':
+            for n,r in enumerate((P.clay,P.sage,P.slate)):
+                x=3+8*n;s.rect(x,2,7,8,P.linen[3]).ellipse(x+3,5,2,2,P.oak[2]).rect(x+1,8,5,2,r[2])
+        elif key=='moon':
+            s.rect(2,2,10,20,P.slate[1])
+            for n in range(3):
+                s.ellipse(7,5+6*n,2,2,P.oat[4])
+                if n!=1:s.ellipse(7+(-1 if n==0 else 1),5+6*n,1,2,P.slate[1])
+        else:
+            s.ellipse(12,7,6,3,P.teal[1]).line(6,7,3,4,P.teal[1]).line(6,7,3,9,P.teal[1]).set(16,6,P.oat[4])
+            for x in (9,12):s.line(x,6,x+1,8,P.sky_soft[3])
+        yield key,name,'挂画','art',s,'wall'
+    s=Sprite(18,36)
+    s.vline(3,4,29,P.steel[0]).vline(4,4,28,P.steel[3]).hline(4,12,3,P.steel[2])
+    s.rect(10,4,5,2,P.steel[1]).hline(9,15,6,P.steel[3])
+    s.rect(2,22,5,3,P.porcelain[2]).set(5,23,P.clay[2]).hline(2,15,34,P.steel[2])
+    yield 'wall_shower','壁挂简式花洒','厨卫','shower',s,'floor'
