@@ -172,14 +172,19 @@ const summerLife=(function(){
   if(!await reachBay())return false;
   const c=C(),s=c.state,market=s.market,t0=performance.now(),far=8000+Math.abs(s.x-x)*30;
   return new Promise(resolve=>{
-   const end=(arrived=true)=>{clearInterval(timer);resolve(arrived);};
+   let route=null;
+   const end=arrived=>{clearInterval(timer);resolve(arrived);};
+   const start=()=>{if(c.goTo(x,'walk'))route=s.target;else end(false);};
    const timer=setInterval(()=>{
-    if(sim.place!=='summer_test'||s.inside||s.door||s.market!==market)end(false);
-    else if(Math.abs(s.x-x)<4)end();
-    else if(performance.now()-t0>far){s.x=x;end();}
-    else if(!s.target)c.goTo(x,'walk',0,end);
+    if(sim.place!=='summer_test'||s.inside||s.door||s.market!==market||(s.target&&s.target!==route))end(false);
+    else if(Math.abs(s.x-x)<4&&!under())end(true);
+    else if(performance.now()-t0>far){
+     if(s.target===route)s.target=s.after=null;
+     showHint('这会儿走不过去，请稍后再试。');
+     end(false);
+    }else if(!s.target)start();
    },200);
-   c.goTo(x,'walk',0,end);
+   start();
   });
  };
  function speakBay(t){try{speak(t,true);}catch(e){showHint(t);}}
@@ -187,14 +192,14 @@ const summerLife=(function(){
  const ML_=(id,name,emo,pts=2)=>{ML['bay_'+id]={name,emo,pts,min:240};return 'bay_'+id;};
  const MOOD={hello:ML_('hello','草帽湾的花环','happy'),first:ML_('first','开张大吉','confident',3),lei:ML_('lei','海边的心事','sad',1),song:ML_('song','没听过的歌','dazed'),
   pearl:ML_('pearl','帮了个大忙','happy'),flower:ML_('flower','插花小助手','confident'),propose:ML_('propose','海边的求婚','happy',4),oops:ML_('oops','好心办坏事','embarrassed',2),wish:ML_('wish','喷泉许愿','happy',1)};
- const arrive=()=>scene(async()=>{const b=B(),v=P.alo;await walk(ARRIVE_X-18);C().state.facing=1;
+ const arrive=()=>scene(async()=>{const b=B(),v=P.alo;if(!await walk(ARRIVE_X-18))return;C().state.facing=1;
   await say('阿洛','Aloha～欢迎来到草帽湾！我是导游阿洛。');
   await say('阿洛','这儿只有三条规矩：慢慢走、多吃水果、帽子要戴好。');
   await say('阿洛','海边的花，插左耳是“有人了”，插右耳是“还单着”，可别插错了。');
   await say('阿洛','对了，旅舍再往左是市集，那儿有个插着草帽小旗的小摊，是给你留的。做点好吃的摆上去，客人自己会来。');
   await say(me(),'我的小摊？好耶！');
   b.met=true;addMood(MOOD.hello);log('到了草帽湾。导游阿洛给我挂了一串花环，还说沙滩上有个小摊是我的。');
-  showHint('往左走就是市集，插着草帽小旗的就是你的小摊');setTimeout(async()=>{await walk(50);if(!C().state.market)C().beginDoor('market');},0);});
+  showHint('往左走就是市集，插着草帽小旗的就是你的小摊');setTimeout(async()=>{if(await walk(50)&&!C().state.market)C().beginDoor('market');},0);});
  // ---- 蕾拉妮 ·《他耳边的花》 and 卡伊诺 ·《一串花环》
  async function leiTalk(){const q=B().q;
   if(q.lei.step===0)return scene(async()=>{await say('蕾拉妮','嘘——过来一下，帮我个忙好不好？');
@@ -231,7 +236,7 @@ const summerLife=(function(){
   if(h>=16&&h<20)return scene(async()=>{await say('卡伊诺',pick(['♪ ……（他弹着尤克里里，冲你点了点头）','傍晚的风最舒服了。','今天的浪不大，适合发呆。']));});
   return scene(async()=>{await say('卡伊诺',pick(['……你好。','今天出海早，鱼都还没醒。','嗯。']));});}
  // finale: both stories done -> the next evening on the shore
- const finale=()=>scene(async()=>{const q=B().q;await walk(SHORE_X-30);
+ const finale=()=>scene(async()=>{const q=B().q;if(!await walk(SHORE_X-30))return;
   await say('卡伊诺','（单膝跪下，拨了一下琴弦）蕾拉妮。');await say('卡伊诺','♪ ……海风把帽子吹远，我把心放在你的花环里……');
   await say('卡伊诺','这串花环，是全岛最会编花环的人编的。我想……以后每年都请她给我编。');
   await say('蕾拉妮','（愣住）……这、这是我编的那串？中间这颗珍珠……');

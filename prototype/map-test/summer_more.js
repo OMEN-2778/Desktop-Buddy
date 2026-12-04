@@ -222,22 +222,22 @@
  const BON=[person('篝火边的游客','f',1201),person('篝火边的大叔','m',1303)];
  hooks.draw.push(drawBeach);
  function useShower(){
-  scene(async()=>{await walk(SHOWER_X+6);showerUntil=realClock+3.5;need('hygiene',45);speakBay(swim()?'冲掉一身海盐，清清爽爽':'凉水一冲，人都精神了');if(once('shower'))mood(MOOD.shower);await new Promise(r=>setTimeout(r,3200));});
+  scene(async()=>{if(!await walk(SHOWER_X+6))return;showerUntil=realClock+3.5;need('hygiene',45);speakBay(swim()?'冲掉一身海盐，清清爽爽':'凉水一冲，人都精神了');if(once('shower'))mood(MOOD.shower);await new Promise(r=>setTimeout(r,3200));});
  }
  function useFire(){
   if(!fireOn()){toast(rain()?'下雨了，今晚不生火。':'太阳落山以后，这里会点起篝火。');return;}
-  scene(async()=>{await walk(FIRE_X-6);await say(BON[0].name,['晚上好呀！坐过来烤烤火，海风有点凉。','来来，坐。今晚有人要弹琴。','火边的位置给你留着呢。'][today()%3]);
+  scene(async()=>{if(!await walk(FIRE_X-6))return;await say(BON[0].name,['晚上好呀！坐过来烤烤火，海风有点凉。','来来，坐。今晚有人要弹琴。','火边的位置给你留着呢。'][today()%3]);
    await say(nameOf(),['好暖和……','听着海浪声烤火，太舒服了。','来了来了～'][today()%3]);need('social',30);need('fun',12);if(once('fire'))mood(MOOD.fire);});
  }
  function surf(){if(!swim()){toast('先去更衣室换上泳装，才能下水冲浪。');return;}
-  scene(async()=>{const b=M(),lesson=cqOn('surf')&&present('surf');await walk(RACK_X);C().goTo(1095,'dive',SURF-2);await new Promise(r=>setTimeout(r,2600));
+  scene(async()=>{const b=M(),lesson=cqOn('surf')&&present('surf');if(!await walk(RACK_X))return;C().goTo(1095,'dive',SURF-2);await new Promise(r=>setTimeout(r,2600));
    const sk=b.act.surf||0,ok=sk>=2||(lesson&&b.cq.surf.lessons>=2);surfFx={t0:realClock,dur:3.4,fall:!ok};C().goTo(1036,'dive',SURF-2);await new Promise(r=>setTimeout(r,3400));surfFx=null;
    b.act.surf=sk+1;if(lesson){b.cq.surf.lessons=(b.cq.surf.lessons||0)+1;}
    if(ok){mood(MOOD.surf_up);speakBay(sk>=4?'这道浪刚刚好～':'站起来了！我站起来了！');if(sk<3)log('第一次在浪上站了起来。');}
    else{mood(MOOD.surf_fall);speakBay(['扑通——喝了一大口海水','又摔了……再来！','差一点点就站起来了'][Math.min(2,sk)]);}});}
  function nextTide(t){const d=Math.floor(t/1440)*1440;for(const m of [6*60,17*60,1440+6*60])if(d+m>t)return d+m;return d+1440+6*60;}
  function buildCastle(withKid){const b=M();if(b.castle&&sim.t<b.castle.wash&&!withKid){toast('沙堡还立着呢，等涨潮再堆新的。');return Promise.resolve();}
-  return scene(async()=>{await walk(CASTLE_X-10);castleFx=realClock+3;speakBay(withKid?'看谁堆得高！':'堆个沙堡～');await new Promise(r=>setTimeout(r,3000));
+  return scene(async()=>{if(!await walk(CASTLE_X-10))return;castleFx=realClock+3;speakBay(withKid?'看谁堆得高！':'堆个沙堡～');await new Promise(r=>setTimeout(r,3000));
    b.castle={x:CASTLE_X,wash:nextTide(sim.t),big:withKid?1:0,day:today()};need('fun',15);if(once('castle'))mood(MOOD.castle);speakBay('涨潮之前，它都会一直在这儿。');});}
 
  // ================================================================ 3. commissions (委托)
@@ -368,7 +368,7 @@
  hooks.draw.push(drawPeople);
  hooks.mdraw.push(ctx=>{for(const [id,q]of Object.entries(Q)){if(!q.market)continue;const m=markOf(id);if(!m)continue;const x=id==='coco'?L.CAFE_X-30:L.FISH_X+4;drawQuestMarker(ctx,x,L.FEET-(id==='coco'?27:36),m,()=>meetSeller(id,x));}if(fest())drawFestMarket(ctx);});
  function meetQuest(id,q){
-  scene(async()=>{await walk(q.x+(C().state.x<q.x?-14:14));await talk(id);goalHint(id);});
+  scene(async()=>{if(!await walk(q.x+(C().state.x<q.x?-14:14)))return;await talk(id);goalHint(id);});
  }
  hooks.mclick.push(seller=>{
   const id=seller==='cafe'?'coco':seller==='fish'?'bottle':null;
@@ -376,7 +376,7 @@
   const x=id==='coco'?L.CAFE_X-30:L.FISH_X+4;
   meetSeller(id,x);return true;
  });
- function meetSeller(id,x){scene(async()=>{await walk(x+14);await talk(id);goalHint(id);});}
+ function meetSeller(id,x){scene(async()=>{if(!await walk(x+14))return;await talk(id);goalHint(id);});}
 
  // ================================================================ 4. island festivals
  const FESTS=[{n:'草帽节',se:1,day:4,c:['#d9a441','#f6dc8a'],line:'满天飞着草帽，风越大越热闹',flags:['#e35b4f','#f2d36b','#7fc4e8']},

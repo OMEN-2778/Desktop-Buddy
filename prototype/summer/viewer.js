@@ -25,13 +25,31 @@ const gr=x=>ground[clamp(Math.round(x),0,W-1)];
 const isSolid=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||x>=W||y>=H)return true;if(y<0)return false;return solid[y*W+x]>0;};
 const deep=x=>gr(x)>WL+24;
 const wadeLimit=()=>state.suit==='clothes'?WL+5:Infinity;
-const standY=x=>gr(x)<WL+8?gr(x):SURF_Y;            // feet on the sand while wading, then float
+const standY=x=>Math.min(gr(x),SURF_Y);            // feet on the sand while wading, then float
 const inSea=()=>state.y>WL+2;
 const under=()=>state.y>SURF_Y+3;
 const floating=()=>inSea()&&!under()&&gr(state.x)>=WL+8;
 const LEFT=44,RIGHT=DATA.seaEnd;
 const LODGE_LEFT=48,LODGE_RIGHT=304,LODGE_ENTRY=64,LODGE_FEET=84;
 function constrainLodge(){if(!state.inside)return;state.market=false;state.x=clamp(Number.isFinite(state.x)?state.x:LODGE_ENTRY,LODGE_LEFT,LODGE_RIGHT);state.y=LODGE_FEET;}
+const swimFree=(x,y)=>x>=LEFT&&x<=RIGHT&&y>=SURF_Y&&!isSolid(x,y)&&!isSolid(x,y-10);
+function recoverBayPosition(){
+ if(!solid||state.inside||state.market||state.door)return;
+ const {x,y}=state;
+ const groundY=gr(x);
+ const onShore=y>=0&&y<=groundY&&(y<SURF_Y||y===groundY&&y===SURF_Y);
+ if(x>=LEFT&&x<=RIGHT&&(onShore||swimFree(x,y)))return;
+ // A stale or interrupted route can leave sea depth paired with a land x.
+ // Try the water directly above before falling back to a walkable shore.
+ let nx=clamp(Number.isFinite(x)?x:DATA.shore,LEFT,RIGHT);
+ let ny=standY(nx);
+ if(gr(nx)>SURF_Y){
+  const top=Math.min(Math.floor(Number.isFinite(y)?y:SURF_Y),gr(nx)-1,H-1);
+  for(let row=top;row>=SURF_Y;row--)if(swimFree(nx,row)){ny=row;break;}
+  if(!swimFree(nx,ny)){nx=DATA.shore;ny=standY(nx);}
+ }
+ state.x=nx;state.y=ny;state.vy=0;state.moveSpeed=0;state.walk=false;
+}
 let sayTimer=0;
 function toast(text,sec=3.2){say.textContent=text;say.hidden=false;sayTimer=sec;}
 function zoneName(){if(state.inside)return '旅舍里';if(state.market)return '市集';let n=DATA.zones[0][1];for(const [x,name]of DATA.zones)if(state.x>=x)n=name;return n+(under()?' · 潜水中':inSea()?' · 水里':'');}
@@ -51,15 +69,14 @@ function splash(x,y,n=10){for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)
 function step(px,py,tx,ty,sp){const dx=tx-px,dy=ty-py,d=Math.hypot(dx,dy);if(d<=sp)return [tx,ty,true];return [px+dx/d*sp,py+dy/d*sp,false];}
 function walkTo(tx,dt){const sp=dt*(inSea()?30:42)*(state.rush?2:1);let [x,,ok]=step(state.x,0,tx,0,sp);
  if(gr(x)>wadeLimit()){if(state.warned<=0){toast('穿着便装只能在浅水边踩踩水，先去更衣室换上泳装吧～');state.warned=6;}return true;}
- state.x=x;state.y+=(standY(state.x)-state.y)*Math.min(1,dt*10);return ok&&Math.abs(state.y-standY(state.x))<1;}
+ state.x=x;const standing=standY(state.x);state.y=Math.min(gr(state.x),state.y+(standing-state.y)*Math.min(1,dt*10));return ok&&Math.abs(state.y-standing)<1;}
 function swimTo(tx,ty,dt){                               // free swimming with rock collision (slides along walls)
  // Approaching from shore eases toward the surface and can leave y a fraction above it.
- state.y=Math.max(SURF_Y,state.y);
- const distance=Math.hypot(tx-state.x,ty-state.y),limit=state.target?.kind==='up'?18:12;state.moveSpeed+=(Math.min(limit,Math.sqrt(distance*28))-state.moveSpeed)*(1-Math.exp(-9*dt));const [nx,ny,ok]=step(state.x,state.y,tx,ty,dt*state.moveSpeed*(state.rush?2:1));let x=state.x,y=state.y;
- const free=(a,b)=>!isSolid(a,b)&&!isSolid(a,b-10)&&b>=SURF_Y&&a<=RIGHT;
- if(free(nx,ny)){x=nx;y=ny;}else if(free(nx,state.y)){x=nx;}else if(free(state.x,ny)){y=ny;}else return true;
+ const startY=Math.max(SURF_Y,state.y);
+ const distance=Math.hypot(tx-state.x,ty-startY),limit=state.target?.kind==='up'?18:12;state.moveSpeed+=(Math.min(limit,Math.sqrt(distance*28))-state.moveSpeed)*(1-Math.exp(-9*dt));const [nx,ny,ok]=step(state.x,startY,tx,ty,dt*state.moveSpeed*(state.rush?2:1));let x=state.x,y=state.y;
+ if(swimFree(nx,ny)){x=nx;y=ny;}else if(swimFree(nx,startY)){x=nx;y=startY;}else if(swimFree(state.x,ny)){y=ny;}else return true;
  state.vy=(y-state.y)/Math.max(dt,1e-3);state.x=x;state.y=y;return ok;}
-function move(dt){state.walk=false;constrainLodge();if(state.paused||!state.loaded)return;if(state.target)state.rushWalk=1;else if(state.rushWalk||state.rush&&performance.now()-state.rush>3000){state.rush=0;state.rushWalk=0;}/* player-sent walks go 2x (owner 2026-11-05) */
+function move(dt){state.walk=false;constrainLodge();recoverBayPosition();if(state.paused||!state.loaded)return;if(state.target)state.rushWalk=1;else if(state.rushWalk||state.rush&&performance.now()-state.rush>3000){state.rush=0;state.rushWalk=0;}/* player-sent walks go 2x (owner 2026-11-05) */
  state.warned-=dt;if(sayTimer>0&&(sayTimer-=dt)<=0)say.hidden=true;
  if(state.door)return;
  if(state.changing>0){state.changing-=dt;return;}
@@ -258,7 +275,7 @@ load(DATA);Promise.all([...images.values()].map(im=>im.decode())).then(()=>{
  const mc=document.createElement('canvas');mc.width=W;mc.height=H;const m=mc.getContext('2d');m.drawImage(img(DATA.solid),0,0);
  const d=m.getImageData(0,0,W,H).data;solid=new Uint8Array(W*H);for(let i=0;i<W*H;i++)solid[i]=d[i*4+3];
  solidSum=new Uint32Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=solid[y*W+x]>0?1:0;solidSum[(y+1)*(W+1)+x+1]=solidSum[y*(W+1)+x+1]+row;}}
- state.y=standY(state.x);state.loaded=true;ctx.imageSmoothingEnabled=false;toast('先去更衣室换上泳装，再去海里玩吧～ 发光的小星星是可以探索的地方。',5);
+ if(state.y===0&&!state.inside&&!state.market)state.y=standY(state.x);recoverBayPosition();state.loaded=true;ctx.imageSmoothingEnabled=false;toast('先去更衣室换上泳装，再去海里玩吧～ 发光的小星星是可以探索的地方。',5);
  let last=performance.now();function frame(now){const dt=document.hidden?0:clamp((now-last)/1000,0,.05);last=now;if(!state.paused)state.time+=dt;advanceDoor(dt);fx.tickWater(state.paused?0:dt);move(dt);camera(dt);draw();updateUI();requestAnimationFrame(frame);}requestAnimationFrame(frame);})
  .catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='地图加载失败，请刷新重试';console.error(e);});
 window.summerPreview={state,seaLife:DATA.life,plants:DATA.plants,kelp:DATA.kelp,goTo,goInside,constrainLodge,pick,targetAt,move,camera,draw,gr,deep,isSolid,enterCabana,leaveCabana,directionLabel,travel,pickScene,wardrobe,enter,leave,advanceDoor,fx,setWeather:kind=>wetKind=weatherOverride||kind,getWeather:()=>wetKind,setPeopleRenderer:fn=>peopleRenderer=fn,setMarket:m=>market=m,beginDoor,setPhoto:f=>photo=f,setFishPicker:f=>fishPicker=f,discover,hotspots:DATA.hotspots,data:DATA,lifeText:DATA.lifeText,toast};
