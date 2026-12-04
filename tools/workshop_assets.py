@@ -114,11 +114,24 @@ def catalogue():
                     im.putpixel((x,y),(*bytes.fromhex(tint[1:]),pixel[3]))
             states[state]=uri(im)
         sprites[key]['panes']=states
+    # The oven enamel and cabinet paint are independent materials in the original sprite.
+    # Give the doors their own five-tone ramp so the joints remain legible in pale finishes.
+    companions=dict(sage='#adc0a4',clay='#d7afa0',oak='#d9c4a2',blue='#c4dbea',rose='#dcc2c8',
+                    linen='#d6d0df',teal='#aed1c8',slate='#aeb9c7',walnut='#c2a58d',
+                    white='#e4e3dc',gray='#b2b4b3',graphite='#767a7d',cream='#e4dbba',lilac='#d4cadf')
+    def cabinet_finish(color):
+        rgb=bytes.fromhex(color[1:])
+        return ['#'+bytes(round(c+(target-c)*mix) for c in rgb).hex()
+                for target,mix in ((0,.56),(0,.23),(0,0),(255,.30),(255,.60))]
+    sprites['stove'].update(ramp=P.steel,cabinetFinishes={k:cabinet_finish(c) for k,c in companions.items()})
     stairs=Sprite(house.W,house.H);house.stairs(stairs)
     rail=Sprite(house.W,house.H);house.stair_railing(rail)
     return dict(catalog=sprites, initial=initial, stairs=uri(stairs.crop(205,56,22,53)), rail=uri(rail.crop(205,37,22,15)),
                 ramps=dict(cover=P.oat,sage=P.sage,clay=P.clay,oak=P.oak,blue=P.sky_soft,rose=P.wall_blush,linen=P.linen,
-                           teal=P.teal,slate=P.slate,walnut=P.walnut,cream=P.wall_butter,lilac=P.linen))
+                           teal=P.teal,slate=P.slate,walnut=P.walnut,cream=P.wall_butter,lilac=P.linen,
+                           white=['#898a87','#bcbdb9','#dfdfda','#f1f1ec','#fffef9'],
+                           gray=['#424445','#626465','#868888','#a5a7a6','#c3c5c3'],
+                           graphite=['#212326','#333639','#4a4d50','#66696c','#888b8e']))
 
 
 def ui_skin():

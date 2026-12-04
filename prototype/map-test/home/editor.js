@@ -116,7 +116,7 @@ function makeWorkshopEditor(assets,m,paint) {
       }
       popup(palette,anchor);return;
     }
-    const names={sage:'鼠尾草',clay:'陶红',oak:'蜜橡',blue:'雾蓝',rose:'烟粉',linen:'亚麻',teal:'孔雀绿',slate:'石青',walnut:'胡桃'};
+    const names={sage:'鼠尾草',clay:'陶红',oak:'蜜橡',blue:'雾蓝',rose:'烟粉',linen:'亚麻',teal:'孔雀绿',slate:'石青',walnut:'胡桃',white:'浅白',gray:'中灰',graphite:'深灰'};
     const choices=[['','原色','#f3ede3'],...Object.entries(paint.swatches).map(([k,c])=>[k,names[k],c])];
     for(const [k,name,color] of choices){
       const b=button('',palette,()=>{gameAudio.sound('fabric',.36);if(chosen())remember();item.color=k;palette.hidden=true;draw();},name);
