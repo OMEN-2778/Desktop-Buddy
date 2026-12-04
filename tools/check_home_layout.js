@@ -50,7 +50,7 @@ async function openPage(browser, save, formal = false) {
     await click('楼梯');
     // Connect second to third beside the original flight, then third to fourth.
     await at(214,139,230);await at(203,84,230);
-    await click('墙纸');await click('酒红碎叶');await at(42,25,230);
+    await click('墙纸');await click('覆盆子粉');await click('砖墙');await at(42,25,230);
     await click('隔墙');await at(90,25,230);
     await click('盆栽');await click('琴叶榕');await click('雾蓝');await at(54,29,230);
     assert.equal(await dialog.locator('.ws-menu img').count(),4);
@@ -68,7 +68,7 @@ async function openPage(browser, save, formal = false) {
     await click('取消');await dialog.getByRole('alertdialog').getByRole('button',{name:'算了'}).click();
     await click('完工');await dialog.getByRole('alertdialog').getByRole('button',{name:'完工'}).click();
     const design=await page.evaluate(()=>{speed=0;render();return homeLayout.saved.free;});
-    assert.equal(design.floors,4);assert.equal(design.paper[3][0],'wine');
+    assert.equal(design.floors,4);assert.equal(design.paper[3][0],'berry|brick');
     assert.equal(design.stairs.length,3);
     const flights=[...design.stairs].sort((a,b)=>a.floor-b.floor);
     assert(flights[1].x<flights[0].x && flights[2].x>flights[1].x);assert(design.walls.some(w=>w.floor===3));
@@ -114,6 +114,21 @@ async function openPage(browser, save, formal = false) {
       return {seated:chair[0]>=sofa.x && chair[0]<sofa.x+50,stand,dining,slept,locked};
     });
     assert.deepEqual(checks,{seated:true,stand:true,dining:true,slept:true,locked:true});
+    const bathChecks=await page.evaluate(()=>{
+      const state=homeLayout.saved,free=structuredClone(state.free);
+      const door=free.items.find(i=>i.kind==='entry');door.x=38;
+      free.items.push({id:'shower1',kind:'wall_shower',x:122,floor:2,lift:1},{id:'shower2',kind:'rain_shower',x:150,floor:2,lift:1,flip:true});
+      homeLayout.install({...state,free});workshop.resetActors();workshop.interact(door);
+      const anchored=ringCenter().x===door.x+8 && ringCenter().y===workshop.top(door)+21;closeRing();
+      const original=window.summerLodge.drawShower,seen=[];
+      window.summerLodge.drawShower=(ctx,t)=>{seen.push(homeLayout.saved.free.activity.item);original(ctx,t);};
+      try{for(const shower of free.items.slice(-2)){
+        workshop.resetActors();workshop.interact(shower);
+        sim.s=sim.target;arrive();render();
+      }}finally{window.summerLodge.drawShower=original;homeLayout.install(state);workshop.resetActors();}
+      return [anchored,seen.includes('shower1'),seen.includes('shower2')];
+    });
+    assert.deepEqual(bathChecks,[true,true,true]);
     for(const name of ['团团','圆圆']){
       await page.evaluate(()=>{const offers=PetRules.weekly(petState,sim.t,D.pets.breeds);
         petConfirm(offers.find(o=>!petState.pets.some(p=>o.id===p.id)));});
