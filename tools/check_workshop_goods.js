@@ -27,6 +27,19 @@ const assets = JSON.parse(execFileSync('python',['-c',
         const original=pixels(p.sprite(item)),tinted=pixels(p.sprite({...item,color:'rose'}));
         if(!original.some((v,i)=>i%4!==3&&tinted[i]!==v))errors.push(kind+' cannot be dyed');
         if(original.some((v,i)=>i%4===3&&tinted[i]!==v))errors.push(kind+' tint alpha');
+        for(const color of ['white','gray','graphite']){
+          const dyed=pixels(p.sprite({...item,color}));
+          if(!original.some((v,i)=>i%4!==3 && dyed[i]!==v))errors.push(kind+' missing '+color);
+          if(!p.papers[color]||!p.swatches[color])errors.push('missing swatch '+color);
+        }
+        if(kind==='stove')for(const color of Object.keys(p.swatches))for(const flip of [false,true]){
+          const dyed=pixels(p.sprite({...item,color,flip}));
+          const pixel=(data,x,y)=>Array.from(data.slice((y*def.w+x)*4,(y*def.w+x)*4+3)).join(',');
+          const sample=(x,y)=>pixel(dyed,flip?def.w-1-x:x,y);
+          const accent=def.cabinetFinishes[color][2].slice(1).match(/../g).map(v=>parseInt(v,16)).join(',');
+          if(sample(3,13)!==accent || sample(16,13)!==accent)errors.push('cabinet finish '+color);
+          if(sample(30,16)!==pixel(original,30,16)||sample(11,3)!==pixel(original,11,3))errors.push('glass or tap tinted');
+        }
         if(def.quilt)for(const flip of [true,false])for(const pattern of [1,2]){
           const [left,top,w,h]=def.quilt;
           const base=pixels(p.sprite({...item,flip})),woven=pixels(p.sprite({...item,flip,pattern}));
