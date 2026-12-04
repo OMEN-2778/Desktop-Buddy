@@ -7,6 +7,7 @@ import _furniture as F
 import friend_furniture as friends
 import pet_furniture as pets
 from pixelkit import P, Sprite
+from PIL import Image
 from make_spring_preview import uri
 
 
@@ -45,7 +46,16 @@ def catalogue():
     extra('desk','白蜡书桌','桌子','table',F.desk(),pos=(262,50-F.desk().h+1,1))
     extra('media','矮电视柜','橱柜','stand',F.media_console(),pos=(122,106-F.media_console().h+1,0))
     extra('nightstand','床边小柜','桌子','table',F.nightstand(),pos=(126,50-F.nightstand().h+1,1))
-    extra('coffee','矮茶几','桌子','table',F.coffee_table(),'front',(57,112-F.coffee_table().h,0))
+    def raised_coffee(sprite):
+        raised=Sprite(sprite.w,sprite.h+3)
+        raised.blit(sprite,0,0)
+        for y in range(sprite.h,raised.h):
+            raised.blit(sprite.crop(0,sprite.h-1,sprite.w,1),0,y)
+        return raised
+
+    coffee=raised_coffee(F.coffee_table())
+    extra('coffee','矮茶几','桌子','table',coffee,'front',(57,112-coffee.h,0))
+    sprites['coffee']['rise']=3
     extra('rug','编织地毯','杂项','rug',F.rug(46),'rug',(45,108,0))
     extra('cupboard','吊橱','橱柜','cupboard',F.wall_cabinets(),'wall',(234,69,0))
     extra('chair','餐椅','椅子','guest_chair',F.chair(),'chair',(302,110-F.chair().h,0),1)
@@ -76,8 +86,13 @@ def catalogue():
         group,role=mapping[family]
         for key in keys:
             actual={'rain_shower':'shower','mirror_basin':'vanity'}.get(key,role)
-            extra(key,friends.NAMES[key],group,actual,friends.asset(key),
+            art=friends.asset(key)
+            extra(key,friends.NAMES[key],group,actual,raised_coffee(art) if family=='coffee' else art,
                   'front' if family=='coffee' else 'floor',seats=(3 if key=='slipcover_sofa' else 2) if family=='sofa' else int(family=='chair'))
+            if family=='coffee': sprites[key]['rise']=3
+            if family=='small_plant': sprites[key]['tabletop']=True
+    sprites['plant_living']['petPlant']=True
+    sprites['plant_study']['petPlant']=True
     joinery = [
         ('reading_chair','黄铜扶手椅','沙发','sofa','floor',1),('settle','三座长榻','沙发','sofa','floor',3),
         ('crt','旋钮老电视','电器','tv','top',0),('cinema','壁挂宽屏','电器','tv','wall',0),
@@ -90,6 +105,9 @@ def catalogue():
         extra(*args)
     for args in workshop_goods.collection():
         extra(*args)
+    for key,name,group,role,art,layer,ramp,tabletop,pet_plant in workshop_goods.room_decor():
+        extra(key,name,group,role,art,layer)
+        sprites[key].update(ramp=ramp,tabletop=tabletop,petPlant=pet_plant)
     for key,screen in {'crt':[3,9,14,10],'cinema':[2,2,41,19],'tv_set':[6,2,24,12],'tv':[2,2,24,12]}.items():
         sprites[key]['screen']=screen
     quilts={'bed':(13,8,29,9,P.oat), 'moon_bed':(17,11,28,9,P.slate),
@@ -102,18 +120,17 @@ def catalogue():
     for key, original in [('arch_window',collection['arch_window']),('round',F.round_window())]:
         image=original.to_image().convert('RGBA')
         glass={bytes.fromhex(c[1:]) for c in P.sky_soft}
-        states={}
-        for state in ('drawn','day','night'):
-            im=image.copy()
-            for y in range(im.height):
-                for x in range(im.width):
-                    pixel=im.getpixel((x,y))
-                    if not pixel[3] or bytes(pixel[:3]) not in glass:continue
-                    tint=(P.oat[(1,3,3,2)[y%4]] if state=='drawn' else
-                          (P.sky_night if state=='night' else P.sky_soft)[3 if (x+y)%13==0 else 2])
-                    im.putpixel((x,y),(*bytes.fromhex(tint[1:]),pixel[3]))
-            states[state]=uri(im)
-        sprites[key]['panes']=states
+        mask=Image.new('RGBA',image.size)
+        blind=image.copy()
+        for y in range(image.height):
+            for x in range(image.width):
+                pixel=image.getpixel((x,y))
+                if not pixel[3] or bytes(pixel[:3]) not in glass:
+                    continue
+                mask.putpixel((x,y),(255,255,255,255))
+                tint=P.oat[(1,3,3,2)[y%4]]
+                blind.putpixel((x,y),(*bytes.fromhex(tint[1:]),pixel[3]))
+        sprites[key]['panes']={'drawn':uri(blind),'glass':uri(mask)}
     # The oven enamel and cabinet paint are independent materials in the original sprite.
     # Give the doors their own five-tone ramp so the joints remain legible in pale finishes.
     companions=dict(sage='#adc0a4',clay='#d7afa0',oak='#d9c4a2',blue='#c4dbea',rose='#dcc2c8',

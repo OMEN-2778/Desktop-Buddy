@@ -4,7 +4,7 @@ function makeWorkshopEditor(assets,m,paint) {
   dialog.innerHTML='<header class="ws-bar"><button data-cmd="undo">撤回</button><button data-cmd="cancel">取消</button><button data-cmd="finish">完工</button></header><section class="ws-shelf"><nav aria-label="家具分类"></nav><div class="ws-cards"></div></section><div class="ws-tools"></div><div class="ws-stage"><canvas aria-label="房屋摆放区域"></canvas><div class="ws-menu" hidden></div></div><div class="ws-colors" hidden></div><output aria-live="polite"></output><section class="ws-confirm" role="alertdialog" hidden></section>';
   const $=s=>dialog.querySelector(s),cv=$('canvas'),menu=$('.ws-menu'),palette=$('.ws-colors'),prompt=$('.ws-confirm'),nav=$('nav'),cards=$('.ws-cards'),tools=$('.ws-tools');
   const groups=['桌子','椅子','沙发','床','橱柜','电器','厨卫','盆栽','挂画','灯具','宠物用品','窗户','门','杂项'];
-  let draft,save,category,tool,selected,placing,hover,press,paper,history,uid,dragged,applyAnswer;
+  let draft,save,category,tool,selected,placing,hover,press,paper,history,uid,dragged,applyAnswer,landscape;
   const button=(name,parent,click,title=name)=>{
     const b=document.createElement('button');b.type='button';b.textContent=name;b.title=title;b.setAttribute('aria-label',title);
     b.onclick=click;parent.append(b);return b;
@@ -15,7 +15,7 @@ function makeWorkshopEditor(assets,m,paint) {
   const copy=o=>structuredClone(o);
   function remember(){history.push(copy(draft));if(history.length>100)history.shift();$('button[data-cmd=undo]').disabled=false;}
   function clear(){menu.hidden=palette.hidden=true;hover=press=placing=selected=null;tool='pick';say('');}
-  function close(){gameAudio.sound('ui-close',.42);dialog.close();document.body.classList.remove('home-workshop-open');draft=null;applyAnswer=null;}
+  function close(){gameAudio.sound('ui-close',.42);dialog.close();document.body.classList.remove('home-workshop-open');draft=null;applyAnswer=null;landscape=null;}
   function confirm(text,action,ok='确定'){
     applyAnswer=action;prompt.replaceChildren();dialog.scrollTop=0;prompt.hidden=false;menu.hidden=palette.hidden=true;
     const label=document.createElement('p');label.textContent=text;prompt.append(label);
@@ -88,6 +88,10 @@ function makeWorkshopEditor(assets,m,paint) {
     const r=dialog.getBoundingClientRect(),a=anchor.getBoundingClientRect();
     node.hidden=false;
     node.style.left=Math.max(4,Math.min(dialog.clientWidth-node.offsetWidth-4,a.left-r.left+a.width/2-node.offsetWidth/2))+'px';
+    if(node.classList.contains('wall-finish')){
+      const avail=Math.max(a.top-r.top,r.bottom-a.bottom)-9;
+      node.style.maxHeight=Math.max(75,avail)+'px';
+    }else node.style.maxHeight='';
     const y=a.top-r.top+dialog.scrollTop-node.offsetHeight-4;
     const above=y>=dialog.scrollTop;
     node.style.top=(above?y:a.bottom-r.top+dialog.scrollTop+3)+'px';
@@ -106,14 +110,18 @@ function makeWorkshopEditor(assets,m,paint) {
         const [oldColor,oldPattern='plain']=paper.split('|');
         paper=isColor?id+'|'+oldPattern:oldColor+'|'+id;
         for(const el of group.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el===b));
+        if(isColor)for(const sample of patternsRow.querySelectorAll('canvas'))paint.paperSample(sample.getContext('2d'),id,sample.dataset.pattern);
         gameAudio.sound('fabric',.36);
       };
       for(const [id,[name,tint]] of Object.entries(paint.papers)){
         const b=button('',colorsRow,()=>choose(id,colorsRow,b,true),name);
         b.className='ws-swatch';b.style.setProperty('--chip',tint);b.setAttribute('aria-pressed',String(id===color));
       }
-      for(const [id,name] of Object.entries({plain:'素面',stripe:'细条',sprig:'碎叶',tile:'瓷砖',brick:'砖墙',plank:'木板'})){
-        const b=button(name,patternsRow,()=>{choose(id,patternsRow,b,false);palette.hidden=true;});b.setAttribute('aria-pressed',String(id===pattern));
+      for(const [id,name] of Object.entries(paint.patterns)){
+        const b=button('',patternsRow,()=>{choose(id,patternsRow,b,false);palette.hidden=true;},name);
+        b.className='ws-pattern';b.setAttribute('aria-pressed',String(id===pattern));
+        const sample=paint.canvas(24,18);sample.dataset.pattern=id;sample.setAttribute('aria-hidden','true');
+        paint.paperSample(sample.getContext('2d'),color,id);b.append(sample);
       }
       popup(palette,anchor);return;
     }
@@ -152,7 +160,7 @@ function makeWorkshopEditor(assets,m,paint) {
     menu.style.setProperty('--lift',above>=0?'4px':'-4px');
     draw();
   }
-  const contents=item=>draft.items.filter(i=>m.spec(i).layer==='top' && m.support(draft,i)?.id===item.id);
+  const contents=item=>draft.items.filter(i=>m.layer(i)==='top' && m.support(draft,i)?.id===item.id);
   function point(e){
     const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*cv.height/r.height;
     const floor=Math.min(draft.floors-1,Math.max(0,Math.floor((cv.height-3-y)/m.pitch)));
@@ -188,7 +196,17 @@ function makeWorkshopEditor(assets,m,paint) {
     cv.width=W;cv.height=m.height(draft);const ctx=cv.getContext('2d');paint.shell(ctx,draft);
     const moving=press?.item && dragged?press.item:null, ghosts=hover&&(moving||placing)?moveSet(moving||placing,hover,moving):[];
     const hidden=new Set(ghosts.map(i=>i.id));
-    for(const i of m.ordered(draft))if(!hidden.has(i.id))paint.furniture(ctx,draft,i);
+    if(landscape?.height!==cv.height){
+      const kind=weather.kind,heavy=kind==='storm'||kind==='snow'&&weather.heavy;
+      landscape=paint.outside(draft,outdoorNightness(hour()),kind,heavy,0,weather.snowCover,duskState());
+    }
+    const drawItem=(i,alpha=1)=>{
+      paint.furniture(ctx,draft,i,alpha);
+      if(m.spec(i).role.startsWith('win_')){
+        ctx.globalAlpha=alpha;paint.windowView(ctx,draft,i,landscape,0);ctx.globalAlpha=1;
+      }
+    };
+    for(const i of m.ordered(draft))if(!hidden.has(i.id))drawItem(i);
     if(hover && ['wall','paper','stairs'].includes(tool)){
       const p=hover,y=m.feet(draft,p.floor)-48;
       ctx.fillStyle=tool==='stairs'?'#9f865f88':'#679b9180';
@@ -197,7 +215,7 @@ function makeWorkshopEditor(assets,m,paint) {
       else if(draft.floors>1){const floor=Math.min(p.floor,draft.floors-2),target=m.stairTarget(draft,floor,p.x);
         ctx.globalAlpha=target.blocked?.25:.55;paint.flight(ctx,target.x,m.feet(draft,floor));ctx.globalAlpha=1;}
     }
-    for(const g of ghosts)paint.furniture(ctx,draft,g,.65);
+    for(const g of ghosts)drawItem(g,.65);
     const sel=ghosts[0]||chosen();
     if(sel){ctx.strokeStyle=ghosts.length&&invalid(ghosts)?'#ba554a':'#48776f';ctx.setLineDash([2,2]);ctx.strokeRect(sel.x-.5,m.top(draft,sel)-.5,m.spec(sel).w+1,m.spec(sel).h+1);}
   }

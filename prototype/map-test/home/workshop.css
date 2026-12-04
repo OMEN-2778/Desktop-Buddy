@@ -82,7 +82,13 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
   }
 }
 @keyframes ws-unpack{from{opacity:0;transform:translateY(7px)}70%{opacity:1;transform:translateY(-1px)}to{transform:none}}
-.workshop .wall-finish{display:grid;width:min(320px,calc(100% - 8px));gap:5px}
+.workshop .wall-finish{display:grid;width:min(520px,calc(100% - 8px));grid-template-columns:3fr 2fr;
+  align-content:start;align-items:start;gap:8px;overflow:auto;overscroll-behavior:contain}
+@media(max-width:540px){.workshop .wall-finish{width:min(320px,calc(100% - 8px));grid-template-columns:1fr;gap:5px}}
 .wall-finish [role=group]{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
 .wall-finish strong{width:100%;font-size:12px;line-height:16px;padding-left:4px}
 .wall-finish [aria-pressed=true].ws-swatch{outline:2px solid #365b4a;outline-offset:-3px}
+
+.wall-finish .ws-pattern{padding:3px;display:grid;place-items:center}
+.wall-finish .ws-pattern canvas{width:30px;height:22px;image-rendering:pixelated;border-radius:3px}
+.wall-finish .ws-pattern[aria-pressed=true]{outline:2px solid #365b4a;outline-offset:-2px}

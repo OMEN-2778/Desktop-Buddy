@@ -201,3 +201,67 @@ def wall_collection():
     s.rect(10,4,5,2,P.steel[1]).hline(9,15,6,P.steel[3])
     s.rect(2,22,5,3,P.porcelain[2]).set(5,23,P.clay[2]).hline(2,15,34,P.steel[2])
     yield 'wall_shower','壁挂简式花洒','厨卫','shower',s,'floor'
+
+
+def room_decor():
+    """Small native-pixel decorations with a separate recolorable material."""
+    from friend_furniture import pot
+
+    def flower(s, x, y, petals, center):
+        s.ellipse(x, y, 3, 2.5, petals[0]).ellipse(x, y-1, 2, 1.5, petals[3])
+        s.set(x-1, y-2, petals[-1]).set(x, y, center)
+
+    cherry = Sprite(21, 25)
+    cherry.rect(9, 12, 3, 8, P.walnut[1]).line(10, 17, 4, 9, P.walnut[2])
+    cherry.line(10, 15, 16, 7, P.walnut[3])
+    for x, y in ((5, 8), (8, 4), (12, 3), (16, 6), (11, 8), (3, 11), (15, 10), (18, 8)):
+        flower(cherry, x, y, P.wall_blush, P.wall_blush[2])
+    pot(cherry, 5, 18, 12, 7)
+    yield ('potted_cherry', '樱花盆栽', '盆栽', 'plant_living', cherry, 'floor', P.clay, False, True)
+
+    sunflower = Sprite(12, 16)
+    sunflower.vline(6, 4, 12, P.leaf[1]).line(6, 10, 3, 7, P.leaf[3])
+    sunflower.line(6, 9, 9, 7, P.leaf[2])
+    flower(sunflower, 6, 4, P.mustard, P.walnut[1])
+    pot(sunflower, 2, 11, 8, 5)
+    yield ('potted_sunflower', '向日葵盆栽', '盆栽', 'plant_living', sunflower, 'floor', P.clay, True, False)
+
+    tulips = Sprite(13, 16)
+    for x, y, lean in ((3, 5, 5), (6, 2, 6), (10, 5, 7)):
+        tulips.line(x, y+2, lean, 12, P.leaf[1]).line(lean, 11, x+1, 8, P.leaf[3])
+        tulips.rect(x-1, y, 3, 3, P.wall_blush[0]).set(x, y+1, P.wall_blush[-1])
+        tulips.set(x, y+3, P.wall_blush[1])
+    pot(tulips, 2, 11, 9, 5)
+    yield ('potted_tulips', '郁金香盆栽', '盆栽', 'plant_living', tulips, 'floor', P.clay, True, False)
+
+    lavender = Sprite(15, 18)
+    for x, y, base in ((3, 6, 6), (7, 2, 7), (11, 4, 8)):
+        lavender.line(x, y+3, base, 13, P.leaf[2])
+        lavender.vline(x, y, y+4, P.linen[0]).set(x-1, y+2, P.linen[3]).set(x+1, y+1, P.linen[-1])
+    pot(lavender, 2, 12, 11, 6)
+    yield ('potted_lavender', '薰衣草盆栽', '盆栽', 'plant_living', lavender, 'floor', P.clay, True, True)
+
+    rug = Sprite(30, 8)
+    rug.ellipse(14.5, 3.5, 14.5, 3.5, P.teal[0]).ellipse(14.5, 3.5, 12.5, 2.5, P.teal[2])
+    rug.hline(6, 23, 2, P.teal[3]).hline(7, 22, 5, P.teal[1])
+    for x in range(8, 23, 5):
+        rug.set(x, 3, P.teal[-1]).set(x+1, 4, P.teal[-1])
+    yield ('oval_woven_rug', '椭圆刺绣地毯', '杂项', 'rug', rug, 'rug', P.teal, False, False)
+
+    pen = Sprite(8, 10)
+    for x, y, color in ((2, 0, P.slate[3]), (4, 2, P.mustard[3]), (6, 1, P.teal[3])):
+        pen.vline(x, y, 5, color).set(x, y, P.walnut[1])
+    pen.rect(1, 4, 6, 5, P.clay[0]).rect(2, 5, 4, 4, P.clay[2])
+    pen.vline(2, 5, 8, P.clay[3]).hline(2, 5, 9, P.clay[1])
+    yield ('pencil_cup', '手作陶瓷笔筒', '杂项', 'decor', pen, 'top', P.clay, False, False)
+
+    ball = Sprite(10, 10)
+    ball.ellipse(4.5, 4.5, 4.5, 4.5, P.clay[0]).ellipse(4, 4, 3.5, 3.5, P.clay[2])
+    ball.line(2, 2, 4, 1, P.clay[4]).line(3, 1, 7, 8, P.clay[0])
+    ball.line(1, 5, 7, 3, P.clay[1]).set(8, 3, P.clay[1]).set(3, 7, P.clay[1])
+    yield ('basketball', '篮球', '杂项', 'decor', ball, 'floor', P.clay, True, False)
+
+    books = Sprite(14, 8)
+    books.rect(0, 4, 14, 4, P.slate[0]).hline(3, 12, 5, P.oat[4]).hline(3, 12, 6, P.oat[2])
+    books.rect(2, 0, 10, 4, P.teal[0]).hline(3, 10, 0, P.teal[3]).hline(5, 11, 2, P.oat[4])
+    yield ('book_stack', '桌面叠书', '杂项', 'decor', books, 'top', P.teal, False, False)

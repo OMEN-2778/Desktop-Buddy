@@ -27,6 +27,17 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
   try {
     const page=await openPage(browser),dialog=page.getByRole('dialog',{name:'装修房屋',exact:true});
     const click=name=>dialog.getByRole('button',{name,exact:true}).click();
+    const seams=await page.evaluate(()=>{
+      const paint=homeWorkshopPainter({}, {height:()=>62, feet:()=>53, edge:b=>Math.round(10+b*322/8)});
+      const room=paint.canvas(W,62).getContext('2d'),sample=paint.canvas(W,41).getContext('2d');
+      return Object.keys(paint.patterns).filter(pattern=>{
+        paint.shell(room,{floors:1,paper:[Array(8).fill('mistPink|'+pattern)],walls:[],stairs:[]});
+        paint.paperSample(sample,'mistPink',pattern);
+        const actual=room.getImageData(10,7,322,41).data, expected=sample.getImageData(10,0,322,41).data;
+        return actual.some((value,i)=>value!==expected[i]);
+      });
+    });
+    assert.deepEqual(seams,[],'wallpaper should span adjacent bays with a shared pattern origin');
     const originalSave=await page.evaluate(()=>{speed=0;closeGuide();prefs.guided=true;return snapshot();});
     // Open from Buddy's actual hit region while she is still under the blanket.
     const head=await page.evaluate(()=>{const r=view.getBoundingClientRect();return [r.x+(D.sleepLying[0]+7)*r.width/W,r.y+(D.sleepLying[1]+8)*r.height/H];});
@@ -43,7 +54,7 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     await click('完工');assert((await dialog.locator('output').textContent()).includes('没有楼梯'));
     assert.equal(await page.evaluate(()=>sim.t),frozen);
     async function at(x,y,h,drag=null){
-      const canvas=dialog.locator('canvas');
+      const canvas=dialog.locator('.ws-stage canvas');
       await canvas.evaluate((el,ratio)=>{const wrap=el.closest('dialog'),y=el.getBoundingClientRect().top+el.clientHeight*ratio;
         const r=wrap.getBoundingClientRect();if(y<r.top+20||y>r.bottom-20)wrap.scrollTop+=y-(r.top+r.height/2);
       },y/h);
@@ -55,7 +66,13 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     await click('楼梯');
     // Connect second to third beside the original flight, then third to fourth.
     await at(214,139,230);await at(203,84,230);
-    await click('墙纸');await click('覆盆子粉');await click('砖墙');await at(42,25,230);
+    await click('墙纸');
+    assert(await dialog.locator('.wall-finish .ws-swatch').count()>40);
+    const star=dialog.getByRole('button',{name:'星星阵列',exact:true}).locator('canvas');
+    const sample=await star.evaluate(el=>el.toDataURL());
+    await click('覆盆子粉');
+    assert.notEqual(await star.evaluate(el=>el.toDataURL()),sample);
+    await click('砖墙');await at(42,25,230);
     await click('隔墙');await at(90,25,230);
     await click('盆栽');await click('琴叶榕');await click('雾蓝');await at(54,29,230);
     assert.equal(await dialog.locator('.ws-menu img').count(),4);
@@ -66,6 +83,9 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     await click('电器');await click('旋钮老电视');await click('原色');await at(268,36,230);
     assert.match(await dialog.locator('output').textContent(),/桌面/);
     await at(158,36,230);
+    await click('桌子');await click('椭圆茶桌');await click('原色');await at(258,48,230);
+    await click('盆栽');await click('向日葵盆栽');await click('原色');await at(258,42,230);
+    await click('盆栽');await click('郁金香盆栽');await click('原色');await at(301,51,230);
     await click('选取');await at(158,52,230,[179,52]);
     await click('减一层');await dialog.getByRole('alertdialog').getByRole('button',{name:'算了'}).click();
     await click('减一层');await dialog.getByRole('alertdialog').getByRole('button',{name:'移除'}).click();
@@ -81,6 +101,10 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     assert(added.every(i=>i.flip && i.color==='clay'));assert.notEqual(added[0].id,added[1].id);
     const crt=design.items.find(i=>i.kind==='crt'),tea=design.items.find(i=>i.kind==='oval_tea_table');
     assert(crt && tea && crt.support===tea.id);assert(tea.x>154,'table and TV moved together');
+    const sunflower=design.items.find(i=>i.kind==='potted_sunflower');
+    const tulips=design.items.find(i=>i.kind==='potted_tulips');
+    assert(sunflower?.support,'sunflower attached to tea table');
+    assert(tulips && !tulips.support,'tulips can stand on the floor');
     const roam=await page.evaluate(()=>{
       const random=Math.random;
       try{return FLOOR_Y.map((_,floor)=>{Math.random=()=>(floor+.5)/FLOOR_Y.length;
@@ -119,6 +143,46 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
       return {seated:chair[0]>=sofa.x && chair[0]<sofa.x+50,stand,dining,slept,locked};
     });
     assert.deepEqual(checks,{seated:true,stand:true,dining:true,slept:true,locked:true});
+    const renovation=await page.evaluate(()=>{
+      const state=homeLayout.saved,version1=structuredClone(state.free);
+      const tv=version1.items.find(i=>i.kind==='crt');
+      tv.lift-=3;version1.version=1;
+      homeLayout.install({...state,free:version1});
+      const migrated=homeLayout.saved.free.items.find(i=>i.id===tv.id).lift===tv.lift+3;
+      const free=structuredClone(state.free);
+      free.items=free.items.filter(i=>!['computer','keyboard'].includes(i.kind));
+      homeLayout.install({...state,free});workshop.resetActors();fit();
+      const table=free.items.find(i=>i.kind==='table');
+      sim.meal=null;
+      workshop.interact(table);
+      const menu=[ringOf,ringEl.textContent.includes('做饭')];
+      ringPick('forum');ringPick('back');
+      const stayedAtTable=ringOf==='computer'&&ringCenter().x===workshop.itemPoint(table).x;
+      closeRing();startAct('pc_code',true);sim.s=sim.target;sim.mode='act';render();
+      const atTable=homeLayout.saved.free.activity.item===table.id;
+      workshop.resetActors();startAct('computer',true);sim.s=sim.target;sim.mode='act';render();
+      const temp=workshop.available('computer')&&chair.on&&homeLayout.saved.free.activity.item===null;
+      const windowItem=free.items.find(i=>i.kind==='win_living');
+      const read=(x,y,w,h)=>{
+        const k=view.width/W;
+        return Array.from(vctx.getImageData(Math.round(x*k),Math.round(y*k),Math.round(w*k),Math.round(h*k)).data);
+      };
+      const colors=(kind,heavy,hour)=>{
+        weather.kind=kind;weather.heavy=heavy;sim.t=hour*60;render();
+        return read(windowItem.x+10,workshop.top(windowItem)+3,13,15).join(',');
+      };
+      const views=new Set([colors('clear',false,12),colors('clear',false,18),colors('clear',false,23),
+        colors('rain',false,12),colors('storm',true,12),colors('snow',false,12),colors('snow',true,12)]);
+      workshop.resetActors();sim.t=23*60;weather.kind='clear';
+      const roomBrightness=x=>{
+        sim.route=[[x,FLOOR_Y[0]]];sim.s=0;sim.mode='idle';realClock+=1;render();
+        return read(317,FLOOR_Y[0]-44,1,1).slice(0,3).reduce((a,b)=>a+b);
+      };
+      const off=roomBrightness(36),on=roomBrightness(317);
+      homeLayout.install(state);workshop.resetActors();fit();
+      return {migrated,menu,stayedAtTable,atTable,temp,views:views.size,lit:on>off+45};
+    });
+    assert.deepEqual(renovation,{migrated:true,menu:['computer',false],stayedAtTable:true,atTable:true,temp:true,views:7,lit:true});
     const bathChecks=await page.evaluate(()=>{
       const state=homeLayout.saved,free=structuredClone(state.free);
       const door=free.items.find(i=>i.kind==='entry');door.x=38;
@@ -166,6 +230,21 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
       const mats=items.filter(i=>i.kind==='mat'),feeders=items.filter(i=>i.kind==='feeder');
       return [mats.length,feeders.length,petBedX(petState.pets[0]),petBedX(petState.pets[1])];});
     assert.deepEqual(pets.slice(0,2),[2,1]);assert.notEqual(pets[2],pets[3]);
+    const garden=await page.evaluate(()=>{
+      const state=homeLayout.saved,free=structuredClone(state.free);
+      free.items.push({id:'cherry',kind:'potted_cherry',x:15,floor:3,lift:1},
+        {id:'lavender',kind:'potted_lavender',x:291,floor:3,lift:1});
+      homeLayout.install({...state,free});workshop.resetActors();
+      const p=petState.pet;
+      const interaction=['cherry','lavender'].map(id=>{
+        const target=perchLocation('plant',id);
+        p.perch={id:'plant',itemId:id,phase:'on',until:sim.t+10};
+        p.actionUntil=sim.t+10;perchTick(sim.t,sim.t+1);render();
+        return target.itemId===id && p.position.x===target.at[0] && p.position.y===target.at[1];
+      });
+      homeLayout.install(state);workshop.resetActors();return interaction;
+    });
+    assert.deepEqual(garden,[true,true]);
     const formal=await openPage(browser,save,true);
     assert.equal(await formal.evaluate(()=>workshop.active()),true);
     assert.deepEqual(await formal.evaluate(()=>snapshot().homeLayout.free.items),design.items);

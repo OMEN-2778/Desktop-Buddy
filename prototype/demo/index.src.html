@@ -1307,18 +1307,19 @@ function chairSteps() {                                 // 4 dither levels of th
   return chair.steps;
 }
 const chairXY = () => [D.spots.computer[1] - DW / 2 - 3, FLOOR_Y[D.spots.computer[0]] - IMG.fx.chair[0].height + 1];
-function drawChair(ctx) {
+function drawChair(ctx, position=chairXY) {
   const want = sim.mode === "act" && PC_ACTS.includes(sim.act);
   if (want !== chair.on) {                              // appear / vanish with a little sparkle burst
     chair.on = want; chair.t0 = realClock;
-    const [cx, cy] = chairXY();
+    const [cx, cy] = position();
     poof = { t0: realClock, x: cx + 13, y: cy + 15 };
   }
   const k = reduceMotionUI ? 1 : Math.min(1, (realClock - chair.t0) / CHAIR_S);
   const level = Math.ceil((chair.on ? k : 1 - k) * 4);
-  if (level <= 0) return;
-  const [cx, cy] = chairXY();
+  if (level <= 0) return 0;
+  const [cx, cy] = position();
   ctx.drawImage(chairSteps()[level - 1], cx, cy);
+  return level;
 }
 const chairReady = () => realClock - chair.t0 >= CHAIR_S;   // she sits once it's all there
 
@@ -2936,6 +2937,7 @@ const RINGS = {
           ["bed", "去睡觉"], ["rename", "改名字"]],
   phone: [["call", "打电话 ▸", "more"], ["phone_video", "和朋友视频"], ["phone_feed", "刷动态"], ["phone_text", "发消息"], ["phone_game", "玩手机游戏"], ["back", "返回", "back"]],
   call: [["dial:dad", "打给爸爸"], ["dial:mom", "打给妈妈"], ["dial:friend", "打给朋友"], ["back", "返回", "back"]],
+  workshop_table: [["workshop_pc", "使用电脑 ▸", "more"], ["eat", "吃饭"]],
   computer: [["computer", "打游戏"], ["video", "视频聊天 ▸", "more"], ["forum", "逛论坛 ▸", "more"], ["pc_code", "写代码"]],
   // user: video chat with 爸爸 / 妈妈 / a friend, forums by platform (CHATS, chats_text.js)
   // the front door (user): where to go
@@ -3116,7 +3118,8 @@ function ringPick(id) {
   if (id === "call") { openRing("call", "buddy"); return; }
   if (id.startsWith("dial:")) { closeRing(); command("phone_call", chatItem("call", id.slice(5), "call")); return; }
   if (id === "rename") { openRename(); return; }
-  if (id === "video" || id === "forum") { openRing(id, "computer"); return; }
+  if (id === "workshop_pc") { openRing("computer", ringAt); return; }
+  if (id === "video" || id === "forum") { openRing(id, workshop?.active() ? ringAt : "computer"); return; }
   if (id.startsWith("go:")) {
     closeRing();
     if (id === "go:bar" && !barIsOpen()) { showHint("现在酒吧还没开门哦！"); return; }
@@ -3124,7 +3127,7 @@ function ringPick(id) {
     command("go_out");
     return;
   }
-  if (id === "back" && ringOf === "pet_services") { openRing("computer", ringAt); return; }
+  if (id === "back" && (ringOf === "pet_services" || workshop?.active() && ["video", "forum"].includes(ringOf))) { openRing("computer", ringAt); return; }
   if (id === "back") { openRing(ringOf === "call" ? "phone" : ringAt === "computer" ? "computer" : "buddy"); return; }
   if (id === "go_home") { closeRing(); command("go_home"); return; }
   if (id.startsWith("talk:") || id.startsWith("feed:")) {
@@ -3158,7 +3161,7 @@ function ringPick(id) {
     if (sim.needs.energy < 70 || h >= 21 || h < 6) command("sleep"); else speak(pick(T.you.notSleepy), true);
     return;
   }
-  if (PICK[id]) { openPicker(id, pickFrom(id === "computer" ? "computer" : "buddy")); return; }   // a game: choose in the panel
+  if (PICK[id]) { openPicker(id, id === "computer" && workshop?.active() ? ringCenter() : pickFrom(id === "computer" ? "computer" : "buddy")); return; }   // a game: choose in the panel
   command(id);
 }
 

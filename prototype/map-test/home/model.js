@@ -34,11 +34,12 @@ function makeHomeModel(assets) {
     }
     return {x,blocked:!free(x)};
   }
+  const layer = item => spec(item).tabletop && item.support ? 'top' : spec(item).layer;
   const surfaces = item => ['table','stand'].includes(spec(item).role);
   const within = (a,b,c,d) => a<d && b>c;
   const ranks = {wall:0,door:1,rug:2,floor:3,chair:4,front:5,top:6};
   function ordered(plan) {
-    return [...plan.items].sort((a,b)=>ranks[spec(a).layer]-ranks[spec(b).layer]);
+    return [...plan.items].sort((a,b)=>ranks[layer(a)]-ranks[layer(b)]);
   }
   function wallsOn(plan,floor) { return plan.walls.filter(w=>w.floor===floor); }
   function inRoom(plan,floor,x,item) {
@@ -51,29 +52,32 @@ function makeHomeModel(assets) {
   function staircaseAt(plan,floor,bay) {
     return plan.stairs.filter(s=>s.bay===bay && (s.floor===floor || s.floor+1===floor));
   }
-  function support(plan,item,matchHeight=true) {
-    const fits=b=>b.floor===item.floor && surfaces(b) && center(item)>=b.x+1 &&
-      center(item)<b.x+spec(b).w-1 && (!matchHeight || b.lift+spec(b).h===item.lift);
-    return plan.items.find(b=>b.id===item.support && fits(b)) || plan.items.find(fits);
+  function support(plan,item,matchHeight=true,above=null) {
+    const fits=b=>b.id!==item.id && b.floor===item.floor && surfaces(b) && center(item)>=b.x+1 &&
+      center(item)<b.x+spec(b).w-1 && (!matchHeight || b.lift+spec(b).h===item.lift) &&
+      (above===null || above>=b.lift+spec(b).h-2 && above<=b.lift+spec(b).h+spec(item).h+4);
+    const candidates=plan.items.filter(fits);
+    if(above!==null)candidates.sort((a,b)=>Math.abs(above-a.lift-spec(a).h)-Math.abs(above-b.lift-spec(b).h));
+    return candidates.find(b=>b.id===item.support)||candidates[0];
   }
   function collision(plan,item,ignore = new Set([item.id])) {
-    const a=spec(item), x=item.x, end=x+a.w;
+    const a=spec(item), placement=layer(item), x=item.x, end=x+a.w;
     if (x<left || end>right || item.floor<0 || item.floor>=plan.floors) return '摆不进这一层';
     if (wallsOn(plan,item.floor).some(w=>x<w.x+4 && end>w.x)) return '这里隔着一面墙';
     if(a.role==='mat')return '';
-    if(a.layer==='top' && !support(plan,item))return '请放在桌面或矮柜上';
-    for (const s of plan.stairs) if (a.layer!=='wall' && (s.floor===item.floor || s.floor+1===item.floor) &&
+    if(placement==='top' && !support(plan,item))return '请放在桌面或矮柜上';
+    for (const s of plan.stairs) if (placement!=='wall' && (s.floor===item.floor || s.floor+1===item.floor) &&
       !stairClear(stairX(s),x,end-x)) return '给楼梯留条路吧';
-    if (a.layer==='door' && item.floor!==0) return '入户门要放在一楼';
+    if (placement==='door' && item.floor!==0) return '入户门要放在一楼';
     for (const b of plan.items) {
       if (ignore.has(b.id) || b.floor!==item.floor || !within(x,end,b.x,b.x+spec(b).w)) continue;
-      const other=spec(b), pair=[a.layer,other.layer];
+      const other=spec(b), otherLayer=layer(b), pair=[placement,otherLayer];
       if (other.role==='mat')continue;
       if (pair.includes('door')) return '门前要留空';
-      if (a.layer==='rug' || other.layer==='rug') { if(a.layer===other.layer)return '地垫叠在一起了'; continue; }
-      if (pair.includes('wall') && a.layer!==other.layer) continue;
-      if (pair.includes('front') && a.layer!==other.layer) continue;
-      if (pair.includes('chair') && a.layer!==other.layer && (surfaces(b)||surfaces(item))) continue;
+      if (placement==='rug' || otherLayer==='rug') { if(placement===otherLayer)return '地垫叠在一起了'; continue; }
+      if (pair.includes('wall') && placement!==otherLayer) continue;
+      if (pair.includes('front') && placement!==otherLayer) continue;
+      if (pair.includes('chair') && placement!==otherLayer && (surfaces(b)||surfaces(item))) continue;
       if (!within(item.lift,item.lift+a.h,b.lift,b.lift+other.h)) continue;
       return '这里已经有东西啦';
     }
@@ -85,8 +89,9 @@ function makeHomeModel(assets) {
     item.x=Math.max(left,Math.min(right-def.w,2*Math.round((x-def.w/2)/2)));
     item.lift=def.layer==='wall' ? Math.max(1,Math.min(49-def.h,Math.round(above-def.h/2))) :
       def.layer==='front'||def.layer==='rug' ? -3 : 1;
-    if (def.layer==='top') {
-      const surface=support(plan,item,false);
+    if (def.layer==='top'||def.tabletop) {
+      item.support=null;
+      const surface=support(plan,item,false,above)||(def.layer==='top'?support(plan,item,false):null);
       item.support=surface?.id||null;
       if(surface)item.lift=surface.lift+spec(surface).h;
     }
@@ -95,7 +100,7 @@ function makeHomeModel(assets) {
   function check(plan, checkSupports=true) {
     const missing=[];
     const has=(...roles)=>plan.items.some(i=>roles.includes(spec(i).role));
-    if(checkSupports && plan.items.some(i=>spec(i).layer==='top' && !support(plan,i)))missing.push('有桌面物件缺少支撑');
+    if(checkSupports && plan.items.some(i=>layer(i)==='top' && !support(plan,i)))missing.push('有桌面物件缺少支撑');
     if (!has('front_door')) missing.push('一楼需要一扇入户门');
     if (!has('bed')) missing.push('缺一张可以睡觉的床');
     if (!has('table')) missing.push('没有可以吃饭的地方');
@@ -107,7 +112,7 @@ function makeHomeModel(assets) {
     return missing;
   }
   function valid(raw) {
-    if (raw?.version!==1 || !Number.isInteger(raw.floors) || raw.floors<1 || raw.floors>4 ||
+    if (![1,2].includes(raw?.version) || !Number.isInteger(raw.floors) || raw.floors<1 || raw.floors>4 ||
         !['items','walls','stairs','paper'].every(k=>Array.isArray(raw[k]))) return false;
     const floor=f=>Number.isInteger(f)&&f>=0&&f<raw.floors;
     const bay=b=>Number.isInteger(b)&&b>=0&&b<8;
@@ -118,6 +123,16 @@ function makeHomeModel(assets) {
     return raw.stairs.every(s=>s&&floor(s.floor)&&floor(s.floor+1)&&bay(s.bay)) &&
       raw.walls.every(w=>w&&floor(w.floor)&&Number.isInteger(w.x)&&w.x>left&&w.x<right) &&
       raw.paper.every(row=>Array.isArray(row)&&row.length===8&&row.every(p=>typeof p==='string')) && raw.paper.length===raw.floors;
+  }
+  function upgrade(raw) {
+    if(raw.version>=2)return;
+    for(const item of raw.items.filter(i=>layer(i)==='top')){
+      const base=raw.items.find(b=>spec(b).rise && b.floor===item.floor &&
+        center(item)>=b.x+1 && center(item)<b.x+spec(b).w-1 && (!item.support || item.support===b.id) &&
+        b.lift+spec(b).h-spec(b).rise===item.lift);
+      if(base){item.lift+=spec(base).rise;item.support=base.id;}
+    }
+    raw.version=2;
   }
   function fromLegacy(legacy,base,offsets) {
     const roomFor=(x,f)=>Object.keys(base.roomX).find(k=>{const [st,a,b]=base.roomX[k];return st===f&&x>=a&&x<b;})||'stairs';
@@ -136,7 +151,7 @@ function makeHomeModel(assets) {
     }
     const stairLeft=base.stair.x0+offsets.stairs.dx;
     if(stairLeft>left)for(let f=0;f<2;f++)walls.push({floor:f,x:stairLeft-4});
-    return {version:1,floors:2,items,walls,stairs:[{floor:0,x:base.stair.x+offsets.stairs.dx,bay:bayAt(base.stair.x+offsets.stairs.dx)}],paper};
+    return {version:2,floors:2,items,walls,stairs:[{floor:0,x:base.stair.x+offsets.stairs.dx,bay:bayAt(base.stair.x+offsets.stairs.dx)}],paper};
   }
   function route(plan,fx,fy,tx,ty) {
     const level=y=>Math.max(0,Math.min(plan.floors-1,Math.round((feet(plan,0)-y)/pitch)));
@@ -153,5 +168,5 @@ function makeHomeModel(assets) {
     }
     points.push([tx,ty]);return points;
   }
-  return {left,right,pitch,edge,bayAt,height,feet,spec,center,top,stairX,stairHalf,stairClear,stairTarget,ordered,inRoom,sameRoom,staircaseAt,support,collision,snap,check,valid,fromLegacy,route};
+  return {left,right,pitch,edge,bayAt,height,feet,spec,layer,upgrade,center,top,stairX,stairHalf,stairClear,stairTarget,ordered,inRoom,sameRoom,staircaseAt,support,collision,snap,check,valid,fromLegacy,route};
 }

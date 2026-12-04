@@ -1,10 +1,13 @@
 function makeHomeWorkshop(assets) {
   const m=makeHomeModel(assets), paint=homeWorkshopPainter(assets,m);
   let plan=null, picked=null, acting=null, seat=null, table=null, tv=null;
-  let openMatId=null, actorLayer=null, cachedShell=null;
+  let openMatId=null, actorLayer=null, cachedShell=null, chairPoint=null, temporarySetup=null;
+  let lightClock=0;
+  const roomLights=new Map();
+  const lampRoles=['floor_lamp','bed_lamp','desk_lamp','sconce','pendant'];
   const active=()=>!!plan && sim.place==='home' && !atFriendHome() && !friendHousePreview;
   const byId=id=>plan?.items.find(i=>i.id===id);
-  const role=i=>m.spec(i).role;
+  const role=i=>i&&m.spec(i).role;
   const roles={
     cook:['stove'],eat:['table'],snack:['fridge'],sleep:['bed'],bath:['bathtub','shower'],toilet:['toilet'],
     wash:['vanity','stove'],towel:['towel'],read:['bookshelf'],dress:['wardrobe'],art:['art'],
@@ -50,7 +53,9 @@ function makeHomeWorkshop(assets) {
   function install(raw){
     plan=m.valid(raw) && !m.check(raw,false).length?structuredClone(raw):null;
     picked=acting=seat=table=tv=null;cachedShell=null;
+    roomLights.clear();chairPoint=temporarySetup=null;
     if(!plan)return;
+    m.upgrade(plan);
     const chairIndex=assets.initial.findIndex(i=>i.kind==='chair'&&i.flip===true);
     const chair=byId('f'+chairIndex);
     if(chair?.kind==='chair' && chair.flip===undefined)chair.flip=true;
@@ -68,13 +73,56 @@ function makeHomeWorkshop(assets) {
     }
     anchors();
   }
+  function computerFor(item){
+    if(!item)return null;
+    if(item.kind==='keyboard'){
+      const surface=m.support(plan,item,false);
+      return surface&&byRole('computer').find(i=>i.kind==='computer' && m.support(plan,i,false)?.id===surface.id);
+    }
+    if(role(item)==='computer')return item;
+    return byRole('computer').find(i=>i.kind==='computer' && m.support(plan,i,false)?.id===item.id);
+  }
+  function tabletopComputer(base){
+    if(role(base)!=='table' && role(base)!=='stand')return null;
+    const w=m.spec({kind:'computer'}).w, end=base.x+m.spec(base).w-w;
+    const lift=base.lift+m.spec(base).h;
+    // Dining chairs sit in front of the work surface and can overlap it in projection.
+    const chairs=new Set(byRole('guest_chair').map(i=>i.id));
+    let best=null;
+    for(let x=base.x;x<=end;x++){
+      const item={id:'temporary',kind:'computer',x,floor:base.floor,lift,support:base.id};
+      if(m.collision(plan,item,chairs))continue;
+      const center=x+w/2;
+      if(best===null||Math.abs(center-m.center(base))<Math.abs(best-m.center(base)))best=center;
+    }
+    return best;
+  }
+  function tempDeskPoint(source){
+    const w=m.spec({kind:'desk'}).w, candidates=[];
+    for(let floor=0;floor<plan.floors;floor++)for(let x=m.left+w/2;x<=m.right-w/2;x+=2){
+      if(!m.collision(plan,{id:'temporary',kind:'desk',x:x-w/2,floor,lift:1}))candidates.push({x,floor});
+    }
+    const cost=p=>distance({x:p.x,y:m.feet(plan,p.floor)},source);
+    return candidates.reduce((best,p)=>!best||cost(p)<cost(best)?p:best,null)||
+      {floor:storeyOfY(source.y),x:Math.max(m.left+w/2,Math.min(source.x,m.right-w/2))};
+  }
   function target(act,fallback){
     const wanted=roles[act];
     if(!wanted)return fallback;
     let preferred=byId(picked);
     picked=null;
     const source=here();
-    if(act==='eat' && homeMeal())preferred=byId(table)||preferred;
+    if(PC_ACTS.includes(act)){
+      const chosen=preferred && ['table','computer'].includes(role(preferred));
+      const monitor=chosen?computerFor(preferred):nearest(byRole('computer').filter(i=>i.kind!=='keyboard'),source);
+      const stand=chosen?(preferred.kind==='keyboard'?m.support(plan,preferred,false):preferred):null;
+      const surface=monitor?null:tabletopComputer(stand);
+      const base=monitor||(surface!==null?stand:null);
+      const p=base?{floor:base.floor,x:surface??m.center(base)}:tempDeskPoint(stand?pos(stand):source);
+      acting=base?.id??null;seat=null;
+      return [p.floor,p.x];
+    }
+    if(act==='eat' && homeMeal() && role(preferred||byId(table))!=='table')preferred=byId(table);
     let i=preferred && wanted.includes(role(preferred))?preferred:nearest(byRole(...wanted),source);
     if(act==='sleep' && heroSleepingOnSofa())i=byRole('sofa')[0]||i;
     if(!i)return [storeyOfY(source.y),source.x];
@@ -109,16 +157,19 @@ function makeHomeWorkshop(assets) {
       if(r==='computer')openRing('computer',{x:where.x,y:m.top(plan,i)+m.spec(i).h/2});
       else openPicker(r==='tv'?'tv':'read',where);return;
     }
-    if(['table','stove','fridge'].includes(r)){
-      if(r==='table'&&homeMeal())command('eat');
-      else if(r==='stove'&&cookSaved())command('cook',cookItemOf(cookSaved()));
+    if(r==='table'){
+      openRing(homeMeal()?'workshop_table':'computer',{x:where.x,y:m.top(plan,i)});
+      return;
+    }
+    if(['stove','fridge'].includes(r)){
+      if(r==='stove'&&cookSaved())command('cook',cookItemOf(cookSaved()));
       else openPicker('cook',where);
       return;
     }
     if(r==='mat'){openMatId=i.id;openPetMatColors();return;}
     if(r==='feeder'){openPetFeeder();return;}
     if(['win_bed','win_study','win_living'].includes(r)){i.state=WINDOW_NEXT[i.state||'closed'];cachedShell=null;gameAudio.sound('fabric',.5);autoSave();return;}
-    if(['floor_lamp','bed_lamp','desk_lamp','sconce','pendant'].includes(r)){i.on=!i.on;cachedShell=null;gameAudio.sound('switch',.5);autoSave();return;}
+    if(lampRoles.includes(r)){i.on=!(i.on??automaticLamp(i,here(),nightness(hour())));cachedShell=null;gameAudio.sound('switch',.5);autoSave();return;}
     if(r==='mug'){command('sip_water');return;}
     if(r==='clock'){speak(fmt(sim.t),true);return;}
     if(r==='music'){command('play_instrument');return;}
@@ -128,6 +179,52 @@ function makeHomeWorkshop(assets) {
     const act={shower:'bath',washer:'wash',stand:'art',cupboard:'art'}[r]||CLICK_ACT[r];
     if(act)command(act);
   }
+  function automaticLamp(item,hero,light){
+    return light>.05 && ['sconce','pendant'].includes(role(item)) && sim.mode!=='down' &&
+      !(sim.mode==='act'&&sim.act==='sleep') && m.inRoom(plan,storeyOfY(hero.y),hero.x,item);
+  }
+  function shadeRooms(ctx,light,hero,awake){
+    const fade=Math.max(0,Math.min(1,(realClock-lightClock)*7));
+    lightClock=realClock;
+    if(!light){roomLights.clear();return;}
+    const floor=storeyOfY(hero.y);
+    const lamps=plan.items.filter(i=>i.on && lampRoles.includes(role(i)));
+    ctx.save();ctx.globalCompositeOperation='source-atop';
+    const shade=(x,y,w,h,alpha)=>{
+      ctx.fillStyle='rgba(20,23,63,'+alpha+')';ctx.fillRect(x,y,w,h);
+    };
+    for(let f=0;f<plan.floors;f++){
+      const y=m.feet(plan,f)-50, walls=plan.walls.filter(w=>w.floor===f).map(w=>w.x+2).sort((a,b)=>a-b);
+      const bounds=[0,...walls,W];
+      for(let n=0;n<bounds.length-1;n++){
+        const x=bounds[n],end=bounds[n+1],id=f+':'+x;
+        const occupied=awake && floor===f && hero.x>=x && hero.x<end;
+        const manual=lamps.some(i=>i.floor===f && m.center(i)>=x && m.center(i)<end);
+        const want=occupied?1:manual?.68:0,previous=roomLights.get(id)??want;
+        const level=previous+(want-previous)*fade;
+        roomLights.set(id,level);
+        shade(x,y,end-x,m.pitch,light*(.54-level*.48));
+      }
+    }
+    ctx.restore();
+  }
+  function computerSetup(hero,item){
+    const monitor=computerFor(item);
+    if(monitor)return {x:monitor.x,y:m.top(plan,monitor)};
+    const base=['table','stand'].includes(role(item))?item:null;
+    const h=m.spec({kind:'computer'}).h;
+    if(base)return {x:Math.round(hero.x-8),y:m.top(plan,base)-h,keyboard:true};
+    const x=Math.round(hero.x-17),y=Math.round(hero.y-m.spec({kind:'desk'}).h-1);
+    return {desk:{x,y},x:x+9,y:y-h,keyboard:true};
+  }
+  function temporaryComputer(ctx,setup,alpha){
+    if(!setup || !alpha || !setup.keyboard)return;
+    ctx.save();ctx.globalAlpha=alpha;
+    if(setup.desk)ctx.drawImage(paint.images.desk,setup.desk.x,setup.desk.y);
+    ctx.drawImage(paint.images.computer,setup.x,setup.y);
+    ctx.drawImage(paint.images.keyboard,setup.x+2,setup.y+paint.images.computer.height-1);
+    ctx.restore();
+  }
   function render(){
     const h=m.height(plan), light=nightness(hour());
     if(!actorLayer || actorLayer.height!==h)actorLayer=paint.canvas(W,h);
@@ -135,23 +232,27 @@ function makeHomeWorkshop(assets) {
     // Cache the static house. Only actors, active furnishings and open doors
     // need to be repainted on each animation frame.
     const hero=here(), doors=plan.walls.filter(w=>Math.abs(w.x-hero.x)<12&&Math.abs(m.feet(plan,w.floor)-hero.y)<12);
-    const sway=plan.items.some(i=>i.state==='open'&&!m.spec(i).panes)?Math.floor(realClock*2)%3:0;
-    const key=doors.map(w=>w.floor+':'+w.x).join(',')+'|'+(light>.5)+'|'+sway;
+    const windows=plan.items.filter(i=>role(i).startsWith('win_'));
+    const moving=!reduceMotionUI && windows.some(i=>i.state==='open'&&!m.spec(i).panes);
+    const sway=moving?[0,1,2,1][Math.floor(realClock*2.2)%4]:0;
+    const kind=weather.kind,heavy=kind==='storm'||kind==='snow'&&weather.heavy;
+    const tick=kind==='clear'||reduceMotionUI||!windows.some(i=>i.state!=='drawn')?0:Math.floor(realClock*8);
+    const phase=outdoorNightness(hour()), dusk=duskState();
+    const snow=weather.snowCover;
+    const lit=new Set(plan.items.filter(i=>lampRoles.includes(role(i)) && (i.on??automaticLamp(i,hero,light))).map(i=>i.id));
+    const key=JSON.stringify([doors.map(w=>[w.floor,w.x]),[...lit],phase>.68,dusk.strength>.25,dusk.mode,snow>.45,kind,heavy,tick,sway]);
     if(!cachedShell || cachedShell.key!==key){
       const c=paint.canvas(W,h),bg=c.getContext('2d');paint.shell(bg,plan,doors.length?[hero]:[]);
+      const landscape=windows.length?paint.outside(plan,phase,kind,heavy,tick,snow,dusk):null;
       for(const i of m.ordered(plan)){
         paint.furniture(bg,plan,i);
         const r=role(i),y=m.top(plan,i);
-        if(i.on && IMG.ov[r]){
-          if(i.kind===r)bg.drawImage(paint.sprite(i,IMG.ov[r]),i.x,y);
+        if(r.startsWith('win_'))paint.windowView(bg,plan,i,landscape,sway);
+        if(lit.has(i.id)){
+          if(i.kind===r && IMG.ov[r])bg.drawImage(paint.sprite(i,IMG.ov[r]),i.x,y);
           else{
             bg.save();bg.filter='brightness(1.35) sepia(.28)';bg.drawImage(paint.sprite(i),i.x,y);bg.restore();
           }
-        }
-        if(i.state && i.state!=='closed' && IMG.win[r]){
-          const state=i.state==='drawn'?'drawn':light>.5?'night':'day';
-          const frame=paint.images[i.kind+'-'+state]||IMG.win[r][state==='drawn'?state:state+sway];
-          if(frame)bg.drawImage(paint.sprite(i,frame),i.x,y);
         }
       }
       cachedShell={key,canvas:c};
@@ -164,6 +265,17 @@ function makeHomeWorkshop(assets) {
     }else tvPlayback.playing=false;
     const i=byId(acting),act=sim.mode==='act'?sim.act:null;
     const fr=activityFrame(realClock*1000), full={expr:'neutral',look:0,bob:0,sway:0,wave:null,...fr.f};
+    const pc=PC_ACTS.includes(act);
+    if(pc){
+      chairPoint={x:hero.x,y:hero.y};
+      temporarySetup=computerSetup(hero,i);
+    }
+    const chairLevel=drawChair(ctx,()=>{
+      const p=chairPoint||hero;
+      return [Math.round(p.x-DW/2-3),Math.round(p.y)-IMG.fx.chair[0].height+1];
+    });
+    temporaryComputer(ctx,temporarySetup,chairLevel/4);
+    if(!pc && !chairLevel)temporarySetup=null;
     drawSleepoverBedding(ctx);drawHomeGuest(ctx);drawOutingFriend(ctx);drawPetActor(ctx);
     if(sim.mode==='down'){ctx.drawImage(lyingBody({...full,expr:'sleepy'}),Math.round(hero.x)-14,Math.round(hero.y)-17);drawRevive(ctx);}
     else if(act==='sleep' && !drawHeroSleepover(ctx,full)){
@@ -194,10 +306,9 @@ function makeHomeWorkshop(assets) {
     if(hoverId){const hovered=byId(hoverId);if(hovered)drawObjectHover(ctx,paint.sprite(hovered),hovered.x,m.top(plan,hovered));}
     drawPetActor(ctx,true);
     if(act==='cook'&&i)ctx.drawImage(frameOf(IMG.fx.cook,8),i.x+18,m.top(plan,i)-9);
-    if(act && PC_ACTS.includes(act)&&i){
-      const monitor=i.kind==='keyboard'?nearest(byRole('computer').filter(k=>k.kind!=='keyboard'&&m.sameRoom(plan,k,i)),pos(i)):i;
+    if(pc && chairLevel && temporarySetup){
       const frames=act==='computer'?(IMG.mon[sim.item?.screen]||Object.values(IMG.mon)[Math.floor(realClock/8)%3]):IMG.app[act.slice(3)];
-      if(monitor&&frames)ctx.drawImage(frameOf(frames,act==='computer'?5:act==='pc_video'?2:3),monitor.x+2,m.top(plan,monitor)+2);
+      if(frames)ctx.drawImage(frameOf(frames,act==='computer'?5:act==='pc_video'?2:3),temporarySetup.x+2,temporarySetup.y+2);
     }
     if(i&&(act==='water_living'||act==='water_study'))ctx.drawImage(frameOf(IMG.fx[act],6),i.x,m.top(plan,i)-6);
     if(act==='sleep'&&!sleepoverChatAwake())ctx.drawImage(frameOf(IMG.fx.sleep_z,4),D.sleepLying[0]+8,D.sleepLying[1]-12);
@@ -205,7 +316,7 @@ function makeHomeWorkshop(assets) {
       const t=byId(table)||byRole('table')[0],pic=sim.meal?.pic&&dishPic(sim.meal.pic);
       if(t){const food=pic?.complete&&pic.naturalWidth?pic:frameOf(IMG.fx.meal,4);ctx.drawImage(food,m.center(t)-(food.width>>1),m.top(plan,t)-food.height+2);}
     }
-    if(light){ctx.save();ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(49,54,85,'+(light*.24)+')';ctx.fillRect(0,0,W,h);ctx.restore();}
+    shadeRooms(ctx,light,hero,act!=='sleep' && sim.mode!=='down');
     if(fr.emote && sim.mode!=='down')ctx.drawImage(emoteCanvas(fr.emote),Math.round(hero.x+3),Math.round(hero.y-DH-13));
     drawClickFx(ctx);drawMailBubble(ctx);
     vctx.imageSmoothingEnabled=false;vctx.clearRect(0,0,view.width,view.height);vctx.drawImage(actorLayer,0,0,view.width,view.height);
@@ -215,6 +326,10 @@ function makeHomeWorkshop(assets) {
     Object.assign(sim,{route:[[x,y]],s:0,target:0,crossing:[],mode:'idle',act:null,idleUntil:sim.t+1,queue:[],chosen:null,windup:null,player:false,pendingLog:null,talk:null,item:null,sleepPlace:null});
     for(const p of petState.pets)if(p.status==='home')Object.assign(p,{position:{x,y},motion:null,perch:null,interaction:null,carried:false,reservedUntil:0});
     hoverId=null;glow=null;poof=null;
+  }
+  function petPlant(id=null){
+    const candidates=plan.items.filter(i=>m.spec(i).petPlant && m.layer(i)!=='top');
+    return id?candidates.find(i=>i.id===id):candidates[Math.floor(Math.random()*candidates.length)];
   }
   function petFurniture(r,pet=petState.pet){
     if(!plan)return null;
@@ -247,10 +362,16 @@ function makeHomeWorkshop(assets) {
   return {active,install,render,target,room,interact,resetActors,load:paint.load,
     get retarget(){return picked && picked!==acting;},get hasPlan(){return !!plan;},get editing(){return editor.opened;},get height(){return plan?m.height(plan):H;},
     saved:()=>plan?{...structuredClone(plan),activity:{item:acting,table,tv,seat}}:null,
-    available:act=>!roles[act]||!!byRole(...roles[act]).length,
+    available:act=>PC_ACTS.includes(act)||!roles[act]||!!byRole(...roles[act]).length,
     hit:(x,y)=>paint.hit(plan,x,y),route:(...args)=>m.route(plan,...args),
     storey:y=>Math.max(0,Math.min(plan.floors-1,Math.round((m.feet(plan,0)-y)/m.pitch))),
-    top:i=>m.top(plan,i),
+    top:i=>m.top(plan,i),itemPoint:pos,
+    drawPetInPlant(ctx,i,draw){
+      const y=m.top(plan,i)+9;
+      ctx.save();ctx.beginPath();ctx.rect(i.x,0,m.spec(i).w,y);ctx.clip();draw();ctx.restore();
+      ctx.save();ctx.beginPath();ctx.rect(i.x,y,m.spec(i).w,m.spec(i).h);ctx.clip();
+      ctx.drawImage(paint.sprite(i),i.x,m.top(plan,i));ctx.restore();
+    },
     roomForNewPet(){return !plan || furnishPets({...plan,items:[...plan.items]},PetRules.activeCount(petState)+1);},
     selectedMatPoint(){const i=byId(openMatId);return i?pos(i):null;},
     supplyPetKit(){if(plan){furnishPets(plan);cachedShell=null;}},
@@ -261,7 +382,7 @@ function makeHomeWorkshop(assets) {
       const x=spots[Math.floor(Math.random()*spots.length)]??m.center(byRole('front_door')[0]);
       return {x,y:m.feet(plan,floor)};
     },
-    petItem:r=>petFurniture(r),
+    petItem:r=>petFurniture(r),petPlant,
     petPoint:(r,p)=>{const i=petFurniture(r,p);return i?pos(i):null;},
     releasePetKit(){if(!plan)return;const remaining=PetRules.activeCount(petState);
       for(const r of ['mat','feeder']){const items=byRole(r);const keep=r==='mat'?remaining:Math.min(1,remaining);
@@ -282,6 +403,10 @@ function makeHomeWorkshop(assets) {
         speak('当前家里有活动，暂时不能装修～',true);return;
       }
       const draft=plan?structuredClone(plan):m.fromLegacy(legacy,base,map);
+      if(!plan)for(const i of draft.items){
+        if(i.kind in windowState && windowState[i.kind]!=='closed')i.state=windowState[i.kind];
+        if(i.kind in lamps)i.on=lamps[i.kind];
+      }
       furnishPets(draft);
       resetActors();
       editor.open(draft,next=>{save(next);resetActors();fit();autoSave();});

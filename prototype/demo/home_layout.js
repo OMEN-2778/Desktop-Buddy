@@ -41,7 +41,7 @@ const homeLayout = (() => {
       const style = raw?.furniture?.[id];
       if (Object.hasOwn(choices, style)) result.furniture[id] = style;
     }
-    if (raw?.free?.version===1) result.free=JSON.parse(JSON.stringify(raw.free));
+    if ([1,2].includes(raw?.free?.version)) result.free=JSON.parse(JSON.stringify(raw.free));
     return result;
   }
   function placement(plan) {
