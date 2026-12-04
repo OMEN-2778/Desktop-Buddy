@@ -26,42 +26,54 @@ function homeWorkshopPainter(assets,m) {
     sageGray:['苔灰','#9ea99c','#818e80'], plaster:['砂岩米','#c8b6a5','#aa9785']});
   const patterns={plain:'素面',stripe:'细条',sprig:'碎叶',tile:'瓷砖',brick:'砖墙',plank:'木板',
     stars:'星星阵列',cloud:'云朵阵列',diamond:'棱形阵列',dots:'波点',check:'方格'};
-  function wallpaper(ctx,x,y,w,h,color,style,legacyTile=false){
+  const motifs={
+    sprig:[[0,0,1,3],[-1,-1,1,1],[1,0,1,1]], stars:[[-2,0,5,1],[0,-2,1,5]],
+    cloud:[[-2,-1,4,1],[-3,0,7,2],[0,-2,2,1]],
+    diamond:Array.from({length:7},(_,row)=>[Math.abs(row-3)-3,row-3,7-2*Math.abs(row-3),1]),
+    dots:[[0,0,2,2]], check:[[-1,-1,3,3]]
+  };
+  function wallpaper(ctx,x,y,w,h,color,style,legacyTile=false,walls=[]){
     const [,base,shade]=papers[color]||papers.warm;
     const rect=(x,y,w,h,c=shade)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
-    // All bays share the same horizontal pattern origin. Clip at a bay's
-    // edges so even motifs split between two different colors stay aligned.
-    const first=(step,offset=0)=>offset+Math.floor((x-offset)/step)*step;
-    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    const seams=(width,offset,top,height)=>{
+      const count=Math.max(1,Math.round(w/width));
+      for(let n=0;n<count;n++){
+        const j=x+Math.round((n+offset)*w/count);
+        if(j>x && j<x+w-1)rect(j,top,1,height);
+      }
+    };
     rect(x,y,w,h,base);
     if(style==='tile'){
       const top=y+Math.round(h*.54);
       rect(x,top,w,y+h-top,legacyTile?'#dedbd2':base);
       for(let row=0;top+row*7<y+h;row++){
-        rect(x,top+row*7,w,1);
-        for(let j=first(10,(row%2)*5);j<x+w;j+=10)rect(j,top+1+row*7,1,6);
+        const start=top+row*7;
+        rect(x,start,w,1);
+        seams(10,(row%2)/2,start+1,Math.min(6,y+h-start-1));
       }
     }else if(style==='stripe'||style==='ink'){
-      for(let j=first(6,3);j<x+w;j+=6)rect(j,y,1,h);
+      seams(6,.5,y,h);
     }else if(style==='brick'||style==='plank'){
       const step=style==='brick'?7:10,span=style==='brick'?16:32;
-      for(let row=0;row<h/step;row++){
-        rect(x,y+row*step,w,1);
-        for(let j=first(span,(row%2)*span/2);j<x+w;j+=span)rect(j,y+1+row*step,1,step-1);
+      for(let start=y,row=0;start<y+h;start+=step,row++){
+        rect(x,start,w,1);
+        seams(span,(row%2)/2,start+1,Math.min(step-1,y+h-start-1));
       }
-    }else if(style!=='plain'){
-      const step=style==='check'?6:12;
-      for(let row=-1;row<h/step;row++)for(let a=first(step,row%2===0?step/2:0);a<x+w+4;a+=step){
-        const b=y+row*step+step/2;
-        if(style==='sprig'||style==='wine'){rect(a,b,1,3);rect(a-1,b-1,1,1);rect(a+1,b,1,1);}
-        if(style==='stars'){rect(a-2,b,5,1);rect(a,b-2,1,5);}
-        if(style==='cloud'){rect(a-2,b-1,4,1);rect(a-3,b,7,2);rect(a,b-2,2,1);}
-        if(style==='diamond')for(let k=-3;k<=3;k++)rect(a-3+Math.abs(k),b+k,7-2*Math.abs(k),1);
-        if(style==='dots'){rect(a,b,2,2);}
-        if(style==='check'){rect(a,b,3,3);}
+    }else{
+      const motif=motifs[style==='wine'?'sprig':style];
+      if(!motif)return;
+      const step=style==='check'?6:12,count=Math.max(1,Math.floor(w/step));
+      const left=Math.min(...motif.map(p=>p[0])),right=Math.max(...motif.map(([x,,w])=>x+w));
+      const top=Math.min(...motif.map(p=>p[1])),bottom=Math.max(...motif.map(([,y,,h])=>y+h));
+      // Each bay contains complete motifs with breathing room on both edges.
+      // Legacy partitions can fall inside a bay, so keep their edges clear too.
+      for(let row=0,b=y+step/2;b<y+h;b+=step,row++)for(let n=0;n<count;n++){
+        const a=x+Math.floor((n+.5)*w/count)+(row%2?-1:1)*(style==='check'?1:2);
+        if(a+left<=x || a+right>=x+w || b+top<=y || b+bottom>=y+h)continue;
+        if(walls.some(w=>a+left<w.x+5 && w.x-1<a+right))continue;
+        for(const [dx,dy,mw,mh] of motif)rect(a+dx,b+dy,mw,mh);
       }
     }
-    ctx.restore();
   }
   function paperSample(ctx,color,pattern){
     wallpaper(ctx,0,0,ctx.canvas.width,ctx.canvas.height,color,pattern);
@@ -113,16 +125,16 @@ function homeWorkshopPainter(assets,m) {
     const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
     rect(4,0,334,h-1,'#30292c');rect(6,2,330,h-5,'#65595a');
     for(let f=0;f<plan.floors;f++){
-      const y=m.feet(plan,f)-48;
+      const y=m.feet(plan,f)-48, walls=plan.walls.filter(w=>w.floor===f);
       for(let b=0;b<8;b++){
         const x=m.edge(b),w=m.edge(b+1)-x, saved=plan.paper[f][b],[color,pattern]=saved.split('|'),[,,shade]=papers[color]||papers.warm;
         const style=pattern??({wine:'sprig',ink:'stripe',sprig:'sprig',stripe:'stripe',tile:'tile'}[color]||'plain');
-        wallpaper(ctx,x,y+2,w,41,color,style,!pattern);rect(x,y,w,2,shade);
+        wallpaper(ctx,x,y+2,w,41,color,style,!pattern,walls);rect(x,y,w,2,shade);
         rect(x,y+43,w,2,shade);rect(x,y+45,w,1,'#ae9580');rect(x,y+46,w,5,style==='tile'?'#c5c2b8':'#b99069');
         rect(x,y+47,w,1,style==='tile'?'#e6e2d9':'#dcbb92');rect(x+Math.min(w-1,13+b%3*6),y+48,1,3,style==='tile'?'#aba9a2':'#987251');
       }
       rect(8,y+51,326,2,'#4a3c39');rect(8,y+53,326,1,'#766661');
-      for(const w of plan.walls.filter(w=>w.floor===f)){
+      for(const w of walls){
         const open=openWalls.some(p=>Math.abs(p.y-m.feet(plan,f))<10 && Math.abs(p.x-w.x)<12);
         rect(w.x,y-2,4,open?11:55,'#544848');rect(w.x+1,y-2,1,open?11:55,'#7b6b65');
         if(open){rect(w.x,y+8,4,2,'#493934');rect(w.x+3,y+10,2,34,'#aa8e73');}
@@ -135,32 +147,72 @@ function homeWorkshopPainter(assets,m) {
     const c=canvas(W,m.height(plan)),ctx=c.getContext('2d');
     const night=phase>0.68, overcast=kind!=='clear';
     const horizon=m.feet(plan,0)-31;
-    const sky=night?['#24385c','#3e5a7c','#607d94']:dusk.strength>.25?
-      (dusk.mode==='rose'?['#817ba5','#d79dba','#ffd0bd']:['#827ea4','#d6a2a2','#ffcca2']):
-      ['#87b6d3','#a8cee0','#cfdfdf'];
+    const evening=!night && dusk.strength>.25;
+    const sky=night?['#253452','#354d73','#49678c','#6c839c']:evening?
+      (dusk.mode==='rose'?['#7779a2','#aa8aaf','#e9aebb','#fbd1c2']:['#777b9c','#b88f9d','#eead9b','#ffdaae']):
+      ['#86b5d6','#a2c9e2','#bcdbeb','#d5e7eb'];
     const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
     for(let y=0;y<horizon+4;y+=4){
-      const depth=Math.max(0,1-(horizon-y)/70);
-      rect(0,y,W,4,sky[Math.min(2,Math.floor(depth*3))]);
+      const depth=Math.max(0,1-(horizon-y)/78);
+      rect(0,y,W,4,sky[Math.min(3,Math.floor(depth*4))]);
     }
-    if(night && !overcast){
-      for(let i=0;i<80;i++)rect(Math.floor(hash(i+54)*W),Math.floor(hash(i+156)*horizon),1,1,i%3?'#a0b4c5':'#d8d8d4');
-    }else{
-      for(let i=0;i<23;i++){
-        const x=Math.floor(hash(i+15)*W),y=Math.floor(hash(i+119)*Math.max(1,horizon-7));
-        const w=8+Math.floor(hash(i+6)*13),color=overcast?(night?'#40536e':'#bed0d8'):(dusk.strength>.25?'#f1c3bf':'#e2edf0');
-        rect(x+3,y,w-5,1,color);rect(x,y+1,w,2,color);rect(x+2,y+3,w-4,1,color);
+    function disc(x,y,r,color){
+      for(let row=-r;row<=r;row++){
+        const width=Math.floor(Math.sqrt(r*r-row*row));
+        rect(x-width,y+row,width*2+1,1,color);
       }
     }
-    const grass=snow>.45?['#b8cad3','#e1ebee','#a2b9c2']:night?
-      ['#405a52','#5c7462','#304a46']:['#80a879','#a9c58c','#638e6a'];
-    for(let x=0;x<W;x++){
-      const y=horizon+Math.round(Math.sin(x/36)*2+Math.sin(x/13));
-      rect(x,y,1,c.height-y,grass[0]);rect(x,y,1,1,grass[1]);
+    if(night && !overcast){
+      for(let i=0;i<76;i++){
+        const x=Math.floor(hash(i+54)*W),y=Math.floor(hash(i+156)*Math.max(1,horizon-10));
+        rect(x,y,1,1,i%3?'#a0b4c5':'#e8e6d2');
+        if(i%15===0){rect(x-1,y,3,1,'#e8e6d2');rect(x,y-1,1,3,'#e8e6d2');}
+      }
+      const moonY=horizon-(plan.floors>1?57:14);
+      disc(105,moonY,5,'#d5d5bf');
+      disc(107,moonY-2,4,sky[plan.floors>1?1:3]);
+    }else if(evening && !overcast){
+      disc(65,horizon-10,5,'#ffe6b5');
     }
-    for(let i=0;i<95;i++){
-      const x=Math.floor(hash(i+36)*W),y=horizon+4+Math.floor(hash(i+16)*(c.height-horizon-4));
-      rect(x,y,i%3+1,1,grass[i%2+1]);
+    const clouds=night?['#425877','#536a88']:evening?['#c88fa3','#f4c2b7']:
+      ['#acccdf','#e3edf1'];
+    for(let floor=0;floor<plan.floors;floor++)for(let i=0;i<8;i++){
+      const x=i*46-15+(floor%2)*14+Math.floor(hash(i+49*floor)*12);
+      const y=horizon-floor*m.pitch-(i%2?6:14)+Math.floor(hash(i*9+floor)*8);
+      const w=22+Math.floor(hash(i*7+floor)*12);
+      rect(x+3,y+4,w-3,2,clouds[0]);
+      rect(x,y+2,w-2,2,clouds[1]);
+      rect(x+4,y+1,w-9,1,clouds[1]);
+      rect(x+8,y,w-18,1,clouds[1]);
+      rect(x+2,y+8,Math.floor(w/3),1,clouds[0]);
+    }
+    const snowy=kind==='snow'&&heavy||snow>.45;
+    const grass=snowy?['#beced8','#e2ecf0','#9eb4c3']:night?
+      ['#435c56','#6b8471','#334b49']:evening?['#81936d','#b3b77d','#687b5f']:['#84ab78','#acca8c','#638d66'];
+    const ridge=night?'#536f7e':evening?'#a6a195':snowy?'#abbeca':'#9dbdbc';
+    const grove=night?'#4a7065':snowy?'#7e9da4':'#769e83';
+    for(let x=0;x<W;x++){
+      const far=horizon-6+Math.round(Math.sin(x/17)*2+Math.sin(x/43)*3);
+      const near=horizon+Math.round(Math.sin(x/35)*2+Math.sin(x/16));
+      rect(x,Math.min(far,near),1,Math.max(1,near-far+1),ridge);
+      rect(x,near,1,c.height-near,grass[0]);
+      const slope=near+6+Math.round(Math.sin(x/21)*2);
+      rect(x,slope,1,1,grass[1]);
+    }
+    for(let i=0;i<17;i++){
+      const x=i*22+4+Math.floor(hash(i+203)*10);
+      const ground=horizon+5+Math.floor(hash(i+361)*5),height=4+Math.floor(hash(i+361)*5);
+      const y=ground-height;
+      rect(x,ground-3,1,4,grass[2]);
+      rect(x-2,y+2,5,height-3,grove);
+      rect(x-1,y+1,3,1,snowy?grass[1]:grove);
+      rect(x,y,1,1,snowy?grass[1]:grove);
+      rect(x+1,y+3,1,2,grass[1]);
+    }
+    for(let i=0;i<85;i++){
+      const x=Math.floor(hash(i+36)*W),y=horizon+9+Math.floor(hash(i+16)*(c.height-horizon-9));
+      rect(x,y,1+i%3,1,grass[i%2+1]);
+      if(i%6===0)rect(x,y-1,1,1,snowy?'#f0f4f5':night?'#8b9a79':evening?'#ddc998':'#eee1a7');
     }
     if(overcast){
       const rain=isRain(kind);

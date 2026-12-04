@@ -46,7 +46,11 @@ function makeWorkshopEditor(assets,m,paint) {
       ['−','减一层',()=>{if(draft.floors===1)return;
         const remove=()=>{remember();const f=--draft.floors;draft.items=draft.items.filter(i=>i.floor<f);draft.walls=draft.walls.filter(w=>w.floor<f);draft.stairs=draft.stairs.filter(s=>s.floor+1<f);draft.paper.pop();clear();refresh();};
         if(draft.items.some(i=>i.floor===draft.floors-1))confirm('该层房间还有家具，是否移除？',remove,'移除');else remove();}],
-      ['┃','隔墙',()=>switchTool('wall')],['▟','楼梯',()=>switchTool('stairs')],['▧','墙纸',()=>{switchTool('paper');if(tool==='paper')colors(tools.children[4],true);}],
+      ['┃','隔墙',()=>switchTool('wall')],['▟','楼梯',()=>switchTool('stairs')],['▧','墙纸',()=>{
+        if(tool!=='paper')switchTool('paper');
+        if(palette.hidden)colors(tools.children[4],true);
+        else palette.hidden=true;
+      }],
       ['↖','选取',()=>{clear();refresh();}]];
     const buttons=controls.map(([,name,fn])=>{
       const b=button(name,tools,fn),img=document.createElement('img');

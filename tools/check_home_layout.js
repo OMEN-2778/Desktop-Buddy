@@ -28,16 +28,35 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     const page=await openPage(browser),dialog=page.getByRole('dialog',{name:'装修房屋',exact:true});
     const click=name=>dialog.getByRole('button',{name,exact:true}).click();
     const seams=await page.evaluate(()=>{
-      const paint=homeWorkshopPainter({}, {height:()=>62, feet:()=>53, edge:b=>Math.round(10+b*322/8)});
-      const room=paint.canvas(W,62).getContext('2d'),sample=paint.canvas(W,41).getContext('2d');
-      return Object.keys(paint.patterns).filter(pattern=>{
-        paint.shell(room,{floors:1,paper:[Array(8).fill('mistPink|'+pattern)],walls:[],stairs:[]});
-        paint.paperSample(sample,'mistPink',pattern);
-        const actual=room.getImageData(10,7,322,41).data, expected=sample.getImageData(10,0,322,41).data;
-        return actual.some((value,i)=>value!==expected[i]);
-      });
+      const model={height:()=>62,feet:()=>53,edge:b=>Math.round(10+b*322/8)};
+      const paint=homeWorkshopPainter({},model);
+      const room=paint.canvas(W,62).getContext('2d');
+      const paper=[Array(8).fill('mistPink|stars')];
+      const render=walls=>paint.shell(room,{floors:1,paper,walls,stairs:[]});
+      const pixel=(x,y)=>Array.from(room.getImageData(x,y,1,1).data).join(',');
+      const failures=[];
+      for(const pattern of Object.keys(paint.patterns)){
+        paper[0].fill('mistPink|'+pattern);
+        render([]);
+        for(let b=0;b<8;b++){
+          const x=model.edge(b),width=model.edge(b+1)-x;
+          const sample=paint.canvas(width,41).getContext('2d');
+          paint.paperSample(sample,'mistPink',pattern);
+          const actual=room.getImageData(x,7,width,41).data,expected=sample.getImageData(0,0,width,41).data;
+          if(actual.some((value,i)=>value!==expected[i]))failures.push([pattern,b]);
+          if(['stars','cloud','diamond','dots','sprig','check'].includes(pattern)){
+            const base=pixel(x,7);
+            for(let y=7;y<48;y++)if(pixel(x,y)!==base||pixel(x+width-1,y)!==base)failures.push([pattern,b,y]);
+          }
+        }
+      }
+      paper[0].fill('mistPink|stars');
+      render([]);
+      const base=pixel(10,13),wholeStar=pixel(17,13)!==base;
+      render([{x:19,floor:0}]);
+      return {failures,wholeStar,clearAtOldWall:pixel(17,13)===base};
     });
-    assert.deepEqual(seams,[],'wallpaper should span adjacent bays with a shared pattern origin');
+    assert.deepEqual(seams,{failures:[],wholeStar:true,clearAtOldWall:true});
     const originalSave=await page.evaluate(()=>{speed=0;closeGuide();prefs.guided=true;return snapshot();});
     // Open from Buddy's actual hit region while she is still under the blanket.
     const head=await page.evaluate(()=>{const r=view.getBoundingClientRect();return [r.x+(D.sleepLying[0]+7)*r.width/W,r.y+(D.sleepLying[1]+8)*r.height/H];});
@@ -73,6 +92,12 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     await click('覆盆子粉');
     assert.notEqual(await star.evaluate(el=>el.toDataURL()),sample);
     await click('砖墙');await at(42,25,230);
+    const palette=dialog.locator('.wall-finish');
+    assert.equal(await palette.isVisible(),false);
+    await click('墙纸');
+    assert.equal(await palette.isVisible(),true,'one click reopens the wallpaper palette after painting');
+    assert.equal(await dialog.getByRole('button',{name:'砖墙',exact:true}).getAttribute('aria-pressed'),'true');
+    await click('墙纸');assert.equal(await palette.isVisible(),false);
     await click('隔墙');await at(90,25,230);
     await click('盆栽');await click('琴叶榕');await click('雾蓝');await at(54,29,230);
     assert.equal(await dialog.locator('.ws-menu img').count(),4);
