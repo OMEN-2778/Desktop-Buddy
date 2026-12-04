@@ -124,7 +124,8 @@ async function openPage(browser, save, formal = false) {
       window.summerLodge.drawShower=(ctx,t)=>{seen.push(homeLayout.saved.free.activity.item);original(ctx,t);};
       try{for(const shower of free.items.slice(-2)){
         workshop.resetActors();workshop.interact(shower);
-        sim.s=sim.target;arrive();render();
+        const request=sim.windup;if(request?.act!=='bath')throw Error('shower did not request bath');
+        sim.windup=null;startAct(request.act,true);sim.s=sim.target;arrive();render();
       }}finally{window.summerLodge.drawShower=original;homeLayout.install(state);workshop.resetActors();}
       return [anchored,seen.includes('shower1'),seen.includes('shower2')];
     });
