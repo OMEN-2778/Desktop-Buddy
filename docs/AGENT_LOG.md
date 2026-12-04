@@ -1903,3 +1903,5 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
 - Not tested: real Mac hardware; Windows >100% DPI awaiting player feedback.
 
 - 主屋装修内测：独立家具目录、八段隔墙与四层楼、像素工具栏。茶几可承托老电视，宠物用品跟随领养、房屋和存档。桌上物跟随承托物移动，铺床花纹按布面裁切。测试入口在主屋的小人菜单。
+
+- 桌面正式版开放主屋装修。压缩后的正式页面已覆盖常规和小窗口操作、旧正式存档首次装修和重载、草帽湾游泳恢复、栗尾市加载及对白任务存档。

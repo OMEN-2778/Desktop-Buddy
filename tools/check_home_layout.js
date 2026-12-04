@@ -8,7 +8,7 @@ const formalHtml = readFileSync(process.argv[3] || "desktop/dist/index.html", "u
 const errors = [];
 const original = "living,stairs,kitchen/bath,bedroom,stairs,study";
 
-async function openPage(browser, save, formal = false) {
+async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE === "1") {
   const viewport = process.env.HOME_LAYOUT_COMPACT ? {width:360,height:300} : {width:1280,height:900};
   const page = await browser.newPage({viewport,reducedMotion:"reduce"});
   page.on("pageerror", error=>errors.push(error.stack));
@@ -27,7 +27,7 @@ async function openPage(browser, save, formal = false) {
   try {
     const page=await openPage(browser),dialog=page.getByRole('dialog',{name:'装修房屋',exact:true});
     const click=name=>dialog.getByRole('button',{name,exact:true}).click();
-    const originalSave=await page.evaluate(()=>{speed=0;return snapshot();});
+    const originalSave=await page.evaluate(()=>{speed=0;closeGuide();prefs.guided=true;return snapshot();});
     // Open from Buddy's actual hit region while she is still under the blanket.
     const head=await page.evaluate(()=>{const r=view.getBoundingClientRect();return [r.x+(D.sleepLying[0]+7)*r.width/W,r.y+(D.sleepLying[1]+8)*r.height/H];});
     await page.mouse.click(...head);
@@ -162,7 +162,7 @@ async function openPage(browser, save, formal = false) {
       return [mats.length,feeders.length,petBedX(petState.pets[0]),petBedX(petState.pets[1])];});
     assert.deepEqual(pets.slice(0,2),[2,1]);assert.notEqual(pets[2],pets[3]);
     const formal=await openPage(browser,save,true);
-    assert.equal(await formal.evaluate(()=>!!workshop),false);
+    assert.equal(await formal.evaluate(()=>workshop.active()),true);
     assert.deepEqual(await formal.evaluate(()=>snapshot().homeLayout.free.items),design.items);
     await page.evaluate(old=>restore(old),originalSave);assert.equal(await page.evaluate(()=>workshop.active()),false);
     assert.deepEqual(errors,[]);console.log('PASS · person menu, frozen clock, floor limits, linked stairs, paper, partitions, paint, mirror, drag, copy, undo, confirmations, travel, bed, seats, meals, guests, beta/formal saves');

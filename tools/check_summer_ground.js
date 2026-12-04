@@ -16,7 +16,7 @@ const assert = require("node:assert/strict");
       ? route.fulfill({contentType:"text/html; charset=utf-8",body:html}) : route.abort());
     await page.goto("http://bay.test/");
     await page.waitForFunction(()=>booted&&seasonMapTest.state.summer.state.loaded);
-    assert.equal(await page.evaluate(() => !HOME_LAYOUT_ENABLED && typeof makeHomeWorkshop === "undefined"), true);
+    assert.equal(await page.evaluate(() => HOME_LAYOUT_ENABLED && !!workshop), true);
     const result = await page.evaluate(async () => {
       const c=seasonMapTest.state.summer, s=c.state;
       closeGuide();

@@ -148,7 +148,7 @@ def main():
     assert 'seasonalTest' not in page,'run tools/make_demo.py first'
     layout_flag = 'const HOME_LAYOUT_ENABLED = false;'
     assert page.count(layout_flag) == 1, 'expected the default-off house layout flag'
-    if not RELEASE:
+    if not MOBILE:
         from workshop_assets import catalogue, ui_skin, tool_icons
         workshop_dir = ROOT / 'prototype/map-test/home'
         workshop_src = '\n'.join((workshop_dir / (name + '.js')).read_text() for name in ('model','paint','editor','runtime'))
