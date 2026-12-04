@@ -130,6 +130,25 @@ async function openPage(browser, save, formal = false) {
       return [anchored,seen.includes('shower1'),seen.includes('shower2')];
     });
     assert.deepEqual(bathChecks,[true,true,true]);
+    const actions=await page.evaluate(()=>{
+      const saved=homeLayout.saved, free=structuredClone(saved.free);
+      for(const [n,kind] of ['front_washer','acoustic_guitar','ferry','slipcover_sofa'].entries()){
+        free.items.push({kind,id:'extra'+n,x:20+60*n,lift:kind==='ferry'?18:1,floor:3});
+      }
+      homeLayout.install({...saved,free});
+      const results=[];
+      for(const [kind,act] of Object.entries({bathtub:'bath',tv:'tv',toilet:'toilet',computer:'pc_video',stove:'cook',table:'eat',bed:'sleep',plant_living:'water_living',front_washer:'laundry',acoustic_guitar:'play_instrument',ferry:'art',slipcover_sofa:'guest_seat'})){
+        if(act==='eat')sim.meal={createdAt:sim.t,pic:null};const i=free.items.find(q=>q.kind===kind);workshop.resetActors();workshop.interact(i);closeRing();closePicker();
+        sim.windup=null;startAct(act,true);sim.s=sim.target;sim.mode='act';render();
+        if(homeLayout.saved.free.activity.item!==i.id)throw Error('wrong target for '+kind);
+        results.push(kind);
+      }
+      for(const kind of ['win_bed','desk_lamp']){
+        const i=free.items.find(q=>q.kind===kind);workshop.interact(i);render();results.push(kind);
+      }
+      homeLayout.install(saved);workshop.resetActors();return results;
+    });
+    console.log('Rendered while in use:',actions.join(', '));
     for(const name of ['团团','圆圆']){
       await page.evaluate(()=>{const offers=PetRules.weekly(petState,sim.t,D.pets.breeds);
         petConfirm(offers.find(o=>!petState.pets.some(p=>o.id===p.id)));});
