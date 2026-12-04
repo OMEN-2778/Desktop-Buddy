@@ -52,7 +52,7 @@ function openPetNotices(message=''){
  }
  const grid=petNode('div',undefined,'pet-grid');
  for(const p of petState.missing){
-  const status=!p.searchReadyAt?'可发布启事':sim.t<p.searchReadyAt?'寻找中':'已找到';
+  const status=p.replaced?'已结束':!p.searchReadyAt?'可发布启事':sim.t<p.searchReadyAt?'寻找中':'已找到';
   const b=petButton('',()=>petNoticeDetails(p.uid),'pet-offer'),c=petNode('canvas');
   c.width=64;c.height=56;paintPetPortrait(c,p.breed);
   b.setAttribute('aria-label',p.name+'，'+status);
@@ -65,7 +65,9 @@ function petNoticeDetails(uid){
  if(!p){openPetNotices();return;}
  const body=petSheet('寻宠启事','confirm'),row=petNode('div',undefined,'pet-options');
  body.append(petNode('p',p.name+' · '+petBreed(p.breed).name));
- if(!p.searchReadyAt){
+ if(p.replaced){
+  body.append(petNode('p','你已经领养了新的宠物，这条寻宠启事已结束。'));
+ }else if(!p.searchReadyAt){
   body.append(petNode('p','发布后等一个游戏日，再回来看看消息。'));
   row.append(petButton('发布启事',()=>{
    if(PetRules.postNotice(petState,uid,sim.t)){
@@ -81,6 +83,7 @@ function petNoticeDetails(uid){
   body.append(petNode('p','找到啦！可以接它回家了。'));
   row.append(petButton('接回家',()=>{
    if(!petIsHome()||!booted||wiping||sim.mode==='down')return;
+   if(p.replaced){petNoticeDetails(uid);return;}
    if(workshop&&!workshop.roomForNewPet()){
     openPetNotices('先在家里给喂食器和窝垫留出位置，再来接它。');return;
    }
@@ -94,7 +97,21 @@ function petNoticeDetails(uid){
  body.append(row);
 }
 function petTraits(p){return (p.activity==='active'?'活跃':'慵懒')+' · '+(p.attachment==='clingy'?'黏人':'独立');}
-function petConfirm(offer){if(petRefusal())return;petSelection=offer;const body=petSheet('宠物领养中心提示','confirm');petSelection=offer;const second=petState.installed&&petState.pets.some(p=>p.status!=='lost');body.append(petNode('p','领养宠物意味着长久的责任，您做好准备了吗？'),petNode('p','记得添粮、陪伴，困了让它好好休息。长期忽略需求，小家伙可能会离家。'),petNode('p',second&&workshop?.active()?'两只小家伙共用一台喂食机，各睡各的窝。':second?'两只小家伙共用一台喂食机，我们会再送您一张睡垫，就放在原来那张的左边。':'我们为您免费提供了喂食机和睡垫，不用客气！'));const row=petNode('div',undefined,'pet-options');row.append(petButton('我明白',()=>petNaming(offer),'pet-positive'),petButton('我再考虑考虑',openPetAdoption));body.append(row);}
+function petConfirm(offer){
+ if(petRefusal())return;
+ const body=petSheet('宠物领养中心提示','confirm');
+ petSelection=offer;
+ const second=PetRules.activeCount(petState)>0;
+ body.append(petNode('p','领养宠物意味着长久的责任，您做好准备了吗？'),
+  petNode('p','记得添粮、陪伴，困了让它好好休息。长期忽略需求，小家伙可能会离家。'),
+  petNode('p',second&&workshop?.active()?'两只小家伙共用一台喂食机，各睡各的窝。':
+   second?'两只小家伙共用一台喂食机，我们会再送您一张睡垫，就放在原来那张的左边。':
+   '我们为您免费提供了喂食机和睡垫，不用客气！'));
+ if(petState.missing.some(p=>!p.replaced))body.append(petNode('p','确认领养后，之前走失的宠物将无法寻回。'));
+ const row=petNode('div',undefined,'pet-options');
+ row.append(petButton('我明白',()=>petNaming(offer),'pet-positive'),petButton('我再考虑考虑',openPetAdoption));
+ body.append(row);
+}
 function petNaming(offer,rename=false){
  if(rename?!petState.pet:petRefusal())return;const body=petSheet(rename?'给宠物改个名字':'给新家人取个名字','name');petSelection=offer;
  const nameRow=petNode('div',undefined,'pet-name-row'),input=petNode('input');input.type='text';input.maxLength=16;input.setAttribute('aria-label','宠物名字');input.placeholder='最多 8 个字';if(rename)input.value=petName();

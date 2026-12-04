@@ -57,6 +57,7 @@ async function noticeMenu(page) {
       const legacy=JSON.parse(JSON.stringify(state));
       delete legacy.missing;
       Object.assign(legacy.pets[0],{status:'lost',returnAt:sim.t,affinity:86});
+      legacy.banUntil=sim.t+5*PetRules.DAY;
       restorePets(legacy);
       homeLayout.open();
     });
@@ -108,7 +109,43 @@ async function noticeMenu(page) {
       petState.pets.length,petState.missing.length,petState.missing[0].uid,
       homeLayout.saved.free.items.filter(i=>i.kit).length
     ]),[0,1,result.uid,0]);
+    // A ready notice closes only when the new adoption actually succeeds.
+    const adoptionSave=structuredClone(saved);
+    adoptionSave.sim.t=adoptionSave.pets.banUntil;
+    adoptionSave.sim.lastDay=Math.floor(adoptionSave.sim.t/1440)+1;
+    const adopt=await open(browser,adoptionSave);
+    const adoption=async()=>{
+      await tapComputer(adopt);
+      await ringItem(adopt,'宠物 ▸').click();
+      await ringItem(adopt,'领养宠物').click();
+      await adopt.locator('.pet-offer').first().click();
+    };
+    await adoption();
+    const warning=adopt.getByText('确认领养后，之前走失的宠物将无法寻回。',{exact:true});
+    await warning.waitFor({timeout:3000});
+    await adopt.getByRole('button',{name:'我再考虑考虑',exact:true}).click();
+    await adopt.getByRole('button',{name:'关闭宠物窗口'}).click();
+    assert.equal(await adopt.evaluate(()=>petState.missing[0].replaced),false);
+    await adoption();
+    await adopt.getByRole('button',{name:'我明白',exact:true}).click();
+    await adopt.getByRole('textbox',{name:'宠物名字'}).fill('杏仁');
+    await adopt.getByRole('button',{name:'就叫这个！',exact:true}).click();
+    const replaced=await adopt.evaluate(()=>snapshot());
+    assert.equal(replaced.pets.pets.length,1);
+    assert.equal(replaced.pets.pets[0].status,'pending');
+    const checkClosed=async(page)=>{
+      await noticeMenu(page);
+      await page.getByRole('button',{name:'栗子，已结束',exact:true}).click();
+      await page.getByText('你已经领养了新的宠物，这条寻宠启事已结束。',{exact:true}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'接回家'}).count(),0);
+      assert.equal(await page.getByRole('button',{name:'发布启事'}).count(),0);
+      assert.equal(await page.evaluate(()=>petState.pets.length),1);
+    };
+    await checkClosed(adopt);
+    await adopt.close();
+    const afterAdoption=await open(browser,replaced);
+    await checkClosed(afterAdoption);
     assert.deepEqual(errorLog,[]);
-    console.log('PASS: legacy loss, no-pet renovation, computer submenu, persisted notice, same pet recovered, supplies and renewed loss');
+    console.log('PASS: legacy loss, renovation, computer submenu, persisted notice, recovery, adoption cancellation and replacement cutoff after reload');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

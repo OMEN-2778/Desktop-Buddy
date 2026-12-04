@@ -22,12 +22,12 @@ const PetRules = (()=>{
  }
  function missingPet(p,lostAt,searchReadyAt=0){
   const {id,uid,breed,name,activity,attachment,arrivalAt,affinity,helped,rescued}=p;
-  return {id,uid,breed,name,activity,attachment,arrivalAt,affinity,helped,rescued,lostAt,searchReadyAt};
+  return {id,uid,breed,name,activity,attachment,arrivalAt,affinity,helped,rescued,lostAt,searchReadyAt,replaced:p.replaced===true};
  }
  function findMissing(s,uid){return s.missing.find(p=>p.uid===uid);}
  function postNotice(s,uid,t){
   const record=findMissing(s,uid);
-  if(!record||record.searchReadyAt)return false;
+  if(!record||record.replaced||record.searchReadyAt)return false;
   record.searchReadyAt=t+DAY;
   return true;
  }
@@ -35,8 +35,8 @@ const PetRules = (()=>{
  const zeroNeeds=()=>({hunger:0,energy:0,company:0});
  function reclaim(s,uid,t){
   const record=findMissing(s,uid);
-  if(!record||!record.searchReadyAt||t<record.searchReadyAt||activeCount(s)>=MAX_PETS||s.pets.some(p=>p.uid===uid))return null;
-  const {lostAt,searchReadyAt,...identity}=record;
+  if(!record||record.replaced||!record.searchReadyAt||t<record.searchReadyAt||activeCount(s)>=MAX_PETS||s.pets.some(p=>p.uid===uid))return null;
+  const {lostAt,searchReadyAt,replaced,...identity}=record;
   const p={...identity,status:'home',needs:returnNeeds(),low:zeroNeeds(),warned:{},motion:null,activityNow:'idle',nextEvent:t+90};
   if(!activeCount(s))s.feeder=900;
   s.pets.push(p);s.installed=true;s.missing=s.missing.filter(p=>p.uid!==uid);
@@ -49,7 +49,9 @@ const PetRules = (()=>{
   s.banUntil=Math.max(s.banUntil,t+7*DAY);s.banWhy='abandon';return true;}
  function adopt(s,offer,name,t){if(refusal(s,t)||!s.offers.some(o=>o.id===offer?.id))return false;name=[...String(name).trim()].slice(0,8).join('');if(!name)return false;
   const o=s.offers.find(o=>o.id===offer.id);s.pets=s.pets.filter(p=>p.status!=='lost');s.sel=Math.min(s.sel,Math.max(0,s.pets.length-1));
-  s.pets.push({...o,uid:o.id+'@'+t,name,status:'pending',arrivalAt:t+DAY,affinity:30,needs:{hunger:100,energy:100,company:100},low:{hunger:0,energy:0,company:0},warned:{},motion:null,activityNow:'idle',nextEvent:t+DAY+120});s.installed=true;s.feeder=900;return true;
+  s.pets.push({...o,uid:o.id+'@'+t,name,status:'pending',arrivalAt:t+DAY,affinity:30,needs:{hunger:100,energy:100,company:100},low:{hunger:0,energy:0,company:0},warned:{},motion:null,activityNow:'idle',nextEvent:t+DAY+120});
+  for(const p of s.missing)p.replaced=true;
+  s.installed=true;s.feeder=900;return true;
  }
  function restore(raw,breeds){const s=fresh();if(!raw||![1,2].includes(raw.version))return s;const ids=new Set(breeds.map(b=>b.id)),number=(n,d=0)=>Number.isFinite(n)?Math.max(0,n):d;
   s.seed=Number.isInteger(raw.seed)?raw.seed>>>0:s.seed;s.week=Number.isInteger(raw.week)?raw.week:-1;s.offers=(Array.isArray(raw.offers)?raw.offers:[]).filter(o=>ids.has(o?.breed)&&['lazy','active'].includes(o.activity)&&['independent','clingy'].includes(o.attachment)).slice(0,12);if(s.offers.length!==12)s.week=-1;
@@ -74,7 +76,11 @@ const PetRules = (()=>{
    seen.add(p.uid);
    const identity={...p,name:[...String(p.name||'团子')].slice(0,8).join(''),arrivalAt:number(p.arrivalAt),
      affinity:clamp(number(p.affinity,30)),activity:p.activity==='active'?'active':'lazy',attachment:p.attachment==='clingy'?'clingy':'independent'};
-   s.missing.push(missingPet(identity,number(p.lostAt),number(p.searchReadyAt)));
+   const lostAt=number(p.lostAt);
+   // Older saves only record an adoption through the delivery date of that pet.
+   const notice=missingPet(identity,lostAt,number(p.searchReadyAt));
+   if(p.replaced===undefined&&lostAt>0&&s.pets.some(pet=>pet.arrivalAt-DAY>=lostAt))notice.replaced=true;
+   s.missing.push(notice);
    if(s.missing.length===MAX_PETS)break;
   }
   s.installed=activeCount(s)>0;
