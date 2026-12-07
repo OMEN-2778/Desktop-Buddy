@@ -584,6 +584,7 @@ function startAct(name, quiet = false) {
   }
   const a = ACTS[name];
   sim.act = name;
+  sim.talk = null;
   const p = here();
   if (sim.place !== "home" && name === "go_home" && sim.place !== "front") { throughDoor("home"); return; }   // no door out there: the bars close where she is
   if (sim.place === "park" && ["bench", "stroll", "park_toilet", "park_eat"].includes(name)) { startParkAct(name); return; }
@@ -2559,9 +2560,9 @@ function fitDiary() {
   di.style.height = diaryGrow ? 48 + diaryGrow + "px" : "";   // it grows upward too
   liftDiary();
 }
-function showSay(text, who = "", speaker = null) {
+function showSay(text, who = "", speaker = null, channel = null) {
   text=spokenText(text);
-  if(who){showPeerSay(text,who,speaker);return;}
+  if(who){showPeerSay(text,who,speaker,{channel});return;}
   if(phoneHolds()){if(sayQueue.length<2)sayQueue.push(text);return;}
   sayShownAt=performance.now();
   text = spaced(text);
@@ -2570,6 +2571,7 @@ function showSay(text, who = "", speaker = null) {
   span.textContent = text;
   if (who) span.prepend(Object.assign(document.createElement("em"), { className: "who", textContent: who }));   // someone else's line
   popSay.classList.toggle("other", !!who);           // ...all of it in the name's lighter colour (user)
+  popSay.classList.toggle("remote-chat", isBubbleChat(channel));
   popSay.title = who + text;
   popBubble(popSay, 5200);
   fitSay();
@@ -4547,7 +4549,7 @@ function playTalk(dt) {
   const raw = tk.lines[st.i++], mark = raw[0], text = fill((mark === ">" || mark === "#" ? raw.slice(1) : raw).trim(), sim.item.vars);
   const who = mark === ">" ? (tk.kind !== "forum" ? `${tk.name}：` : "评论：") : mark === "#" ? `【${CHATS.forum[tk.who].tag}】` : "";
   const speaker=mark==='>'&&tk.kind!=='forum'?socialState.contacts.find(c=>c.id===sim.item.contactId):null;
-  showSay(text, who, speaker);
+  showSay(text, who, speaker, tk.kind);
   (st.said ||= []).push([who, text]);                 // for the diary when it's over (user)
   st.wait = Math.min(4.6, Math.max(2.6, 1.4 + (who + text).length * 0.13));      // seconds of running time per line
 }

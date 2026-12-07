@@ -266,11 +266,12 @@ CHATS.text={};CHAT_ACT.phone_text='text';
 for(const who of ['dad','mom','friend'])CHATS.text[who]={name:who==='dad'?'爸爸':who==='mom'?'妈妈':'{朋友}',talks:TEXT_TALKS.map(([title,lines],i)=>{
  const id=`contact_text_${who}_${i}`;ML[id]={name:'互相惦记',emo:'happy',pts:1,min:90};return {title,lines,id};
 })};
-function socialBusy(replaceAutoChat=false){
+function socialBusy(replaceAutoChat=false,includeQueued=true){
   const ongoing=remoteSocial && (!replaceAutoChat || ![undefined,'self','keep'].includes(remoteSocial.item?.how));
-  const queued=!replaceAutoChat&&(sim.chosen?.item?.talk||sim.windup&&CHAT_ACT[sim.windup.act]);
+  const liveTalk=sim.mode==='act'&&CHAT_ACT[sim.act]&&sim.talk&&sim.talk.i<sim.item?.talk?.lines.length;
+  const queued=includeQueued&&!replaceAutoChat&&(sim.chosen?.item?.talk||sim.windup&&CHAT_ACT[sim.windup.act]);
   return friendVisit?.talk||friendOutingState?.talk||socialState.guest?.talk||socialState.guest?.bedTalk||
-    npcInteraction||life.talkQ||(sim.place==='bar'&&barScene?.chat)||ongoing||sim.talk||queued;
+    npcInteraction||life.talkQ||(sim.place==='bar'&&barScene?.chat)||ongoing||liveTalk||queued;
 }
 function contactTalkUnavailable(manual=false){
   const inTown=manual&&sim.place==='autumn_test';
@@ -343,8 +344,11 @@ function showIncomingCall(){
   drawContactAvatar(incomingCall.querySelector('canvas'),c);incomingCall.classList.remove('accepting','declining');incomingCall.hidden=false;
   moodTalk.classList.add('phone-active');phoneCall.phase='ringing';gameAudio.tick(true);phoneCall.deadline=now+INCOMING_RING_MS;incomingCall.style.setProperty('--call-remaining',1);
   phoneCall.returnFocus=document.activeElement;incomingCall.querySelector('.call-answer').focus({preventScroll:true,focusVisible:false});   // owner 2026-11-09: no dashed focus box on 接听 unless the keyboard moves there
-  phoneCall.timeout=setTimeout(()=>finishIncomingCall(false,true),INCOMING_RING_MS);
+  phoneCall.timeout=setTimeout(autoAnswerIncomingCall,INCOMING_RING_MS);
   c.lastIncoming=sim.t;socialState.nextCall=sim.t+180+Math.random()*300;
+}
+function autoAnswerIncomingCall(){
+  if(phoneCall.phase==='ringing')finishIncomingCall(Math.random()<.8,true);
 }
 function finishIncomingCall(accepted,automatic=false){
   if(phoneCall.phase!=='ringing')return;clearTimeout(phoneCall.timeout);
@@ -382,7 +386,7 @@ function tickSocial(dt,now){
   if(friendHousePreview)return;
   // Real time has one source, independent of the simulation's speed and frame clock.
   const callNow=performance.now();
-  if(phoneCall.phase==='ringing'){incomingCall.style.setProperty('--call-remaining',Math.max(0,(phoneCall.deadline-callNow)/INCOMING_RING_MS));if(callNow>=phoneCall.deadline)finishIncomingCall(false,true);return;}
+  if(phoneCall.phase==='ringing'){incomingCall.style.setProperty('--call-remaining',Math.max(0,(phoneCall.deadline-callNow)/INCOMING_RING_MS));if(callNow>=phoneCall.deadline)autoAnswerIncomingCall();return;}
   if(phoneHolds()||ringGiftThanks())return;
   if(!Number.isFinite(socialState.nextCall))socialState.nextCall=sim.t+210;
   if(phoneCall.phase==='waiting'){
@@ -409,7 +413,7 @@ function tickSocial(dt,now){
       log(fill(tk.end,session.item.vars),null,session.said);if(tk.id)addMood(tk.id,{vars:session.item.vars,diary:false,words:false});if(session.item.how!=='gift')finishContactTalk(session.item.contactId,tk.kind,session.item.how);remoteSocial=null;return;
     }
     const raw=tk.lines[session.i++],other=raw.startsWith('>'),text=fill(other?raw.slice(1).trim():raw,session.item.vars),who=other?`${tk.name}：`:'';
-    showSay(text,who,socialState.contacts.find(c=>c.id===session.item.contactId));session.said.push([who,text]);session.wait=Math.min(4.6,Math.max(2.6,1.4+(who+text).length*.13));
+    showSay(text,who,socialState.contacts.find(c=>c.id===session.item.contactId),tk.kind);session.said.push([who,text]);session.wait=Math.min(4.6,Math.max(2.6,1.4+(who+text).length*.13));
   }
 }
 function socialSnapshot(){return {...socialLifeSnapshot(),giftCalls:giftCalls.slice(),rosterVersion:socialState.rosterVersion,contacts:socialState.contacts.map(c=>({personality:{...personalityOf(c)},personalityBond:{gain:c.personalityBond?.gain||0,days:[...(c.personalityBond?.days||[])]},parentVisitRoll:c.parentVisitRoll||null,parentLastVisit:c.parentLastVisit??null,bedTalkSeen:c.bedTalkSeen||[],contactCounts:Object.fromEntries(SOCIAL_CHANNELS.map(k=>[k,c.contactCounts?.[k]||0])),personalityTalks:c.personalityTalks||0,personalitySeen:c.personalitySeen||[],personalityTextSeen:c.personalityTextSeen||{},id:c.id,name:c.name,family:c.family||null,affinity:c.affinity,look:doll.normalize(c.look),lastContact:c.lastContact??null,gainDay:c.gainDay??null,dailyGain:c.dailyGain||0,memories:c.memories||[],metAt:c.metAt??null,lastSeen:c.lastSeen??null,forgotten:!!c.forgotten,lastIncoming:c.lastIncoming??null,rejectDay:c.rejectDay??null,rejectLoss:c.rejectLoss||0,farewellTried:!!c.farewellTried,farewellPending:!!c.farewellPending,byPlayer:!!c.byPlayer,lastVisitOffer:c.lastVisitOffer??null})),nextCall:socialState.nextCall};}

@@ -321,3 +321,13 @@ html.m #studio .st-persrow .st-personality { flex: none; padding: 4px 8px; font-
 html.m #studio .wardrobe-personality.editing { position: absolute; left: 0; right: 0; top: 50px; bottom: 0; z-index: 9; margin: 0; border-radius: 0 0 14px 14px;
   display: block; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 10px 16px 0; background: var(--panel, #f4f2f8); font-size: 13px; }
 html.m #studio .wardrobe-personality.editing .personality-actions { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: flex-end; padding: 8px 0 10px; background: var(--panel, #f4f2f8); }
+
+html.m .pop.say.remote-chat { background:#d5edd8 !important; border-color:#40845e !important; }
+html.m .peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-bubble { background:#fafafc !important; border-color:#888c94 !important; }
+html.m .peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-avatar {
+  position:relative !important; background-size:70% 100%;
+}
+html.m .peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-avatar canvas {
+  width:70% !important; height:70% !important; top:15%; right:2px;
+}
+html.m .peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-avatar::after { width:46%; height:46%; }

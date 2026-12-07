@@ -16,7 +16,8 @@ function peerSpeaker(who,speaker){
   const contact=socialState.contacts.find(c=>contactName(c)===label||c.name===label);
   return contact||{id:'anonymous_'+label,name:label||'对方',anonymous:true};
 }
-function drawPeerAvatar(speaker){
+function isBubbleChat(channel){return channel==='text'||channel==='video';}
+function drawPeerAvatar(speaker,channel){
   if(speaker.icon){
     const ctx=peerAvatar.getContext('2d');
     const warning=[
@@ -42,7 +43,7 @@ function drawPeerAvatar(speaker){
     const ctx=peerAvatar.getContext('2d');ctx.imageSmoothingEnabled=false;
     ctx.fillStyle='#eef3f1';ctx.fillRect(0,0,40,40);ctx.drawImage(portrait,0,0,20,17,0,2,40,34);return;
   }
-  if(!speaker.anonymous){drawContactAvatar(peerAvatar,speaker);return;}
+  if(!speaker.anonymous||isBubbleChat(channel)){drawContactAvatar(peerAvatar,speaker.anonymous?{forgotten:true}:speaker);return;}
   const ctx=peerAvatar.getContext('2d');ctx.clearRect(0,0,40,40);
   ctx.fillStyle='#edf2f3';ctx.fillRect(0,0,40,40);
   ctx.fillStyle='#a3bfd5';ctx.fillRect(10,28,20,12);ctx.fillRect(6,32,28,8);
@@ -62,7 +63,9 @@ function renderPeerLine(line){
   else if(sinceCue>30000||peerSpeech.cueSpeaker!==line.speaker.id&&sinceCue>3000){gameAudio.sound("ui-message",.20,{gap:3});peerSpeech.cueAt=cueNow;peerSpeech.cueSpeaker=line.speaker.id;}
   peerSpeech.currentText=line.text;peerText.classList.remove('line-out');
   const speaker=line.speaker,name=speaker.anonymous?speaker.name:contactName(speaker);
-  const stageCue=line.icon==='event';
+  const stageCue=line.icon==='event',channel=isBubbleChat(line.channel)?line.channel:'';
+  const previousChannel=peerHud.dataset.channel;
+  peerHud.dataset.channel=channel;
   peerHud.classList.toggle('story-event',stageCue);
   peerHud.classList.toggle('story-themed',!!speaker.color&&!line.icon);
   if(speaker.color)peerHud.style.setProperty('--story-color',speaker.color);
@@ -70,7 +73,7 @@ function renderPeerLine(line){
   if(!stageCue)peerText.prepend(Object.assign(document.createElement('em'),{className:'who',textContent:name+'：'}));
   peerHud.setAttribute('aria-label',stageCue?line.text:name+'的对话');
   peerAvatar.setAttribute('aria-label',stageCue?'提示图标':name+'的头像');peerAvatar.title=stageCue?'':name;
-  if(peerSpeech.speakerId!==speaker.id){drawPeerAvatar(speaker);peerSpeech.speakerId=speaker.id;}
+  if(peerSpeech.speakerId!==speaker.id||previousChannel!==channel){drawPeerAvatar(speaker,channel);peerSpeech.speakerId=speaker.id;}
   fitPeerSpeech();peerSpeech.until=performance.now()+5200;
 }
 function revealPeerLine(){
@@ -102,11 +105,11 @@ function swapPeerPortrait(line){
     grow.onfinish=()=>{if(peerSpeech.portraitMotion===grow)peerSpeech.portraitMotion=null;};
   };
 }
-function showPeerSay(text,who,speaker=null,{swapPortrait=false,story=false,icon=null}={}){
+function showPeerSay(text,who,speaker=null,{swapPortrait=false,story=false,icon=null,channel=null}={}){
   if(!text)return;
   text=spokenText(text);
   const base=peerSpeaker(who,speaker);
-  const line={text,who,story,icon,speaker:icon?{...base,id:'story-icon-'+icon,icon,anonymous:true}:base};peerSpeech.pending=line;
+  const line={text,who,story,icon,channel,speaker:icon?{...base,id:'story-icon-'+icon,icon,anonymous:true}:base};peerSpeech.pending=line;
   if(phoneHolds())return; // Keep identity while an incoming call owns the speech area.
   clearTimeout(peerSpeech.exit);peerSpeech.exit=0;
   if(peerSpeech.phase==='visible'){
@@ -141,7 +144,7 @@ function hidePeerSay(immediate=false){
 function tickPeerSpeech(now){
   if(peerHud.classList.contains('story-speech'))return;
   if(phoneHolds())return;
-  if(peerSpeech.phase==='idle'&&peerSpeech.pending){const line=peerSpeech.pending;showPeerSay(line.text,line.who,line.speaker);return;}
+  if(peerSpeech.phase==='idle'&&peerSpeech.pending){const line=peerSpeech.pending;showPeerSay(line.text,line.who,line.speaker,{channel:line.channel});return;}
   if(!['visible','preparing'].includes(peerSpeech.phase))return;
   if(asleep()||sim.mode==='down'){hidePeerSay();return;}
   // each line stays a while, then the bubble folds away even mid-talk (user); the next line brings it back

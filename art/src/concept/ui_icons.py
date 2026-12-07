@@ -232,3 +232,23 @@ def pixel_surface(kind='panel', dark=False):
         color=P.ink[0] if edge else hi if (x-3,y) not in mask or (x,y-3) not in mask else lo if (x+3,y) not in mask or (x,y+3) not in mask else face
         s.set(x,y,color)
     return s
+
+
+def chat_devices():
+    """Native pixel handset and the two channel badges, lit from top left."""
+    def icon(rows, colors):
+        return Sprite.from_grid('\n'.join(rows), colors)
+    phone = icon([
+        '..dddddddddd..', '.dlllllllllld.', 'dlllldddllllsd',
+        'dlsssssssssssd', *['dlswwwwwwwwssd'] * 12,
+        'dlsssssssssssd', 'dllllwwwllllsd', '.dssssssssssd.', '..dddddddddd..',
+    ], {'d':'#3b414e','l':'#959da8','s':'#626c7a','w':'#e1e8e5'})
+    message = icon([
+        '..dddddd..','.dgllllgd.','dgllllllgd','dglplplpgd',
+        'dgllllllgd','.dggggggd.','..dddgdd..','....dd....',
+    ], {'d':'#2e5848','g':'#5a9f79','l':'#a5dfb6','p':'#345949'})
+    video = icon([
+        '...dddd...','..dhllsd..','.dhhlllsd.','.dhllplsd.',
+        '.dhlpllsd.','..dssssd..','...dssd...','..dhhssd..','.dddddddd.',
+    ], {'d':'#744939','h':'#ffe1b0','l':'#db9a66','s':'#a85945','p':'#654953'})
+    return {'phone':phone,'message':message,'video':video}

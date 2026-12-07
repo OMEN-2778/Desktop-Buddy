@@ -16,7 +16,10 @@ let sheetReturnFocus=null;
 const visitOffer={id:null,reason:null,deadline:0,timer:0,frame:0};
 function cancelVisitOffer(){clearTimeout(visitOffer.timer);cancelAnimationFrame(visitOffer.frame);Object.assign(visitOffer,{id:null,reason:null,deadline:0,timer:0,frame:0});}
 function fitSocialSheet(){socialSheet.classList.toggle('friend-stay-tiny',view.offsetHeight<100);overHouse(socialSheet);socialSheet.style.setProperty('--cs',Math.max(.35,Math.min(1.35,view.offsetHeight/280,view.offsetWidth/500)));}
-function socialDialogHolds(){return !socialSheet.hidden;}
+function socialDialogHolds(){
+  // A resolved visit offer may still be fading out as the game schedules the guest.
+  return !socialSheet.hidden&&(!!visitOffer.id||!socialSheet.matches('.visit-offer.ios-out'));
+}
 function closeSocialSheet(){cancelVisitOffer();socialSheet.hidden=true;if(sheetReturnFocus?.isConnected&&!sheetReturnFocus.closest('[inert]'))sheetReturnFocus.focus({preventScroll:true});}
 function openSocialSheet(title){
   cancelVisitOffer();socialSheet.className='social-sheet';fitSocialSheet();
@@ -148,7 +151,7 @@ function inviteHome(id,proactive=false){
   if(sim.mode==='down')reason='主角晕倒了，先长按唤醒，再邀请朋友吧。';
   else if(asleep())reason='主角正在睡觉，醒来后再邀请朋友吧。';
   else if(socialState.guest){const other=socialState.contacts.find(p=>p.id===socialState.guest.id);reason=`${other?contactName(other):'另一位客人'}${socialState.guest.phase==='scheduled'?'已经在路上了':'还没有离开'}，等这次来访结束再邀请吧。`;}
-  else if(socialBusy())reason='主角正在聊天，聊完这一次后再邀请朋友吧。';
+  else if(socialBusy(false,!proactive))reason='主角正在聊天，聊完这一次后再邀请朋友吧。';
   else if(wiping||cardHolds())reason='先处理完眼前的事情，再邀请朋友吧。';
   else if(sim.needs.energy<20||sim.needs.hunger<20)reason='主角有点饿或累了，先吃点东西、休息好，再招待朋友吧。';
   else if(!c.family&&c.affinity<20)reason=`${c.name}：我们先多聊聊天，熟悉一点再登门吧。`;
@@ -277,7 +280,7 @@ function tickSocialLife(dt){
 function resolveVisitOffer(action,automatic=false){
   if(!visitOffer.id)return;
   const c=socialState.contacts.find(p=>p.id===visitOffer.id),reason=visitOffer.reason;
-  closeSocialSheet();if(!c)return;
+  cancelVisitOffer();closeSocialSheet();if(!c)return;
   if(action==='accept'){
     log(`${automatic?'稍想了一下，':'回应了'}${contactName(c)}「${reason[0]}」的来访请求：${reason[2]}。`);inviteHome(c.id,true);
   }else if(action==='decline'){

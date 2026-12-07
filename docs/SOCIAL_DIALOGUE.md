@@ -82,3 +82,7 @@ UI_THEME=dark UI_DPR=1.25 UI_DESKTOP_SHELL=1 node tools/check_ui_layout.js
 
 Overnight stays, family travel, the study guest chair, spoken-dialogue policy and
 non-saving console previews are described in [HOME_VISITS.md](HOME_VISITS.md).
+
+来电倒计时结束且玩家未作选择时，主角以 80% 概率接听、20% 概率不接。好友来访的后续邀约仍是单独选择。来访接受时以实际在进行的对话和阻断状态判断，已答复面板的退场动画、过期对白和尚未开始的排队聊天都不阻挡预约。
+
+短信和视频对白沿用原有像素气泡和出入场动效。主角使用浅绿底深绿框，对方使用白底灰框。对方头像稍微压住像素手机屏幕边缘，气泡显示在顶层。短信显示绿色聊天气泡角标，视频显示摄像头角标。未知或忘记的头像显示问号。
