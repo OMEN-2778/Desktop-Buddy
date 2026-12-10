@@ -219,7 +219,7 @@ function makeWorkshopEditor(assets,m,paint) {
     const hidden=new Set(ghosts.map(i=>i.id));
     if(landscape?.height!==cv.height){
       const kind=weather.kind,heavy=kind==='storm'||kind==='snow'&&weather.heavy;
-      landscape=paint.outside(draft,outdoorNightness(hour()),kind,heavy,0,weather.snowCover,duskState());
+      landscape=paint.outside(draft,outdoorNightness(hour()),paint.windowWeather(kind,heavy),0,weather.snowCover,duskState(sim.t,'clear'));
     }
     const drawItem=(i,alpha=1)=>{
       paint.furniture(ctx,draft,i,alpha);

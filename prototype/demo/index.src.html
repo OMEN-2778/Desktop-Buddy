@@ -1308,7 +1308,7 @@ function chairSteps() {                                 // 4 dither levels of th
   return chair.steps;
 }
 const chairXY = () => [D.spots.computer[1] - DW / 2 - 3, FLOOR_Y[D.spots.computer[0]] - IMG.fx.chair[0].height + 1];
-function drawChair(ctx, position=chairXY) {
+function drawChair(ctx, position=chairXY, draw=true) {
   const want = sim.mode === "act" && PC_ACTS.includes(sim.act);
   if (want !== chair.on) {                              // appear / vanish with a little sparkle burst
     chair.on = want; chair.t0 = realClock;
@@ -1319,7 +1319,7 @@ function drawChair(ctx, position=chairXY) {
   const level = Math.ceil((chair.on ? k : 1 - k) * 4);
   if (level <= 0) return 0;
   const [cx, cy] = position();
-  ctx.drawImage(chairSteps()[level - 1], cx, cy);
+  if(draw)ctx.drawImage(chairSteps()[level - 1], cx, cy);
   return level;
 }
 const chairReady = () => realClock - chair.t0 >= CHAIR_S;   // she sits once it's all there
@@ -1420,15 +1420,15 @@ function render() {
   }
   if (petAfter) drawPetActor(homeActorsCtx);
   drawPetActor(homeActorsCtx,true);
-  bctx.drawImage(homeActors,0,0);
-  grade(bctx, f, lit);
-  // things that glow on their own: screens, flames, steam
-  if(act==='tv')drawTvPicture(bctx);else tvPlayback.playing=false;
   if (act === "computer") {
     const g = IMG.mon[sim.item?.screen] ? sim.item.screen : Object.keys(IMG.mon)[Math.floor(realClock / 8) % 3];
     bctx.drawImage(frameOf(IMG.mon[g], 5), D.screens.monitor.x, D.screens.monitor.y);
   }
   if (act && act.startsWith("pc_")) bctx.drawImage(frameOf(IMG.app[act.slice(3)], act === "pc_video" ? 2 : 3), D.screens.monitor.x, D.screens.monitor.y);
+  bctx.drawImage(homeActors,0,0);
+  grade(bctx, f, lit);
+  // things that glow on their own: screens, flames, steam
+  if(act==='tv')drawTvPicture(bctx);else tvPlayback.playing=false;
   if (act === "cook") bctx.drawImage(frameOf(IMG.fx.cook, 8), D.fx.cook.x, D.fx.cook.y);
   else if (cookSaved("home") || cookWatch?.k === "home") bctx.drawImage(potStill(), D.fx.cook.x, D.fx.cook.y);   // the half-done dish's pot stays on the stove
   if (homeMeal()) {   // Keep the same dish visible while the player does other things.
