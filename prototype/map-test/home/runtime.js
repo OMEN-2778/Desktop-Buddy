@@ -231,7 +231,10 @@ function makeHomeWorkshop(assets) {
     const ctx=actorLayer.getContext('2d');ctx.clearRect(0,0,W,h);
     // Cache the static house. Only actors, active furnishings and open doors
     // need to be repainted on each animation frame.
-    const hero=here(), doors=plan.walls.filter(w=>Math.abs(w.x-hero.x)<12&&Math.abs(m.feet(plan,w.floor)-hero.y)<12);
+    const hero=here(), doors=plan.walls.filter(w=>{
+      const y=m.feet(plan,w.floor);
+      return Math.abs(w.x-hero.x)<12&&Math.abs(y-hero.y)<12 || petPassingDoor(w.x+2,y);
+    });
     const windows=plan.items.filter(i=>role(i).startsWith('win_'));
     const moving=!reduceMotionUI && windows.some(i=>i.state==='open'&&!m.spec(i).panes);
     const sway=moving?[0,1,2,1][Math.floor(realClock*2.2)%4]:0;
@@ -242,7 +245,7 @@ function makeHomeWorkshop(assets) {
     const lit=new Set(plan.items.filter(i=>lampRoles.includes(role(i)) && (i.on??automaticLamp(i,hero,light))).map(i=>i.id));
     const key=JSON.stringify([doors.map(w=>[w.floor,w.x]),[...lit],phase>.68,dusk.strength>.25,dusk.mode,snow>.45,kind,heavy,tick,sway]);
     if(!cachedShell || cachedShell.key!==key){
-      const c=paint.canvas(W,h),bg=c.getContext('2d');paint.shell(bg,plan,doors.length?[hero]:[]);
+      const c=paint.canvas(W,h),bg=c.getContext('2d');paint.shell(bg,plan,doors);
       const landscape=windows.length?paint.outside(plan,phase,kind,heavy,tick,snow,dusk):null;
       for(const i of m.ordered(plan)){
         paint.furniture(bg,plan,i);

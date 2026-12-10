@@ -367,7 +367,7 @@ function finishIncomingCall(accepted,automatic=false){
         remoteSocial={i:0,wait:0,said:[],item:{contactId:id,how:'gift',vars:{},talk:{kind:'call',name,lines:thanks.lines,end:`和${name}说完了礼物的事。`}}};
         log(`接听了${name}的答谢电话。`);
       }else if(kind==='friend_home'){if(c)finishFriendVisitInvitation(c);}
-      else if(kind==='visit'){if(c)showVisitOffer(c);}
+      else if(kind==='visit'){if(c)showVisitOffer(c,null,true);}
       else if(kind==='farewell'){if(c)showFarewellOffer(c);}
       else if(!startContactTalk(id,kind,true)&&c){log(`记下了${contactName(c)}的来电，等忙完再回拨。`);}
     }else if(!popSay.hidden&&performance.now()-sayShownAt<5200){popBubble(popSay,Math.max(600,5200-(performance.now()-sayShownAt)));}
@@ -402,10 +402,10 @@ function tickSocial(dt,now){
     if(asleep()&&session.item.how!=='gift'||sim.mode==='down'){log(`和${session.item.talk.name}的联系暂时中断，等方便时再聊。`,null,session.said);remoteSocial=null;return;}
     const privacy=contactPrivacyBreak();
     if(privacy){
-      if(!session.pausedFor){session.pausedFor=privacy;hidePeerSay();showSay(privacy==='洗澡'?'我先洗个澡，等会儿接着聊。':'我先去一下卫生间，等会儿接着说。');log(`和${session.item.talk.name}的聊天暂时停一下，先${privacy}。`);}
+      if(!session.pausedFor){session.pausedFor=privacy;hidePeerSay();showSay(privacy==='洗澡'?'我先洗个澡，等会儿接着聊。':'我先去一下卫生间，等会儿接着说。','',null,session.item.talk.kind);log(`和${session.item.talk.name}的聊天暂时停一下，先${privacy}。`);}
       return;
     }
-    if(session.pausedFor){session.pausedFor=null;session.resumeWait=2.6;showSay('回来啦，咱们接着聊。');log(`回来后，接着和${session.item.talk.name}聊刚才的话题。`);return;}
+    if(session.pausedFor){session.pausedFor=null;session.resumeWait=2.6;showSay('回来啦，咱们接着聊。','',null,session.item.talk.kind);log(`回来后，接着和${session.item.talk.name}聊刚才的话题。`);return;}
     if(session.resumeWait>0){session.resumeWait=Math.max(0,session.resumeWait-dt);return;}
     session.wait-=dt;if(session.wait>0)return;
     const tk=session.item.talk;

@@ -126,6 +126,17 @@ function paintPetPortrait(canvas,id){
  if(!petImages.has(id)){ensurePetImage(id).then(()=>paintPetPortrait(canvas,id));return;}const ctx=canvas.getContext('2d'),b=petBreed(id),clip=petClips.get(id)?.get('idle:right'),img=petImages.get(id);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,canvas.width,canvas.height);if(img&&clip)ctx.drawImage(img,0,clip.row*28,32,28,0,0,canvas.width,canvas.height);}
 
 function petPoint(){const p=petState.pet;if(!p)return {x:petBedX(),y:petLivingY()};if(p.carried){const h=buddyFeet();return {x:Math.round(h.x),y:Math.round(h.y)-4};}if(p.walk?.position)return p.walk.position;if(p.motion?.route)return routePos(p.motion.route,p.motion.s);return p.position||{x:petBedX(p),y:petLivingY()};}
+function petPassingDoor(x,y){
+ return petIsHome()&&somePet(p=>{
+  if(p.status!=='home'||p.carried||p.walk||!p.motion)return false;
+  const point=petPoint();
+  return !point.dy&&Math.abs(point.y-y)<1&&Math.abs(point.x-x)<16&&
+    p.motion.route.some(([end,level],i)=>{
+      const start=p.motion.route[i-1];
+      return start&&start[1]===level&&level===y&&Math.min(start[0],end)<=x&&x<=Math.max(start[0],end);
+    });
+ });
+}
 function petWalkTo(x,y,after='idle',duration=20){const p=petState.pet,from=petPoint();p.motion={route:planRoute(from.x,from.y,x,y),s:0,after,duration};p.activityNow='walk';}
 function petStartAction(action,duration){const p=petState.pet;p.animTime=0;p.activityNow=action;if(action==='eat')p.direction='left';p.actionUntil=sim.t+duration;p.motion=null;}
 function petInteract(kind){closePetHud();if(!petCanSee()){closePetPanel();showHint('回到家再陪小家伙玩吧');return;}const p=petState.pet;

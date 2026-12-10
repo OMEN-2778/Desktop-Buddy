@@ -781,7 +781,7 @@ function updateDoors(dtReal) {
     const near = sim.mode === "walk" && !p.dy && d.storey === storey
       && sim.crossing.some(([id, x]) => id === d.id && Math.abs(p.x - x) < 16)
       || sim.place==='home'&&d.storey===0&&socialState.guest&&['entering','leaving'].includes(socialState.guest.phase)&&Math.abs(homeGuestPoint(socialState.guest).x-d.x-2)<16
-      || somePet(p=>petCanSee()&&p.motion&&d.storey===storeyOfY(petPoint().y)&&Math.abs(petPoint().x-d.x-2)<16);
+      || petPassingDoor(d.x+2,FLOOR_Y[d.storey]);
     if (near && st.angle === 0) st.side = sim.facing > 0 ? "r" : "l";
     st.t += dtReal * Math.min(speed, 4);
     if (st.t < 0.06) continue;

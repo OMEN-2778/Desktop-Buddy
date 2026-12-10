@@ -291,14 +291,16 @@ function resolveVisitOffer(action,automatic=false){
     if(!c.family&&Math.random()<.3)socialRejected(c,'的来访请求一直没有得到回应');
   }
 }
-function showVisitOffer(c,reason=null){
+function showVisitOffer(c,reason=null,byPhone=false){
   if(declineJianVisit(c))return;
   // Most visits are simply about company, with a smaller variety of funny excuses.
   if(c.family&&!reason)reason=['想坐车来看看你','这阵子能挪出半天，想坐车去看看你。你今天在家吗？','好呀，我在家等你','这次有点不巧，咱们另约一天'];
   reason||=Math.random()<.45?personalityVisitReason(c):Math.random()<.72?SOCIAL_TEXT.visitReasons[0]:pick(SOCIAL_TEXT.visitReasons.slice(1));
   const sheet=openSocialSheet(`${contactName(c)} · ${reason[0]}`);sheet.classList.add('visit-offer');sheet.querySelector('.social-sheet-close').remove();
   const heading=sheet.querySelector('h3'),copy=document.createElement('div'),portrait=document.createElement('canvas'),p=document.createElement('p'),ignore=document.createElement('button'),actions=document.createElement('div'),clock=document.createElement('i');
-  copy.className='visit-copy';p.textContent='：'+reason[1];copy.append(heading,p);
+  copy.className='visit-copy';p.textContent='：'+reason[1];copy.append(heading);
+  if(byPhone){sheet.classList.add('phone-offer');showSay(reason[1],contactName(c)+'：',c,'call');}
+  else copy.append(p);
   portrait.width=portrait.height=40;portrait.className='visit-portrait';portrait.setAttribute('aria-label',contactName(c)+'的头像');drawContactAvatar(portrait,c);
   ignore.type='button';ignore.className='visit-ignore';ignore.textContent='无视';ignore.onclick=()=>resolveVisitOffer('ignore');
   actions.className='visit-actions';
@@ -310,7 +312,10 @@ function showVisitOffer(c,reason=null){
   actions.querySelector('button').focus({preventScroll:true});
 }
 function showFarewellOffer(c){
-  const sheet=openSocialSheet(`${contactName(c)} · 想聊聊`),p=document.createElement('p');p.textContent=`${contactName(c)}：好久没联系了。你是不是不想再跟我来往了？`;socialContent(sheet).append(p);const choices=document.createElement('div');choices.className='social-choices';sheet.append(choices);
+  const sheet=openSocialSheet(`${contactName(c)} · 想聊聊`);
+  sheet.classList.add('phone-offer');
+  showSay('好久没联系了。你是不是不想再跟我来往了？',contactName(c)+'：',c,'call');
+  const choices=document.createElement('div');choices.className='social-choices';sheet.append(choices);
   for(const [label,keep]of [['认真聊聊',true],['好好告别',false]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{closeSocialSheet();if(keep){c.affinity=Math.max(8,c.affinity+5);c.lastContact=sim.t;c.farewellPending=false;contactsSig='';const text=`和${contactName(c)}通了电话，把之前没说清的事讲开，约好以后有空再联系。`;log(text);addSocialMemory(c,'差一点走散',text);}else removeSocialContact(c,'通完告别电话，两个人没有再约下次。');};choices.append(button);}
 }
 for(const c of socialState.contacts){c.metAt??=sim.t;c.lastSeen??=sim.t;c.memories||=[];}

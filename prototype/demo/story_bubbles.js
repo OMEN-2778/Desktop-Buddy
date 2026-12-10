@@ -43,14 +43,16 @@ function createStorySpeech({view,host=view.parentElement,anchor,speakerFor,onClo
  function show0(speaker,words,{special=true,last=false,advance:next,choices:opts=null,asNpc=false,variant=null}={}){
   if(!open)previous=document.activeElement,busyWas=sayBusy;
   open=true;hero=!asNpc&&speaker===nameOf();advance=opts?null:next;
-  const icon=variant==='event'?'event':opts?'branch':null;
+  const contact=speaker?speakerFor?.(speaker):null;
+  const channel=/(?:（|\()(?:电话|来电)(?:）|\))$/.test(contact?.name||speaker)?'call':null;
+  const icon=variant==='event'?'event':opts&&!channel?'branch':null;
   const npc=hero?null:icon||speaker.split('（')[0];
   const swapPortrait=!!(npc&&previousNpc&&npc!==previousNpc);
   previousNpc=npc;
   peerHud.classList.toggle('quest',!hero&&special);popSay.classList.toggle('quest',hero&&special);
   mark();
   if(hero){if(peerSpeech.phase!=='idle')hidePeerSay();showSay(words);}
-  else{if(!popSay.hidden)popBubble(popSay,0);showPeerSay(words,speaker?speaker+'：':'',speaker?speakerFor?.(speaker):null,{swapPortrait,story:special,icon});}   // her own row stays quiet while someone else talks
+  else{if(!popSay.hidden)popBubble(popSay,0);showPeerSay(words,speaker?speaker+'：':'',contact,{swapPortrait,story:special,icon,channel});}   // her own row stays quiet while someone else talks
   if(hero&&special)gameAudio.sound('ui-story-note',.31,{tag:'story-note',gap:.10});
   more.hidden=!!opts||!next;
   choices.replaceChildren(...(opts||[]).map(o=>{const b=document.createElement('button');b.type='button';b.innerHTML='<i class="bg" aria-hidden="true"></i><span></span>';b.lastChild.textContent=o.label;b.onclick=e=>{e.stopPropagation();o.on?.();};return b;}));

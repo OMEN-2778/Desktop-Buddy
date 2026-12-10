@@ -29,22 +29,22 @@
 .peer-bubble>span { opacity:1; translate:0 0; transition:opacity .18s ease-out,translate .18s ease-out; }
 .peer-bubble>span.line-out { opacity:0; translate:0 -2px; transition-duration:.13s; }
 
-.peer-hud:is([data-channel="text"],[data-channel="video"]) {
+.peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) {
   --pe:#888c94; --pf:#fafafc; --chat-device:url("@chat-phone@");
   --chat-badge:url("@chat-message@");
 }
 .peer-hud[data-channel="video"] { --chat-badge:url("@chat-video@"); }
-.peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-bubble { z-index:2; color:#353d46; }
-.peer-hud:is([data-channel="text"],[data-channel="video"]) .who { color:#525d69; }
-.peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-avatar {
+.peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) .peer-bubble { z-index:2; color:#353d46; }
+.peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) .who { color:#525d69; }
+.peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) .peer-avatar {
   position:absolute; z-index:1; padding:0; clip-path:none; background:var(--chat-device) right 2px center / 33px 47px no-repeat;
   image-rendering:pixelated;
 }
-.peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-avatar canvas {
+.peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) .peer-avatar canvas {
   position:absolute; top:7px; right:2px; width:33px; height:33px;
   clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
 }
-.peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-avatar::after {
+.peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) .peer-avatar::after {
   content:""; position:absolute; top:1px; left:0; width:22px; height:22px;
   background:var(--chat-badge) center / contain no-repeat;
   filter:drop-shadow(1px 1px 0 #fffdf8) drop-shadow(-1px -1px 0 #fffdf8);

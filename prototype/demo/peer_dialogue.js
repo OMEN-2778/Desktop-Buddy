@@ -16,7 +16,7 @@ function peerSpeaker(who,speaker){
   const contact=socialState.contacts.find(c=>contactName(c)===label||c.name===label);
   return contact||{id:'anonymous_'+label,name:label||'对方',anonymous:true};
 }
-function isBubbleChat(channel){return channel==='text'||channel==='video';}
+function isBubbleChat(channel){return channel==='text'||channel==='video'||channel==='call';}
 function drawPeerAvatar(speaker,channel){
   if(speaker.icon){
     const ctx=peerAvatar.getContext('2d');
@@ -148,5 +148,8 @@ function tickPeerSpeech(now){
   if(!['visible','preparing'].includes(peerSpeech.phase))return;
   if(asleep()||sim.mode==='down'){hidePeerSay();return;}
   // each line stays a while, then the bubble folds away even mid-talk (user); the next line brings it back
-  if(peerSpeech.phase==='visible'&&now>=peerSpeech.until)hidePeerSay();
+  if(peerSpeech.phase==='visible'&&now>=peerSpeech.until){
+    if(peerHud.dataset.channel==='call'&&!socialSheet.hidden&&socialSheet.classList.contains('phone-offer'))return;
+    hidePeerSay();
+  }
 }

@@ -135,7 +135,7 @@ function homeWorkshopPainter(assets,m) {
       }
       rect(8,y+51,326,2,'#4a3c39');rect(8,y+53,326,1,'#766661');
       for(const w of walls){
-        const open=openWalls.some(p=>Math.abs(p.y-m.feet(plan,f))<10 && Math.abs(p.x-w.x)<12);
+        const open=openWalls.includes(w);
         rect(w.x,y-2,4,open?11:55,'#544848');rect(w.x+1,y-2,1,open?11:55,'#7b6b65');
         if(open){rect(w.x,y+8,4,2,'#493934');rect(w.x+3,y+10,2,34,'#aa8e73');}
       }
