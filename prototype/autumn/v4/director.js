@@ -812,7 +812,11 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
     if(phase==="after"&&["in","out","meet"].includes(channel))
       entries.push(...(bank[p.ending+(channel==="in"?"In":"")]||[]));
     const key=[id,phase,channel].join("/"),history=p.chatHistory||={};
-    let seen=(history[key]||[]).map(line=>LIWEI_CHAT_OPENING_REVISIONS.get(line) ?? line);
+    const openings = LIWEI_CHAT_OPENINGS[id]?.[phase] ?? {};
+    let seen=(history[key]||[]).map(line=>{
+      const previous = LIWEI_CHAT_OPENING_REVISIONS.get(line) ?? line;
+      return Object.prototype.hasOwnProperty.call(openings, previous) ? openings[previous] : previous;
+    });
     let available=entries.filter(lines=>!seen.includes(lines[0]));
     if(!available.length){
       available=entries.filter(lines=>lines[0]!==seen.at(-1));seen=[];

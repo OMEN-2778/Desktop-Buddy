@@ -31,8 +31,8 @@ const assert=require("node:assert/strict");
    legacy.liweiV4.chatHistory={"jian/during/out":["问话冷场了呢？"]};
    restore(legacy);
    const revised=liweiStory.phoneExchange({id},"call",false);
-   check(revised.lines[0]!=="问着问着冷场了怎么办？","old save repeated a revised conversation");
-   check(liweiStory.progress.chatHistory["jian/during/out"][0]==="问着问着冷场了怎么办？","old chat history was not carried forward");
+   check(revised.lines[0]!==rows.out[0][0],"old save repeated a revised conversation");
+   check(liweiStory.progress.chatHistory["jian/during/out"][0]===rows.out[0][0],"old chat history was not carried forward");
    setStage(["S00"]);
    for(let i=0;i<4;i++){
     if(i===2)restore(snapshot());

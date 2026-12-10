@@ -121,7 +121,7 @@ def chats_js():
 # of going out, pets, contacts and festivals are cut out of its page. Pictures become one transparent
 # pixel and text lists keep one entry, so the data keeps its shape and the switched-off code still loads.
 TRIAL_BLANK = ("pets", "outside", "friendHouses", "festival", "festival2", "storm", "guide")
-TRIAL_PRUNE = ("SOCIAL_DIALOGUE", "FRIEND_OUTING_TEXT", "NPC_TALK_TEXT", "PET_TEXT", "HOME_VISIT_TEXT", "SOCIAL_TEXT",
+TRIAL_PRUNE = ("TEXT_TALKS", "SOCIAL_DIALOGUE", "FRIEND_OUTING_TEXT", "NPC_TALK_TEXT", "PET_TEXT", "HOME_VISIT_TEXT", "SOCIAL_TEXT",
                "FRIEND_VISIT_TEXT", "FEST_TEXT", "FEST_TEXT2", "FEST_TEXT3", "FEST_TEXT4", "BAR_TEXT", "MALL_LIFE", "STORM_TEXT")
 PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 TRIAL_CARD_WHEN = ("hasPet", "hasCat", "hasDog")
@@ -607,8 +607,7 @@ def main():
     html = html.replace("/*__NEED_CONSEQUENCES_JS__*/", (SRC.parent / "need_consequences.js").read_text())
     html = html.replace("/*__MEALS_JS__*/", (SRC.parent / "meals.js").read_text())
     html = html.replace("/*__PERSONALITY_JS__*/", (SRC.parent / "personality.js").read_text())
-    gossip_messages = json.loads((SRC.parent / "dialogue/gossip_channels.json").read_text())["messages"]
-    social_hud_js = (SRC.parent / "social_hud.js").read_text().replace("CHATS.text={};", "TEXT_TALKS.push(..." + json.dumps(gossip_messages, ensure_ascii=False) + ");\nCHATS.text={};")
+    social_hud_js = "const TEXT_TALKS = " + (SRC.parent / "dialogue/contact_text.json").read_text() + ";\n" + (SRC.parent / "social_hud.js").read_text()
     html = html.replace("/*__SOCIAL_HUD_JS__*/", social_hud_js)
     html = html.replace("/*__STORM_JS__*/", "const STORM_TEXT = " + (SRC.parent / "storm_text.json").read_text() + ";\n" + (SRC.parent / "storm.js").read_text())
     html = html.replace("/*__SOCIAL_LIFE_JS__*/", "const SOCIAL_TEXT = " + (SRC.parent / "social_text.json").read_text() + ";\nconst SOCIAL_DIALOGUE = " + (SRC.parent / "social_dialogue.json").read_text() + ";\n" + (SRC.parent / "social_dialogue.js").read_text() + "\n" + (SRC.parent / "social_life.js").read_text() + "\nconst HOME_VISIT_TEXT = " + (SRC.parent / "home_visit_text.json").read_text() + ";\n" + (SRC.parent / "home_visits.js").read_text())

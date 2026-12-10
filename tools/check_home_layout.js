@@ -97,6 +97,20 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     await click('墙纸');
     assert.equal(await palette.isVisible(),true,'one click reopens the wallpaper palette after painting');
     assert.equal(await dialog.getByRole('button',{name:'砖墙',exact:true}).getAttribute('aria-pressed'),'true');
+    const originalViewport=page.viewportSize();
+    await page.setViewportSize({width:340,height:240});
+    const withinFrame=el=>{
+      const frame=el.closest('dialog'), bounds=frame.getBoundingClientRect(), panel=el.getBoundingClientRect();
+      return panel.top>=Math.max(0,bounds.top)-1 && panel.bottom<=Math.min(innerHeight,bounds.top+frame.clientHeight)+1;
+    };
+    await page.waitForFunction(withinFrame,await palette.elementHandle());
+    assert(await palette.evaluate(el=>el.scrollHeight>el.clientHeight),'short window scrolls inside wallpaper palette');
+    const lastPattern=palette.locator('.ws-pattern').last();
+    await lastPattern.scrollIntoViewIfNeeded();
+    assert(await palette.evaluate(withinFrame),'scrolling to the last pattern keeps the palette inside the editor');
+    await lastPattern.click();
+    await page.setViewportSize(originalViewport);
+    await click('墙纸');
     await click('墙纸');assert.equal(await palette.isVisible(),false);
     await click('隔墙');await at(90,25,230);
     await click('盆栽');await click('琴叶榕');await click('雾蓝');await at(54,29,230);

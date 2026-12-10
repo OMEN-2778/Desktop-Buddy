@@ -189,6 +189,7 @@ def main():
         source += '\nconst LIWEI_LOOKS=' + json.dumps(story_looks(),ensure_ascii=False) + ';'
         page = page.replace('run = cardHolds() || wiping', 'run = window.liweiStory?.locked() || cardHolds() || wiping')
         source += '\nconst LIWEI_CHATS=' + (v4/'chats.json').read_text() + ';'
+        source += '\nconst LIWEI_CHAT_OPENINGS=' + (v4/'chat_openings.json').read_text() + ';'
         source += '\nconst LIWEI_HERO_MOODS=' + (v4/'hero-moods.json').read_text() + ';'
         source += '\nconst LIWEI_SCRIPT=' + (v4/'script.json').read_text() + ';\n' + (v4/'director.js').read_text()
         for image in ('bench', 'stall'):

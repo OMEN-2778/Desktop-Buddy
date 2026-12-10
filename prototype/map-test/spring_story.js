@@ -167,7 +167,7 @@ const springFarm=(()=>{
   T.state.autoAt=sim.t+60;setTimeout(()=>showHint(`点一下${nameOf()}，可以打开丢丢平板电脑看账`),900);
  }
  // ---------------------------------------------------------------- letter + flight
- const LETTER=['我跟你爸在茵菲谷包了一小片地，不大，有菜地有果园，还养了几只鸡。','这阵子正是下种的时候，俩人忙不过来，你要有空就回来搭把手呗。机场有到这边的飞机，票给你买好了。','你那屋我拾掇出来了，被子也晒了。来之前说一声啊！'];
+ const LETTER=["我跟你爸在茵菲谷那边包了块小农庄，地方不算大，有菜地有果园，院角还围出来养了几只鸡，折腾得挺像那么回事。","这阵子正好赶上下种，地里活一下全堆上来了，光靠我俩实在忙不过来。你要是手头能腾出空，就回来搭把手呗。机场有飞这边的航班，机票我跟你爸已经提前给你买好了。","你那间屋子我前两天收拾利索了，被子也趁大太阳晒透了。定好哪天动身，临走前跟家里说一声啊！"];
  function sendLetter(){if(F.letter)return false;F.letter=1;const m=mailState();m.box.push({from:'mom',title:'妈妈寄来一封信',lines:[...LETTER],springFarm:true});return true;}
  const oldMail=mailTick;mailTick=function(){if(!F.letter&&festName()==='写信日'&&sim.t%1440>=9*60&&!asleep())sendLetter();return oldMail();};
  const oldRead=readMail;readMail=function(){const l=lifeFlags.mail?.box?.[0],r=oldRead();if(l?.springFarm&&!F.unlocked){F.unlocked=true;setTimeout(()=>showHint('机场的「茵菲谷」航班开通了'),1200);}return r;};

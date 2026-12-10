@@ -91,17 +91,34 @@ function makeWorkshopEditor(assets,m,paint) {
   function popup(node,anchor){
     const r=dialog.getBoundingClientRect(),a=anchor.getBoundingClientRect();
     node.hidden=false;
-    node.style.left=Math.max(4,Math.min(dialog.clientWidth-node.offsetWidth-4,a.left-r.left+a.width/2-node.offsetWidth/2))+'px';
+    const inset=4,center=a.left-r.left+a.width/2;
+    const top=a.top-r.top-inset,bottom=a.bottom-r.top+inset;
+    const spaceAbove=top-inset,spaceBelow=dialog.clientHeight-inset-bottom;
+    let above;
     if(node.classList.contains('wall-finish')){
-      const avail=Math.max(a.top-r.top,r.bottom-a.bottom)-9;
-      node.style.maxHeight=Math.max(75,avail)+'px';
-    }else node.style.maxHeight='';
-    const y=a.top-r.top+dialog.scrollTop-node.offsetHeight-4;
-    const above=y>=dialog.scrollTop;
-    node.style.top=(above?y:a.bottom-r.top+dialog.scrollTop+3)+'px';
-    node.style.transformOrigin=(a.left-r.left+a.width/2-node.offsetLeft)+'px '+(above?'bottom':'top');
+      node.style.maxHeight='';
+      above=node.offsetHeight<=spaceAbove||spaceAbove>=spaceBelow;
+      const room=above?spaceAbove:spaceBelow;
+      // On a short or scrolled editor use its visible area when neither side fits a row.
+      node.style.maxHeight=(room>=48?room:dialog.clientHeight-2*inset)+'px';
+    }else{
+      node.style.maxHeight='';
+      above=node.offsetHeight<=top;
+    }
+    const left=Math.max(inset,Math.min(dialog.clientWidth-node.offsetWidth-inset,center-node.offsetWidth/2));
+    node.style.left=(left+dialog.scrollLeft)+'px';
+    const y=above?top-node.offsetHeight:bottom;
+    const topInView=node.classList.contains('wall-finish')
+      ?Math.max(inset,Math.min(y,dialog.clientHeight-node.offsetHeight-inset)):y;
+    node.style.top=(topInView+dialog.scrollTop)+'px';
+    node.style.transformOrigin=(center-left)+'px '+(above?'bottom':'top');
     node.style.setProperty('--lift',above?'4px':'-4px');
   }
+  const fitWallPalette=()=>{
+    if(dialog.open&&!palette.hidden&&palette.classList.contains('wall-finish'))popup(palette,tools.children[4]);
+  };
+  dialog.addEventListener('scroll',fitWallPalette,{passive:true});
+  window.addEventListener('resize',fitWallPalette);
   function colors(anchor,wall=false){
     const item=chosen()||placing;palette.replaceChildren();
     palette.classList.toggle('wall-finish',wall);
