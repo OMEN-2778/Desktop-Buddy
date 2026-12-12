@@ -69,7 +69,7 @@ function fillContacts(){
     const traits=document.createElement('span');traits.className='contact-traits';
     for(const label of knownPersonalityTraits(c)){const chip=document.createElement('span');chip.textContent=label;traits.append(chip);}
     traits.hidden=!traits.childElementCount;
-    card.append(avatar,copy,traits,meter);contactsList.append(card);
+    card.append(avatar,copy,traits,meter);if(window.loveBook?.allowed(c))loveBook.bars(card,meter,c);contactsList.append(card);
   }
   contactsList.scrollTop=scrollTop;
 }
@@ -108,18 +108,26 @@ contactsPanel.addEventListener('focusout',e=>{if(!contactsPanel.contains(e.relat
 contactsList.addEventListener('scroll',()=>closeContactActions(),{passive:true});
 contactsList.addEventListener('click',e=>{const card=e.target.closest('.contact-card');if(card)openContactActions(card.dataset.id);});
 function closeContactActions(){selectedContact=null;contactActions.classList.remove('on');contactActions.inert=true;contactActions.setAttribute('aria-hidden','true');contactsList.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded','false'));}
-function openContactActions(id){
+function openContactActions(id,page="root"){
   if(selectedContact===id){closeContactActions();return;}
-  const c=socialState.contacts.find(c=>c.id===id);if(!c)return;closeRing();selectedContact=id;contactActions.replaceChildren();
+  const c=socialState.contacts.find(c=>c.id===id);if(!c)return;closeRing();selectedContact=id;contactActions.replaceChildren();contactActions.classList.toggle('court-menu',page==='love'||page==='moreLove');
   const visitLabel=socialState.guest?.id===id?(socialState.guest.phase==='scheduled'?'取消邀请':'送客'):'来我家';
   const actions=[['text','发消息'],['video','打视频'],['outing',friendOutingState?.id===id?'结束同行':'出门玩'],['visit','拜访'],['invite',visitLabel],['memories','经历'],['cancel','算了']];
-  if(window.loveBook?.allowed(c))actions.splice(2,0,['love','心意']);
+  if(window.loveBook){
+    actions.pop();actions.splice(0,2,['chat','聊天']);
+    if(loveBook.allowed(c))actions.splice(1,0,['love','心意']);
+    if(page!=='root'){
+      const sub=page==='chat'?[['text','发消息'],['video','视频通话']]:loveBook.menu(c,page);
+      actions.splice(0,actions.length,...sub,['root','返回']);
+    }
+  }
   if(window.loveBook&&['spring_test','summer_test','autumn_test'].includes(sim.place)){
     for(let i=actions.length-1;i>=0;i--)if(['invite','visit','outing'].includes(actions[i][0]))actions.splice(i,1);
   }
   for(const [i,[action,label]]of actions.entries()){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.action=action;b.setAttribute('role','menuitem');
-    const a=-Math.PI/2+i*2*Math.PI/actions.length;b.style.setProperty('--x',`${Math.cos(a)*112}px`);b.style.setProperty('--y',`${Math.sin(a)*72}px`);
+    const a=-Math.PI/2+i*2*Math.PI/(actions.length-(page!=="root"?1:0));b.style.setProperty('--x',`${Math.cos(a)*112}px`);b.style.setProperty('--y',`${Math.sin(a)*72}px`);
+    if(action==='root'){b.style.setProperty('--x','0px');b.style.setProperty('--y','0px');}
     if(action==='visit'&&c.family){
       b.classList.add('parent-visit');b.style.setProperty('--x','72px');b.setAttribute('aria-disabled','true');b.title='老家离这里太远了。';b.setAttribute('aria-label',`${label}：${b.title}`);
       b.append(Object.assign(document.createElement('small'),{textContent:b.title}));
@@ -139,12 +147,15 @@ function placeContactActions(){
   if(!selectedContact)return;const card=[...contactsList.children].find(b=>b.dataset.id===selectedContact);if(!card){closeContactActions();return;}
   const buttons=[...contactActions.children],edgeX=Math.max(...buttons.map(b=>Math.abs(parseFloat(b.style.getPropertyValue('--x')))+b.offsetWidth/2))+8;
   const r=card.getBoundingClientRect(),viewportWidth=document.documentElement.clientWidth,x=Math.max(edgeX,Math.min(viewportWidth-edgeX,r.x+r.width/2)),y=Math.max(100,Math.min(innerHeight-100,r.y+r.height/2));
+  if(contactActions.classList.contains("court-menu")){contactActions.style.setProperty("--court-x",r.x+r.width/2+"px");contactActions.style.setProperty("--court-y",r.y+r.height/2+"px");}
   contactActions.style.left=x+'px';contactActions.style.top=y+'px';
 }
 contactActions.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.getAttribute('aria-disabled')==='true')return;
   const id=selectedContact;closeContactActions();if(b.dataset.action==='cancel')return;
-  setContactsOpen(false);if(b.dataset.action==='love')loveBook.open(id);else if(b.dataset.action==='memories')showSocialMemories(id);else if(b.dataset.action==='invite'){if(socialState.guest?.id===id)endHomeVisit('主角和客人道别，约好下次再聚。');else inviteHome(id);}else if(b.dataset.action==='visit')requestFriendVisit(id);else if(b.dataset.action==='outing')openFriendOuting(id);else{playerCall=true;try{startContactTalk(id,b.dataset.action);}finally{playerCall=false;}}
+  const action=b.dataset.action;
+  if(['chat','love','moreLove','root'].includes(action)){openContactActions(id,action);return;}
+  setContactsOpen(false);if(action==='overview')loveBook.open(id);else if(action.startsWith('heart-'))loveBook.act(id,action.slice(6));else if(b.dataset.action==='memories')showSocialMemories(id);else if(b.dataset.action==='invite'){if(socialState.guest?.id===id)endHomeVisit('主角和客人道别，约好下次再聚。');else inviteHome(id);}else if(b.dataset.action==='visit')requestFriendVisit(id);else if(b.dataset.action==='outing')openFriendOuting(id);else{playerCall=true;try{startContactTalk(id,b.dataset.action);}finally{playerCall=false;}}
 });
 document.addEventListener('pointerdown',e=>{if(!contactsPanel.contains(e.target)&&!contactActions.contains(e.target)&&!networkTrigger.contains(e.target)&&!moodFace.contains(e.target))setContactsOpen(false);});
 document.addEventListener('keydown',e=>{
@@ -306,7 +317,7 @@ function tickSocial(dt,now){
     session.wait-=dt;if(session.wait>0)return;
     const tk=session.item.talk;
     if(session.i>=tk.lines.length){
-      log(fill(tk.end,session.item.vars),null,session.said);if(tk.id)addMood(tk.id,{vars:session.item.vars,diary:false,words:false});if(session.item.how!=='gift')finishContactTalk(session.item.contactId,tk.kind,session.item.how);remoteSocial=null;return;
+      log(fill(tk.end,session.item.vars),null,session.said);if(tk.id)addMood(tk.id,{vars:session.item.vars,diary:false,words:false});if(session.romance)session.romance();else if(session.item.how!=='gift')finishContactTalk(session.item.contactId,tk.kind,session.item.how);remoteSocial=null;return;
     }
     const raw=tk.lines[session.i++],other=raw.startsWith('>'),text=fill(other?raw.slice(1).trim():raw,session.item.vars),who=other?`${tk.name}：`:'';
     showSay(text,who,socialState.contacts.find(c=>c.id===session.item.contactId),tk.kind);session.said.push([who,text]);session.wait=Math.min(4.6,Math.max(2.6,1.4+(who+text).length*.13));

@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-12 · Codex · 心意与追求
+- 人脉双条、聊天与心意二级菜单、追求分级、按感情和性格调整回应。仅网页测试版。
+- Chromium 测试联系人、对话结算和存档。未实测桌面端、iOS。
+
 ## 2026-12-12 · Codex · 恋爱对白扩写
 - 网页测试版补日常、异地、暧昧、矛盾对白和六地约会，跨渠道去重。
 - Chromium 注入 30 游戏日联系测试，未实测自然挂机一个月或桌面端。

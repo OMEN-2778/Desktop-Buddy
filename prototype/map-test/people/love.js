@@ -10,7 +10,7 @@ window.loveBook=(()=>{
  function set(c,stage,mode='auto'){
    if(!allowed(c)){delete c.love;return;}
    if(stage==='dating'&&partner()&&partner()!==c)return;
-   if(c.love?.stage!==stage)c.love={stage,since:sim.t,trust:stage==='dating'?60:20,seen:{},history:c.love?.history||[],spark:0};
+   if(c.love?.stage!==stage)c.love={stage,since:sim.t,trust:stage==='dating'?60:20,points:({dating:80,both:40,crush:20,secret:15,ex:10})[stage]||0,questions:c.love?.questions||0,seen:{},history:c.love?.history||[],spark:0};
    c.love.style=mode;contactsSig='';
  }
  function restore(c,s){
@@ -18,6 +18,8 @@ window.loveBook=(()=>{
    if(!allowed(c)||!r||!Object.hasOwn(states,r.stage))return;
    set(c,r.stage,Object.hasOwn(options,r.style)?r.style:'auto');
    if(!c.love)return;
+   for(const k of ['points','questions','earned','earnedDay','retryAt'])if(Number.isFinite(r[k]))c.love[k]=Math.max(0,Math.floor(r[k]));
+   c.love.points=clamp(c.love.points);
    for(const k of ['since','trust','spark','last','lastCall','start','lastTalk','dateDay'])if(Number.isFinite(r[k]))c.love[k]=r[k];
    for(const k of ['place','returned'])if(Object.hasOwn(loveTrips,r[k]))c.love[k]=r[k];
    for(const k of ['asked','fight','declined'])c.love[k]=!!r[k];
@@ -82,7 +84,7 @@ window.loveBook=(()=>{
    const item=chat.apply(this,arguments);
    if(!['text','call','video'].includes(kind)||!item?.talk)return item;
    const c=socialState.contacts.find(x=>x.id===item.contactId);
-   if(!c)return item;
+   if(!c||writing)return item;
    const t=topic(c,kind);if(!t)return item;
    const title=t.split('|')[0];
    Object.assign(item.talk,{lines:lines(t),end:item.talk.end.replace(item.talk.title,title),title,id:c.love.fight?null:'heart_talk',mood:c.love.fight?null:ML.heart_talk});
@@ -109,7 +111,7 @@ window.loveBook=(()=>{
    }
  }
  function offer(c){
-   return !partner()&&['secret','both'].includes(status(c))&&!c.love.declined&&c.affinity>=55;
+   return score(c)>=70&&sim.t>=(c.love.retryAt||0)&&!partner()&&['secret','both'].includes(status(c))&&!c.love.declined&&c.affinity>=55;
  }
  const incidents=[
  '约好的电影|{人}先看完了你们约好一起看的电影。|介意，直说|「对不起，我记成另一部了。」|让对方陪着再看一遍|全程都有人帮忙挡住吓人的画面。',
@@ -137,6 +139,7 @@ window.loveBook=(()=>{
    if(a==='no')set(c,'off',c.love.style);
    if(status(c)==='dating'){
      if(a==='peace'||a==='fight')c.love.fight=a==='fight';
+     c.love.points=clamp(score(c)+(a==='fight'?-5:a==='peace'?3:a==='good'?1:0));
      c.love.trust=clamp(c.love.trust+(a==='fight'?-15:a==='wait'?0:5));
    }
    resolve(card);
@@ -150,7 +153,7 @@ window.loveBook=(()=>{
    if(!allowed(c)||storyLocked()||card||wiping||asleep()||remoteSocial||phoneCall.phase!=='idle'||document.querySelector('dialog[open]')){showHint('稍后再聊吧。');return;}
    if(!c.love)set(c,'none');
    const box=document.createElement('dialog');box.className='kin hearts';
-   box.innerHTML='<header><b>我们的故事</b><button>关闭</button></header><section><canvas width="40" height="40"></canvas> ♥ <canvas width="40" height="40"></canvas></section><h3></h3><p></p><nav></nav><article></article>';
+   box.innerHTML='<header><b>浪漫总览</b><button>关闭</button></header><section><canvas width="40" height="40"></canvas> ♥ <canvas width="40" height="40"></canvas></section><h3></h3><div class="heart-stats"></div><p></p><nav></nav><article></article>';
    document.body.append(box);
    const $=s=>box.querySelector(s);
    drawContactAvatar($('canvas'),{look});drawContactAvatar($('canvas:last-child'),c);
@@ -163,7 +166,9 @@ window.loveBook=(()=>{
    function render(note){
      const r=c.love,s=status(c),near=!loveTrips[sim.place]&&contactWithHero(id);
      $('h3').textContent=nameOf()+' × '+contactName(c)+' · '+(label(c)||contactRelation(c));
-     $('p').textContent=note||(s==='dating'?(r.fight?'上次的话还没说完。':'在一起的第 '+(1+Math.floor(Math.max(0,sim.t-r.since)/1440))+' 天'):'有些话，想单独说给你听。');
+     const stats=$('.heart-stats');stats.replaceChildren();
+     bars(stats,null,c);
+     $('p').textContent=note||(s==='dating'?(r.fight?'上次的话还没说完。':'在一起的第 '+(1+Math.floor(Math.max(0,sim.t-r.since)/1440))+' 天'):partner()?'已经有恋人了。':sim.t<r.retryAt?'给彼此一点时间，过一天再聊。':score(c)<70?'从「心意」里慢慢聊起。感情到 70 后可以表白。':'想把心里话告诉对方吗？');
      $('nav').replaceChildren();$('article').replaceChildren();
      for(const m of (c.memories||[]).slice(-8).reverse()){
        const p=document.createElement('p');p.textContent=m.title+' · '+m.text;$('article').append(p);
@@ -173,22 +178,15 @@ window.loveBook=(()=>{
          box.querySelectorAll('canvas').forEach((el,i)=>el.animate([{transform:'none'},{transform:'translateX('+(i?-15:15)+'px) translateY(-3px)',offset:.4},{transform:'none'}],{duration:680,easing:'ease-out'}));
        }
        addSocialMemory(c,title,text);log(contactName(c)+' · '+title+'　'+text);render(text);}
-     if(!near)button('发消息',()=>{box.close();playerCall=true;try{startContactTalk(id,'text');}finally{playerCall=false;}});
+
      if(s==='off'){if(!note)$('p').textContent='做朋友也很好。';return;}
      if(s!=='dating'){
        if(partner())return;
-       if(!['crush','both'].includes(s))button(s==='ex'?'还放不下':'有点心动',()=>{
-         set(c,s==='secret'?'both':'crush',r.style);remember('心动','有点想知道，对方是不是也喜欢我。');
-       });
-       else button('表白',async()=>{
-         if(!await kinAsk('说出口？','我喜欢你。要不要试着在一起？','告诉对方'))return;
-         if(c.affinity>=(s==='both'?45:style(c)==='slow'?85:70)&&!r.declined){start(c);render('「嗯。我刚还在想，要怎么跟你说呢。」');}
-         else {set(c,'off',r.style);remember('说出口了','「我还是想和你做朋友。」');}
-       });
+       if(canConfess(c))button('表白',()=>confess(c,render));
        return;
      }
      if(!loveTrips[sim.place]&&!near)button(friendOutingState?.id===id?'取消约定':'约会',()=>{box.close();openFriendOuting(id);});
-     if(r.fight)button('聊聊那天的事',()=>{r.fight=false;r.trust=clamp(r.trust+5);remember('和好了','「我当时其实很难过。谢谢你愿意听我说完。」');});
+     if(r.fight)button('聊聊那天的事',()=>{r.fight=false;r.points=clamp(r.points+3);contactsSig='';r.trust=clamp(r.trust+5);remember('和好了','「我当时其实很难过。谢谢你愿意听我说完。」');});
      else if(near){
        const [name,text]=lovePairs[pair(c)];
        const day=Math.floor(sim.t/1440);
@@ -222,5 +220,88 @@ window.loveBook=(()=>{
    }
    render();box.showModal();gameAudio.sound('ui-open',.4);
  }
- return {allowed,status,restore,set,edit,label,open,tick,completed,partner,offer};
+ let writing=false;
+ const score=c=>c?.love?.points||0;
+ function bars(host,old,c){
+   const wrap=document.createElement('span');wrap.className='heart-stats-row';
+   for(const [name,n] of [['友谊',Math.round(c.affinity)],['感情',score(c)]]){
+     const row=document.createElement('span');row.textContent=name;
+     const track=document.createElement('i');track.append(document.createElement('b'));
+     track.firstChild.style.width=n+'%';row.append(track,String(n));wrap.append(row);
+   }
+   if(old){old.remove();host.classList.add('love-contact');host.ariaLabel+='，感情 '+score(c);}
+   host.append(wrap);
+ }
+ const canConfess=c=>allowed(c)&&sim.t>=(c.love?.retryAt||0)&&!partner()&&status(c)!=='off'&&score(c)>=70;
+ function menu(c,page){
+   if(!allowed(c))return [];
+   const s=status(c),mate=partner(),base=[['overview','浪漫总览']];
+   if(s==='off'||mate&&mate!==c||c.love?.fight)return base;
+   const list=Object.entries(courtTalk.actions).filter(([key,[title,min]])=>score(c)>=min&&(s!=='dating'||key!=='single')).map(([k,[title]])=>['heart-'+k,title]);
+   if(canConfess(c))base.push(['heart-confess','表白']);
+   if(page==='moreLove')return [...list.slice(4),['love','上一页']];
+   return [...list.slice(0,4),...(list.length>4?[['moreLove','更多心意']]:[]),...base];
+ }
+ function odds(c){
+   const f=score(c)/100,bias={bold:.05,slow:-.05,quiet:0}[style(c)];
+   const limit=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+   return {cool:limit(.62-.64*f-bias,.03,.7),awkward:limit(.38-.34*f-bias,.03,.48),
+     accept:limit(.38+(f-.7)*1.45+(c.affinity-40)*.004+bias,.1,.97)};
+ }
+ async function confess(c,render=showHint){
+   if(!canConfess(c)||!await kinAsk('说出口？','我喜欢你。要不要试着在一起？','告诉对方')||!canConfess(c))return;
+   if(Math.random()<odds(c).accept&&!c.love.declined){start(c);render('「嗯。我刚还在想，要怎么跟你说呢。」');}
+   else {c.love.retryAt=sim.t+1440;render(pick(['「我想再多了解你一点，先慢慢来，好吗？」','「我还没想好。能给我一点时间吗？」','「我很喜欢跟你待在一起。至于交往……让我想想。」']));addSocialMemory(c,'表白','对方还想再相处一阵子。');}
+ }
+ function act(id,key){
+   const c=socialState.contacts.find(x=>x.id===id);
+   if(!allowed(c)||!['love','moreLove'].some(p=>menu(c,p).some(([a])=>a==='heart-'+key)))return;
+   const near=contactWithHero(id)&&!loveTrips[sim.place];
+   if(card||remoteSocial||storyLocked()||wiping||asleep()||sim.mode==='down'||phoneCall.phase!=='idle'||(!near&&contactTalkUnavailable(true)))return showHint('等忙完再聊吧。');
+   if(key==='confess')return confess(c);
+   if(!c.love)set(c,'none');
+   const r=c.love,[title,min,gain,rows]=courtTalk.actions[key],type=style(c);
+   let pool=rows,change=gain;
+   const {cool,awkward}=odds(c),roll=Math.random();
+   if(key==='single')pool=r.questions?courtTalk.again:roll<cool?courtTalk.coolSingle:score(c)>=40&&roll>.55?courtTalk.warmSingle:courtTalk.single[type];
+   if(key==='type')pool=roll<cool?courtTalk.coolType:score(c)>=40&&roll>.6?courtTalk.warmType:courtTalk.types[type];
+   if(gain&&roll<awkward){
+     change=Math.random()<.5?-2:0;
+     pool=key==='flirt'?courtTalk.miss:rows.map((row,i)=>row.split('|')[0]+'|'+['啊……我一下不知道说什么。','嗯。我们先聊点别的吧。','我今天没太多心情聊这个。','哦……我刚刚走神了。','这话我有点接不住。','等一下，咱俩是不是聊得有点快了？'][i%6]);
+   }
+   const script=fresh(r,pool).split('|');
+   function done(){
+     if(c.love!==r)return;
+     if(key==='single')r.questions++;
+     const day=Math.floor(sim.t/1440);
+     if(r.earnedDay!==day){r.earnedDay=day;r.earned=0;}
+     const before=r.points;
+     r.points=clamp(before+Math.min(change,Math.max(0,20-r.earned)));
+     const delta=r.points-before;r.earned+=Math.max(0,delta);
+     if(!['dating','off'].includes(r.stage)){
+       if(r.points>=40)r.stage='both';
+       else if(r.points>=20)r.stage='crush';
+       else if(['both','crush'].includes(r.stage))r.stage='none';
+     }
+     c.lastContact=sim.t;contactsSig='';
+     const note=delta?'感情 '+(delta>0?'+':'')+delta:gain?change>0?'今天已经很亲近了':'有点尴尬…':'';
+     if(note)showHint(note);
+     addSocialMemory(c,title,script.join('　')+(note?' · '+note:''));
+   }
+   if(near){
+     const box=document.createElement('dialog');box.className='kin hearts';
+     box.innerHTML='<header><b></b></header><article></article><button class="mint">聊完了</button>';
+     box.querySelector('b').textContent=title;
+     script.forEach((t,i)=>{const p=document.createElement('p');p.textContent=(i%2?contactName(c):nameOf())+'：'+t;box.querySelector('article').append(p);});
+     box.onkeydown=e=>e.stopPropagation();box.querySelector('button').onclick=()=>box.close();box.onclose=()=>{box.remove();done();};document.body.append(box);box.showModal();return;
+   }
+   writing=true;playerCall=true;
+   try{
+     if(!startContactTalk(id,'text')||!remoteSocial)return;
+     Object.assign(remoteSocial.item.talk,{title,lines:script.map((v,i)=>i%2?'>'+v:v),end:'和'+contactName(c)+'聊了聊。',id:null,mood:null});
+     remoteSocial.romance=done;
+   }finally{writing=false;playerCall=false;}
+ }
+
+ return {bars,menu,act,score,odds,allowed,status,restore,set,edit,label,open,tick,completed,partner,offer};
 })();

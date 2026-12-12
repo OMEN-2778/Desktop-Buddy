@@ -125,3 +125,20 @@ dialog.kin.hearts{width:min(356px,94vw);background:#fff2da}
 .hearts[open] section{animation:heart-in .38s cubic-bezier(.22,1.6,.45,1)}
 @keyframes heart-in{from{opacity:0;transform:translateY(9px) scale(.88)}}
 }
+.contacts-panel.full .contact-card.love-contact{grid-template-rows:auto 34px auto}
+.heart-stats-row{display:grid;grid-column:1/-1;gap:2px;align-self:center}
+.heart-stats-row>span{display:grid;grid-template-columns:auto 1fr 3ch;align-items:center;gap:5px;font-size:12px;line-height:16px;text-align:right;font-variant-numeric:tabular-nums}
+.heart-stats-row i{height:10px;background:#493348;padding:2px;clip-path:var(--hud-meter-clip)}
+.heart-stats-row b{display:block;height:100%;background:#7eca9f;box-shadow:inset 0 2px #ffffff60}
+.heart-stats-row span+span b{background:#f38498}
+.heart-stats{padding:8px 12px;background:#fffbeb;border:2px solid #caa080;box-shadow:0 3px #e8c59e}
+.contact-actions.court-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:min(292px,94vw);height:auto;max-height:90vh;overflow:auto;translate:-50% -50%;padding:8px;background:#fff4dc;border:3px solid #53384c;box-shadow:inset 0 -3px #c99d8a,0 4px #49334855;clip-path:var(--hud-card-clip)}
+.contact-actions.court-menu button{position:relative;inset:auto;transform:none;padding:7px 3px;white-space:normal;min-height:34px;font-size:14px}
+.contact-actions.court-menu button:last-child:nth-child(odd){grid-column:1/-1}
+.contact-actions.court-menu button[data-action^=heart-]{--hud-surface:#ffe4dc;color:#663545}
+.contact-actions.court-menu.on button:hover{--hud-surface:#ffd2b9}
+@media(prefers-reduced-motion:no-preference){.court-menu.on button{animation:court-in .29s cubic-bezier(.23,1.55,.56,1)}@keyframes court-in{from{opacity:.1;transform:translateY(7px) scale(.94)}}}
+.contact-actions.court-menu{left:clamp(min(150px,50vw),var(--court-x,50vw),max(50vw,100vw - 150px))!important;top:clamp(min(120px,50vh),var(--court-y,50vh),max(50vh,100vh - 120px))!important}
+/* A dialog may open under the pointer. Keep the hit target stationary. */
+.kin:is(.kin-ask,.hearts) button:hover:not(:disabled){transform:none;filter:brightness(1.065)}
+.kin:is(.kin-ask,.hearts) button:active:not(:disabled){transform:none;filter:brightness(.91)}

@@ -33,7 +33,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     if(!c||c.name!=='鹿小南'||loveBook.allowed({...c,child:true})||loveBook.allowed({...c,kin:'sister'}))return false;
     setContactsOpen(true);fillContacts();openContactActions(c.id);return true;
   }));
-  await p.locator('[data-action=love]').click();
+  const tap=key=>p.locator('.contact-actions [data-action="'+key+'"]').click();
+  await tap('chat');assert(await p.locator('[data-action=video]').isVisible());await tap('root');
+  await tap('love');
+  if(process.env.SHOTS)await p.locator('.court-menu').screenshot({path:process.env.SHOTS+'/court.png'});
+  await p.locator('[data-action=overview]').click();
   const panel=p.locator('dialog.hearts[open]');
   await panel.waitFor();
   if(process.env.SHOTS)await panel.screenshot({path:process.env.SHOTS+'/heart.png'});
@@ -88,6 +92,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await click(panel,'关闭');
   for(const [hero,mate,text] of [['m','m','借一件男朋友的衬衫'],['f','f','交换一对女友手链'],['m','f','互换情侣杯'],['f','m','互换情侣杯']]){
     await p.evaluate(([hero,mate])=>{
+      if(card){clearTimeout(card.timer);card=null;cardEl.hidden=true;}
       const c=loveBook.partner();look.gender=hero;c.look.gender=mate;
       loveBook.open(c.id);
     },[hero,mate]);
@@ -97,11 +102,36 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await click(panel,'分手');await click(ask,'取消');
   await click(panel,'分手');await click(ask,'确认分手');
   assert(await p.evaluate(()=>!loveBook.partner()));
+  await click(panel,'关闭');
   assert(await p.evaluate(()=>{
     const c=socialState.contacts.find(x=>x.name==='鹿小南');
     loveBook.set(c,'none','bold');c.affinity=80;
+    function tryTalk(key,roll){
+      const original=Math.random;
+      try{Math.random=()=>roll;loveBook.act(c.id,key);}finally{Math.random=original;}
+      if(!remoteSocial?.romance)throw Error(key+' missing '+[!!card,contactTalkUnavailable(true),storyLocked(),!!document.querySelector('dialog[open]'),phoneCall.phase,sim.place]);
+      const lines=remoteSocial.item.talk.lines;
+      speed=1;
+      for(let i=0;i<=lines.length&&remoteSocial;i++)tickSocial(6,performance.now());
+      speed=0;if(remoteSocial)throw Error('聊天未完成');return lines[1];
+    }
+    loveBook.act(c.id,'flirt');
+    if(!remoteSocial?.romance||c.love.points!==0)return false;
+    speed=1;sim.mode='down';tickSocial(6,performance.now());sim.mode='idle';speed=0;
+    if(remoteSocial||c.love.points!==0)return false;
+    const first=tryTalk('single',.1),second=tryTalk('single',.1);
+    if(first===second||c.love.questions!==2||c.love.points!==0)return false;
+    tryTalk('flirt',.9);if(c.love.points!==6)return false;
+    tryTalk('flirt',.05);if(c.love.points!==4)return false;
+    const raw=JSON.parse(JSON.stringify({love:c.love}));delete c.love;loveBook.restore(c,raw);
+    if(c.love.questions!==2||c.love.points!==4)return false;
+    for(let i=0;i<4;i++)tryTalk('flirt',.99);
+    if(c.love.points!==18||c.love.earned!==20)return false;
     for(let i=0;i<2;i++){sim.t+=800;loveBook.completed(c);}
-    if(!loveBook.offer(c))return false;
+    if(loveBook.offer(c)||loveBook.menu(c,'love').some(([a])=>a==='heart-confess'))return false;
+    const low=loveBook.odds(c);c.love.points=70;
+    const mid=loveBook.odds(c);c.love.points=95;const high=loveBook.odds(c);
+    if(!(low.cool>mid.cool&&low.awkward>mid.awkward&&high.accept>mid.accept&&loveBook.offer(c)))return false;
     peopleBook.resolve({cd:{kinId:c.id,title:'有句话想说'},o:{heart:'yes',text:'好',friendship:1}});
     if(loveBook.partner()!==c)return false;
     const duplicate={...c,id:'duplicate',love:null};loveBook.set(duplicate,'dating');if(duplicate.love)return false;
