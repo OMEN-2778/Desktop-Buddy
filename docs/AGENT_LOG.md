@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-12 · Codex · 游戏内确认窗
+- 亲友册和绣线工房四处确认改为自绘像素窗，按玩家要求保持跨平台风格一致。
+- 网页预览，Chromium 验证取消、切换和窄屏，未实测 Windows、Mac、iOS 客户端。
+
 
 ## 2026-12-12 · Codex · 父母四档关系
 - 网页测试版按父母、亲疏和通讯方式分配对白，新增来信、事件卡、心情和部分性格分支。春节单独选角，农庄引导看妈妈的关系。

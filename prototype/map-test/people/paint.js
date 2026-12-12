@@ -103,7 +103,7 @@ window.paintBuddy=function(part,person,apply){
   };
   modal.onkeydown=e=>e.stopPropagation();
   function close(){clearInterval(previewClock);modal.close();modal.remove();gameAudio.sound('ui-close',.4);}
-  function exit(){if(signature()===original||confirm('放弃这次绘制？'))close();}
+  async function exit(){if(signature()===original||await kinAsk('放下画笔？','离开后，这次画的内容不会保留。','放弃绘制',true))close();}
   modal.oncancel=e=>{e.preventDefault();exit();};
   modal.onclick=e=>{
     const b=e.target.closest('button');if(!b)return;

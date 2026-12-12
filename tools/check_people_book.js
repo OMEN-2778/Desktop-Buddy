@@ -6,7 +6,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const p=await browser.newPage({viewport:{width:1140,height:860},reducedMotion:'reduce'}),errors=[];
   p.setDefaultTimeout(30000);
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,300))});
-  p.on('dialog',d=>d.accept());
+  p.on('dialog',d=>{errors.push('Native '+d.message());d.dismiss()});
+  const ask=p.locator('dialog.kin-ask');
   const html=fs.readFileSync('desktop/dist/map-test/index.html','utf8');
   await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({body:html,contentType:'text/html;charset=utf-8'}):r.abort());
   const boot=()=>p.waitForFunction(()=>typeof booted!=='undefined'&&booted&&window.seasonMapTest?.state.spring.state.loaded);
@@ -32,7 +33,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await click(album,'关系紧张');await click(album,'否 · 接手果园');
   await click(album,'＋ 新建小人');
   await album.locator('.st-nameinput').fill('小满月');
-  await album.getByLabel('与主角的关系').selectOption('sister');
+  const role=album.getByLabel('与主角的关系');
+  await role.selectOption('dad');await ask.waitFor();await p.keyboard.press('Escape');
+  await ask.waitFor({state:'hidden'});assert.equal(await role.inputValue(),'friend');
+  await role.selectOption('sister');
   assert.equal(await album.locator('.kin-pencil').count(),6);
   await album.locator('.st-panel.on .kin-pencil').click();
   if(process.env.SHOTS)await ink.screenshot({path:process.env.SHOTS+'/ink.png'});
@@ -40,13 +44,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const replace=ink.locator('[data-toggle=replace]');
   await replace.check();
   await click(ink,'撤回');assert(!await replace.isChecked());
-  await click(ink,'重做');assert(await replace.isChecked());
+  await click(ink,'重做');await click(ink,'取消');await click(ask,'取消');assert(await ink.isVisible());assert(await replace.isChecked());
   await click(ink,'撤回');await click(ink,'撤回');
   assert(await ink.locator('[data-act=undo]').isDisabled());
   await ink.locator('.ink-grid').click({button:'right',position:{x:10,y:30}});
   assert(await ink.locator('[data-act=undo]').isDisabled());
-  await click(ink,'重做');await click(ink,'穿上');
-  await click(album,'完成');await p.waitForFunction(()=>!!localStorage.getItem('fate-preview-save'));
+  await click(ink,'重做');await click(ink,'取消');await click(ask,'取消');assert(await ink.isVisible());await click(ink,'穿上');
+  await click(album,'完成');if(process.env.SHOTS)await ask.screenshot({path:process.env.SHOTS+'/dialog.png'});await click(ask,'确认切换');await p.waitForFunction(()=>!!localStorage.getItem('fate-preview-save'));
   await p.reload();await boot();
   assert(await p.evaluate(()=>{
     speed=0;const c=socialState.contacts.find(c=>c.kin==='sister');
@@ -75,6 +79,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.setViewportSize({width:370,height:660});await p.waitForTimeout(300);
   assert(await album.evaluate(el=>el.clientWidth===el.scrollWidth));
   await click(album,'亲密');await click(album,'取消');
+  await p.setViewportSize({width:370,height:660});
+  assert(await ask.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().right<=innerWidth));
+  await click(ask,'放弃修改');await p.setViewportSize({width:1140,height:860});
   assert.equal(await p.evaluate(()=>contactFor('mom').affinity),10);
   await p.setViewportSize({width:1140,height:860});
   assert(await p.evaluate(()=>{
@@ -106,7 +113,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   });
   await p.reload();await boot();await p.waitForTimeout(1500);
   assert(await p.evaluate(()=>!guideOn&&!lifeFlags.peoplePending&&!peopleBook.orchard()&&!!look.ink.pin.front));
-  await computer();await click(album,'否 · 接手果园');await click(album,'完成');
+  await computer();await click(album,'否 · 接手果园');await click(album,'完成');await click(ask,'确认切换');
   await p.waitForTimeout(350);await p.reload();await boot();
   assert(await p.evaluate(()=>{
     const F=springFarm.state;

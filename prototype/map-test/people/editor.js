@@ -1,3 +1,32 @@
+// Shared by the album and the drawing desk. Keep the underlying draft inert until exit.
+function kinAsk(title,message,action,discard=false){
+  if(document.querySelector('.kin-ask[open]'))return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const box=document.createElement('dialog');
+    box.className='kin kin-ask';
+    box.setAttribute('aria-labelledby','kinAskTitle');
+    box.setAttribute('aria-describedby','kinAskNote');
+    box.innerHTML=`<div class="ask-head"><i aria-hidden="true"></i><strong id="kinAskTitle"></strong></div>
+      <p id="kinAskNote"></p><div class="ask-actions"><button autofocus>取消</button><button></button></div>`;
+    const [back,yes]=box.querySelectorAll('button');
+    box.querySelector('strong').textContent=title;
+    box.querySelector('p').textContent=message;
+    yes.textContent=action;yes.className=discard?'discard':'mint';
+    document.body.append(box);
+    let busy=false;
+    async function end(ok){
+      if(busy)return;
+      busy=true;
+      gameAudio.sound(ok?'ui-message':'ui-close',.42);
+      if(!reduceMotionUI&&box.animate)await box.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(5px) scale(.96)'}],{duration:125,easing:'ease-in'}).finished.catch(()=>{});
+      box.close();box.remove();resolve(ok);
+    }
+    box.onkeydown=e=>e.stopPropagation();
+    box.oncancel=e=>{e.preventDefault();end(false);};
+    back.onclick=()=>end(false);yes.onclick=()=>end(true);
+    box.showModal();gameAudio.sound('ui-open',.38);
+  });
+}
 window.peopleBook=(()=>{
   // The map test page keeps the desktop viewport for the house and guide.
   function sizeDialogs(){
@@ -84,11 +113,11 @@ window.peopleBook=(()=>{
         role.add(new Option(text,id,false,id===p.role));
       }
       groups.append(role);
-      role.onchange=()=>{
+      role.onchange=async()=>{
         if(parent(role.value)){
           const target=people.find(q=>q.id===role.value);
           if(p.fresh){
-            if(!confirm('把这位小人设为'+roles[role.value]+'？将更新现有家长的外貌和姓名，继承原有记忆。')){role.value=p.role;return;}
+            if(!await kinAsk('设为'+roles[role.value]+'？','改用'+p.name+'的姓名、外貌和性格，保留原来的相处记录。','确认替换')){role.value=p.role;return;}
             Object.assign(target,{name:p.name,look:p.look,traits:p.traits,changed:true});
             people.splice(people.indexOf(p),1);
           }
@@ -136,14 +165,14 @@ window.peopleBook=(()=>{
     }
     async function finish(commit){
       if(saving)return;
-      if(!commit&&changed()&&!confirm('放弃这次对亲友的修改？'))return;
+      if(!commit&&changed()&&!await kinAsk('放弃修改？','这次新建的小人和改动过的亲友资料都不会保存。','放弃修改',true))return;
       const changes=commit?people.filter(p=>p.changed):[];
       for(const p of changes){
         if(!p.name||p.name===nameOf()||p.nickname===nameOf()||people.some(q=>q!==p&&q.name===p.name)){
           select(p);notice.textContent='名字或称呼重复了，换一个吧。';notice.scrollIntoView({block:'nearest'});return;
         }
       }
-      if(commit&&route!==oldRoute&&!confirm(peopleStories.changeNote()+' 确认切换？'))return;
+      if(commit&&route!==oldRoute&&!await kinAsk('切换茵菲谷故事？',peopleStories.changeNote(),'确认切换'))return;
       saving=true;
       for(const p of changes){
         let c=socialState.contacts.find(c=>c.id===p.id);
