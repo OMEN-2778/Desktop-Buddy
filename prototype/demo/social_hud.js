@@ -61,11 +61,11 @@ function fillContacts(){
   contactsSig=sig;const scrollTop=contactsList.scrollTop;contactsList.replaceChildren();
   for(const c of contacts){
     const card=document.createElement('button');card.type='button';card.className='contact-card';card.dataset.id=c.id;
-    card.setAttribute('aria-label',`${contactName(c)}，${contactRelation(c)}，好感 ${Math.round(c.affinity)}`);card.setAttribute('aria-expanded',String(selectedContact===c.id));
+    card.setAttribute('aria-label',`${contactName(c)}，${contactRelation(c)}`);card.setAttribute('aria-expanded',String(selectedContact===c.id));
     const avatar=document.createElement('canvas');avatar.width=avatar.height=40;avatar.setAttribute('aria-hidden','true');drawContactAvatar(avatar,c);
     const copy=document.createElement('span');copy.className='contact-copy';
     copy.append(Object.assign(document.createElement('strong'),{textContent:contactName(c),title:contactName(c)}),Object.assign(document.createElement('small'),{textContent:contactRelation(c)}));
-    const meter=document.createElement('span');meter.className='affinity';meter.title=`好感 ${Math.round(c.affinity)} / 100`;meter.style.setProperty('--affinity',c.affinity);meter.append(document.createElement('i'));
+    const meter=document.createElement('span');meter.className='affinity';meter.title=`友谊`;meter.style.setProperty('--affinity',c.affinity);meter.append(document.createElement('i'));
     const traits=document.createElement('span');traits.className='contact-traits';
     for(const label of knownPersonalityTraits(c)){const chip=document.createElement('span');chip.textContent=label;traits.append(chip);}
     traits.hidden=!traits.childElementCount;

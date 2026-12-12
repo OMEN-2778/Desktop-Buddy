@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-12 · Codex · 浪漫对白扩写及数值隐藏
+- 网页测试版改名分享歌单，移除感情友谊数字，扩充对话、约会和事件。
+- 已构建并通过 Chromium check_love，未测原生桌面。
+
 ## 2026-12-12 · Codex · 心意与追求
 - 人脉双条、聊天与心意二级菜单、追求分级、按感情和性格调整回应。仅网页测试版。
 - Chromium 测试联系人、对话结算和存档。未实测桌面端、iOS。

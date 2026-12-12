@@ -6,7 +6,7 @@ function showFriendshipGain(c,gain){
   if(!(gain>0)||peerSpeech.speakerId!==c.id||peerHud.hidden)return;
   peerSpeech.until=Math.max(peerSpeech.until,performance.now()+1600);
   const plus=document.createElement('span');plus.className='friendship-gain';
-  plus.setAttribute('role','status');plus.setAttribute('aria-label',`与${contactName(c)}的友谊增加 ${Number(gain.toFixed(2))}`);
+  plus.setAttribute('role','status');plus.setAttribute('aria-label',`与${contactName(c)}的友谊增加`);
   plus.textContent='+';peerHud.append(plus);setTimeout(()=>plus.remove(),1500);
 }
 function peerDiaryReserved(){return peerSpeech.phase!=='idle';}

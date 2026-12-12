@@ -23,7 +23,7 @@ window.loveBook=(()=>{
    for(const k of ['since','trust','spark','last','lastCall','start','lastTalk','dateDay'])if(Number.isFinite(r[k]))c.love[k]=r[k];
    for(const k of ['place','returned'])if(Object.hasOwn(loveTrips,r[k]))c.love[k]=r[k];
    for(const k of ['asked','fight','declined'])c.love[k]=!!r[k];
-   c.love.history=Array.isArray(r.history)?r.history.slice(-256).filter(t=>typeof t==='string'&&t.length<240):[];
+   c.love.history=Array.isArray(r.history)?r.history.slice(-1024).filter(t=>typeof t==='string'&&t.length<240):[];
    if(r.seen&&typeof r.seen==='object')for(const [key,v] of Object.entries(r.seen))if(Array.isArray(v)&&/^[a-z_0-9]+$/.test(key)&&!key.startsWith('_'))c.love.seen[key]=v.filter(Number.isInteger).slice(-20);
  }
  function edit(p,field){
@@ -54,29 +54,29 @@ window.loveBook=(()=>{
    const other=extra.filter(t=>!seen.has(t));
    const eligible=new Set([...priority,...extra]);
    const text=available.length?pick(available):other.length?pick(other):used.find(t=>eligible.has(t));
-   r.history=[...used.filter(t=>t!==text),text].slice(-256);
+   r.history=[...used.filter(t=>t!==text),text].slice(-1024);
    return text;
  }
  const back={spring_test:'你回来啦！鞋呢？|门外，泥还没洗|那我先抱人。',summer_test:'回来了？让我听听|听什么？|终于没有风声了。',autumn_test:'第一件事想干嘛？|给你看照片|先看你，照片等会儿。'};
  function topic(c,kind){
    const r=c.love,s=status(c);
-   if(s==='both')return fresh(r,[...loveFlirt,'今天也没什么事|那怎么想起找我？|昨天也没事，你不是也找我了吗','你跟谁都聊到这么晚吗？|那倒没有|哦，那我再晚一点睡'],everyday.slice(0,100));
+   if(s==='both')return fresh(r,[...loveFlirt,...moreLove.flirt,'今天也没什么事|那怎么想起找我？|昨天也没事，你不是也找我了吗','你跟谁都聊到这么晚吗？|那倒没有|哦，那我再晚一点睡'],[...everyday.slice(0,100),...moreLove.daily]);
    if(s!=='dating')return;
    travel(c);
-   if(r.fight)return fresh(r,[...loveRepair,'刚才的话我想了想|嗯|等咱俩都消消气，再好好说吧。']);
+   if(r.fight)return fresh(r,[...loveRepair,...moreLove.repair,'刚才的话我想了想|嗯|等咱俩都消消气，再好好说吧。']);
    if(loveTrips[sim.place]){
      const d=sim.t-r.start+1e-7,n=d<360?0:d<2880?1:d<10080?2:3;
-     return fresh(r,loveTrips[sim.place][n],[...(n?loveAway:[]),...everyday]);
+     return fresh(r,loveTrips[sim.place][n].concat(moreLove.trip[sim.place][n]),[...(n?[...loveAway,...moreLove.away]:[]),...everyday,...moreLove.daily]);
    }
-   if(r.returned){const text=back[r.returned];delete r.returned;return text;}
-   const k=pair(c),rows=lovePairs[k].slice(2);
+   if(r.returned){const text=fresh(r,[back[r.returned],...moreLove.back[r.returned]]);delete r.returned;return text;}
+   const k=pair(c),rows=lovePairs[k].slice(2).concat(moreLove.pairs[k]);
    const channel={
     text:['发错了|一个爱心也能发错？|嗯，少发了两个','你打了半天字怎么就一个嗯|刚才打的是想你|那现在呢|还是想你'],
     call:['别挂，听得见吗？|嗯，你在干什么？|没干什么，就想听你应一声','我刚刚笑出声了|我还没讲到好笑的地方|我知道，听你自己憋笑更好玩'],
     video:['镜头往下一点|这样？|再往下。刚才一直在跟你家天花板聊天','你怎么不说话|在截图|等一下！刚才那张删掉！'],
     visit:['借我靠一下|肩膀麻了怎么办？|我换一边','刚才在看我啊？|嗯|那我转过来，让你看清楚点']
    };
-   return fresh(r,[...rows,...channel[kind],{slow:'那个……|嗯？|刚刚有点想你。其实也不止刚刚。',bold:'想我没？|你先说|想啊，所以来找你了。',quiet:'吃饭没？|吃了。还有事吗？|有。想你。'}[style(c)]],everyday);
+   return fresh(r,[...rows,...channel[kind],...moreLove.media[kind],{slow:'那个……|嗯？|刚刚有点想你。其实也不止刚刚。',bold:'想我没？|你先说|想啊，所以来找你了。',quiet:'吃饭没？|吃了。还有事吗？|有。想你。'}[style(c)]],[...everyday,...moreLove.daily]);
  }
  const lines=t=>t.split('|').map((s,i)=>i%2?s:'>'+s);
  const chat=chatItem;
@@ -125,7 +125,7 @@ window.loveBook=(()=>{
    const c=partner()||socialState.contacts.find(offer);
    if(!c||contactWithHero(c.id)||Math.random()>.6)return chance(service,state);
    const confess=offer(c),r=c.love;
-   const rows=confess?['有句话想说|{人}：「我喜欢你。想问问你，愿不愿意跟我在一起？」|我也喜欢你|电话那边传来一声很轻的「耶」。|还是做朋友吧|「好，谢谢你告诉我。」']:r.fight?['那天的事|{人}想和你重新聊聊上次的争执。|听听对方的感受|总算把没说完的话说完了。|再给我点时间|约好改天再聊。']:incidents;
+   const rows=confess?['有句话想说|{人}：「我喜欢你。想问问你，愿不愿意跟我在一起？」|我也喜欢你|电话那边传来一声很轻的「耶」。|还是做朋友吧|「好，谢谢你告诉我。」']:r.fight?['那天的事|{人}想和你重新聊聊上次的争执。|听听对方的感受|总算把没说完的话说完了。|再给我点时间|约好改天再聊。']:[...incidents,...moreLove.incidents];
    const available=rows.map((_,i)=>i).filter(i=>!state.seen.includes('heart_'+c.id+'_'+rows[i].split('|')[0]));
    const i=available.length?pick(available):Math.floor(sim.t/1440)%rows.length;
    const [title,text,a,x,b,y]=rows[i].split('|');
@@ -168,7 +168,7 @@ window.loveBook=(()=>{
      $('h3').textContent=nameOf()+' × '+contactName(c)+' · '+(label(c)||contactRelation(c));
      const stats=$('.heart-stats');stats.replaceChildren();
      bars(stats,null,c);
-     $('p').textContent=note||(s==='dating'?(r.fight?'上次的话还没说完。':'在一起的第 '+(1+Math.floor(Math.max(0,sim.t-r.since)/1440))+' 天'):partner()?'已经有恋人了。':sim.t<r.retryAt?'给彼此一点时间，过一天再聊。':score(c)<70?'从「心意」里慢慢聊起。感情到 70 后可以表白。':'想把心里话告诉对方吗？');
+     $('p').textContent=note||(s==='dating'?(r.fight?'上次的话还没说完。':'在一起的第 '+(1+Math.floor(Math.max(0,sim.t-r.since)/1440))+' 天'):partner()?'已经有恋人了。':sim.t<r.retryAt?'给彼此一点时间，过一天再聊。':score(c)<70?'再多了解彼此一点，等时机到了再说吧。':'想把心里话告诉对方吗？');
      $('nav').replaceChildren();$('article').replaceChildren();
      for(const m of (c.memories||[]).slice(-8).reverse()){
        const p=document.createElement('p');p.textContent=m.title+' · '+m.text;$('article').append(p);
@@ -198,7 +198,7 @@ window.loveBook=(()=>{
          bar:['店里换了首老歌','一起哼','副歌前两个人都忘了词，默契地喝了一口饮料。','问问歌名','原来我们都把这首歌收藏过。'],
          disco:['下一首是慢歌','伸出手','第一步就踩到了对方的鞋。还好，第二步扯平了。','坐一会儿','两双鞋在桌子底下打起了拍子。']
        };
-       const choices=plans[sim.place]?[plans[sim.place],...loveDates[sim.place]]:[];
+       const choices=plans[sim.place]?[plans[sim.place],...loveDates[sim.place],...moreLove.dates[sim.place]]:[];
        const key='date_'+sim.place;
        const plan=choices[(r.seen[key]?.[0]||0)%choices.length];
        if(plan&&r.dateDay!==day)button('约会小事',()=>{
@@ -222,14 +222,15 @@ window.loveBook=(()=>{
  }
  let writing=false;
  const score=c=>c?.love?.points||0;
+ const degree=n=>n<10?'萌芽':n<40?'渐近':n<70?'亲近':'深厚';
  function bars(host,old,c){
    const wrap=document.createElement('span');wrap.className='heart-stats-row';
    for(const [name,n] of [['友谊',Math.round(c.affinity)],['感情',score(c)]]){
      const row=document.createElement('span');row.textContent=name;
      const track=document.createElement('i');track.append(document.createElement('b'));
-     track.firstChild.style.width=n+'%';row.append(track,String(n));wrap.append(row);
+     track.firstChild.style.width=n+'%';row.append(track);row.ariaLabel=name+'，'+degree(n);wrap.append(row);
    }
-   if(old){old.remove();host.classList.add('love-contact');host.ariaLabel+='，感情 '+score(c);}
+   if(old){old.remove();host.classList.add('love-contact');host.ariaLabel+='，友谊'+degree(c.affinity)+'，感情'+degree(score(c));}
    host.append(wrap);
  }
  const canConfess=c=>allowed(c)&&sim.t>=(c.love?.retryAt||0)&&!partner()&&status(c)!=='off'&&score(c)>=70;
@@ -284,7 +285,7 @@ window.loveBook=(()=>{
        else if(['both','crush'].includes(r.stage))r.stage='none';
      }
      c.lastContact=sim.t;contactsSig='';
-     const note=delta?'感情 '+(delta>0?'+':'')+delta:gain?change>0?'今天已经很亲近了':'有点尴尬…':'';
+     const note=delta>0?'好像又亲近了一点。':delta<0?'这句好像没接住。':gain?change>0?'今天已经很亲近了':'有点尴尬…':'';
      if(note)showHint(note);
      addSocialMemory(c,title,script.join('　')+(note?' · '+note:''));
    }
