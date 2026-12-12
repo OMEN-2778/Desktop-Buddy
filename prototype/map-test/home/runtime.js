@@ -1,7 +1,8 @@
 function makeHomeWorkshop(assets) {
   const m=makeHomeModel(assets), paint=homeWorkshopPainter(assets,m);
   let plan=null, picked=null, acting=null, seat=null, table=null, tv=null;
-  let openMatId=null, actorLayer=null, cachedShell=null, chairPoint=null, temporarySetup=null;
+  let openMatId=null, actorLayer=null, cachedShell=null, chairPoint=null, temporarySetup=null, pcOrigin=null;
+  let skyWeather=null,skyClock=0;
   let lightClock=0;
   const roomLights=new Map();
   const lampRoles=['floor_lamp','bed_lamp','desk_lamp','sconce','pendant'];
@@ -53,7 +54,7 @@ function makeHomeWorkshop(assets) {
   function install(raw){
     plan=m.valid(raw) && !m.check(raw,false).length?structuredClone(raw):null;
     picked=acting=seat=table=tv=null;cachedShell=null;
-    roomLights.clear();chairPoint=temporarySetup=null;
+    roomLights.clear();chairPoint=temporarySetup=null;pcOrigin=null;skyWeather=null;
     if(!plan)return;
     m.upgrade(plan);
     const chairIndex=assets.initial.findIndex(i=>i.kind==='chair'&&i.flip===true);
@@ -61,6 +62,7 @@ function makeHomeWorkshop(assets) {
     if(chair?.kind==='chair' && chair.flip===undefined)chair.flip=true;
     const state=plan.activity||{};
     acting=byId(state.item)?.id;table=byId(state.table)?.id;tv=byId(state.tv)?.id;
+    if(Number.isFinite(state.pcOrigin))pcOrigin=state.pcOrigin;
     if(state.seat && Number.isFinite(state.seat.x)&&Number.isFinite(state.seat.y))seat=state.seat;
     FLOOR_Y.splice(0,FLOOR_Y.length,...Array.from({length:Math.max(2,plan.floors)},(_,f)=>m.feet(plan,Math.min(plan.floors-1,f))));
     const mappings={front_door:['front_door'],cook:['stove'],eat:['table'],fridge:['fridge'],bed:['bed'],sofa:['sofa','guest_chair','tv'],
@@ -97,10 +99,30 @@ function makeHomeWorkshop(assets) {
     }
     return best;
   }
+  function computerSeat(floor,origin,base){
+    const kind='chair',w=m.spec({kind}).w;
+    const ignore=new Set(base?plan.items.filter(i=>i===base||m.layer(i)==='top'&&m.support(plan,i,false)===base).map(i=>i.id):[]);
+    const half=Math.max(w/2,DW/2+3,IMG.fx.chair[0].width-DW/2-3);
+    if(base){
+      const placed=byRole('guest_chair').find(i=>{
+        const x=m.center(i),offset=Math.abs(x-origin);
+        return i.floor===floor&&offset>=7&&offset<=17&&m.inRoom(plan,floor,origin,i)
+          && x-DW/2>=m.left&&x+DW/2<=m.right;
+      });
+      if(placed)return m.center(placed);
+    }
+    for(const delta of [13,-13,10,-10,7,-7,0]){
+      const x=origin+delta,left=Math.round(x-w/2);
+      if(x-half<m.left||x+half>m.right)continue;
+      if(plan.walls.some(w=>w.floor===floor&&w.x+4>Math.min(origin,x-half)&&w.x<Math.max(origin,x+half)))continue;
+      if(!m.collision(plan,{kind,x:left,floor,lift:1},ignore))return x;
+    }
+    return null;
+  }
   function tempDeskPoint(source){
     const w=m.spec({kind:'desk'}).w, candidates=[];
     for(let floor=0;floor<plan.floors;floor++)for(let x=m.left+w/2;x<=m.right-w/2;x+=2){
-      if(!m.collision(plan,{id:'temporary',kind:'desk',x:x-w/2,floor,lift:1}))candidates.push({x,floor});
+      if(!m.collision(plan,{id:'temporary',kind:'desk',x:x-w/2,floor,lift:1})&&computerSeat(floor,x,null)!==null)candidates.push({x,floor});
     }
     const cost=p=>distance({x:p.x,y:m.feet(plan,p.floor)},source);
     return candidates.reduce((best,p)=>!best||cost(p)<cost(best)?p:best,null)||
@@ -117,10 +139,18 @@ function makeHomeWorkshop(assets) {
       const monitor=chosen?computerFor(preferred):nearest(byRole('computer').filter(i=>i.kind!=='keyboard'),source);
       const stand=chosen?(preferred.kind==='keyboard'?m.support(plan,preferred,false):preferred):null;
       const surface=monitor?null:tabletopComputer(stand);
-      const base=monitor||(surface!==null?stand:null);
-      const p=base?{floor:base.floor,x:surface??m.center(base)}:tempDeskPoint(stand?pos(stand):source);
-      acting=base?.id??null;seat=null;
-      return [p.floor,p.x];
+      let base=monitor||(surface!==null?stand:null);
+      let p=base?{floor:base.floor,x:surface??m.center(base)}:null;
+      let sit=p?computerSeat(p.floor,p.x,monitor?m.support(plan,monitor,false):base):null;
+      if(sit===null){
+        p=tempDeskPoint(stand?pos(stand):source);
+        sit=computerSeat(p.floor,p.x,null);
+        base=null;
+      }
+      acting=base?.id??null;pcOrigin=p.x;
+      seat=base&&byRole('guest_chair').some(i=>i.floor===p.floor&&m.center(i)===sit)
+        ?{x:sit,y:m.feet(plan,p.floor)}:null;
+      return [p.floor,sit??p.x];
     }
     if(act==='eat' && homeMeal() && role(preferred||byId(table))!=='table')preferred=byId(table);
     let i=preferred && wanted.includes(role(preferred))?preferred:nearest(byRole(...wanted),source);
@@ -210,11 +240,12 @@ function makeHomeWorkshop(assets) {
   }
   function computerSetup(hero,item){
     const monitor=computerFor(item);
-    if(monitor)return {x:monitor.x,y:m.top(plan,monitor)};
+    if(monitor)return {x:monitor.x,y:m.top(plan,monitor),flip:monitor.flip,width:m.spec(monitor).w};
+    const center=pcOrigin??hero.x;
     const base=['table','stand'].includes(role(item))?item:null;
     const h=m.spec({kind:'computer'}).h;
-    if(base)return {x:Math.round(hero.x-8),y:m.top(plan,base)-h,keyboard:true};
-    const x=Math.round(hero.x-17),y=Math.round(hero.y-m.spec({kind:'desk'}).h-1);
+    if(base)return {x:Math.round(center-m.spec({kind:'computer'}).w/2),y:m.top(plan,base)-h,keyboard:true};
+    const x=Math.round(center-m.spec({kind:'desk'}).w/2),y=Math.round(hero.y-m.spec({kind:'desk'}).h-1);
     return {desk:{x,y},x:x+9,y:y-h,keyboard:true};
   }
   function temporaryComputer(ctx,setup,alpha){
@@ -239,14 +270,20 @@ function makeHomeWorkshop(assets) {
     const moving=!reduceMotionUI && windows.some(i=>i.state==='open'&&!m.spec(i).panes);
     const sway=moving?[0,1,2,1][Math.floor(realClock*2.2)%4]:0;
     const kind=weather.kind,heavy=kind==='storm'||kind==='snow'&&weather.heavy;
-    const tick=kind==='clear'||reduceMotionUI||!windows.some(i=>i.state!=='drawn')?0:Math.floor(realClock*8);
-    const phase=outdoorNightness(hour()), dusk=duskState();
+    const visible=windows.some(i=>i.state!=='drawn');
+    const tick=reduceMotionUI||!visible?0:Math.floor(realClock*8);
+    const targetWeather=paint.windowWeather(kind,heavy);
+    const blend=1-Math.exp(-Math.max(0,realClock-skyClock)/1.1);
+    skyWeather=skyWeather?.map((value,i)=>value+(targetWeather[i]-value)*blend)??targetWeather;
+    skyClock=realClock;
+    const phase=outdoorNightness(hour()), dusk=duskState(sim.t,'clear');
+    const lightKey=n=>Math.round((n||0)*128);
     const snow=weather.snowCover;
     const lit=new Set(plan.items.filter(i=>lampRoles.includes(role(i)) && (i.on??automaticLamp(i,hero,light))).map(i=>i.id));
-    const key=JSON.stringify([doors.map(w=>[w.floor,w.x]),[...lit],phase>.68,dusk.strength>.25,dusk.mode,snow>.45,kind,heavy,tick,sway]);
+    const key=JSON.stringify([doors.map(w=>[w.floor,w.x]),[...lit],visible&&[lightKey(phase),lightKey(dusk.strength),dusk.mode,lightKey(snow),skyWeather.map(lightKey),tick,sway]]);
     if(!cachedShell || cachedShell.key!==key){
       const c=paint.canvas(W,h),bg=c.getContext('2d');paint.shell(bg,plan,doors);
-      const landscape=windows.length?paint.outside(plan,phase,kind,heavy,tick,snow,dusk):null;
+      const landscape=visible?paint.outside(plan,phase,skyWeather,tick,snow,dusk):null;
       for(const i of m.ordered(plan)){
         paint.furniture(bg,plan,i);
         const r=role(i),y=m.top(plan,i);
@@ -276,8 +313,19 @@ function makeHomeWorkshop(assets) {
     const chairLevel=drawChair(ctx,()=>{
       const p=chairPoint||hero;
       return [Math.round(p.x-DW/2-3),Math.round(p.y)-IMG.fx.chair[0].height+1];
-    });
+    },!pc||!seat);
     temporaryComputer(ctx,temporarySetup,chairLevel/4);
+    if(pc && chairLevel && temporarySetup){
+      const frames=act==='computer'?(IMG.mon[sim.item?.screen]||Object.values(IMG.mon)[Math.floor(realClock/8)%3]):IMG.app[act.slice(3)];
+      if(frames){
+        const {x,y,flip,width}=temporarySetup;
+        ctx.save();
+        ctx.translate(flip?x+width:x,y);
+        if(flip)ctx.scale(-1,1);
+        ctx.drawImage(frameOf(frames,act==='computer'?5:act==='pc_video'?2:3),2,2);
+        ctx.restore();
+      }
+    }
     if(!pc && !chairLevel)temporarySetup=null;
     drawSleepoverBedding(ctx);drawHomeGuest(ctx);drawOutingFriend(ctx);drawPetActor(ctx);
     if(sim.mode==='down'){ctx.drawImage(lyingBody({...full,expr:'sleepy'}),Math.round(hero.x)-14,Math.round(hero.y)-17);drawRevive(ctx);}
@@ -309,10 +357,6 @@ function makeHomeWorkshop(assets) {
     if(hoverId){const hovered=byId(hoverId);if(hovered)drawObjectHover(ctx,paint.sprite(hovered),hovered.x,m.top(plan,hovered));}
     drawPetActor(ctx,true);
     if(act==='cook'&&i)ctx.drawImage(frameOf(IMG.fx.cook,8),i.x+18,m.top(plan,i)-9);
-    if(pc && chairLevel && temporarySetup){
-      const frames=act==='computer'?(IMG.mon[sim.item?.screen]||Object.values(IMG.mon)[Math.floor(realClock/8)%3]):IMG.app[act.slice(3)];
-      if(frames)ctx.drawImage(frameOf(frames,act==='computer'?5:act==='pc_video'?2:3),temporarySetup.x+2,temporarySetup.y+2);
-    }
     if(i&&(act==='water_living'||act==='water_study'))ctx.drawImage(frameOf(IMG.fx[act],6),i.x,m.top(plan,i)-6);
     if(act==='sleep'&&!sleepoverChatAwake())ctx.drawImage(frameOf(IMG.fx.sleep_z,4),D.sleepLying[0]+8,D.sleepLying[1]-12);
     if(homeMeal()){
@@ -364,7 +408,7 @@ function makeHomeWorkshop(assets) {
   const editor=makeWorkshopEditor(assets,m,paint);
   return {active,install,render,target,room,interact,resetActors,load:paint.load,
     get retarget(){return picked && picked!==acting;},get hasPlan(){return !!plan;},get editing(){return editor.opened;},get height(){return plan?m.height(plan):H;},
-    saved:()=>plan?{...structuredClone(plan),activity:{item:acting,table,tv,seat}}:null,
+    saved:()=>plan?{...structuredClone(plan),activity:{item:acting,table,tv,seat,pcOrigin}}:null,
     available:act=>PC_ACTS.includes(act)||!roles[act]||!!byRole(...roles[act]).length,
     hit:(x,y)=>paint.hit(plan,x,y),route:(...args)=>m.route(plan,...args),
     storey:y=>Math.max(0,Math.min(plan.floors-1,Math.round((m.feet(plan,0)-y)/m.pitch))),

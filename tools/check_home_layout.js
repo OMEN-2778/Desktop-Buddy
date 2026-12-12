@@ -97,6 +97,20 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     await click('墙纸');
     assert.equal(await palette.isVisible(),true,'one click reopens the wallpaper palette after painting');
     assert.equal(await dialog.getByRole('button',{name:'砖墙',exact:true}).getAttribute('aria-pressed'),'true');
+    const originalViewport=page.viewportSize();
+    await page.setViewportSize({width:340,height:240});
+    const withinFrame=el=>{
+      const frame=el.closest('dialog'), bounds=frame.getBoundingClientRect(), panel=el.getBoundingClientRect();
+      return panel.top>=Math.max(0,bounds.top)-1 && panel.bottom<=Math.min(innerHeight,bounds.top+frame.clientHeight)+1;
+    };
+    await page.waitForFunction(withinFrame,await palette.elementHandle());
+    assert(await palette.evaluate(el=>el.scrollHeight>el.clientHeight),'short window scrolls inside wallpaper palette');
+    const lastPattern=palette.locator('.ws-pattern').last();
+    await lastPattern.scrollIntoViewIfNeeded();
+    assert(await palette.evaluate(withinFrame),'scrolling to the last pattern keeps the palette inside the editor');
+    await lastPattern.click();
+    await page.setViewportSize(originalViewport);
+    await click('墙纸');
     await click('墙纸');assert.equal(await palette.isVisible(),false);
     await click('隔墙');await at(90,25,230);
     await click('盆栽');await click('琴叶榕');await click('雾蓝');await at(54,29,230);
@@ -185,6 +199,7 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
       const stayedAtTable=ringOf==='computer'&&ringCenter().x===workshop.itemPoint(table).x;
       closeRing();startAct('pc_code',true);sim.s=sim.target;sim.mode='act';render();
       const atTable=homeLayout.saved.free.activity.item===table.id;
+      const pcOffset=Math.abs(here().x-homeLayout.saved.free.activity.pcOrigin)>=7;
       workshop.resetActors();startAct('computer',true);sim.s=sim.target;sim.mode='act';render();
       const temp=workshop.available('computer')&&chair.on&&homeLayout.saved.free.activity.item===null;
       const windowItem=free.items.find(i=>i.kind==='win_living');
@@ -193,7 +208,7 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
         return Array.from(vctx.getImageData(Math.round(x*k),Math.round(y*k),Math.round(w*k),Math.round(h*k)).data);
       };
       const colors=(kind,heavy,hour)=>{
-        weather.kind=kind;weather.heavy=heavy;sim.t=hour*60;render();
+        weather.kind=kind;weather.heavy=heavy;sim.t=hour*60;realClock+=8;render();
         return read(windowItem.x+10,workshop.top(windowItem)+3,13,15).join(',');
       };
       const views=new Set([colors('clear',false,12),colors('clear',false,18),colors('clear',false,23),
@@ -205,9 +220,19 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
       };
       const off=roomBrightness(36),on=roomBrightness(317);
       homeLayout.install(state);workshop.resetActors();fit();
-      return {migrated,menu,stayedAtTable,atTable,temp,views:views.size,lit:on>off+45};
+      const model={height:()=>230,feet:(_,floor)=>221-56*floor,pitch:56};
+      const painter=homeWorkshopPainter({},model),plan={floors:4};
+      const cloudFrame=tick=>painter.outside(plan,0,painter.windowWeather('clear',false),tick,0,{strength:0});
+      const first=cloudFrame(0),later=cloudFrame(96);
+      const cloudsMove=Array.from({length:4},(_,floor)=>{
+        const y=221-56*floor-55;
+        const before=first.getContext('2d').getImageData(0,y,W,26).data;
+        const after=later.getContext('2d').getImageData(0,y,W,26).data;
+        return before.some((channel,i)=>channel!==after[i]);
+      }).every(Boolean);
+      return {migrated,menu,stayedAtTable,atTable,pcOffset,temp,views:views.size,cloudsMove,lit:on>off+45};
     });
-    assert.deepEqual(renovation,{migrated:true,menu:['computer',false],stayedAtTable:true,atTable:true,temp:true,views:7,lit:true});
+    assert.deepEqual(renovation,{migrated:true,menu:['computer',false],stayedAtTable:true,atTable:true,pcOffset:true,temp:true,views:7,cloudsMove:true,lit:true});
     const bathChecks=await page.evaluate(()=>{
       const state=homeLayout.saved,free=structuredClone(state.free);
       const door=free.items.find(i=>i.kind==='entry');door.x=38;

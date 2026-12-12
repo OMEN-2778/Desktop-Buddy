@@ -165,7 +165,7 @@ jobs:
 
   macos:
     needs: windows       # adds itself to the release the Windows job made
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     env:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""

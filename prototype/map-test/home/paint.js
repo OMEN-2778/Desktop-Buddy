@@ -143,54 +143,70 @@ function homeWorkshopPainter(assets,m) {
     for(const s of plan.stairs)flight(ctx,m.stairX(s),m.feet(plan,s.floor));
   }
   let pane;
-  function outside(plan,phase,kind,heavy,tick,snow,dusk){
+  const weatherKinds=['rain','storm','snow','heavySnow'];
+  function windowWeather(kind,heavy){
+    const target=kind==='snow'&&heavy?'heavySnow':kind;
+    return weatherKinds.map(k=>Number(k===target));
+  }
+  function outside(plan,phase,weatherMix,tick,snow,dusk){
     const c=canvas(W,m.height(plan)),ctx=c.getContext('2d');
-    const night=phase>0.68, overcast=kind!=='clear';
     const horizon=m.feet(plan,0)-31;
-    const evening=!night && dusk.strength>.25;
-    const sky=night?['#253452','#354d73','#49678c','#6c839c']:evening?
-      (dusk.mode==='rose'?['#7779a2','#aa8aaf','#e9aebb','#fbd1c2']:['#777b9c','#b88f9d','#eead9b','#ffdaae']):
-      ['#86b5d6','#a2c9e2','#bcdbeb','#d5e7eb'];
-    const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
-    for(let y=0;y<horizon+4;y+=4){
-      const depth=Math.max(0,1-(horizon-y)/78);
-      rect(0,y,W,4,sky[Math.min(3,Math.floor(depth*4))]);
-    }
+    const cover=weatherMix.reduce((sum,v)=>sum+v,0);
+    const evening=dusk.strength*(1-cover);
+    const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+    const mix=(a,b,t)=>'#'+[1,3,5].map(i=>{
+      const start=parseInt(a.slice(i,i+2),16),end=parseInt(b.slice(i,i+2),16);
+      return Math.round(start+(end-start)*t).toString(16).padStart(2,'0');
+    }).join('');
+    const tone=(a,b,c)=>mix(mix(a,b,evening),c,phase);
+    const sunset=dusk.mode==='rose'?['#7779a2','#aa8aaf','#e9aebb','#fbd1c2']:['#777b9c','#b88f9d','#eead9b','#ffdaae'];
+    const sky=['#86b5d6','#a2c9e2','#bcdbeb','#d5e7eb'].map((color,i)=>
+      tone(color,sunset[i],['#253452','#354d73','#49678c','#6c839c'][i]));
+    const gradient=ctx.createLinearGradient(0,horizon-220,0,horizon+2);
+    sky.forEach((color,i)=>gradient.addColorStop(i/3,color));
+    rect(0,0,W,horizon+4,gradient);
     function disc(x,y,r,color){
       for(let row=-r;row<=r;row++){
         const width=Math.floor(Math.sqrt(r*r-row*row));
         rect(x-width,y+row,width*2+1,1,color);
       }
     }
-    if(night && !overcast){
-      for(let i=0;i<76;i++){
-        const x=Math.floor(hash(i+54)*W),y=Math.floor(hash(i+156)*Math.max(1,horizon-10));
-        rect(x,y,1,1,i%3?'#a0b4c5':'#e8e6d2');
-        if(i%15===0){rect(x-1,y,3,1,'#e8e6d2');rect(x,y-1,1,3,'#e8e6d2');}
-      }
-      const moonY=horizon-(plan.floors>1?57:14);
-      disc(105,moonY,5,'#d5d5bf');
-      disc(107,moonY-2,4,sky[plan.floors>1?1:3]);
-    }else if(evening && !overcast){
-      disc(65,horizon-10,5,'#ffe6b5');
+    ctx.globalAlpha=phase*phase*(1-cover);
+    for(let i=0;i<76;i++){
+      const x=Math.floor(hash(i+54)*W),y=Math.floor(hash(i+156)*Math.max(1,horizon-10));
+      rect(x,y,1,1,i%3?'#a0b4c5':'#e8e6d2');
+      if(i%15===0){rect(x-1,y,3,1,'#e8e6d2');rect(x,y-1,1,3,'#e8e6d2');}
     }
-    const clouds=night?['#425877','#536a88']:evening?['#c88fa3','#f4c2b7']:
-      ['#acccdf','#e3edf1'];
-    for(let floor=0;floor<plan.floors;floor++)for(let i=0;i<8;i++){
-      const x=i*46-15+(floor%2)*14+Math.floor(hash(i+49*floor)*12);
-      const y=horizon-floor*m.pitch-(i%2?6:14)+Math.floor(hash(i*9+floor)*8);
-      const w=22+Math.floor(hash(i*7+floor)*12);
-      rect(x+3,y+4,w-3,2,clouds[0]);
-      rect(x,y+2,w-2,2,clouds[1]);
-      rect(x+4,y+1,w-9,1,clouds[1]);
-      rect(x+8,y,w-18,1,clouds[1]);
-      rect(x+2,y+8,Math.floor(w/3),1,clouds[0]);
+    const moonY=horizon-(plan.floors>1?57:14);
+    disc(105,moonY,5,'#d5d5bf');
+    ctx.globalAlpha=evening*(1-phase);
+    disc(65,Math.round(horizon-14+(dusk.h-17)*5),5,'#ffe6b5');
+    ctx.globalAlpha=1;
+    const cloudShade=tone('#acccdf','#c88fa3','#425877');
+    const cloudLight=tone('#e3edf1','#f4c2b7','#536a88');
+    // The same landscape is sampled by every pane. Each height has two lanes of
+    // clouds, wrapping beyond the edge before they drift back into view.
+    for(let floor=0;floor<plan.floors;floor++)for(let lane=0;lane<2;lane++)for(let i=0;i<6;i++){
+      const span=W+50,w=22+Math.floor(hash(i*7+floor+lane)*15);
+      const start=i*span/6+lane*29+floor*21+hash(i+49*floor)*12;
+      const x=Math.floor((start+tick*(lane?.65:1.05))%span)-40;
+      const y=horizon-floor*m.pitch-lane*17-5-Math.floor(hash(i*9+floor)*7)+Math.round(Math.sin(tick/40+i)*5);
+      rect(x+3,y+4,w-3,2,cloudShade);
+      rect(x,y+2,w-2,2,cloudLight);
+      rect(x+4,y+1,w-9,1,cloudLight);
+      rect(x+8,y,w-18,1,cloudLight);
+      rect(x+2,y+8,Math.floor(w/3),1,cloudShade);
     }
-    const snowy=kind==='snow'&&heavy||snow>.45;
-    const grass=snowy?['#beced8','#e2ecf0','#9eb4c3']:night?
-      ['#435c56','#6b8471','#334b49']:evening?['#81936d','#b3b77d','#687b5f']:['#84ab78','#acca8c','#638d66'];
-    const ridge=night?'#536f7e':evening?'#a6a195':snowy?'#abbeca':'#9dbdbc';
-    const grove=night?'#4a7065':snowy?'#7e9da4':'#769e83';
+    const snowLevel=Math.max(0,Math.min(1,snow||0));
+    const groundTone=(day,dusk,night,winter)=>mix(tone(day,dusk,night),mix(winter,'#70869b',phase*.65),snowLevel);
+    const grass=[
+      groundTone('#84ab78','#81936d','#435c56','#beced8'),
+      groundTone('#acca8c','#b3b77d','#6b8471','#e2ecf0'),
+      groundTone('#638d66','#687b5f','#334b49','#9eb4c3')
+    ];
+    const ridge=groundTone('#9dbdbc','#a6a195','#536f7e','#abbeca');
+    const grove=groundTone('#769e83','#769e83','#4a7065','#7e9da4');
+    const fleck=groundTone('#eee1a7','#ddc998','#8b9a79','#f0f4f5');
     for(let x=0;x<W;x++){
       const far=horizon-6+Math.round(Math.sin(x/17)*2+Math.sin(x/43)*3);
       const near=horizon+Math.round(Math.sin(x/35)*2+Math.sin(x/16));
@@ -205,17 +221,19 @@ function homeWorkshopPainter(assets,m) {
       const y=ground-height;
       rect(x,ground-3,1,4,grass[2]);
       rect(x-2,y+2,5,height-3,grove);
-      rect(x-1,y+1,3,1,snowy?grass[1]:grove);
-      rect(x,y,1,1,snowy?grass[1]:grove);
+      rect(x-1,y+1,3,1,mix(grove,grass[1],snowLevel));
+      rect(x,y,1,1,mix(grove,grass[1],snowLevel));
       rect(x+1,y+3,1,2,grass[1]);
     }
     for(let i=0;i<85;i++){
       const x=Math.floor(hash(i+36)*W),y=horizon+9+Math.floor(hash(i+16)*(c.height-horizon-9));
       rect(x,y,1+i%3,1,grass[i%2+1]);
-      if(i%6===0)rect(x,y-1,1,1,snowy?'#f0f4f5':night?'#8b9a79':evening?'#ddc998':'#eee1a7');
+      if(i%6===0)rect(x,y-1,1,1,fleck);
     }
-    if(overcast){
-      const rain=isRain(kind);
+    for(const [index,weight] of weatherMix.entries()){
+      if(weight<.004)continue;
+      const rain=index<2,heavy=index%2===1;
+      ctx.globalAlpha=weight;
       const haze=rain?(heavy?'rgba(47,63,91,.57)':'rgba(58,75,101,.38)'):
         (heavy?'rgba(215,226,236,.52)':'rgba(170,188,206,.28)');
       rect(0,0,W,c.height,haze);
@@ -230,6 +248,7 @@ function homeWorkshopPainter(assets,m) {
         }else rect(x,y,heavy&&i%4===0?2:1,1,'#eaf3f5');
       }
     }
+    ctx.globalAlpha=1;
     return c;
   }
   function windowView(ctx,plan,item,landscape,sway){
@@ -278,5 +297,5 @@ function homeWorkshopPainter(assets,m) {
     const list=m.ordered(plan).map(i=>({item:i,img:sprite(i),x:i.x,y:m.top(plan,i)}));
     return sceneTargetAt(list,x,y)?.item;
   }
-  return {canvas,load,sprite,shell,flight,furniture,hit,papers,patterns,paperSample,swatches,images,outside,windowView};
+  return {canvas,load,sprite,shell,flight,furniture,hit,papers,patterns,paperSample,swatches,images,windowWeather,outside,windowView};
 }
