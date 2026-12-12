@@ -34,10 +34,31 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     setContactsOpen(true);fillContacts();openContactActions(c.id);return true;
   }));
   await p.locator('[data-action=love]').click();
-  const panel=p.locator('dialog.hearts');
+  const panel=p.locator('dialog.hearts[open]');
   await panel.waitFor();
   if(process.env.SHOTS)await panel.screenshot({path:process.env.SHOTS+'/heart.png'});
   await click(panel,'关闭');
+  await p.evaluate(()=>{
+    const c=loveBook.partner(),saved=structuredClone(c.love),start=sim.t;
+    for(const place of ['home',...Object.keys(loveTrips),'flirt']){
+      sim.place=place==='flirt'?'home':place;
+      c.love=structuredClone(saved);
+      if(place==='flirt')loveBook.set(c,'both');
+      const seen=new Set();
+      for(let i=0;i<120;i++){
+        sim.t=start+i*360;loveBook.tick();
+        if(i%20===19){
+          const raw=JSON.parse(JSON.stringify({love:c.love}));
+          delete c.love;loveBook.restore(c,raw);
+        }
+        const mode=['text','call','text','video'][i%4];
+        const line=chatItem(mode,'friend','phone',c.id).talk.lines.join('|');
+        if(seen.has(line))throw Error(place+' '+i+' '+line);
+        seen.add(line);
+      }
+    }
+    sim.t=start;sim.place='home';c.love=saved;
+  });
   assert.equal(await p.evaluate(()=>{
     const c=loveBook.partner(),base=100.0000000000001,titles=new Set();
     for(const map of Object.keys(loveTrips)){
@@ -70,7 +91,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       const c=loveBook.partner();look.gender=hero;c.look.gender=mate;
       loveBook.open(c.id);
     },[hero,mate]);
-    assert(await panel.getByText(text,{exact:true}).isVisible());await click(panel,'关闭');
+    await panel.getByText(text,{exact:true}).waitFor({timeout:3000});await click(panel,'关闭');
   }
   await p.evaluate(()=>{withHeroHooks.pop();loveBook.open(loveBook.partner().id);});
   await click(panel,'分手');await click(ask,'取消');

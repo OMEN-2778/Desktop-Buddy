@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-12 · Codex · 恋爱对白扩写
+- 网页测试版补日常、异地、暧昧、矛盾对白和六地约会，跨渠道去重。
+- Chromium 注入 30 游戏日联系测试，未实测自然挂机一个月或桌面端。
+
 ## 2026-12-12 · Codex · 恋爱系统首轮网页原型
 - 自定义心意和性格、人脉、电话、表白卡、分手、见面约会文字事件，三种配对和三张季节地图分时聊天。
 - Chromium 模拟旅行、在场、存读档和配对，未实机验证旅行及桌面端。范围和待做项见 PEOPLE_BOOK.md。

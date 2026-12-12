@@ -10,7 +10,7 @@ window.loveBook=(()=>{
  function set(c,stage,mode='auto'){
    if(!allowed(c)){delete c.love;return;}
    if(stage==='dating'&&partner()&&partner()!==c)return;
-   if(c.love?.stage!==stage)c.love={stage,since:sim.t,trust:stage==='dating'?60:20,seen:{},spark:0};
+   if(c.love?.stage!==stage)c.love={stage,since:sim.t,trust:stage==='dating'?60:20,seen:{},history:c.love?.history||[],spark:0};
    c.love.style=mode;contactsSig='';
  }
  function restore(c,s){
@@ -21,6 +21,7 @@ window.loveBook=(()=>{
    for(const k of ['since','trust','spark','last','lastCall','start','lastTalk','dateDay'])if(Number.isFinite(r[k]))c.love[k]=r[k];
    for(const k of ['place','returned'])if(Object.hasOwn(loveTrips,r[k]))c.love[k]=r[k];
    for(const k of ['asked','fight','declined'])c.love[k]=!!r[k];
+   c.love.history=Array.isArray(r.history)?r.history.slice(-256).filter(t=>typeof t==='string'&&t.length<240):[];
    if(r.seen&&typeof r.seen==='object')for(const [key,v] of Object.entries(r.seen))if(Array.isArray(v)&&/^[a-z_0-9]+$/.test(key)&&!key.startsWith('_'))c.love.seen[key]=v.filter(Number.isInteger).slice(-20);
  }
  function edit(p,field){
@@ -42,22 +43,28 @@ window.loveBook=(()=>{
      addSocialMemory(c,'回家了','离开了'+Math.floor((sim.t-r.start)/60)+'小时。终于不用隔着电话说晚安了。');
    }
  }
- function fresh(r,key,rows){
-   const seen=r.seen[key]||=[];
-   if(seen.length>=rows.length)seen.splice(0,seen.length-1);
-   const i=pick(rows.map((_,i)=>i).filter(i=>!seen.includes(i)));
-   seen.push(i);return rows[i];
+ const everyday=Object.values(loveDays).flatMap(rows=>rows.split('\n'));
+ // Use the actual dialogue as the identity across channels. Old numeric pools remain readable.
+ function fresh(r,priority,extra=[]){
+   const used=r.history||=[];
+   const seen=new Set(used);
+   const available=priority.filter(t=>!seen.has(t));
+   const other=extra.filter(t=>!seen.has(t));
+   const eligible=new Set([...priority,...extra]);
+   const text=available.length?pick(available):other.length?pick(other):used.find(t=>eligible.has(t));
+   r.history=[...used.filter(t=>t!==text),text].slice(-256);
+   return text;
  }
  const back={spring_test:'你回来啦！鞋呢？|门外，泥还没洗|那我先抱人。',summer_test:'回来了？让我听听|听什么？|终于没有风声了。',autumn_test:'第一件事想干嘛？|给你看照片|先看你，照片等会儿。'};
  function topic(c,kind){
    const r=c.love,s=status(c);
-   if(s==='both')return fresh(r,'flirt',['今天也没什么事|那怎么想起找我？|昨天也没事，你不是也找我了吗','你跟谁都聊到这么晚吗？|那倒没有|哦，那我再晚一点睡']);
+   if(s==='both')return fresh(r,[...loveFlirt,'今天也没什么事|那怎么想起找我？|昨天也没事，你不是也找我了吗','你跟谁都聊到这么晚吗？|那倒没有|哦，那我再晚一点睡'],everyday.slice(0,100));
    if(s!=='dating')return;
    travel(c);
-   if(r.fight)return '刚才的话我想了想|嗯|等咱俩都消消气，再好好说吧。';
+   if(r.fight)return fresh(r,[...loveRepair,'刚才的话我想了想|嗯|等咱俩都消消气，再好好说吧。']);
    if(loveTrips[sim.place]){
      const d=sim.t-r.start+1e-7,n=d<360?0:d<2880?1:d<10080?2:3;
-     return fresh(r,sim.place+n,loveTrips[sim.place][n]);
+     return fresh(r,loveTrips[sim.place][n],[...(n?loveAway:[]),...everyday]);
    }
    if(r.returned){const text=back[r.returned];delete r.returned;return text;}
    const k=pair(c),rows=lovePairs[k].slice(2);
@@ -67,7 +74,7 @@ window.loveBook=(()=>{
     video:['镜头往下一点|这样？|再往下。刚才一直在跟你家天花板聊天','你怎么不说话|在截图|等一下！刚才那张删掉！'],
     visit:['借我靠一下|肩膀麻了怎么办？|我换一边','刚才在看我啊？|嗯|那我转过来，让你看清楚点']
    };
-   return fresh(r,k+'_'+kind,[...rows,...channel[kind],{slow:'那个……|嗯？|刚刚有点想你。其实也不止刚刚。',bold:'想我没？|你先说|想啊，所以来找你了。',quiet:'吃饭没？|吃了。还有事吗？|有。想你。'}[style(c)]]);
+   return fresh(r,[...rows,...channel[kind],{slow:'那个……|嗯？|刚刚有点想你。其实也不止刚刚。',bold:'想我没？|你先说|想啊，所以来找你了。',quiet:'吃饭没？|吃了。还有事吗？|有。想你。'}[style(c)]],everyday);
  }
  const lines=t=>t.split('|').map((s,i)=>i%2?s:'>'+s);
  const chat=chatItem;
@@ -193,10 +200,12 @@ window.loveBook=(()=>{
          bar:['店里换了首老歌','一起哼','副歌前两个人都忘了词，默契地喝了一口饮料。','问问歌名','原来我们都把这首歌收藏过。'],
          disco:['下一首是慢歌','伸出手','第一步就踩到了对方的鞋。还好，第二步扯平了。','坐一会儿','两双鞋在桌子底下打起了拍子。']
        };
-       const plan=plans[sim.place];
+       const choices=plans[sim.place]?[plans[sim.place],...loveDates[sim.place]]:[];
+       const key='date_'+sim.place;
+       const plan=choices[(r.seen[key]?.[0]||0)%choices.length];
        if(plan&&r.dateDay!==day)button('约会小事',()=>{
          $('p').textContent=plan[0];$('nav').replaceChildren();
-         for(const i of [1,3])button(plan[i],()=>{r.dateDay=day;r.trust=clamp(r.trust+4);remember(plan[0],plan[i+1]);});
+         for(const i of [1,3])button(plan[i],()=>{r.seen[key]=[(r.seen[key]?.[0]||0)+1];r.dateDay=day;r.trust=clamp(r.trust+4);remember(plan[0],plan[i+1]);});
        });
        for(const [title,reply] of [['牵手','手心碰了两下，终于牵住了。'],['抱一会儿','「好。等一下，我先把手里的东西放下。」'],[name,text.replaceAll('|',' / ')]]){
          button(title,()=>{
