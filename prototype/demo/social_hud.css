@@ -205,12 +205,12 @@
 .wardrobe-personality .personality-intro { display:none; }
 .wardrobe-personality .personality-axes { overflow:visible; gap:5px; }
 .wardrobe-personality .personality-axes fieldset { padding:3px 4px; }
-.wardrobe-personality .personality-axes legend { font-size: calc(12px * var(--fs, 1)); }
-.wardrobe-personality .personality-axes label { font-size: calc(12px * var(--fs, 1)); line-height:1.5; margin-right:5px; gap:2px; }
+.wardrobe-personality .personality-axes legend { font-size: max(11px, calc(12px * var(--fs, 1))); }
+.wardrobe-personality .personality-axes label { font-size: max(11px, calc(12px * var(--fs, 1))); line-height:1.5; margin-right:5px; gap:2px; }
 .wardrobe-personality .personality-axes input { width:10px; height:10px; }
 .wardrobe-personality .personality-actions { margin-top:6px; gap:6px; }
-.studio .wardrobe-personality button { margin:0; box-shadow:none; border:1px solid var(--bevel-lo); font-size: calc(12px * var(--fs, 1)); line-height:1.4; padding:3px 4px; }
-.studio .wardrobe-personality .personality-cancel { position:absolute; right:4px; top:4px; font-size:var(--ui-font-caption); padding:1px 3px; }
+.studio .wardrobe-personality button { margin:0; box-shadow:none; border:1px solid var(--bevel-lo); font-size: max(11px, calc(12px * var(--fs, 1))); line-height:1.4; padding:3px 4px; }
+.studio .wardrobe-personality .personality-cancel { position:absolute; right:4px; top:4px; font-size:max(11px,var(--ui-font-caption)); padding:1px 3px; }
 /* Visiting invitations keep the same pixel contour and modest bevel. */
 .incoming-call.friend-home-invite .call-answer { --hud-surface:#dfb65f; }
 .incoming-call.friend-home-invite .call-decline { --hud-surface:#92b3d0; }

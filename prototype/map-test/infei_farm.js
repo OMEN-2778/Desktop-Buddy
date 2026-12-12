@@ -56,7 +56,7 @@ const infeiFarm=(()=>{
   FarmUI.shop('sf_tree','果苗铺 · 种在这个坑里',X.F.coins,[{group:'果苗',note:`一棵 ${TREE_COST} 币，${MATURE} 天长成，之后每 ${CYCLE} 天一茬`,items:Object.entries(TREE).map(([k,t])=>({name:t.name+'苗',icon:t.fruit,cost:TREE_COST,info:fruitSeasons(k),line:`${X.ITEMS[t.fruit].name}每个约 ${X.ITEMS[t.fruit].price} 币。${k==='orange'?'冬天也不落叶。':'冬天落叶歇着。'}`,kind:k,pit:i}))}],{x:pit(i)[0],y:pit(i)[1]-10});}
  function plantTree(it){if(it.cost>X.F.coins||S().trees[it.pit]||Object.keys(S().trees).length>=TREE_MAX)return;
   walk(pit(it.pit)[0]+14,()=>{S().trees[it.pit]={kind:it.kind,grown:0,cycle:0,ready:false,at:today()};X.record('sapling',`种下一棵${TREE[it.kind].name}`,-it.cost);X.worked();speak('种好啦，快快长大',true);log(`在果园种下一棵${TREE[it.kind].name}。`);});}
- function pickFruit(i){const t=S().trees[i];if(!t?.ready)return;walk(pit(i)[0]+14,()=>{t.ready=false;X.addItem(TREE[t.kind].fruit,2);X.worked();speak(pick(['摘了一兜！','好香','这个最大']),true);});}
+ function pickFruit(i){const t=S().trees[i];if(!t?.ready)return;walk(pit(i)[0]+14,()=>{t.ready=false;if(t.kind==='pear'&&X.F.pearPromise)X.F.pickedPear=true;X.addItem(TREE[t.kind].fruit,2);X.worked();speak(pick(['摘了一兜！','好香','这个最大']),true);});}
  function treeLook(i){const t=S().trees[i],k=TREE[t.kind],stages=D.trees[t.kind][SK[se()]].map(a=>a.src);
   FarmUI.plant({kind:'tree',plot:'果园',name:k.name,produce:k.fruit,cycle:`${fruitSeasons(t.kind)}，每 ${CYCLE} 天一茬`,stages,stageNames:['树苗','小树','长成','结果'],stage:treeStage(t),days:Math.min(t.grown,MATURE),total:MATURE,
    watered:true,waterLine:t.kind==='orange'||se()!==3?'不用浇水，自己会长':'冬天落叶歇着',waterIcon:'sapling',sellLine:`一茬两个，每个约 ${X.ITEMS[k.fruit].price} 币`,
@@ -134,8 +134,8 @@ const infeiFarm=(()=>{
  const parent={on:false,who:'mom',x:380,tx:null,done:null,t:0,n:null,water:0,bed:null};
  // owner 2026-11-12: the help comes early (before she is up), goes in the diary, and the parent tells her themselves, so
  // she never walks out to water a bed that is already wet. Summer-ish seasons: every dry bed; winter: the animals' hay.
- function planHelp(d){if(Math.random()<.7)S().help={day:d,at:d*1440+Math.round((6*60+10)+Math.random()*50),who:Math.random()<.5?'mom':'dad',done:false};}
- const pName=w=>w==='mom'?'妈妈':'爸爸';
+ function planHelp(d){if(window.peopleBook?.orchard())return;if(Math.random()<.7)S().help={day:d,at:d*1440+Math.round((6*60+10)+Math.random()*50),who:Math.random()<.5?'mom':'dad',done:false};}
+ const pName=w=>contactFor(w)?.nickname||(w==='mom'?'妈妈':'爸爸');
  function dryBeds(day){return X.F.open.filter(i=>{const b=X.bedOf(i);return b&&!X.CROP[b.crop]?.dry&&!X.ripe(b)&&b.watered!==day;});}   // owner 2026-11-12: if they help, they water every dry bed
  const hungry=()=>X.seasonAt(today())===3?S().animals.filter(a=>a.fedDay!==today()):[];
  function tellHer(who,text){window.seasonParents?.tell?.(who,text);}
@@ -145,11 +145,11 @@ const infeiFarm=(()=>{
  function fedNote(who,list){log(`早上${pName(who)}把棚里的${list.length>2?'牲畜':list.map(a=>a.name).join('和')}都喂了草料。`);
   tellHer(who,pick([`棚里的${list.length>2?'牛羊':list.map(a=>a.name).join('和')}我早上喂过了，你甭管了。`,'草料我早上添了，今儿不用喂了。']));}
  // not in 茵菲谷 (or the day rolled by): it just happens
- function helpOff(d){const h=S().help;if(!h||h.day!==d||h.done)return;h.done=true;
+ function helpOff(d){const h=S().help;if(window.peopleBook?.orchard()||!h||h.who&&window.peopleBook?.group(contactFor(h.who))==='cold'||h.day!==d||h.done)return;h.done=true;
   if(X.seasonAt(d)===3){const list=S().animals.filter(a=>a.fedDay!==d);if(!list.length)return;for(const a of list)a.fedDay=d;log(`${pName(h.who)}帮你把棚里的牲畜喂了。`);return;}
   const beds=dryBeds(d);if(!beds.length)return;for(const i of beds)X.bedOf(i).watered=d;log(`${pName(h.who)}帮你把地都浇了一遍。`);}
  // in 茵菲谷: the parent walks over (season_parents.js) and does it, bed by bed
- function helpTick(){const h=S().help;if(!h||h.day!==today()||h.done||sim.t<h.at)return;
+ function helpTick(){const h=S().help;if(window.peopleBook?.orchard()||!h||h.who&&window.peopleBook?.group(contactFor(h.who))==='cold'||h.day!==today()||h.done||sim.t<h.at)return;
   const sp=window.seasonParents;if(!sp?.doErrand){helpOff(today());return;}
   if(X.seasonAt(today())===3){const list=hungry();h.done=true;if(!list.length)return;
    sp.doErrand(h.who,{s:5,x:540,face:-1,fx:'grain',stay:3},()=>{const now=hungry();for(const a of now)a.fedDay=today();if(now.length)fedNote(h.who,now);});return;}

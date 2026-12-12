@@ -79,6 +79,7 @@ function socialRejected(c,reason){
   if(c.affinity<=0)removeSocialContact(c,'最近总没能联系上，彼此渐渐失去了联系。');
 }
 function removeSocialContact(c,reason){
+  if(c.kin){c.affinity=Math.max(1,c.affinity);return;}
   if(c.family)return;if(socialState.guest?.id===c.id)endHomeVisit('改天再来坐坐。',false);
   addSocialMemory(c,'暂时走散',reason);socialState.archive[c.id]={...c,affinity:0};socialState.contacts=socialState.contacts.filter(p=>p.id!==c.id);contactsSig='';
   if(selectedContact===c.id)closeContactActions();log(`和${contactName(c)}渐渐失去了联系。`);if(moodrow.classList.contains('contacts-open'))fillContacts();
@@ -87,7 +88,7 @@ function tickSocialDecay(){
   const day=Math.floor(sim.t/1440);if(day<=socialState.decayDay)return;
   const previous=socialState.decayDay;socialState.decayDay=day;
   for(const c of [...socialState.contacts]){
-    if(c.family)continue;
+    if(c.family||c.kin)continue;
     const lastDay=Math.floor((c.lastContact??c.metAt??sim.t)/1440),days=Math.max(0,day-Math.max(previous,lastDay+4));
     if(!days)continue;const old=contactRelation(c);c.affinity=Math.max(0,c.affinity-days*personalityDecay(c));contactsSig='';
     if(c.affinity<10&&sim.t-(c.lastSeen??c.metAt??sim.t)>7*1440)c.forgotten=true;
@@ -121,7 +122,8 @@ function restoreSocialLife(data){
     used.add(p.name);p.look.name=p.name;
   }
   socialState.archive={};for(const [id,c]of Object.entries(data?.archive||{})){if(!socialState.world.some(p=>p.id===id)||!c||typeof c!=='object')continue;socialState.archive[id]={id,name:socialState.world.find(p=>p.id===id).name,memories:memories(c.memories)};}
-  for(const c of socialState.contacts){const saved=(Array.isArray(data?.contacts)?data.contacts:[]).find(p=>p&&p.id===c.id)||{};c.memories=memories(saved.memories);for(const key of ['metAt','lastSeen','lastIncoming','rejectDay','rejectLoss','lastVisitOffer'])c[key]=Number.isFinite(saved[key])?saved[key]:key==='rejectLoss'?0:null;
+  for(const c of socialState.contacts){const saved=(Array.isArray(data?.contacts)?data.contacts:[]).find(p=>p&&p.id===c.id)||{};if(window.peopleBook)peopleBook.loadContact(c,saved);
+    c.memories=memories(saved.memories);for(const key of ['metAt','lastSeen','lastIncoming','rejectDay','rejectLoss','lastVisitOffer'])c[key]=Number.isFinite(saved[key])?saved[key]:key==='rejectLoss'?0:null;
     c.contactCounts={};for(const key of SOCIAL_CHANNELS)c.contactCounts[key]=Number.isFinite(saved.contactCounts?.[key])?Math.max(0,Math.min(10000,Math.floor(saved.contactCounts[key]))):0;
     c.parentVisitRoll=saved.parentVisitRoll&&Number.isInteger(saved.parentVisitRoll.period)?{period:saved.parentVisitRoll.period,available:saved.parentVisitRoll.available===true}:null;c.parentLastVisit=Number.isFinite(saved.parentLastVisit)?saved.parentLastVisit:null;c.bedTalkSeen=Array.isArray(saved.bedTalkSeen)?saved.bedTalkSeen.filter(t=>typeof t==='string').slice(-100):[];
     c.child=!!socialState.world.find(p=>p.id===c.id)?.child;c.forgotten=!c.family&&!!saved.forgotten;c.farewellTried=!!saved.farewellTried;c.farewellPending=!!saved.farewellPending;c.byPlayer=!!saved.byPlayer;
@@ -131,7 +133,7 @@ function restoreSocialLife(data){
   const guest=data?.guest;if(guest&&socialState.contacts.some(c=>c.id===guest.id)&&Number.isFinite(guest.until)){
     socialState.guest={id:guest.id,phase:['scheduled','entering','visiting','leaving'].includes(guest.phase)?guest.phase:'scheduled',at:Number.isFinite(guest.at)?guest.at:sim.t,until:guest.until,s:Number.isFinite(guest.s)?guest.s:0,next:0,said:[],count:0,activity:guest.activity||'chat'};
       restoreHomeVisitProgress(socialState.guest,guest);
-  }restorePersonalities(data);restoreFriendOuting(data?.friendOuting,false);closeSocialSheet();
+  }restorePersonalities(data);window.peopleBook?.syncWorld();restoreFriendOuting(data?.friendOuting,false);closeSocialSheet();
 }
 
 D.spots.host=[D.spots.sofa[0],D.spots.sofa[1]-6,'sit'];
@@ -244,7 +246,7 @@ function tickHomeVisit(dt){
   if(realClock<g.next)return;g.usedTalks||=[];g.usedEvents||=[];
   if(Math.random()<.35){const [title,text,say,emo]=nextGuestText(SOCIAL_TEXT.visitEvents.filter(socialTalkFits),g.usedEvents),vars={朋友:contactName(c)};log(fill(text,vars));showSay(say);addMood('home_guest_event_'+SOCIAL_TEXT.visitEvents.findIndex(row=>row[0]===title),{diary:false,words:false});addSocialMemory(c,title,fill(text,vars));g.next=realClock+14;}
   else {
-    let talk=window.liweiStory?.visitExchange(c);
+    let talk=window.peopleBook?.visitExchange(c)||window.liweiStory?.visitExchange(c);
     if(!talk){
       const [title,...lines]=nextGuestText(homeGuestTalkPool(g,c),g.usedTalks);
       talk={title,lines:personalityTalk(lines,c,'visit')};

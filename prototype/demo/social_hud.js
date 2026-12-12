@@ -45,8 +45,8 @@ let networkCloseT=0,contactsCloseT=0,selectedContact=null,contactsSig='',remoteS
 const INCOMING_RING_MS=10000;
 const phoneCall={phase:'idle',contactId:null,kind:'call',deadline:0,timeout:0,exitTimer:0,returnFocus:null};
 function phoneHolds(){return ['ringing','accepting','declining'].includes(phoneCall.phase);}
-function contactName(c){return c.family==='dad'?'爸爸':c.family==='mom'?'妈妈':c.name;}
-function contactRelation(c){return c.family?'家人':c.affinity>90?'最好的朋友':c.affinity>=60?'挚友':c.affinity>=20?'朋友':c.affinity>0?'面熟':'陌生';}
+function contactName(c){return c.nickname|| (c.family==='dad'?'爸爸':c.family==='mom'?'妈妈':c.name);}
+function contactRelation(c){return window.peopleBook?.label(c)||( c.family?'家人':c.affinity>90?'最好的朋友':c.affinity>=60?'挚友':c.affinity>=20?'朋友':c.affinity>0?'面熟':'陌生');}
 function sortedContacts(){const rank=c=>c.family==='dad'?0:c.family==='mom'?1:2;return [...socialState.contacts].sort((a,b)=>rank(a)-rank(b)||b.affinity-a.affinity||a.id.localeCompare(b.id));}
 function contactFor(who,id=null){return socialState.contacts.find(c=>c.id===id)||socialState.contacts.find(c=>c.family===who)|| (who==='friend'?sortedContacts().find(c=>!c.family):null);}
 function drawContactAvatar(canvas,c){
@@ -196,7 +196,7 @@ function finishContactTalk(id,kind,how){
   if(['text','call','video'].includes(kind))addSocialMemory(c,{text:'互发消息',call:'通了电话',video:'视频见面'}[kind],`和${contactName(c)}聊起「${c.lastTopic||'彼此的近况'}」。`);
   sim.needs.social=clamp(sim.needs.social+(kind==='text'?5:10));applyNeedConsequences();contactsSig='';if(moodrow.classList.contains('contacts-open'))fillContacts();
 }
-function canReceiveCall(){return !storyLocked()&&!friendVisit&&!friendHousePreview&&ringOf!=='outing'&&!asleep()&&sim.mode!=='down'&&!wiping&&!guideOn&&!card&&!wardrobeOpen&&!socialBusy()&&!socialDialogHolds()&&!homeVisitActive();}
+function canReceiveCall(){return !document.querySelector('dialog.kin[open]')&&!storyLocked()&&!friendVisit&&!friendHousePreview&&ringOf!=='outing'&&!asleep()&&sim.mode!=='down'&&!wiping&&!guideOn&&!card&&!wardrobeOpen&&!socialBusy()&&!socialDialogHolds()&&!homeVisitActive();}
 // Someone in the same space as her never calls, texts or video-calls her (owner, 2026-11-02): a guest,
 // a friend she is out with or visiting, 爸爸妈妈 home for 春节, a parent beside her on the farm.
 const withHeroHooks=[];
@@ -306,7 +306,7 @@ function tickSocial(dt,now){
     showSay(text,who,socialState.contacts.find(c=>c.id===session.item.contactId),tk.kind);session.said.push([who,text]);session.wait=Math.min(4.6,Math.max(2.6,1.4+(who+text).length*.13));
   }
 }
-function socialSnapshot(){return {...socialLifeSnapshot(),giftCalls:giftCalls.slice(),rosterVersion:socialState.rosterVersion,contacts:socialState.contacts.map(c=>({personality:{...personalityOf(c)},personalityBond:{gain:c.personalityBond?.gain||0,days:[...(c.personalityBond?.days||[])]},parentVisitRoll:c.parentVisitRoll||null,parentLastVisit:c.parentLastVisit??null,bedTalkSeen:c.bedTalkSeen||[],contactCounts:Object.fromEntries(SOCIAL_CHANNELS.map(k=>[k,c.contactCounts?.[k]||0])),personalityTalks:c.personalityTalks||0,personalitySeen:c.personalitySeen||[],personalityTextSeen:c.personalityTextSeen||{},id:c.id,name:c.name,family:c.family||null,affinity:c.affinity,look:doll.normalize(c.look),lastContact:c.lastContact??null,gainDay:c.gainDay??null,dailyGain:c.dailyGain||0,memories:c.memories||[],metAt:c.metAt??null,lastSeen:c.lastSeen??null,forgotten:!!c.forgotten,lastIncoming:c.lastIncoming??null,rejectDay:c.rejectDay??null,rejectLoss:c.rejectLoss||0,farewellTried:!!c.farewellTried,farewellPending:!!c.farewellPending,byPlayer:!!c.byPlayer,lastVisitOffer:c.lastVisitOffer??null})),nextCall:socialState.nextCall};}
+function socialSnapshot(){return {...socialLifeSnapshot(),giftCalls:giftCalls.slice(),rosterVersion:socialState.rosterVersion,contacts:socialState.contacts.map(c=>({kin:c.kin,nickname:c.nickname,customTraits:c.customTraits,personality:{...personalityOf(c)},personalityBond:{gain:c.personalityBond?.gain||0,days:[...(c.personalityBond?.days||[])]},parentVisitRoll:c.parentVisitRoll||null,parentLastVisit:c.parentLastVisit??null,bedTalkSeen:c.bedTalkSeen||[],contactCounts:Object.fromEntries(SOCIAL_CHANNELS.map(k=>[k,c.contactCounts?.[k]||0])),personalityTalks:c.personalityTalks||0,personalitySeen:c.personalitySeen||[],personalityTextSeen:c.personalityTextSeen||{},id:c.id,name:c.name,family:c.family||null,affinity:c.affinity,look:doll.normalize(c.look),lastContact:c.lastContact??null,gainDay:c.gainDay??null,dailyGain:c.dailyGain||0,memories:c.memories||[],metAt:c.metAt??null,lastSeen:c.lastSeen??null,forgotten:!!c.forgotten,lastIncoming:c.lastIncoming??null,rejectDay:c.rejectDay??null,rejectLoss:c.rejectLoss||0,farewellTried:!!c.farewellTried,farewellPending:!!c.farewellPending,byPlayer:!!c.byPlayer,lastVisitOffer:c.lastVisitOffer??null})),nextCall:socialState.nextCall};}
 function restoreSocial(data,sourceIsDesktop=!!TAURI){
   hidePeerSay(true);
   giftCalls=(Array.isArray(data?.giftCalls)?data.giftCalls:[]).filter(q=>data.contacts?.some(c=>c.id===q?.id)&&Array.isArray(q.lines)&&q.lines.every(l=>typeof l==='string'));

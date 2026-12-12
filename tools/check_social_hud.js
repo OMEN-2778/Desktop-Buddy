@@ -9,7 +9,7 @@ const {chromium}=require('playwright');
  await page.goto(process.argv[2]||'http://127.0.0.1:8781/');
  await page.waitForFunction(()=>typeof booted!=='undefined'&&booted);await page.waitForTimeout(1500);
  await page.evaluate(()=>{
-  closeGuide();closePicker();closeRing();speed=0;sim.mode='idle';sim.act=null;sim.windup=null;sim.t=720;
+  lifeFlags.peoplePending=false;closeGuide();closePicker();closeRing();speed=0;sim.mode='idle';sim.act=null;sim.windup=null;sim.t=720;
   cardMoment=()=>false;rollCard=()=>false;rollEvents=()=>false;
   sim.idleUntil=Infinity;sim.graceUntil=Infinity;sim.needs={hunger:90,energy:70,hygiene:65,bladder:30,social:80,fun:12};
   socialState.nextCall=1e9;showSay('今天想和朋友聊聊天。');syncUI();
@@ -48,6 +48,11 @@ const {chromium}=require('playwright');
  assert.equal(await page.locator('.settings').evaluate(el=>getComputedStyle(el).visibility),'hidden');
  await page.screenshot({path:'/workspace/artifacts/social-hud/contacts.png'});
  assert.equal(await page.locator('.contact-card').count(),4);
+ // The expanded network fits the four default contacts without scrolling.
+ await page.evaluate(()=>{
+  for(let i=0;i<30;i++)socialState.contacts.push({id:'scroll_'+i,name:'街坊'+i,affinity:8,look:doll.PRESETS.f});
+  contactsSig='';fillContacts();
+ });
  const list=page.locator('#contactsList'),listBox=await list.boundingBox();
  assert.ok(await list.evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollWidth===el.clientWidth),'Vertical overflow only');
  await page.mouse.move(listBox.x+listBox.width/2,listBox.y+listBox.height/2);
@@ -59,12 +64,14 @@ const {chromium}=require('playwright');
 
  await page.locator('.contact-card[data-id="abu"]').click();await page.waitForTimeout(450);
  assert.equal(await page.locator('#contactActions button').count(),7);
- assert.equal(await page.locator('#contactActions [aria-disabled="true"]').count(),2);
+ assert.equal(await page.locator('#contactActions [aria-disabled="true"]').count(),0);
  await page.screenshot({path:'/workspace/artifacts/social-hud/actions.png'});
  await page.mouse.move(listBox.x+listBox.width/2,listBox.y+listBox.height/2);
  await page.mouse.wheel(0,100);await page.waitForTimeout(200);
  assert.equal(await page.locator('#contactActions').getAttribute('aria-hidden'),'true','Scroll dismisses detached action bubbles');
  await list.evaluate(el=>el.scrollTop=0);await page.waitForTimeout(100);
+ await page.evaluate(()=>{socialState.contacts=socialState.contacts.filter(c=>!c.id.startsWith('scroll_'));contactsSig='';fillContacts();});
+
  await page.locator('.contact-card[data-id="abu"]').click();await page.waitForTimeout(400);
 
  await page.locator('#contactActions [data-action="text"]').click();
@@ -100,7 +107,7 @@ const {chromium}=require('playwright');
  await page.locator('.call-answer').click();assert.equal(await page.evaluate(()=>phoneCall.phase),'accepting');await page.waitForTimeout(420);
  assert.equal(await page.evaluate(()=>phoneCall.phase),'idle');assert.equal(await page.locator('#incomingCall').isHidden(),true);
  assert.equal(await page.evaluate(()=>remoteSocial?.item?.contactId||sim.chosen?.item?.contactId||sim.item?.contactId),'abu');
- // Decline/timeout must preserve an interrupted activity and its queue, and never reduce affection.
+ // Declining a parent call preserves the current activity and never reduces affection.
  const reject=await page.evaluate(()=>{
   speed=3;remoteSocial=null;sim.windup=null;sim.chosen=null;sim.talk=null;sim.item=null;sim.mode='idle';sim.act=null;sim.queue=['read'];sim.idleUntil=Infinity;
   sayShownAt=-Infinity;requestIncomingCall('dad');tickSocial(0,performance.now());return {t:sim.t,affinity:socialState.contacts.find(c=>c.id==='dad').affinity};
@@ -109,10 +116,12 @@ const {chromium}=require('playwright');
  await page.locator('.call-decline').click();assert.equal(await page.evaluate(()=>phoneCall.phase),'declining');await page.waitForTimeout(350);
  assert.deepEqual(await page.evaluate(()=>sim.queue),['read']);assert.equal(await page.evaluate(()=>socialState.contacts.find(c=>c.id==='dad').affinity),reject.affinity);
  await page.evaluate(()=>{sayShownAt=-Infinity;requestIncomingCall('mom');tickSocial(0,performance.now());});
- const ringStart=Date.now();await page.waitForFunction(()=>phoneCall.phase==='idle',null,{timeout:7500});
- assert.ok(Date.now()-ringStart>=5700&&Date.now()-ringStart<7200,'Six-second automatic rejection');
+ await page.evaluate(()=>{window.savedRandom=Math.random;Math.random=()=>.95;});
+ const ringStart=Date.now();await page.waitForFunction(()=>phoneCall.phase==='idle',null,{timeout:13000});
+ assert.ok(Date.now()-ringStart>=9400&&Date.now()-ringStart<12400,'Ten-second automatic response');
  assert.equal(await page.locator('#incomingCall').isHidden(),true);assert.deepEqual(await page.evaluate(()=>sim.queue),['read']);
- assert.ok(await page.locator('#log').textContent().then(t=>t.includes('六秒后停了')));
+ assert.ok(await page.locator('#log').textContent().then(t=>t.includes('没来得及接听妈妈的来电。')));
+ await page.evaluate(()=>{Math.random=window.savedRandom;});
  // Migrate existing three-person saves exactly once, preserving affection.
  await page.evaluate(()=>{
   const saved=socialSnapshot();delete saved.rosterVersion;saved.contacts=saved.contacts.filter(c=>['dad','mom','abu'].includes(c.id));
@@ -126,6 +135,6 @@ const {chromium}=require('playwright');
  await page.evaluate(()=>{closeGuide();speed=0;setNeedsOpen(true);setContactsOpen(false);});
  assert.equal(await page.locator('#needsPanel').evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
  assert.deepEqual(errors,[]);
- console.log('PASS: pixel frames and glyph, staggered expand/reverse collapse, track-only hover, interrupted reversal, compact layout, four initial contacts, vertical wheel scrolling, retained scroll position, migration, stable parents-first contacts, action ring, targeted messages, capped affection, saved contacts, delayed incoming call, pause, distinct answer/decline, six-second timeout, legacy saves, desktop layouts and reduced motion.');
+ console.log('PASS: pixel frames and glyph, staggered expand/reverse collapse, track-only hover, interrupted reversal, compact layout, four initial contacts, vertical wheel scrolling, retained scroll position, migration, stable parents-first contacts, action ring, targeted messages, capped affection, saved contacts, delayed incoming call, pause, distinct answer/decline, ten-second timeout, legacy saves, desktop layouts and reduced motion.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

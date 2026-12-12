@@ -109,6 +109,8 @@ const CNY_FARM_ARRIVE = [
   { lines: [["mom", "今年在山里过年，安静是安静，就是买不着鞭炮。"], ["dad", "我托镇上捎了两挂。"], ["me", "爸你最会了！"]], diary: "第一次在山里过年，爸爸托镇上捎了鞭炮。" }];
 // which version of a step this year: never the one played last time
 function cnyVariant(step, where = "home") {
+  const familyScene=window.peopleBook?.holiday(step.id,where);
+  if(familyScene)return familyScene;
   const key = where + ":" + step.id;
   if ((cny.v ||= {})[key]) return cny.v[key];
   const base = { lines: step.lines, diary: step.diary, home: step.id === "gala" || step.id === "arrive" }, other = where === "farm" ? "home" : "farm";
@@ -179,7 +181,7 @@ function cnyRun(step, live) {
   const talk = step.lines.map(([who, text]) => [who === "me" ? nameOf() + "：" : contactName(A[who]?.c || { name: who }) + "：", text]);
   if (step.diary) log(step.diary, null, talk);
   if (step.mood) addMood(step.mood, { words: false });
-  addMood("cnyFamily", { words: false, diary: false });
+  if(!window.peopleBook?.strained())addMood("cnyFamily", { words: false, diary: false });
   if (EFFECT[step.act]) for (const k of ["social", "fun"]) if (sim.needs[k] != null) sim.needs[k] = Math.min(100, sim.needs[k] + 6);
 }
 function tickSpring() {
@@ -190,7 +192,7 @@ function tickSpring() {
   // catch up: everything due so far happens; only the latest one plays out (and only if it's still fresh)
   const due = CNY_STEPS.filter(s => m >= s.at && !cny.done.has(s.id));
   due.forEach((s, i) => { cny.done.add(s.id); cnyRun(s, home && i === due.length - 1 && m - s.at < 50); });
-  if (home && back && cny.tickAt && cny.done.size > 1 && !due.length && !cny.leaving) cny.q.push({ who: "mom", text: "回来啦！外面冷不冷？" }, { who: "me", text: "不冷！家里好香啊。" });
+  if (home && back && !window.peopleBook?.strained() && cny.tickAt && cny.done.size > 1 && !due.length && !cny.leaving) cny.q.push({ who: "mom", text: "回来啦！外面冷不冷？" }, { who: "me", text: "不冷！家里好香啊。" });
   if (cny.q.length && speed && realClock > cny.qAt && !sim.talk) { const l = cny.q.shift(); cnySay(l.who, l.text); cny.qAt = realClock + 2.6; }
   if (cny.leaving && !cny.q.length && realClock > cny.qAt + 2) cny.gone = true;
 }
@@ -226,7 +228,8 @@ function springClick(x, y) {
     if (Math.abs(x - a.x) > 8 || y < fy - DH || y > fy + 1) continue;
     const m = cnyMin() % 1440, pool = CNY_TALK[m < 11 * 60 ? "morning" : m < 21 * 60 ? "day" : "night"].filter(([who]) => who === a.c.id);
     const [, text] = pick(pool.length ? pool : CNY_TALK.day);
-    cny.q.unshift({ who: a.c.id, text }, { who: "me", text: pick(CNY_REPLY) }); cny.qAt = 0;
+    const chat=window.peopleBook?.holidayChat(a.c);
+    cny.q.unshift({who:a.c.id,text:chat?.[0]||text},{who:'me',text:chat?.[1]||pick(CNY_REPLY)}); cny.qAt = 0;
     if (sim.needs.social != null) sim.needs.social = Math.min(100, sim.needs.social + 3);
     return true;
   }

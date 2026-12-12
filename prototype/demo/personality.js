@@ -4,7 +4,7 @@ const PARENT_PERSONALITIES={dad:{social:-60,care:-60,sensitivity:-60},mom:{socia
 function seededPersonality(id){let h=2166136261;for(const ch of String(id))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;const p={};for(const [key]of PERSONALITY_AXES){h=(Math.imul(h,1664525)+1013904223)>>>0;p[key]=Math.round(h/4294967295*200-100);}return p;}
 function normalizePersonality(value,id='hero'){if(Object.hasOwn(PARENT_PERSONALITIES,id))return {...PARENT_PERSONALITIES[id]};const fallback=seededPersonality(id),p={};for(const [key]of PERSONALITY_AXES)p[key]=Number.isFinite(value?.[key])?Math.max(-100,Math.min(100,Math.round(value[key]))):fallback[key];return p;}
 let heroPersonality={social:0,care:0,sensitivity:0},heroPersonalityChosen=false;
-function personalityOf(c){return c?normalizePersonality(c.personality,c.id||c.personId||'passerby'):heroPersonality;}
+function personalityOf(c){return c?.customTraits||(c?normalizePersonality(c.personality,c.id||c.personId||'passerby'):heroPersonality);}
 function personalityLabel(axis,value){return value< -25?axis[2]:value>25?axis[3]:{social:'随和',care:'灵活',sensitivity:'平和'}[axis[0]];}
 function personalityTraits(c){const p=personalityOf(c);return PERSONALITY_AXES.map(a=>personalityLabel(a,p[a[0]]));}
 function personalityKind(c,axis=null){const p=personalityOf(c),key=axis||[...PERSONALITY_AXES].sort((a,b)=>Math.abs(p[b[0]])-Math.abs(p[a[0]]))[0][0];if(Math.abs(p[key])<=25)return 'balanced';return key==='social'?(p.social<0?'slow':'outgoing'):key==='care'?(p.care<0?'casual':'thoughtful'):(p.sensitivity<0?'steady':'sensitive');}

@@ -53,7 +53,7 @@ const infeiQuests=(function(){
  // ---- quest log (owner 2026-11-03): every scene that moved a quest on is kept with its lines, choices and
  // letters, so the 任务 panel can replay the whole story. The farm's main line is kept the same way.
  const SCENE={mill:['小满的秘密','夜里的风车','告诉小满'],letter:['念信','送菜','回信'],prints:['菜叶被啃了','小溪边','问小满','夜里蹲守'],stew:['新菜','送菜','尝乱炖']};
- const STORY={arrive:'到了茵菲谷',room:'看看房间',field:'去地里',sow:'第一次播种',water:'第一次浇水',talk:'妈妈的嘱咐'};
+ const STORY={arrive:'到了茵菲谷',room:'看看房间',field:'去地里',sow:'第一次播种',water:'第一次浇水',get talk(){return window.peopleBook?.orchard()?'桑禾的钥匙':'妈妈的嘱咐';}};
  const SCENE_ICON={mill:['windmill','suona','smile'],letter:['letter','basket','letter'],prints:['footprints','lens','smile','moon'],stew:['stew','basket','stew'],
   story:{arrive:'heart',room:'house',field:'seedling',sow:'seedling',water:'drop',talk:'heart'}};
  let rec=null;
@@ -278,8 +278,8 @@ const infeiQuests=(function(){
  const PLACE={mill:['油菜花田','风车','油菜花田'],letter:['小溪边','小溪边','小溪边'],prints:['菜地','小溪边','油菜花田','菜地'],stew:['郁金香田','郁金香田','郁金香田']};
  const HOME={mill:'风车',letter:'小溪边',prints:'菜地',stew:'郁金香田'};
  questBoard.add(()=>{const q=Q(),gs=goals(),out=[],F=S();
-  if(F.unlocked&&!['none','meet'].includes(F.phase)){const ph=F.phase,where=!F.unlocked?'家里信箱':ph==='none'?'机场':ph==='sow'||ph==='water'?'菜地':'农舍',step=!F.unlocked?'读妈妈寄来的信':ph==='none'?'去机场，坐去茵菲谷的航班':ph==='sow'||ph==='water'||ph==='field'?'去菜地看看':ph==='room'?'进屋看看':'跟着妈妈熟悉农庄';
-   out.push({id:'farm',title:'妈妈的农庄',kind:'house',place:ph==='done'?'茵菲谷':where,done:ph==='done',step,end:'菜地交给你了',isNew:!F.unlocked||ph==='none',log:F.storyLog||[],go:ph==='done'?null:farmGo});}
+  if(F.unlocked&&!['none','meet'].includes(F.phase)){const ph=F.phase,where=!F.unlocked?'家里信箱':ph==='none'?'机场':ph==='sow'||ph==='water'?'菜地':'农舍',step=!F.unlocked?'读妈妈寄来的信':ph==='none'?'去机场，坐去茵菲谷的航班':ph==='sow'||ph==='water'||ph==='field'?'去菜地看看':ph==='room'?'进屋看看':window.peopleBook?.orchard()?'跟桑禾看果园':'跟着妈妈熟悉农庄';
+   out.push({id:'farm',title:window.peopleBook?.orchard()?'再等一年':'妈妈的农庄',kind:'house',place:ph==='done'?'茵菲谷':where,done:ph==='done',step,end:window.peopleBook?.orchard()?'收下了果园的钥匙':'菜地交给你了',isNew:!F.unlocked||ph==='none',log:F.storyLog||[],go:ph==='done'?null:farmGo});}
   for(const id of Object.keys(TITLE)){const st=q[id].step;if(st===0)continue;const g=gs.find(g=>g.id===id);
    let step=g?.hint||(g?.v?`去找${g.v.name}聊聊`:'');
    if(STEP[id]&&st===2&&today()>q[id].day)step=id==='letter'?'去溪边找阿婆':'去郁金香田边找老周';
@@ -308,7 +308,7 @@ const infeiQuests=(function(){
   if(g.auto!=null){if(id==='prints'&&!night())return '请等到晚上（7 点后）再去菜地等着';goTo(g.auto,200);return {say:'去菜地等着'};}
   return '现在没有要做的，过一阵再看看';}
  function farmGo(){const F=S();if(!inSpring())return '先坐飞机去茵菲谷';if(['sow','water','field'].includes(F.phase)){if(sim.mode==='down')return `先把${ta()}叫醒（长按${ta()}）`;goTo(4,150);return {say:'去菜地'};}
-  return '跟着妈妈把开场走完就好';}
+  return window.peopleBook?.orchard()?'去找桑禾看看菜地':'跟着妈妈把开场走完就好';}
  X.hooks.pick.quests=()=>questBoard.open();
  return {V,Q,goals,run,talk,spotAt,villagerAt,hit,register,kit:{say,ask,walkTo,finish,crops,take,note,me,today,hour,night,villager,approach,X,S,C},at:v=>visible(v)?where(v):null,spots:SPOTS,list:()=>questBoard.open(),get busy(){return busy;},rabbit};
 })();

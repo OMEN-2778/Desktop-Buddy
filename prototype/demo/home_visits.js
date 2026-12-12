@@ -42,7 +42,7 @@ function parentVisitPlan(c,proactive){
   const period=Math.floor(sim.t/(7*1440)),resting=hour()<8||hour()>=21;
   if(!proactive&&!resting&&c.parentVisitRoll?.period!==period)c.parentVisitRoll={period,available:Math.random()<.03};
   if(!proactive&&(resting||!c.parentVisitRoll?.available)){
-    const text=pick(HOME_VISIT_TEXT.parents[c.family].decline);
+    const text=window.peopleBook?.group(c)==='cold'?'这周就不去了。有什么事，电话里说吧。':pick(HOME_VISIT_TEXT.parents[c.family].decline);
     showSay(text,contactName(c)+'：',c);log(`约${contactName(c)}来家里坐坐，但两座城市隔着路程，这次没能成行。`,null,[[contactName(c)+'：',text]]);
     addSocialMemory(c,'隔着城市的邀请',text);return null;
   }
@@ -55,7 +55,7 @@ function parentVisitPlan(c,proactive){
   c.parentVisitRoll={period,available:false};
   return {minutes:Math.ceil(at-sim.t),reply:fill(pick(HOME_VISIT_TEXT.parents[c.family].accept),{到达时间:when})};
 }
-function familyMayOfferVisit(c){return sim.t-(c.parentLastVisit??-Infinity)>14*1440&&Math.random()<.015;}
+function familyMayOfferVisit(c){return window.peopleBook?.group(c)!=='cold'&&sim.t-(c.parentLastVisit??-Infinity)>14*1440&&Math.random()<.015;}
 
 function visitRoomTarget(room){
   const p=here();

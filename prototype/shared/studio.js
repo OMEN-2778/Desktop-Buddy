@@ -77,9 +77,10 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
       </div>
       <div class="st-main">
         <div class="st-tabs" role="tablist">${TABS.map(t =>
-          `<button type="button" role="tab" data-tab="${t.id}" id="st-tab-${t.id}" aria-controls="st-panel-${t.id}">${t.name}</button>`).join("")}</div>
+          `<button type="button" role="tab" data-tab="${t.id}" id="st-tab-${uid}-${t.id}" aria-controls="st-panel-${uid}-${t.id}">${t.name}</button>`).join("")}</div>
         <div class="st-panels">${TABS.map(t => `
-          <div class="st-panel" role="tabpanel" data-tab="${t.id}" id="st-panel-${t.id}" aria-labelledby="st-tab-${t.id}">
+          <div class="st-panel" role="tabpanel" data-tab="${t.id}" id="st-panel-${uid}-${t.id}" aria-labelledby="st-tab-${uid}-${t.id}">
+            ${opts.draw ? '<button type="button" class="kin-pencil">＋ 像素绘制</button>' : ''}
             ${t.groups.map(g => groupHTML(g)).join("")}
           </div>`).join("")}</div>
       </div>
@@ -288,6 +289,10 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
   root.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b || !root.contains(b)) return;
+    if (b.classList.contains('kin-pencil')) {
+      opts.draw(tab,look,ink=>change({ink}));
+      return;
+    }
     if (b.dataset.tab) { tab = b.dataset.tab; sync(); return; }
     if (b.dataset.mode) { mode = b.dataset.mode; step = 0; sync(); redraw(); return; }
     if (b.dataset.gender) { if (b.dataset.gender !== look.gender) change(pickPreset(b.dataset.gender)); return; }
@@ -366,7 +371,8 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
     redraw();
   }
   const wideThumbH = opts.thumbH || 44;
-  if (window.ResizeObserver) new ResizeObserver(fitWidth).observe(root);
+  const observer = window.ResizeObserver && new ResizeObserver(fitWidth);
+  observer?.observe(root);
 
   sizeThumbs();
   sizePreview(opts.previewScale || 4);
@@ -378,6 +384,7 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
     get look() { return look; },
     setLook(l) { look = doll.normalize(l); sync(); redraw(); },
     start() { if (running) return; running = true; step = 0; if (opts.deferThumbs) paintActiveThumbs(); redraw(); },
+    destroy() { this.stop(); observer?.disconnect(); },
     stop() { running = false; clearTimeout(timer); cancelAnimationFrame(thumbFrame); },
     refit() { narrow = null; fitWidth(); },
   };

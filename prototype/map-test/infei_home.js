@@ -10,12 +10,12 @@ const infeiHome=(function(){
   wardrobe:{name:'衣柜',rect:[141,12,24,39],x:152,y:50,need:'fun',act:'season_tidy',label:'整理衣柜',line:['把衣服叠整齐','这件好久没穿了'],max:85},
   bath:{name:'木浴桶',rect:[171,28,25,23],x:184,y:50,need:'hygiene',act:'bath',label:'泡个澡',hide:true,line:['热水泡一泡，舒服','木桶的味道真好闻']},
   toilet:{name:'卫生间',rect:[196,24,16,27],x:204,y:50,need:'bladder',act:'toilet',label:'上厕所',line:['马上出来']},
-  parents:{name:'爸妈的房间',rect:[216,10,92,41],x:240,y:50,look:['这是爸妈的床，我不睡这儿','被子是妈妈新缝的']},
+  parents:{get name(){return window.peopleBook?.orchard()?'果园库房':'爸妈的房间';},rect:[216,10,92,41],x:240,y:50,get look(){return window.peopleBook?.orchard()?['门后全是空筐。','还是别碰了。']:['这是爸妈的床，我不睡这儿','被子是妈妈新缝的'];}},
   settee:{name:'沙发',rect:[89,86,50,23],x:113,y:108,iy:-5,face:1,need:'fun',act:'season_sofa',label:'坐着歇会儿',line:['坐一会儿，看看窗外','这沙发软乎乎的'],max:90},
   tv:{name:'电视',rect:[146,80,30,29],x:113,y:108,iy:-5,face:1,need:'fun',act:'tv',label:'看电视',line:['看会儿电视','看看今天演什么']},   // owner 2026-11-14: 客厅放沙发电视 (the home's TV act, watched from the sofa)
   table:{name:'饭桌',rect:[176,80,52,29],x:184,y:108,face:1,need:'hunger',act:'eat',label:'吃饭',line:['开饭咯','真香']},
   stove:{name:'灶台',rect:[226,66,46,43],x:276,y:108,face:-1,need:'hunger',act:'cook',label:'做顿饭',line:['生火、切菜……','自己做的就是香'],rate:3},
-  cupboard:{name:'碗柜',rect:[0,0,0,0],x:262,y:108,face:-1,need:'hunger',act:'snack',log:'饿坏了，从碗柜里拿了妈妈留的饭。',label:'拿现成的',line:['先吃点现成的','妈妈留了饭']},   // no art of its own: the corner by the stove (quick meal only)
+  cupboard:{name:'碗柜',rect:[0,0,0,0],x:262,y:108,face:-1,need:'hunger',act:'snack',log:'从碗柜里端了碗饭。',label:'拿现成的',line:['先吃点现成的','还有半碗饭']},   // no art of its own: the corner by the stove (quick meal only)
   jar:{name:'水缸',rect:[272,82,34,27],x:285,y:108,need:'hunger',act:'snack',log:'舀了口井水喝。',label:'喝口水',line:['井水凉丝丝的']}
  };
  const targets=sceneTargetsFor(SEASON_FURNITURE.spring);
@@ -93,7 +93,7 @@ const infeiHome=(function(){
   const m=sim.t%1440,night=m>=22*60||m<6*60;
   // 爸妈 lie down when they have walked up to their bed (season_parents.js), not on the stroke of 22:00
   const sp=window.seasonParents,dz=sp?.sleeping?.('dad'),mz=sp?.sleeping?.('mom');
-  if((dz||mz)&&!springFarm.mom.on&&covers.parents?.complete){const [bx,by]=BEDS.parents;dadN??=npcOf('dad','m');
+  if((dz||mz)&&!springFarm.mom.on&&covers.parents?.complete){const [bx,by]=BEDS.parents;if(dadN?.look!==contactFor('dad')?.look)dadN=npcOf('dad','m');
    if(dz)ctx.drawImage(lying(npcCanvas(dadN,SLEEPY,'stand')),bx+HEAD[0]+4,by+HEAD[1]-5);if(mz)ctx.drawImage(lying(npcCanvas(springFarm.momNpc(),SLEEPY,'stand')),bx+HEAD[0],by+HEAD[1]);ctx.drawImage(covers.parents,bx,by);}
   if(she&&covers.mine?.complete){const [bx,by]=BEDS.mine;ctx.drawImage(lyingHead(SLEEPY),bx+HEAD[0],by+HEAD[1]);ctx.drawImage(covers.mine,bx,by);}
  }

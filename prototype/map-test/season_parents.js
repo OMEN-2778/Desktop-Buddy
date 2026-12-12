@@ -7,10 +7,10 @@
 (function(){
  const X=springFarm.X,C=()=>seasonMapTest.state.spring,inSpring=()=>sim.place==='spring_test',F=()=>springFarm.state;
  const today=()=>Math.floor(sim.t/1440),mins=()=>((sim.t%1440)+1440)%1440,HOME=3;   // the farmhouse's yard is scene 3
- const ready=()=>F().phase==='done';
+ const ready=()=>F().phase==='done'&&!window.peopleBook?.orchard();
  const look=id=>socialState.contacts.find(c=>c.id===id)?.look||doll.PRESETS[id==='mom'?'f':'m'];
  const npc={};const npcOf=id=>{const lk=look(id);if(!npc[id]||npc[id].look!==lk)npc[id]={look:lk,ramps:doll.rampsOf(lk),cache:new Map(),kid:false};return npc[id];};
- const name=id=>id==='mom'?'妈妈':'爸爸',contact=id=>socialState.contacts.find(c=>c.id===id);
+ const name=id=>contact(id)?.nickname||(id==='mom'?'妈妈':'爸爸'),contact=id=>socialState.contacts.find(c=>c.id===id);
  // farmhouse ground floor (house px): where they stand or sit
  const AT={stove:[262,'stand'],jar:[300,'stand'],tableL:[200,'sit'],tableR:[216,'sit'],setteeL:[100,'sit'],setteeR:[126,'sit'],door:[60,'stand'],kitchen:[240,'stand']};
  let visit=null;   // {day} — she flew in to see them: both home all day
@@ -129,11 +129,14 @@
  const REPLY=['好嘞','知道啦','嗯嗯','哈哈，行','我一会儿就去','真的啊？','哦哦，好'];
  let talkQ=[],talkAt=0;
  const say=(who,text)=>{if(who==='me'){speak(text,true);return;}showSay(text,name(who)+'：',contact(who));};
- setInterval(()=>{if(!talkQ.length||!speed||realClock<talkAt||!inSpring())return;const [w,t]=talkQ.shift();say(w,t);talkAt=realClock+2.6;},200);
+ setInterval(()=>{if(!ready()){talkQ.length=0;return;}if(!talkQ.length||!speed||realClock<talkAt||!inSpring())return;const [w,t]=talkQ.shift();say(w,t);talkAt=realClock+2.6;},200);
  function click(x,y,s){if(!ready())return false;
   const near=Object.values(ag).filter(a=>!a.hidden&&!(a.sleep&&!a.op)&&(s.inside?a.w==='in'&&y>FLOOR[a.f]-27&&y<FLOOR[a.f]:a.w==='out'&&a.s===s.scene&&y>103-27&&y<103)).map(a=>({id:a.id,q:{x:a.x}}));
   for(const {id,q}of near){if(Math.abs(x-q.x)>6)continue;
-   const fc=farmCny();if(fc&&typeof CNY_TALK!=='undefined'){const m=mins(),pool=CNY_TALK[m<11*60?'morning':m<21*60?'day':'night'].filter(([w])=>w===id);const [,text]=pick(pool.length?pool:CNY_TALK.day);talkQ.unshift([id,text],['me',pick(CNY_REPLY)]);}
+   const fc=farmCny();
+   if(window.peopleBook?.strained()){
+     talkQ.length=0;talkQ.push(...peopleBook.exchange(contact(id),true).map((text,i)=>[i%2?'me':id,text]));
+   }else if(fc&&typeof CNY_TALK!=='undefined'){const m=mins(),pool=CNY_TALK[m<11*60?'morning':m<21*60?'day':'night'].filter(([w])=>w===id);const [,text]=pick(pool.length?pool:CNY_TALK.day);talkQ.unshift([id,text],['me',pick(CNY_REPLY)]);}
    else{if(typeof remoteSocial!=='undefined'&&remoteSocial){showHint('正在打电话，打完再聊');return true;}talkQ.length=0;talkQ.push(...liveTalk(id));}
    talkAt=0;if(sim.needs.social!=null)sim.needs.social=Math.min(100,sim.needs.social+6);return true;}
   return false;}
@@ -255,6 +258,10 @@
   if(!s.inside||asleep()||storyLocked()||cardHolds()||ringOf||sim.mode==='down'||farmCny()||typeof remoteSocial!=='undefined'&&remoteSocial)return;
   if(['bath','toilet','season_shower','sleep'].includes(sim.act))return;
   const by=here().filter(p=>!p.q.out&&Math.abs(p.q.x-p.q.tx)<1).map(p=>p.id);if(!by.length)return;
+  if(window.peopleBook?.strained()){
+    const id=pick(by);chatAt=sim.t+100;
+    talkQ.push(...peopleBook.exchange(contact(id),true).map((text,i)=>[i%2?'me':id,text]));return;
+  }
   const m=mins(),pool=TOPICS[m<9*60?'morning':m<18*60?'day':'evening'].filter(i=>by.includes(CHATS[i][0])&&CHATS[i].slice(1).every(l=>!Array.isArray(l)||l[0]==='me'||by.includes(l[0]))&&!used.includes(i));
   chatAt=sim.t+50+Math.random()*40;if(!pool.length){used.length=0;return;}
   const i=pick(pool);used.push(i);if(used.length>12)used.shift();const c=CHATS[i];
@@ -287,7 +294,7 @@
    if(u==='out'){if(c.state.inside)c.leave();}else if(u==='in'){if(!c.state.inside)X.hooks.pick.indoor();}else infeiHome.use(u,true);}
   talkQ.push(...v.lines.map(([w,t])=>[w,t]));
   const said=v.lines.map(([w,t])=>[(w==='me'?nameOf():name(w))+'：',t]);if(v.diary)log(v.diary,null,said);
-  if(step.mood)addMood(step.mood,{words:false});addMood('cnyFamily',{words:false,diary:false});
+  if(v.mood)addMood(v.mood,{words:false});if(!window.peopleBook?.strained())addMood('cnyFamily',{words:false,diary:false});
   if(step.envelope)fc.envelopeUntil=realClock+6;}
  setInterval(()=>{try{const f=farmCny();if(!f||!inSpring()||!speed)return;const m=sim.t-fc.day*1440;
   const due=CNY_STEPS.filter(s=>m>=s.at&&!fc.done.has(s.id));due.forEach((s,i)=>{fc.done.add(s.id);runStep(s,i===due.length-1&&m-s.at<50);});
@@ -313,10 +320,13 @@
  // ================================================================ 人脉 → 拜访爸妈 = fly to 茵菲谷
  const canFly=()=>F().unlocked&&ready();
  function goSee(c){
+  if(window.peopleBook?.orchard())return false;
   if(sim.place==='spring_test'){showHint(`${name(c.id)}就在家里呢`);return true;}
   if(!canFly())return false;
   if(sim.mode==='down'||asleep()||wiping||cardHolds()||socialState.guest||friendVisit||friendOutingState){showHint('先忙完眼前的事情，再去看爸妈吧。');return true;}
-  visit={day:null,pending:true};log(`想爸妈了，去茵菲谷看看他们。`);showSay(pick(['好久没见我爸我妈了，回茵菲谷看看吧。','回趟茵菲谷，不跟他们说，吓他们一跳。']));
+  visit={day:null,pending:true};if(window.peopleBook?.strained()){
+   log('打算去茵菲谷看看家里人。');showSay('回去坐一会儿吧。');
+  }else{log(`想爸妈了，去茵菲谷看看他们。`);showSay(pick(['好久没见我爸我妈了，回茵菲谷看看吧。','回趟茵菲谷，不跟他们说，吓他们一跳。']));}
   closeSocialSheet?.();setContactsOpen?.(false);closeRing();
   if(window.airportTravel){throughDoor('airport_test');const t0=Date.now(),step=()=>{if(Date.now()-t0>30000)return;
     if(sim.place==='airport_test'&&!wiping&&!airportTravel.flight.busy){airportTravel.walkTo(283,()=>ringPick('airport:spring'));return;}setTimeout(step,300);};setTimeout(step,600);}
@@ -326,11 +336,16 @@
  const oActs=openContactActions;openContactActions=function(id){const r=oActs.apply(this,arguments);const c=socialState.contacts.find(c=>c.id===id);
   if(c?.family&&canFly()&&!['summer_test','spring_test'].includes(sim.place)){const b=contactActions.querySelector('[data-action=visit]');
    if(b){b.removeAttribute('aria-disabled');b.title='爸妈住在茵菲谷，坐飞机过去';b.setAttribute('aria-label','拜访：'+b.title);b.querySelector('small')&&(b.querySelector('small').textContent='去茵菲谷');}}
-  if(c?.family&&sim.place==='spring_test'){const b=contactActions.querySelector('[data-action=visit]');if(b){b.setAttribute('aria-disabled','true');b.title='就在家里呢';b.querySelector('small')?.remove();}}
+  if(c?.family&&!window.peopleBook?.orchard()&&sim.place==='spring_test'){const b=contactActions.querySelector('[data-action=visit]');if(b){b.setAttribute('aria-disabled','true');b.title='就在家里呢';b.querySelector('small')?.remove();}}
   return r;};
  // arrived: both home all day, at the door to meet her
  const oArrive=arriveAt;arriveAt=function(p){const r=oArrive.apply(this,arguments);
-  if(p==='spring_test'&&visit?.pending){visit={day:today()};setTimeout(()=>{if(!inSpring())return;if(ready()&&!C().state.inside)X.hooks.pick.indoor();talkQ.push(['mom',pick(['哎哟来啦！路上累不累啊？','哎呀，咋突然回来了，也不说一声！','刚还念叨你呢，这就到了。'])],['dad',pick(['我去逮只鸡。','进屋坐，外头风大。','包给我。'])],['me',pick(['想你们了嘛！','回来看看你们呗。','妈，我饿了！'])]);
+  if(p==='spring_test'&&visit?.pending){visit={day:today()};setTimeout(()=>{if(!inSpring())return;if(ready()&&!C().state.inside)X.hooks.pick.indoor();
+   if(window.peopleBook?.strained()){
+    talkQ.push(['mom','鞋放这儿就行。'],['me','好。我坐会儿再走。']);
+    log('在农舍坐了一会儿。');return;
+   }
+   talkQ.push(['mom',pick(['哎哟来啦！路上累不累啊？','哎呀，咋突然回来了，也不说一声！','刚还念叨你呢，这就到了。'])],['dad',pick(['我去逮只鸡。','进屋坐，外头风大。','包给我。'])],['me',pick(['想你们了嘛！','回来看看你们呗。','妈，我饿了！'])]);
    log('飞到茵菲谷，爸妈都在家。');addSocialMemory?.(contact('mom'),'回茵菲谷看爸妈','坐飞机去茵菲谷，爸妈都在家等着。');},1800);}
   return r;};
  window.seasonParents={plan,here,farmCny,goSee,sleeping,doErrand,tell,walkers:ag,watching,get visit(){return visit;}};

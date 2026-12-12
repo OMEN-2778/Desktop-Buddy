@@ -58,7 +58,7 @@ function writeLetter(item) {
   addMood("fest_letter_sent", { diary: false, words: false });
   sim.needs.social = clamp(sim.needs.social + 6);
   if (!self) {   // the reply, a few hours later
-    const kind = c.family ? "family" : "friend", r = freshLetter(FEST_TEXT3.replies[item.theme]?.[kind] || [], `r_${item.theme}_${kind}`, c.family ? c.id : null);
+    const kind = c.family ? "family" : "friend", r = window.peopleBook?.familyLetter(c,true) || freshLetter(FEST_TEXT3.replies[item.theme]?.[kind] || [], `r_${item.theme}_${kind}`, c.family ? c.id : null);
     if (r) m.queue.push({ at: sim.t + 60 + Math.random() * 300, from: c.id, title: `${who}回信了`, lines: r.lines });
   }
 }
@@ -69,7 +69,7 @@ function planLetters() {
   m.planned = festDay();
   const day0 = festDay() * 1440, at = () => day0 + (9 + Math.random() * 12) * 60;
   const fam = sortedContacts().filter(c => c.family), fr = sortedContacts().filter(c => !c.family && c.affinity > 10);
-  if (fam.length) { const f = pick(fam), l = freshLetter(FEST_TEXT3.incoming.family, "in_family", f.id); if (l) m.queue.push({ at: at(), from: f.id, title: l.who ? l.title : `${contactName(f)}寄来一封信`, lines: l.lines }); }
+  if (fam.length) { const f = pick(fam), l = window.peopleBook?.familyLetter(f) || freshLetter(FEST_TEXT3.incoming.family, "in_family", f.id); if (l) m.queue.push({ at: at(), from: f.id, title: l.who ? l.title : `${contactName(f)}寄来一封信`, lines: l.lines }); }
   for (const c of fr.sort(() => Math.random() - 0.5).slice(0, 2)) { const l = freshLetter(FEST_TEXT3.incoming.friend, "in_friend"); m.queue.push({ at: at(), from: c.id, title: l.title, lines: l.lines }); }
   const o = freshLetter(FEST_TEXT3.incoming.other, "in_other"); m.queue.push({ at: at(), from: null, name: o.from, title: o.title, lines: o.lines });
 }

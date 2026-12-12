@@ -213,6 +213,12 @@ def main():
     page=page[:k]+','.join(json.dumps(f) for f in infei)+','+page[k:]
     if RELEASE:
         source=source.replace('再测试季节地图吧','再出发吧')
+    if not RELEASE:
+        for key in ('save','settings','look-v2','look-at'):
+            page = page.replace(f'"season-test-buddy-{key}"', f'(new URLSearchParams(location.search).has("fate")?"fate-preview-{key}":"season-test-buddy-{key}")')
+        people = ROOT / 'prototype/map-test/people'
+        source += '\n' + '\n'.join((people / file).read_text() for file in ('stories.js', 'editor.js', 'paint.js'))
+        page = page.replace('</style>', (people / 'people.css').read_text() + '</style>', 1)
     mark='(async function boot() {'
     assert page.count(mark)==1
     page=page.replace(mark,source+'\n'+mark)

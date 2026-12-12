@@ -217,6 +217,8 @@ function tickFriendHomeTalk(dt){
   showSay(text,member.speaker.name+'：',member.speaker);log(`${member.speaker.name}：${text}`);v.next=realClock+10;return;
  }
  if(Math.abs(v.host.y-here().y)>3){v.next=realClock+3;return;}
+ const exchange=window.peopleBook?.visitExchange(c,true);
+ if(exchange){v.talk={...exchange,i:0,wait:.2,said:[]};return;}
  const pool=c.affinity<20?FRIEND_VISIT_TEXT.early:FRIEND_VISIT_TEXT.talks;
  const [title,...lines]=nextFriendVisitText(pool,v.seen);v.talk={title,lines,i:0,wait:.2,said:[]};
 }

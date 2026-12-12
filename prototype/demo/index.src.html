@@ -239,7 +239,7 @@ function syncNames() {
 const DW = doll.W, DH = doll.H;
 const dollCache = new Map(), rotCache = new Map();
 function rowsOf(buf, w, r) { return buf.slice(r * w * 4, (r + 1) * w * 4); }
-function applyPose(buf, pose, lk = look) {
+function applyPose(buf, pose, lk = look, bob=0) {
   const P = D.doll.pose[lk.bottomStyle];
   if (pose === "walkL" || pose === "walkR") {   // lift one foot by a pixel
     const out = buf.slice();
@@ -253,14 +253,14 @@ function applyPose(buf, pose, lk = look) {
     }
     return out;
   }
-  if (pose === "sit") return doll.sitPixels(buf, lk);
+  if (pose === "sit") return doll.sitPixels(buf, lk, undefined, bob);
   return buf;
 }
 function dollCanvas(f, pose = "stand", cropRows = DH) {
   const key = JSON.stringify([f.expr, f.look, f.bob, f.sway, f.wave ?? null, pose, cropRows, curMask()]);
   if (dollCache.has(key)) return dollCache.get(key);
-  const px = new Uint8ClampedArray(doll.pixels(look, f, ramps)), dressed = dressBuddy(px, f);   // 怪兽夜: her mask
-  const c = doll.toCanvas(applyPose(px, pose), DW, DH, cropRows);
+  const px = new Uint8ClampedArray(doll.pixels(look, pose==="sit"?{...f,sitting:true}:f, ramps)), dressed = dressBuddy(px, f);   // 怪兽夜: her mask
+  const c = doll.toCanvas(applyPose(px, pose, look, f.bob), DW, DH, cropRows);
   if (dressed) dollCache.set(key, c);
   return c;
 }
@@ -3011,6 +3011,7 @@ function openRing(which, at = which === "computer" ? "computer" : "buddy") {
   ringEl.classList.add("over-hud");   // every ring stays above the needs / time bar (user: 需求条遮挡选择气泡; was the pet ring only)
   if (at === "pet") skyTipHide();
   const items = [...festRing4(which, festLetterRing(which, festRingItems(which, RINGS[which])))];
+  if(window.peopleBook && which==='computer' && sim.place==='home')items.push(['fate','命运重来器']);
   if(workshop && which==="buddy" && sim.place==="home" && !atFriendHome())items.push(["renovate","装修房屋"]);
   ringEl.innerHTML = "";
   items.forEach(([id, label, cls], i) => {
@@ -3094,6 +3095,7 @@ document.addEventListener("pointerdown", e => { if (ringOf && !ringEl.contains(e
 document.addEventListener("keydown", e => { if (e.key === "Escape" && ringOf) closeRing(); });
 let lastChat = -1e9;
 function ringPick(id) {
+  if(id==='fate'){closeRing();peopleBook.open();return;}
   if(id==="renovate"){closeRing();homeLayout.open();return;}
   if (id.startsWith("pet:")) { petRingPick(id.slice(4)); return; }
   if(id==="pet_services"){openRing("pet_services",ringAt);return;}
@@ -3826,9 +3828,9 @@ function npcCanvas(n, f, pose, back) {
   const key = JSON.stringify([f.expr, f.look, f.bob, f.sway, f.wave ?? null, pose, !!back]);
   let c = n.cache.get(key);
   if (!c) {
-    let buf = back ? doll.pixelsBack(n.look, f, n.ramps) : doll.pixels(n.look, f, n.ramps), dressed = true;
+    let buf = back ? doll.pixelsBack(n.look, f, n.ramps) : doll.pixels(n.look, pose==="sit"?{...f,sitting:true}:f, n.ramps), dressed = true;
     if (!back && (n.mask != null || n.costume)) { buf = new Uint8ClampedArray(buf); dressed = dressNpc(buf, n, f); }   // 怪兽夜
-    buf = applyPose(buf, pose, n.look);
+    buf = applyPose(buf, pose, n.look, f.bob);
     if (n.kid) buf = kidBody(buf, n.look);
     c = doll.toCanvas(buf, DW, DH);
     if (dressed) n.cache.set(key, c);
@@ -4598,7 +4600,7 @@ function uiPauses() {
   } catch (e) {}
   return false;
 }
-const cardHolds = () => uiPauses() || (typeof storySpeechOpen === "function" && storySpeechOpen()) || !petPanel.hidden || !!(card && card.hold) || guideOn || wardrobeOpen || phoneHolds() || socialDialogHolds() || !!friendHousePreview || ringOf==="outing";   // (the guide stops the clock too)
+const cardHolds = () => !!document.querySelector("dialog.kin[open]") || uiPauses() || (typeof storySpeechOpen === "function" && storySpeechOpen()) || !petPanel.hidden || !!(card && card.hold) || guideOn || wardrobeOpen || phoneHolds() || socialDialogHolds() || !!friendHousePreview || ringOf==="outing";   // (the guide stops the clock too)
 const dimHouse = on => view.classList.toggle("dim", on);
 let quietUntil = 0;         // her card line isn't followed by a "new mood" thought
 let card = null;            // { cd, vars, phase: ask | wait | result | closing, k, o, auto, timer, lockUntil }
@@ -4629,8 +4631,10 @@ function rollCard(c, service = homeVisitActive()&&sim.act==='host'?'visit':sim.p
     fresh = any.filter(cd => !st.seen.includes(cd.n));
   }   // Even a small service deck must have an unseen card after cycling.
   const ok = fresh.filter(cd => cardFits(cd, c));
+  const personal=window.peopleBook?.chance(service,st);
+  if(personal)ok.push(personal);
   if (!ok.length) return false;
-  const w = cd => (cd.when ? 2 : 1);              // a fitting moment is used when it comes
+  const w = cd => cd.kinId ? Math.max(6,ok.length*.45) : (cd.when ? 2 : 1);              // a fitting moment is used when it comes
   let r = Math.random() * ok.reduce((a, cd) => a + w(cd), 0);
   const cd = ok.find(x => (r -= w(x)) < 0) || ok[0];
   st.seen.push(cd.n); st.last = sim.t;
@@ -4733,6 +4737,7 @@ function cardDiary() {
   log(`「${fill(cd.title, vars)}」${auto ? `（${nameOf()}自己拿了主意）` : ""}${fill(cd[k].label, vars).replace(/[。.]$/, "")}——${fill(o.text, vars)}`);
 }
 function cardNeeds() {
+  if(card.cd.kinId)window.peopleBook?.resolve(card);
   applyFriendOutingCard();
   if(card.cd.service==='visit'){const c=socialState.contacts.find(c=>c.id===card.vars.visitorId);if(c){const old=contactRelation(c),before=c.affinity;c.affinity=clamp(c.affinity+(card.o.friendship||0));if(c.affinity>before){discoverPersonality(c,c.affinity-before);showFriendshipGain(c,c.affinity-before);}contactsSig='';addSocialMemory(c,fill(card.cd.title,card.vars),fill(card.o.text,card.vars));if(old!==contactRelation(c))log(`和${contactName(c)}的关系变成了${contactRelation(c)}。`);if(c.affinity<=0)removeSocialContact(c,'这次相处后，彼此选择不再联系。');}}
   for (const [n, v] of Object.entries(card.o.need || {})) if (n in sim.needs) sim.needs[n] = clamp(sim.needs[n] + v);
@@ -5100,6 +5105,7 @@ function openGuide() {
 function closeGuide() {
   if (!guideOn) return;
   guideOn = false;
+  if(lifeFlags.peoplePending)window.peopleBook?.open(true);
   guideSlot.classList.remove("open");
   if (!prefs.guided) { prefs.guided = true; saveSettings(); }
   const hide = () => { if (!guideOn) { guideEl.hidden = true; makeRoom(); } };
@@ -5253,6 +5259,8 @@ function restore(sv) {
   moods.clear();
   for (const [id, until, t] of sv.moods || []) if (ML[id]) moods.set(id, { until, t });
   const savedNpcTopics=sv.flags?.npcChatSeen;
+  delete lifeFlags.peoplePending;
+  delete lifeFlags.orchardRoute;
   Object.assign(lifeFlags, sv.flags || {});
   syncPlantMood(false);
   if((sv.flags?.needRulesVersion||0)<1&&moods.has("accident")){const m=moods.get("accident");m.until=(Number.isFinite(m.t)?m.t:sim.t)+36*60;}
@@ -5665,6 +5673,10 @@ document.getElementById("testDown").addEventListener("click", () => { if (sim.mo
     else try { if (TAURI) TAURI.core.invoke("log_js", { message: `restore failed: ${e && e.stack || e}` }).catch(() => {}); else localStorage.setItem(SAVE_KEY + "-unreadable", JSON.stringify(sv)); } catch (e2) { /* full */ }
   }
   try { applySettings(st); } catch (e) { console.error("settings failed", e); }
+  if(window.peopleBook){
+    lifeFlags.peoplePending=!sv||sv.flags?.peoplePending===true;
+    if(lifeFlags.peoplePending)prefs.guided=false;
+  }
   await refreshSaveDir();
   // her look may have been changed on the 造型室 page since (browser only)
   let shared = null, sharedAt = 0;
@@ -5672,7 +5684,7 @@ document.getElementById("testDown").addEventListener("click", () => { if (sim.mo
   if (!sv) setLook(shared && typeof shared === "object" ? shared : doll.PRESETS.f);
   else if (shared && typeof shared === "object" && sharedAt > sv.savedAt) setLook({ ...shared, name: shared.name || look.name });
   namedAs = namedAs || nameOf();
-  studio = BuddyStudio(studioEl, doll, D.doll, { look, detectiveCoatUnlocked: () => window.seasonMapTest?.state.autumn?.state.quest >= 6, previewScale: 3, thumbH: 40, deferThumbs: typeof MOBILE !== "undefined", onChange: changeLook, onClose: closeWardrobe });
+  studio = BuddyStudio(studioEl, doll, D.doll, { look, draw:window.paintBuddy, detectiveCoatUnlocked: () => window.seasonMapTest?.state.autumn?.state.quest >= 6, previewScale: 3, thumbH: 40, deferThumbs: typeof MOBILE !== "undefined", onChange: changeLook, onClose: closeWardrobe });
   installWardrobePersonality();
   fit();
   if (TAURI && !st && !sv) {      // first run of the desktop app: the biggest size that leaves most of the screen free

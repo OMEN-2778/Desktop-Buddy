@@ -1117,17 +1117,71 @@ function BuddyDoll(DATA) {
     });
   }
   const FRAME = { expr: "neutral", look: 0, bob: 0, sway: 0, wave: null };
+  // Hand-drawn pieces use the same pivot as the corresponding animated layer.
+  const inkOrder=['socks','bottom','top','pin','hair','face','acc'];
+  const inkOffset=(part,bob)=>['hair','face','acc'].includes(part)?bob:0;
+  function paintInk(buf, look, part, pose, bob=0) {
+    const piece=look.ink?.[part];
+    const dots=piece?.[pose] || (pose==='back' && ['face','acc'].includes(part) ? null : piece?.front);
+    if(!dots)return;
+    const offset=inkOffset(part,bob);
+    for(const [key,hex] of Object.entries(dots)){
+      const index=Number(key)+offset*DW;
+      if(!Number.isInteger(index)||index<0||index>=DW*DH||!/^#[0-9a-f]{6}$/i.test(hex))continue;
+      buf.set(rgb255(hex),index*4);
+      buf[index*4+3]=255;
+    }
+  }
+  function outfit(buf,look,fr,ramps,back){
+    const pose=back?'back':'front';
+    const keys=back?backKeys(look,fr):layerKeys(look,fr);
+    const parts={back:'hair',ahoge:'hair',socks:'socks',bottom:'bottom',bib:'bottom',top:'top',acc:'acc'};
+    for(const k of keys){
+      const kind=k.split('/')[0];
+      const slot=kind==='acc'&&(DATA.bodyAcc||['scarf']).includes(k.split('/')[1])?'pin':parts[kind];
+      const piece=look.ink?.[slot];
+      if(piece?.replace && (piece[pose]||piece.front||fr.sitting&&piece.sit))continue;
+      const layer=back?backLayer(k,fr.bob):DATA.layers[k];
+      if(kind==='head'&&look.ink?.hair?.replace&&(look.ink.hair[pose]||look.ink.hair.front||fr.sitting&&look.ink.hair.sit)){
+        const rows=layer.rows.map((row,y)=>[...row].map((t,x)=>{
+          if(DATA.colors[t]?.[0]!=='hair')return t;
+          const line=(layer.y||0)+y-fr.bob;
+          const inset=[10,10,7,5,4,3,3,3,3,3,3,3,4,5,7][line]??10;
+          if(x<inset||x>=DW-inset)return '.';
+          return tokenOf['skin/'+(x===inset||x===DW-inset-1||line===2?0:x>=DW-inset-3?1:2)];
+        }).join(''));
+        paintLayer(buf,DW,DH,{...layer,rows},0,0,ramps);
+      }else paintLayer(buf,DW,DH,layer,0,0,ramps);
+    }
+    for(const part of inkOrder){
+      if(!fr.sitting||!look.ink[part]?.sit)paintInk(buf,look,part,pose,fr.bob);
+    }
+  }
   // Buddy's 20x28 RGBA pixels for a look and an animation frame.
   function pixels(look, f, ramps = rampsOf(look)) {
     const buf = new Uint8ClampedArray(DW * DH * 4);
     const fr = { ...FRAME, ...f };
-    for (const k of layerKeys(look, fr)) paintLayer(buf, DW, DH, DATA.layers[k], 0, 0, ramps);
+    if(look.ink)outfit(buf,look,fr,ramps,false);
+    else for (const k of layerKeys(look, fr)) paintLayer(buf, DW, DH, DATA.layers[k], 0, 0, ramps);
     return buf;
   }
-  function sitPixels(buf, look, ramps = rampsOf(look)) {
+  function sitPixels(buf, look, ramps = rampsOf(look), bob=0) {
     const out = new Uint8ClampedArray(buf.length);
     out.set(buf.subarray(0, DW * 22 * 4), DW * 2 * 4);
     paintLayer(out, DW, DH, DATA.layers[`pose/sit/${look.bottomStyle}/${look.socks}`], 0, 0, ramps);
+    for(const part of inkOrder){
+      const piece=look.ink?.[part];
+      if(piece?.sit)paintInk(out,look,part,'sit',bob);
+      else if(piece?.front){
+        for(const [key,hex] of Object.entries(piece.front)){
+          const i=Number(key)+inkOffset(part,bob)*DW;
+          if(i>=22*DW && i<DW*DH && Number.isInteger(i) && /^#[a-f0-9]{6}$/i.test(hex)){
+            out.set(rgb255(hex),i*4);
+            out[i*4+3]=255;
+          }
+        }
+      }
+    }
     return out;
   }
   function emotePixels(name, ramps) {
@@ -1193,7 +1247,8 @@ function BuddyDoll(DATA) {
   function pixelsBack(look, f, ramps = rampsOf(look)) {
     const buf = new Uint8ClampedArray(DW * DH * 4);
     const fr = { ...FRAME, ...f };
-    for (const k of backKeys(look, fr)) paintLayer(buf, DW, DH, backLayer(k, fr.bob), 0, 0, ramps);
+    if(look.ink)outfit(buf,look,fr,ramps,true);
+    else for (const k of backKeys(look, fr)) paintLayer(buf, DW, DH, backLayer(k, fr.bob), 0, 0, ramps);
     return buf;
   }
 
