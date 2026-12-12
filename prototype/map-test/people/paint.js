@@ -22,12 +22,20 @@ window.paintBuddy=function(part,person,apply){
   grid.width=320;grid.height=448;
   const previews=modal.querySelectorAll('.ink-mirror canvas');
   const color=$('[type=color]'),undo=[],redo=[];
-  let pose='front',tool='画笔',last=null,dirty=false;
+  let pose='front',tool='画笔',last=null,strokeStart=null,pen=null;
   const dots=()=>piece[pose]||={};
-  const remember=()=>{undo.push([part,pose,{...dots()}]);if(undo.length>80)undo.shift();redo.length=0;dirty=true;};
+  const current=()=>[part,pose,structuredClone(piece)];
+  const signature=()=>JSON.stringify(Object.fromEntries(Object.entries(ink).filter(([,v])=>v.front||v.back||v.sit)));
+  const original=signature();
+  function record(before){
+    if(JSON.stringify(before[2])===JSON.stringify(piece))return;
+    undo.push(before);if(undo.length>80)undo.shift();redo.length=0;
+  }
   function history(from,to){
     if(!from.length)return;
-    const [slot,view,data]=from.pop();selectSlot(slot);pose=view;to.push([slot,view,{...dots()}]);piece[view]=data;
+    const [slot,view,data]=from.pop();
+    selectSlot(slot);pose=view;to.push(current());
+    ink[part]=piece=data;replace.checked=!!piece.replace;last=null;
   }
   const bare=doll.normalize({...person,ink:null,acc:[],top:'#e8ded2',bottom:'#afbbc9',socks:'none'});
   function mannequin(){
@@ -85,10 +93,17 @@ window.paintBuddy=function(part,person,apply){
   }
   const replace=$('[data-toggle=replace]');replace.checked=!!piece.replace;
   replace.parentElement.hidden=part==='face';
-  modal.oninput=()=>{if(!!piece.replace!==replace.checked){piece.replace=replace.checked;dirty=true;}redraw();};
+  modal.oninput=()=>{
+    if(!!piece.replace!==replace.checked){
+      const before=current();
+      if(replace.checked)piece.replace=true;else delete piece.replace;
+      record(before);
+    }
+    redraw();
+  };
   modal.onkeydown=e=>e.stopPropagation();
   function close(){clearInterval(previewClock);modal.close();modal.remove();gameAudio.sound('ui-close',.4);}
-  function exit(){if(!dirty||confirm('放弃这次绘制？'))close();}
+  function exit(){if(signature()===original||confirm('放弃这次绘制？'))close();}
   modal.oncancel=e=>{e.preventDefault();exit();};
   modal.onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
@@ -99,7 +114,11 @@ window.paintBuddy=function(part,person,apply){
     if(hex){color.value=hex;if(tool!=='填色')tool='画笔';}
     if(act==='undo')history(undo,redo);
     if(act==='redo')history(redo,undo);
-    if(act==='clear'||act==='copy'){remember();piece[pose]=act==='clear'?{}:{...piece.front};}
+    if(act==='clear'||act==='copy'){
+      const before=current();
+      if(act==='copy'&&piece.front)piece[pose]={...piece.front};else delete piece[pose];
+      record(before);
+    }
     if(act==='save'){
       for(const [key,layer] of Object.entries(ink)){
         for(const v of ['front','back','sit'])if(!Object.keys(layer[v]||{}).length)delete layer[v];
@@ -111,7 +130,11 @@ window.paintBuddy=function(part,person,apply){
     redraw();
   };
   function write(i){
-    if(tool==='橡皮')delete dots()[i];else dots()[i]=color.value;
+    if(tool==='橡皮'){
+      if(!piece[pose]?.[i])return;
+      delete piece[pose][i];
+      if(!Object.keys(piece[pose]).length)delete piece[pose];
+    }else dots()[i]=color.value;
   }
   function draw(x,y){
     const i=y*20+x;
@@ -135,13 +158,22 @@ window.paintBuddy=function(part,person,apply){
   }
   function stroke(e){
     const r=grid.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*20/r.width),y=Math.floor((e.clientY-r.top)*28/r.height);
-    if(x<0||y<0||x>=20||y>=28)return;
+    if(x<0||y<0||x>=20||y>=28){last=null;return;}
     const [a,b]=last||[x,y],n=Math.max(1,Math.abs(x-a),Math.abs(y-b));
     for(let j=1;j<=n;j++)draw(Math.round(a+(x-a)*j/n),Math.round(b+(y-b)*j/n));
+    if(strokeStart&&JSON.stringify(strokeStart[2])!==JSON.stringify(piece)){
+      record(strokeStart);strokeStart=null;
+    }
     last=[x,y];redraw();
   }
-  grid.onpointerdown=e=>{if(!e.isPrimary)return;last=null;if(tool!=='吸色')remember();if(['画笔','橡皮'].includes(tool))grid.setPointerCapture(e.pointerId);stroke(e);};
-  grid.onpointermove=e=>{if(grid.hasPointerCapture(e.pointerId))stroke(e);};
+  grid.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||pen!==null)return;
+    last=null;strokeStart=tool==='吸色'?null:current();
+    if(['画笔','橡皮'].includes(tool)){pen=e.pointerId;grid.setPointerCapture(pen);}
+    stroke(e);
+  };
+  grid.onlostpointercapture=grid.onpointercancel=e=>{if(e.pointerId===pen)pen=last=strokeStart=null;};
+  grid.onpointermove=e=>{if(e.pointerId===pen&&grid.hasPointerCapture(pen))stroke(e);};
   const previewClock=reduceMotionUI?null:setInterval(()=>{
     const next=window.idleBreath?.bob()??(1-breath);
     if(breath!==next){breath=next;mirror();}

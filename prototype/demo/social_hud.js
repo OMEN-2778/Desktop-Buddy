@@ -158,7 +158,7 @@ for(const who of ['dad','mom','friend'])CHATS.text[who]={name:who==='dad'?'çˆ¸çˆ
 })};
 function socialBusy(replaceAutoChat=false,includeQueued=true){
   const ongoing=remoteSocial && (!replaceAutoChat || ![undefined,'self','keep'].includes(remoteSocial.item?.how));
-  const liveTalk=sim.mode==='act'&&CHAT_ACT[sim.act]&&sim.talk&&sim.talk.i<sim.item?.talk?.lines.length;
+  const liveTalk=sim.mode==='act'&&CHAT_ACT[sim.act]&&sim.talk&&sim.talk.i<sim.item?.talk?.lines?.length;
   const queued=includeQueued&&!replaceAutoChat&&(sim.chosen?.item?.talk||sim.windup&&CHAT_ACT[sim.windup.act]);
   return friendVisit?.talk||friendOutingState?.talk||socialState.guest?.talk||socialState.guest?.bedTalk||
     npcInteraction||life.talkQ||(sim.place==='bar'&&barScene?.chat)||ongoing||liveTalk||queued;

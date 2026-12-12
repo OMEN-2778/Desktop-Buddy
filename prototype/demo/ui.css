@@ -572,6 +572,15 @@ body {
 }
 .card h3 { color:var(--card-title-color,#ffdaa1); margin: 0; font-weight: 700; letter-spacing: .05em; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; max-width:100%; min-height:0; padding:1px 2px; line-height:1.35; overflow:hidden; overflow-wrap:anywhere; text-shadow:1px 1px #1b1322; font-size:var(--ui-font-card-title); }
 .card p { margin: 0; max-width: 36em; line-height: 1.55; font-weight: 700; width:100%; min-height:0; max-height:100%; overflow-y:auto; overscroll-behavior:contain; text-shadow:1px 1px #1b1322; font-size:var(--ui-font-card-body); }
+.cd-copy { display:contents; }
+/* On a single floor or high-DPI display the fixed title can consume all available
+   reading space. Scroll the whole copy while keeping both choices reachable. */
+.card.short-card { grid-template-rows:minmax(18px,1fr) auto; gap:1px; padding:1px 3px 2px; overflow-y:auto; scrollbar-width:thin; }
+.short-card .cd-copy { display:block; width:100%; height:100%; min-height:18px; line-height:1.2; overflow-y:auto; scrollbar-width:thin; }
+.short-card h3 { display:inline; font-size:var(--ui-font-heading); line-height:1.2; }
+.short-card p { display:inline; margin:auto; max-height:none; overflow:visible; line-height:1.35; }
+.short-card .cd-opts { margin-top:0; }
+.short-card .cd-opt { padding:3px 4px; letter-spacing:0; line-height:1.1; }
 .cd-opts { justify-content: center; width: 100%; margin-top: calc(4px * var(--cs, 1)); display:grid; grid-template-columns:1fr 1fr; gap:6px; }
 .cd-opt { position: relative; isolation: isolate; margin: 0; line-height: 1.3; font-weight: 700; letter-spacing: .03em; color: #f7f6fb; background: none; box-shadow: none; filter: drop-shadow(3px 3px 0 var(--shadow)); transition: transform .18s, opacity .25s, filter .25s; font-size:var(--ui-font-control); width:100%; min-width:0; padding:clamp(4px,calc(8px * var(--cs)),10px); overflow-wrap:anywhere; }
 .cd-opt::before, .cd-opt::after { content: ""; position: absolute; z-index: -1; }
@@ -594,7 +603,11 @@ body {
 .card.picked .cd-clock { animation-play-state: paused; visibility: hidden; }
 @keyframes cdClock { to { transform: scaleX(0); } }
 .card-res { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(10px * var(--cs, 1)); pointer-events: none; overflow:hidden; padding:clamp(4px,calc(10px * var(--cs)),14px); }
-.cr-box { position: relative; isolation: isolate; text-align: center; line-height: 1.45; font-weight: 700; letter-spacing: .03em; color: #f7f6fb; transform-origin: var(--from-x, 50%) var(--from-y, 50%); transform: scale(.05); opacity: 0; transition: transform .28s cubic-bezier(.45, 0, .8, .5), opacity .12s .16s; flex:0 1 auto; min-height:0; max-height:80%; max-width:100%; overflow-y:auto; padding:clamp(5px,calc(12px * var(--cs)),16px); filter:none; font-size:var(--ui-font-card-body); }
+.cr-box { position: relative; isolation: isolate; text-align: center; line-height: 1.45; font-weight: 700; letter-spacing: .03em; color: #f7f6fb; transform-origin: var(--from-x, 50%) var(--from-y, 50%); transform: scale(.05); opacity: 0; transition: transform .28s cubic-bezier(.45, 0, .8, .5), opacity .12s .16s; flex:0 1 auto; min-height:0; max-height:80%; max-width:100%; overflow:hidden; display:flex; padding:clamp(5px,calc(12px * var(--cs)),16px); filter:none; font-size:var(--ui-font-card-body); }
+.cr-copy { min-width:0; overflow-y:auto; overflow-wrap:anywhere; touch-action:pan-y; scrollbar-width:thin; overscroll-behavior:contain; }
+.card-res.on:not(.closing) .cr-box { pointer-events:auto; }
+.card-res.short-card { gap:1px; padding:1px 2px; }
+.short-card .cr-box { padding:3px 6px; line-height:1.25; }
 .cr-box::before, .cr-box::after { content: ""; position: absolute; z-index: -1; }
 .cr-box::before { inset: 0; background: #f7f6fb; clip-path: var(--clip-btn); }
 .cr-box::after { inset: 2px; background: var(--title, #33253b); clip-path: var(--clip-btn-in); box-shadow: inset 0 2px 0 0 rgba(255, 255, 255, .16); }

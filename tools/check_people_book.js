@@ -37,7 +37,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await album.locator('.st-panel.on .kin-pencil').click();
   if(process.env.SHOTS)await ink.screenshot({path:process.env.SHOTS+'/ink.png'});
   await ink.locator('.ink-grid').click({position:{x:48,y:50}});
-  await click(ink,'撤回');await click(ink,'重做');await click(ink,'穿上');
+  const replace=ink.locator('[data-toggle=replace]');
+  await replace.check();
+  await click(ink,'撤回');assert(!await replace.isChecked());
+  await click(ink,'重做');assert(await replace.isChecked());
+  await click(ink,'撤回');await click(ink,'撤回');
+  assert(await ink.locator('[data-act=undo]').isDisabled());
+  await ink.locator('.ink-grid').click({button:'right',position:{x:10,y:30}});
+  assert(await ink.locator('[data-act=undo]').isDisabled());
+  await click(ink,'重做');await click(ink,'穿上');
   await click(album,'完成');await p.waitForFunction(()=>!!localStorage.getItem('fate-preview-save'));
   await p.reload();await boot();
   assert(await p.evaluate(()=>{

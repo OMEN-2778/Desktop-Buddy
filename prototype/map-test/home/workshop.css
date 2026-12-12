@@ -6,6 +6,7 @@ dialog.workshop{
   padding:6px 10px 10px;background:transparent;border:0;overflow:auto;scrollbar-width:thin
 }
 .workshop::backdrop{background:transparent}
+dialog.workshop:not([open]){pointer-events:none}
 dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .workshop [hidden]{display:none!important}
 .workshop :is(button,.ws-bar,.ws-shelf,.ws-tools,.ws-menu,.ws-colors,.ws-confirm){
@@ -15,10 +16,10 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
 .workshop button{font:inherit;font-size:14px;line-height:1.2;cursor:pointer;touch-action:manipulation;border-image-source:var(--key);padding:1px 6px;min-height:30px}
 .workshop button:focus-visible{outline:2px dashed #496959;outline-offset:-5px}
 .workshop button:hover:not(:disabled){color:#294d40;filter:brightness(1.035)}
-.workshop button:active:not(:disabled){transform:translateY(2px)}
+.workshop button:active:not(:disabled){transform:translateY(1px)}
 .workshop button:disabled{opacity:.46;cursor:default}
 .workshop button[aria-pressed=true],.workshop button.ws-yes,.workshop [data-cmd=finish]{border-image-source:var(--active);color:#294d40}
-.ws-bar,.ws-tools{display:flex;align-items:center;align-self:flex-end;gap:4px;padding:1px 2px}
+.ws-bar,.ws-tools{transform-origin:right center;display:flex;align-items:center;align-self:flex-end;gap:4px;padding:1px 2px}
 .ws-bar button{min-width:64px}.ws-shelf{padding:2px 4px 4px;min-width:0;flex:none}
 .ws-shelf nav,.ws-cards{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#b6af9b transparent;user-select:none;touch-action:pan-x;overscroll-behavior-x:contain}
 .ws-shelf nav{display:flex;align-items:stretch;gap:2px;padding-bottom:5px;margin-bottom:4px;border-bottom:2px solid #d8d4c5}
@@ -34,11 +35,11 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
 .ws-stage{width:100%;line-height:0;position:relative;flex:none}
 .ws-stage canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 .ws-menu,.ws-colors{position:absolute;z-index:2;display:flex;flex-wrap:wrap;gap:2px;max-width:calc(100% - 8px);padding:0;line-height:1}
-.ws-menu button{min-width:30px;font-size:16px}.ws-colors{z-index:3}
+.ws-menu button{display:grid;place-items:center;width:38px;height:34px;min-width:30px;font-size:16px}.ws-colors{z-index:3;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .workshop .ws-swatch{width:25px;height:25px;min-height:0;border:3px solid #ece9db;outline:1px solid #918d80;outline-offset:-2px;background:var(--chip);box-shadow:inset -2px -2px #0002}
 .workshop output{align-self:center;background:#faf4df;color:#765039;padding:2px 8px;font-size:13px}
 .workshop output:empty{display:none}
-.ws-confirm{position:absolute;right:10px;top:6px;z-index:5;padding:3px;display:flex;align-items:center;gap:6px;box-shadow:0 0 0 100vmax #37392f44}
+.ws-confirm{position:absolute;right:10px;top:6px;z-index:5;padding:3px;display:flex;align-items:center;gap:6px;transform-origin:right top;max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:flex-end}
 .ws-confirm p{margin:0 4px;font-size:14px}.ws-confirm button{flex:none}
 @media(max-width:540px){.ws-tools{gap:1px}.ws-tools button{font-size:0;width:32px;justify-content:center}.ws-tools img{width:18px;height:18px}.ws-shelf nav img{width:18px;height:18px}.ws-cards{grid-auto-columns:74px}.ws-bar button{min-width:48px}}
 @media(max-height:490px){dialog.workshop[open]{gap:3px}.ws-cards{grid-template-rows:44px}.ws-cards img{max-height:19px}.ws-shelf nav button{min-height:21px}.ws-shelf nav img,.ws-tools img{width:16px;height:16px}.ws-shelf nav{padding-bottom:1px}.ws-shelf{padding:0 2px}.ws-tools button,.ws-bar button{min-height:24px}}
@@ -56,11 +57,7 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
 .workshop button:not(.ws-swatch){--skin:var(--key);--corner:12px;padding-inline:8px}
 .workshop .ws-cards button{--skin:var(--well);padding:2px}
 .workshop button:is([aria-pressed=true],.ws-yes,[data-cmd=finish]){--skin:var(--active)}
-.workshop button:active:not(:disabled){transform:translateY(1px)}
-.ws-menu button{display:grid;place-items:center;width:38px;height:34px}
 .ws-menu img{width:22px;height:22px;object-fit:contain}
-.ws-confirm{box-shadow:none;transform-origin:right top}
-.ws-bar,.ws-tools{transform-origin:right center}
 @media(max-height:490px){.workshop :is(.ws-bar,.ws-tools,.ws-shelf){padding:3px}}
 @media(prefers-reduced-motion:no-preference){
   dialog.workshop{opacity:0;transform:translateY(6px);transition:opacity 140ms,transform 180ms ease-out,display 180ms allow-discrete,overlay 180ms allow-discrete}

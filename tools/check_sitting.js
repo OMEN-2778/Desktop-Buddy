@@ -34,7 +34,9 @@ const { chromium } = require(process.env.PW || 'playwright');
       }
       return count;
     });
-    assert.equal(checked, 168);
+    const combinations=await page.evaluate(()=>8*D.doll.options.bottom.length*D.doll.options.socks.length);
+    assert.ok(combinations>=168);
+    assert.equal(checked, combinations);
     for (const act of ['tv', 'eat', 'toilet', 'computer', 'pc_code', 'pc_forum', 'pc_video']) {
       const r = await page.evaluate(act => {
         sim.place = 'home'; sim.mode = 'act'; sim.act = act; sim.actEnd = sim.t + 1000; sim.needs.bladder = 100;

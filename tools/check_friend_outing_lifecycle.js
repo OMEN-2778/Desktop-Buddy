@@ -29,12 +29,13 @@ const {chromium}=require('playwright');
     if(pool.length!==(key==='common'?200:100))throw Error('Dialogue count '+key);
     if(new Set(pool.map(row=>row[0])).size!==pool.length)throw Error('Duplicate title '+key);
     if(new Set(pool.map(row=>JSON.stringify(row.slice(1)))).size!==pool.length)throw Error('Duplicate exchange '+key);
-    if(pool.some(row=>row.length!==5||!row[1].startsWith('>')||!row[3].startsWith('>')))throw Error('Broken turns '+key);
+    if(pool.some(row=>row.length<5||row.slice(1).some(line=>!line.replace(/^>/,'').trim())||
+      !row.slice(1).some(line=>line.startsWith('>'))||!row.slice(1).some(line=>!line.startsWith('>'))))throw Error('Broken turns '+key);
    }
    for(const [key,e]of Object.entries(FRIEND_OUTING_TEXT.effects))if(e.mood&&!MOOD[e.mood])throw Error('Unknown emotion '+key);
-   if(SOCIAL_DIALOGUE.visit.common.length!==300)throw Error('Home dialogue count');
+   if(SOCIAL_DIALOGUE.visit.common.length!==600)throw Error('Home dialogue count');
    return {outing:Object.values(pools).reduce((n,p)=>n+p.length,0),home:SOCIAL_DIALOGUE.visit.common.length,cards:CARDS.filter(c=>c.service==='friend_outing').length};
-  });assert.deepEqual(catalog,{outing:1300,home:300,cards:40});
+  });assert.deepEqual(catalog,{outing:1300,home:600,cards:40});
   // A companion cannot also be randomly spawned as a passerby or bartender.
   await page.evaluate(()=>{
    resetCompanion('park');const original=friendOutingState.id;

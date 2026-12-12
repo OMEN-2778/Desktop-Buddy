@@ -12,7 +12,7 @@
 .pet-card.on { opacity: 1; transform: none; transition: transform .5s var(--hud-spring, cubic-bezier(.3, 1.5, .5, 1)), opacity .16s; }
 .pet-card.off { opacity: 0; transform: translateY(8px) scale(.7); transition: transform .24s cubic-bezier(.5, 0, .9, .4), opacity .2s .04s; }
 .pc-name { position: absolute; top: -12px; left: 50%; translate: -50% 0; isolation: isolate; border: 0; background: none; cursor: pointer;
-  font: inherit; font-weight: 700; letter-spacing: .06em; color: #f7f6fb; padding: 4px 14px; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis;
+  font: inherit; font-weight: 700; letter-spacing: .06em; color: #f7f6fb; padding: 4px 14px; white-space: nowrap; box-sizing: border-box; width: max-content; max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis;
   transform: scale(.4); opacity: 0; transition: transform .3s var(--hud-spring, cubic-bezier(.3, 1.6, .5, 1)), opacity .14s; }
 .pc-name::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--title, #33253b); clip-path: var(--clip-btn); }
 .pet-card.on .pc-name { transform: none; opacity: 1; transition-delay: .12s; }

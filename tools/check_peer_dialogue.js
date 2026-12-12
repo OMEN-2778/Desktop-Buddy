@@ -8,20 +8,20 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  assert.equal(await page.evaluate(()=>peerSpeech.phase),'preparing');assert.equal(await page.locator('#peerBubble').evaluate(e=>+getComputedStyle(e).opacity),0,'Counterpart waits for diary exit');
  await page.waitForTimeout(100);assert.ok(await page.locator('#diary').evaluate(e=>+getComputedStyle(e).opacity)<1);assert.equal(await page.locator('#peerBubble').evaluate(e=>+getComputedStyle(e).opacity),0);
  await page.waitForTimeout(650);assert.equal(await page.locator('#diary').evaluate(e=>+getComputedStyle(e).opacity),0);assert.equal(await page.evaluate(()=>peerSpeech.phase),'visible');
- assert.equal(await page.locator('#popSay span').textContent(),'我刚泡好茶，想和你慢慢聊一会儿。');assert.ok((await page.locator('#peerBubble span').textContent()).startsWith('阿布：'));
+ assert.equal(await page.locator('#popSay span').textContent(),'我刚泡好茶，想和你慢慢聊一会儿');assert.ok((await page.locator('#peerBubble span').textContent()).startsWith('阿布：'));
  assert.deepEqual(await page.locator('#view').boundingBox(),house);await page.screenshot({path:'/workspace/artifacts/social-hud/peer-desktop.png'});
  await page.evaluate(()=>{const c=contactFor('friend','abu'),canvas=document.createElement('canvas');canvas.width=canvas.height=40;drawContactAvatar(canvas,c);if(canvas.toDataURL()!==peerAvatar.toDataURL())throw Error('Contact portrait mismatch');});
- // Replies stay in separate rows; the upper row stays through a live conversation.
- await page.evaluate(()=>{sim.item={talk:{name:'阿布'}};sim.talk={i:0};peerSpeech.until=0;showSay('那我也把今天的小故事讲给你听。');tickPeerSpeech(performance.now());});
+ // Replies stay in separate rows; the upper row folds after its own reading time, including mid-conversation.
+ await page.evaluate(()=>{sim.item={talk:{name:'阿布'}};sim.talk={i:0};peerSpeech.until=performance.now()+5000;showSay('那我也把今天的小故事讲给你听。');tickPeerSpeech(performance.now());});
  assert.equal(await page.evaluate(()=>peerSpeech.phase),'visible');assert.ok((await page.locator('#popSay span').textContent()).includes('小故事'));
- await page.evaluate(()=>{sim.talk=null;sim.item=null;tickPeerSpeech(performance.now());});assert.equal(await page.evaluate(()=>peerSpeech.phase),'leaving');assert.equal(await page.locator('#diary').evaluate(e=>+getComputedStyle(e).opacity),0);
+ await page.evaluate(()=>{tickPeerSpeech(peerSpeech.until+1);sim.talk=null;sim.item=null;});assert.equal(await page.evaluate(()=>peerSpeech.phase),'leaving');assert.equal(await page.locator('#diary').evaluate(e=>+getComputedStyle(e).opacity),0);
  await page.waitForTimeout(120);assert.equal(await page.locator('#diary').evaluate(e=>+getComputedStyle(e).opacity),0,'Diary waits until counterpart exit');await page.waitForTimeout(500);
  assert.equal(await page.evaluate(()=>peerSpeech.phase),'idle');assert.equal(await page.locator('#diary').evaluate(e=>+getComputedStyle(e).opacity),1);
  // Actual talk runner across all phone channels, with the selected parent's identity.
  for(const kind of ['video','call','text']){
   await page.evaluate(kind=>{const c=contactFor('mom'),item=chatItem(kind,'mom','phone',c.id);item.talk.lines=['>记得吃点热乎的，妈妈这边一切都好。','好，我也想听你讲讲今天的事。'];sim.item=item;sim.act=kind==='video'?'phone_video':kind==='call'?'phone_call':'phone_text';sim.mode='act';sim.actEnd=sim.t+999;sim.talk={i:0,wait:0,said:[]};playTalk(10);},kind);
   await page.waitForTimeout(650);assert.ok((await page.locator('#peerBubble span').textContent()).startsWith('妈妈：'));assert.equal(await page.locator('#peerHud canvas').getAttribute('aria-label'),'妈妈的头像');
-  await page.evaluate(()=>playTalk(10));assert.equal(await page.locator('#popSay span').textContent(),'好，我也想听你讲讲今天的事。');assert.ok((await page.locator('#peerBubble span').textContent()).includes('妈妈这边'));
+  await page.evaluate(()=>playTalk(10));assert.equal(await page.locator('#popSay span').textContent(),'好，我也想听你讲讲今天的事');assert.ok((await page.locator('#peerBubble span').textContent()).includes('妈妈这边'));
  }
  await page.evaluate(()=>{const key=Object.keys(CHATS.forum)[0],item=chatItem('forum',key);item.talk.lines=['#今天有人分享了一段旋律。','>这段旋律让我想起了小时候。'];sim.item=item;sim.act='pc_forum';sim.talk={i:0,wait:0,said:[]};playTalk(10);});
  await page.waitForFunction(()=>peerHud.getAttribute('aria-label').includes('【'));await page.evaluate(()=>playTalk(10));await page.waitForFunction(()=>peerText.textContent.startsWith('评论：'));assert.ok((await page.locator('#peerBubble span').textContent()).startsWith('评论：'));assert.equal(await page.evaluate(()=>peerSpeech.pending.speaker.anonymous),true);

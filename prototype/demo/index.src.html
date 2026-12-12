@@ -67,7 +67,7 @@
       </div>
       </div>
       <section class="picker" id="picker" hidden aria-label="选择"><div class="pk-head"><h3></h3><button type="button" class="rand">随便<span class="long">来一个</span></button><button type="button" class="x" aria-label="关闭">✕</button></div><div class="pk-body"></div></section>
-      <section class="card" id="card" hidden role="dialog" aria-label="机会卡"><h3></h3><p></p>
+      <section class="card" id="card" hidden role="dialog" aria-label="机会卡"><div class="cd-copy"><h3></h3><p></p></div>
         <div class="cd-opts"><button type="button" class="cd-opt" data-k="a"></button><button type="button" class="cd-opt" data-k="b"></button></div>
         <i class="cd-clock" aria-hidden="true"></i></section>
       <div class="wipe" id="wipe" hidden aria-hidden="true"><i></i><i></i></div>
@@ -2556,7 +2556,8 @@ function fitDiary() {
     diaryBox.querySelector("span").style.whiteSpace = "nowrap"; liftDiary(); return;
   }
   if (diaryBox.offsetWidth < 80) { clearTimeout(fitDiary._t); fitDiary._t = setTimeout(fitDiary, 250); return; }   // not laid out yet (a panel over it)
-  diaryGrow = fitText(diaryBox, diaryBox.querySelector("span"), SAY_FS() - 4, 0, 48, "--clip-diary", "--clip-diary-in");
+  const diarySize = autoDesktopFont() ? Math.max(12, SAY_FS() - 4) : SAY_FS() - 4;
+  diaryGrow = fitText(diaryBox, diaryBox.querySelector("span"), diarySize, 0, 48, "--clip-diary", "--clip-diary-in");
   di.style.height = diaryGrow ? 48 + diaryGrow + "px" : "";   // it grows upward too
   liftDiary();
 }
@@ -2823,7 +2824,9 @@ function applySettings(st) {
   }
   gameAudio.sync();
 }
+let settingsHideTimer;
 function setSettingsOpen(open) {
+  clearTimeout(settingsHideTimer);
   setGear.setAttribute("aria-expanded", String(open));
   diaryEl.classList.toggle("away", open);          // its rows run where the diary box sits
   moodrow.classList.toggle("setting", open);
@@ -2836,7 +2839,7 @@ function setSettingsOpen(open) {
     setTimeout(() => { if (!setPop.hidden) makeRoom(); }, reduceMotionUI ? 0 : 320);   // measured again once it has popped out to full size
   } else {
     setPop.classList.remove("on");
-    setTimeout(() => { if (setGear.getAttribute("aria-expanded") === "false") { setPop.hidden = true; makeRoom(); } }, reduceMotionUI ? 0 : 260);
+    settingsHideTimer = setTimeout(() => { if (setGear.getAttribute("aria-expanded") === "false") { setPop.hidden = true; makeRoom(); } }, reduceMotionUI ? 0 : 260);
   }
 }
 setGear.addEventListener("click", () => setSettingsOpen(setGear.getAttribute("aria-expanded") !== "true"));
@@ -4688,6 +4691,7 @@ function cardVars() {
 // Cards always fit the house; small windows scroll the text inside the frame.
 function placeCard(el) {
   overHouse(el);el.classList.remove('big');
+  el.classList.toggle('short-card',typeof MOBILE==='undefined' && view.offsetHeight<110);
   el.style.setProperty('--cs',Math.max(.35,Math.min(1.35,view.offsetHeight/280,view.offsetWidth/500)).toFixed(3));
 }
 // where an element sits on the page by layout, ignoring transforms: a card
@@ -4714,6 +4718,9 @@ function showCard(cd) {
   placeCard(cardEl);
   cardEl.style.setProperty("--wait", CARD_WAIT / 1000 + "s");
   cardEl.hidden = false;
+  cardEl.scrollTop = 0;
+  cardEl.querySelector('.cd-copy').scrollTop = 0;
+  cardEl.querySelector('p').scrollTop = 0;
   fromBuddy(cardEl);
   cardEl.classList.remove("on", "picked"); void cardEl.offsetWidth; cardEl.classList.add("on");
   card.timer = setTimeout(() => chooseCard(Math.random() < 0.5 ? "a" : "b", true), CARD_WAIT);
@@ -4749,7 +4756,9 @@ function showResult() {
   dimHouse(true);
   cardDiary(); cardNeeds();
   const o = card.o, m = o.mood;
-  crBox.textContent = spaced(fill(o.text, card.vars));
+  crBox.replaceChildren(Object.assign(document.createElement("span"), {
+    className: "cr-copy", textContent: spaced(fill(o.text, card.vars))
+  }));
   crWrap.hidden = !m;
   if (m) {
     crMood.innerHTML = `${m.name}<b>+${m.pts}</b><i class="shine"></i>`;
@@ -4790,8 +4799,14 @@ cardOpts.forEach(b => b.addEventListener("click", () => chooseCard(b.dataset.k))
 for (const ev of ["pointerdown", "pointerup", "click"]) document.addEventListener(ev, e => {
   const showing = card && card.phase === "result";
   if (!showing && performance.now() > swallowUntil) return;
-  e.stopPropagation(); e.preventDefault();
-  if (showing && ev === "pointerdown" && performance.now() >= card.lockUntil) { swallowUntil = performance.now() + 500; closeResult(); }
+  e.stopPropagation();
+  // A swipe or scrollbar drag in a long result is reading, not dismissal.
+  // Let the browser distinguish a tap from scrolling before closing it.
+  const reading = showing && crBox.contains(e.target) &&
+    crBox.firstElementChild?.scrollHeight > crBox.firstElementChild?.clientHeight;
+  if (reading && ev !== "click") return;
+  e.preventDefault();
+  if (showing && ev === (reading ? "click" : "pointerdown") && performance.now() >= card.lockUntil) { swallowUntil = performance.now() + 500; closeResult(); }
 }, true);
 document.addEventListener("keydown", e => {
   if (card && card.phase === "result" && ["Escape", "Enter", " "].includes(e.key) && performance.now() >= card.lockUntil) { e.preventDefault(); closeResult(); }
@@ -4848,9 +4863,11 @@ function fillDiary() {
   if (!ol.children.length) ol.append(Object.assign(document.createElement("li"), { className: "empty", textContent: "还没有发生什么事。" }));
   if (atEnd || !ol._seen) { ol.scrollTop = ol.scrollHeight; ol._seen = true; }
 }
+let diaryHideTimer;
 function setDiaryOpen(on) {
   if(on&&peerDiaryReserved())return;
   if (on === diaryOn) return;
+  clearTimeout(diaryHideTimer);
   diaryOn = on;
   diaryEl.classList.toggle("listing", on);   // the open list lies over everything, the gear too (user)
   diaryBox.setAttribute("aria-expanded", String(on));
@@ -4864,7 +4881,7 @@ function setDiaryOpen(on) {
     makeRoom();
   } else {
     diaryPop.classList.remove("on");
-    setTimeout(() => { if (!diaryOn) { diaryPop.hidden = true; makeRoom(); } }, reduceMotionUI ? 0 : 240);
+    diaryHideTimer = setTimeout(() => { if (!diaryOn) { diaryPop.hidden = true; makeRoom(); } }, reduceMotionUI ? 0 : 240);
   }
   syncDiaryFold();
 }
@@ -4960,6 +4977,7 @@ function makeRoom() {
 // slides open upward above the house (never covering it, never moving it).
 let wardrobeOpen = false;
 const studioEl = document.getElementById("studio"), studioSlot = document.getElementById("studioSlot");
+let wardrobeHideTimer;
 let lookSaveTimer;
 function flushLookSave() {
   if (lookSaveTimer == null) return;
@@ -4984,6 +5002,7 @@ let studio = null;
 function openWardrobe() {
   if (wardrobeOpen || !studio) return;
   const mobile = typeof MOBILE !== "undefined";
+  clearTimeout(wardrobeHideTimer);
   closeGuide();
   closeWardrobePersonality();
   studioEl.hidden = false;
@@ -5018,7 +5037,7 @@ function closeWardrobe() {
   studioSlot.classList.remove("open");
   studio.stop();
   const hide = () => { if (!wardrobeOpen) { studioEl.hidden = true; makeRoom(); } };
-  if (mobile || reduceMotionUI) hide(); else setTimeout(hide, 450);
+  if (mobile || reduceMotionUI) hide(); else wardrobeHideTimer = setTimeout(hide, 450);
   log("换好衣服了，美美的！");
   flushLookSave();
 }
@@ -5030,6 +5049,7 @@ function closeWardrobe() {
 // 造型室 (the house never moves), by itself the first time, and again from
 // 设置 → 存档 → 教程. The clock stands still while it is open.
 /*__GUIDE_JS__*/
+let guideHideTimer;
 let guideOn = false, guidePage = 0;
 const guideEl = document.getElementById("guide"), guideSlot = document.getElementById("guideSlot");
 const guideFill = t => t.replace(/\{名字\}/g, nameOf()).replace(/\{她\}/g, ta());
@@ -5093,13 +5113,14 @@ function openGuide() {
   if (guideOn) return;
   if (wardrobeOpen) closeWardrobe();
   setDiaryOpen(false);
+  clearTimeout(guideHideTimer);
   guideOn = true;
   buildGuide();
   sizeGuide();
   guideEl.hidden = false;
   showGuidePage(guidePage);
   makeRoom();                                       // room above first: the house stays put
-  requestAnimationFrame(() => guideSlot.classList.add("open"));
+  requestAnimationFrame(() => { if (guideOn) guideSlot.classList.add("open"); });
   guideEl.querySelector(".gd-next").focus({ preventScroll: true });
 }
 function closeGuide() {
@@ -5109,7 +5130,7 @@ function closeGuide() {
   guideSlot.classList.remove("open");
   if (!prefs.guided) { prefs.guided = true; saveSettings(); }
   const hide = () => { if (!guideOn) { guideEl.hidden = true; makeRoom(); } };
-  if (reduceMotionUI) hide(); else setTimeout(hide, 450);
+  if (reduceMotionUI) hide(); else guideHideTimer = setTimeout(hide, 450);
 }
 guideEl.addEventListener("click", e => {
   const b = e.target.closest("button");
@@ -5175,7 +5196,7 @@ function snapshot() {
     sim: { t: sim.t, needs: sim.needs, mode: sim.mode, act: sim.act, actEnd: sim.actEnd, nap: !!sim.nap,
            at: [Math.round(p.x), storeyOfY(p.y)], facing: sim.facing, queue: sim.windup ? [sim.windup.act] : sim.queue, recent: sim.recent,
            lastDay: sim.lastDay, sleepPlace:sim.sleepPlace||null, sleptTonight: sim.sleptTonight, meal: sim.meal, down: sim.down,
-           graceUntil: sim.graceUntil, insomnia: !!sim.insomnia, place: sim.place, lastOut: sim.lastOut ?? null, outBack: sim.outBack ?? null, outWhy: sim.outWhy ?? null, bar: sim.place === "bar" ? sim.bar : null,
+           graceUntil: sim.graceUntil, quickFoodAt: sim.quickFoodAt || 0, insomnia: !!sim.insomnia, place: sim.place, lastOut: sim.lastOut ?? null, outBack: sim.outBack ?? null, outWhy: sim.outWhy ?? null, bar: sim.place === "bar" ? sim.bar : null,
            park: sim.place === "park" ? parkState() : null,
            mall: sim.place === "mall" ? mallSnapshot() : null },
     moods: [...moods].filter(([id]) => ML[id] && !id.startsWith("test_")).map(([id, m]) => [id, m.until, m.t]),
@@ -5218,6 +5239,7 @@ function restore(sv) {
   if (Number.isFinite(m.t)) sim.t = m.t;
   for (const k of Object.keys(sim.needs)) if (Number.isFinite(m.needs?.[k])) sim.needs[k] = clamp(m.needs[k]);
   for (const k of ["facing", "lastDay", "sleptTonight", "graceUntil"]) if (Number.isFinite(m[k])) sim[k] = m[k];
+  sim.quickFoodAt = Number.isFinite(m.quickFoodAt) ? m.quickFoodAt : 0;
   sim.queue = (m.queue || []).filter(a => ACTS[a]); sim.recent = (m.recent || []).filter(a => ACTS[a]);
   sim.sleepPlace=m.sleepPlace==='sofa'?'sofa':null;
   sim.meal = restoreHomeMeal(m.meal,m); sim.insomnia = !!m.insomnia; sim.nap = !!m.nap;
@@ -5378,9 +5400,15 @@ async function saveGame() {
   // A manual save or quit can arrive while a quest checkpoint is writing.
   // Queue the new snapshot behind it and keep the disk writes in order.
   const previous = saving;
+  let savedLook;
   const write = (async () => {
-    if (previous) await previous.catch(() => {});
-    await store.save(snapshot());
+    // A queued snapshot must describe the instant the player clicked Save.
+    const data = snapshot();
+    if (!TAURI) savedLook = JSON.stringify(data.look);
+    if (!previous) return store.save(data);
+    const pending = JSON.parse(JSON.stringify(data));
+    await previous.catch(() => {});
+    await store.save(pending);
   })();
   saving = write;
   const clear = () => { if (saving === write) saving = null; };
@@ -5390,7 +5418,7 @@ async function saveGame() {
     await Promise.race([write, new Promise((_, no) => { deadline = setTimeout(() => no(new Error("写存档超时")), 12000); })]);
     saveWhy = "";
     // the 造型室 page (prototype/creator) shares her look through these two keys
-    if (!TAURI) try { localStorage.setItem("buddy-look-v2", JSON.stringify(look)); localStorage.setItem("buddy-look-at", String(Date.now())); } catch (e) { /* full */ }
+    if (!TAURI && booted) try { localStorage.setItem("buddy-look-v2", savedLook); localStorage.setItem("buddy-look-at", String(Date.now())); } catch (e) { /* full */ }
     return true;
   }
   catch (e) { saveWhy = String(e && e.message || e); console.warn("save failed", e); if (TAURI) TAURI.core.invoke("log_js", { message: `save failed: ${e}` }).catch(() => {}); return false; }
@@ -5408,7 +5436,7 @@ window.addEventListener("pagehide", () => {
     if (!document.hidden) autoSave();  // visibilitychange handles the usual mobile exit
     return;
   }
-  if (!TAURI && booted && prefs.autosave && !visitSleepPreview) try {
+  if (!TAURI && booted && prefs.autosave && !visitSleepPreview && !friendHousePreview) try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot()));
   } catch (e) { /* full */ }
 });
@@ -5435,16 +5463,39 @@ async function exportSave() {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+// Import and reset must be the last write before reload. With booted=false
+// no new checkpoint can get behind them. TapTap owns its own upload queue.
+async function replaceSave(data) {
+  if (saving) {
+    let timer;
+    try {
+      await Promise.race([saving.catch(() => {}), new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("等待存档超时")), 12000);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
+  await store.save(data);
+  if (!TAURI && !tapSave) try {
+    // A newer cached creator look would otherwise override an older backup.
+    localStorage.removeItem("buddy-look-at");
+    if (data) localStorage.setItem("buddy-look-v2", JSON.stringify(data.look));
+    else localStorage.removeItem("buddy-look-v2");
+  } catch (e) { /* the game save itself succeeded */ }
+}
 document.getElementById("importSave").addEventListener("change", async e => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f || !booted) return;
   let sv = null;
   try { sv = migrate(JSON.parse(await f.text())); } catch (err) { sv = null; }
-  if (!sv) { flashLabel("存档", "读不出来"); return; }
+  if (!sv || typeof sv.look !== "object" || Array.isArray(sv.look) ||
+      typeof sv.sim !== "object" || Array.isArray(sv.sim) || !Number.isFinite(sv.sim.t) ||
+      [sv.sim.queue, sv.sim.recent].some(list => list != null && !Array.isArray(list))) {
+    flashLabel("存档", "读不出来"); return;
+  }
   if (!booted) return;
   booted = false;                                   // nothing may save over it before the reload
-  try { await store.save(sv); } catch (error) {
+  try { await replaceSave(sv); } catch (error) {
     booted = true;
     flashLabel("存档", "导入失败");
     if (tapSave) showHint(tapSave.readError || "TapTap 云存档未更新");
@@ -5459,13 +5510,12 @@ document.getElementById("importSave").addEventListener("change", async e => {
 async function resetSave() {
   if (!booted) return;
   booted = false;
-  try { await store.save(null); } catch (error) {
+  try { await replaceSave(null); } catch (error) {
     booted = true;
     flashLabel("存档", "重生失败");
     if (tapSave) showHint(tapSave.readError || "TapTap 云存档未更新");
     return;
   }
-  if (!TAURI) try { localStorage.removeItem("buddy-look-v2"); localStorage.removeItem("buddy-look-at"); } catch (e) { /* ignore */ }
   location.reload();
 }
 
@@ -5542,7 +5592,6 @@ if (TAURI) {
   document.addEventListener("mousedown", e => { if (e.button === 0 && (e.target === skyHit || e.target.matches(HOLLOW))) { e.preventDefault(); dragWindow(); } });
   let through = false, held = false;
   document.addEventListener("pointerdown", () => { held = true; }, true);
-  window.addEventListener("pointerup", () => { held = false; }, true);
   setInterval(async () => {
     if (held || desktopDragging) return;                // never in the middle of a press or a drag
     const c = await TAURI.core.invoke("cursor_in_window").catch(() => null);   // screen pixels (see fitWindow)
@@ -5562,7 +5611,6 @@ if (TAURI) {
   view.addEventListener("pointermove", e => {
     if (press && (e.buttons & 1) && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 3) { press = null; dragWindow(); }
   });
-  window.addEventListener("pointerup", () => { press = null; });
   // The gear and its pills, the festival bar and the diary move the window
   // too (user): a press that travels 4px is a drag and swallows its click;
   // the volume sliders and scrollbars keep their own drag.
@@ -5588,7 +5636,11 @@ if (TAURI) {
   // no browser menu (Reload, Back...) on a right click, except where text is typed
   document.addEventListener("contextmenu", e => { if (!e.target.closest?.("input, textarea, [contenteditable]")) e.preventDefault(); });
   document.addEventListener("click", e => { if (eatClick) { eatClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
-  window.addEventListener("buddy-drag-ended", () => { held = false; press = null; uiPress = null; through = false; });
+  function clearPress() { held = false; press = null; uiPress = null; }
+  window.addEventListener("pointercancel", clearPress, true);
+  window.addEventListener("blur", clearPress);
+  window.addEventListener("pointerup", clearPress, true);
+  window.addEventListener("buddy-drag-ended", () => { clearPress(); through = false; });
   document.addEventListener("keydown", () => { eatClick = false; }, true);
 }
 if (TAURI) {

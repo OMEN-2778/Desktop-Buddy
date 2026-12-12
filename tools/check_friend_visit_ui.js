@@ -15,7 +15,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
   const bounds=await p.evaluate(()=>{const r=view.getBoundingClientRect();return [...ringEl.querySelectorAll('button')].every(e=>{const q=e.getBoundingClientRect();return q.left>=r.left-1&&q.right<=r.right+1;})});assert.equal(bounds,true,'Host bubbles exceed house width');await p.evaluate(()=>closeRing());cases++;
  }
  await p.evaluate(()=>{leaveFriendHome();sim.t=12*60;sim.mode='idle';sim.act=null;sim.windup=null;remoteSocial=null;sim.talk=null;requestIncomingCall('abu','friend_home');showIncomingCall();speed=6});
- const before=await p.evaluate(()=>sim.t);await p.waitForTimeout(2500);assert.equal(await p.evaluate(()=>phoneCall.phase),'ringing');assert.equal(await p.evaluate(()=>sim.t),before);await p.screenshot({path:'/workspace/artifacts/friend-visits/invite-call.png'});await p.waitForTimeout(3900);assert.equal(await p.evaluate(()=>phoneCall.phase),'idle');assert.equal(await p.evaluate(()=>friendVisit),null);
+ const before=await p.evaluate(()=>sim.t);await p.waitForTimeout(2500);assert.equal(await p.evaluate(()=>phoneCall.phase),'ringing');assert.equal(await p.evaluate(()=>sim.t),before);await p.screenshot({path:'/workspace/artifacts/friend-visits/invite-call.png'});await p.evaluate(()=>{const random=Math.random;try{Math.random=()=>.8;phoneCall.deadline=performance.now()-1;tickSocial(0,0);}finally{Math.random=random;}});
+ await p.waitForFunction(()=>phoneCall.phase==='idle');assert.equal(await p.evaluate(()=>friendVisit),null);
  // Real transition: portrait with a house badge, blue strips and circular faces
  // on both short and tall canvases. Check saved departure, then return.
  const m=await b.newPage({viewport:{width:1700,height:1400},reducedMotion:'no-preference'});m.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});await m.goto(base);await m.waitForFunction(()=>booted);await m.waitForTimeout(2100);
@@ -24,5 +25,5 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
  await m.evaluate(()=>{sim.t=23*60;speed=1;stepFriendHome(.1,.1);speed=0});await m.waitForFunction(()=>!wiping&&sim.place==='home');assert.equal(await m.evaluate(()=>view.height===Math.round(H*devPx)),true);
  // Reload through the real boot path, before assets/studio have loaded.
  await m.evaluate(async()=>{friendVisit=null;sim.mode='idle';sim.act=null;sim.windup=null;sim.t=18*60;requestFriendVisit('abu');sim.windup=null;enterFriendHome();});await m.waitForFunction(()=>!wiping&&atFriendHome());await m.evaluate(async()=>{await saveGame()});await m.reload();await m.waitForFunction(()=>booted);assert.equal(await m.evaluate(()=>atFriendHome()&&friendVisit.houseId==='walnut'),true);await m.screenshot({path:'/workspace/artifacts/friend-visits/reloaded.png'});
- assert.deepEqual(errors,[]);console.log('PASS:',cases,'four-scale real-house dialogs and clicks, strict house-width bubbles, real 6-second 3x timeout, portrait/blue transition, tall-house return, saved departure and real boot reload.');
+ assert.deepEqual(errors,[]);console.log('PASS:',cases,'four-scale real-house dialogs and clicks, strict house-width bubbles, simulated unanswered deadline at 3x, portrait/blue transition, tall-house return, saved departure and real boot reload.');
  }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -92,6 +92,15 @@ function harness() {
     fire('pointerdown', ev(on('#settings'), 0)); fire('pointermove', ev(on('#settings'), 3));
     assert.ok(!u.calls.some(c => c.name === 'start_drag'), 'A small wobble started a drag');
     ev.eaten = false; fire('click', ev(on('#settings'), 3)); assert.ok(!ev.eaten, 'A plain click was swallowed');
+    for (const event of ['pointercancel', 'blur']) {
+      fire('pointerdown', ev(on('#settings'), 0));
+      u.events.get(event)();
+      fire('pointermove', ev(on('#settings'), 20));
+      assert.ok(!u.calls.some(c => c.name === 'start_drag'), event + ' retained a stale press');
+      const count = u.calls.length;
+      await u.intervals[0]();
+      assert.ok(u.calls.slice(count).some(c => c.name === 'cursor_in_window'), event + ' blocked click-through');
+    }
     fire('pointerdown', ev(on('#festBanner'), 0)); fire('pointermove', ev(on('#festBanner'), 9));
     assert.ok(u.calls.some(c => c.name === 'start_drag'), 'Festival bar did not drag');
     ev.eaten = false; fire('click', ev(on('#festBanner'), 9)); assert.ok(ev.eaten, 'Click after a drag went through');

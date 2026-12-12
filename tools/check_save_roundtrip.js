@@ -4,7 +4,7 @@
 // Also checks that the 茵菲谷 farm reads and writes the very object the save holds (the stale X.F bug).
 //   node tools/check_save_roundtrip.js [page.html]   (default: the formal page built with --release)
 const { chromium } = require('playwright'); const path = require('path');
-const PAGE = 'file://' + path.resolve(process.argv[2] || 'prototype/demo/index.html');
+const PAGE = /^https?:/.test(process.argv[2]) ? process.argv[2] : 'file://' + path.resolve(process.argv[2] || 'prototype/demo/index.html');
 const VOLATILE = ['sim', 'pets', 'diary', 'moods', 'weather', 'savedAt'];   // time keeps running between the two saves
 (async () => {
   const b = await chromium.launch(); let bad = 0;

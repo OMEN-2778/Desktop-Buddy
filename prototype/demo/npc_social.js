@@ -142,7 +142,7 @@ function npcHasSpeech(n){
 }
 function npcKeepsBuddyLine(){
   const q=life.talkQ;
-  return !!(q&&!q.lastOther&&q.wait>0&&q.lastText&&lastSaid===spaced(q.lastText));
+  return !!(q&&!q.lastOther&&q.wait>0&&q.lastText&&lastSaid===spaced(spokenText(q.lastText)));
 }
 function advanceNpcTalk(dt){
   const q=life.talkQ;if(!q||!dt)return;
