@@ -15,7 +15,7 @@ const peopleStories=(()=>{
   function changeNote(){
     if(lifeFlags.mail?.box?.some(l=>l.springFarm))return '未拆的农庄来信将换成新寄件人的信。';
     if(springFarm.state.unlocked)return '会收到交接信，保留已读信件、地块、动物和账本。';
-    return '下一次写信日会按新设定寄信。';
+    return '一切都会与之前不同，确定吗？';
   }
   function switchRoute(route,changed=true){
     lifeFlags.orchardRoute=route;

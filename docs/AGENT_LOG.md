@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-12 · Codex · 茵菲谷切换提示
+- 按作者指定文案更新默认提示，保留未拆信和已开农庄的说明。
+- 已检查语法和三种提示分支，未测客户端。
+
 ## 2026-12-12 · Codex · 游戏内确认窗
 - 亲友册和绣线工房四处确认改为自绘像素窗，按玩家要求保持跨平台风格一致。
 - 网页预览，Chromium 验证取消、切换和窄屏，未实测 Windows、Mac、iOS 客户端。
