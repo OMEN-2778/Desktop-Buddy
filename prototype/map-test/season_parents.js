@@ -134,7 +134,7 @@
   const near=Object.values(ag).filter(a=>!a.hidden&&!(a.sleep&&!a.op)&&(s.inside?a.w==='in'&&y>FLOOR[a.f]-27&&y<FLOOR[a.f]:a.w==='out'&&a.s===s.scene&&y>103-27&&y<103)).map(a=>({id:a.id,q:{x:a.x}}));
   for(const {id,q}of near){if(Math.abs(x-q.x)>6)continue;
    const fc=farmCny();
-   if(window.peopleBook?.strained()){
+   if(window.peopleBook?.guarded(contact(id))){
      talkQ.length=0;talkQ.push(...peopleBook.exchange(contact(id),true).map((text,i)=>[i%2?'me':id,text]));
    }else if(fc&&typeof CNY_TALK!=='undefined'){const m=mins(),pool=CNY_TALK[m<11*60?'morning':m<21*60?'day':'night'].filter(([w])=>w===id);const [,text]=pick(pool.length?pool:CNY_TALK.day);talkQ.unshift([id,text],['me',pick(CNY_REPLY)]);}
    else{if(typeof remoteSocial!=='undefined'&&remoteSocial){showHint('正在打电话，打完再聊');return true;}talkQ.length=0;talkQ.push(...liveTalk(id));}
@@ -258,7 +258,7 @@
   if(!s.inside||asleep()||storyLocked()||cardHolds()||ringOf||sim.mode==='down'||farmCny()||typeof remoteSocial!=='undefined'&&remoteSocial)return;
   if(['bath','toilet','season_shower','sleep'].includes(sim.act))return;
   const by=here().filter(p=>!p.q.out&&Math.abs(p.q.x-p.q.tx)<1).map(p=>p.id);if(!by.length)return;
-  if(window.peopleBook?.strained()){
+  if(window.peopleBook&&by.some(id=>peopleBook.guarded(contact(id)))){
     const id=pick(by);chatAt=sim.t+100;
     talkQ.push(...peopleBook.exchange(contact(id),true).map((text,i)=>[i%2?'me':id,text]));return;
   }
@@ -294,7 +294,7 @@
    if(u==='out'){if(c.state.inside)c.leave();}else if(u==='in'){if(!c.state.inside)X.hooks.pick.indoor();}else infeiHome.use(u,true);}
   talkQ.push(...v.lines.map(([w,t])=>[w,t]));
   const said=v.lines.map(([w,t])=>[(w==='me'?nameOf():name(w))+'：',t]);if(v.diary)log(v.diary,null,said);
-  if(v.mood)addMood(v.mood,{words:false});if(!window.peopleBook?.strained())addMood('cnyFamily',{words:false,diary:false});
+  if(v.mood)addMood(v.mood,{words:false});if(window.peopleBook)peopleBook.holidayMood();else addMood('cnyFamily',{words:false,diary:false});
   if(step.envelope)fc.envelopeUntil=realClock+6;}
  setInterval(()=>{try{const f=farmCny();if(!f||!inSpring()||!speed)return;const m=sim.t-fc.day*1440;
   const due=CNY_STEPS.filter(s=>m>=s.at&&!fc.done.has(s.id));due.forEach((s,i)=>{fc.done.add(s.id);runStep(s,i===due.length-1&&m-s.at<50);});
@@ -324,7 +324,7 @@
   if(sim.place==='spring_test'){showHint(`${name(c.id)}就在家里呢`);return true;}
   if(!canFly())return false;
   if(sim.mode==='down'||asleep()||wiping||cardHolds()||socialState.guest||friendVisit||friendOutingState){showHint('先忙完眼前的事情，再去看爸妈吧。');return true;}
-  visit={day:null,pending:true};if(window.peopleBook?.strained()){
+  visit={day:null,pending:true};if(window.peopleBook?.guarded(c)){
    log('打算去茵菲谷看看家里人。');showSay('回去坐一会儿吧。');
   }else{log(`想爸妈了，去茵菲谷看看他们。`);showSay(pick(['好久没见我爸我妈了，回茵菲谷看看吧。','回趟茵菲谷，不跟他们说，吓他们一跳。']));}
   closeSocialSheet?.();setContactsOpen?.(false);closeRing();
@@ -342,7 +342,7 @@
  const oArrive=arriveAt;arriveAt=function(p){const r=oArrive.apply(this,arguments);
   if(p==='spring_test'&&visit?.pending){visit={day:today()};setTimeout(()=>{if(!inSpring())return;if(ready()&&!C().state.inside)X.hooks.pick.indoor();
    if(window.peopleBook?.strained()){
-    talkQ.push(['mom','鞋放这儿就行。'],['me','好。我坐会儿再走。']);
+    talkQ.push(...peopleBook.holiday('arrive','farm').lines,['me','我先放一下包。']);
     log('在农舍坐了一会儿。');return;
    }
    talkQ.push(['mom',pick(['哎哟来啦！路上累不累啊？','哎呀，咋突然回来了，也不说一声！','刚还念叨你呢，这就到了。'])],['dad',pick(['我去逮只鸡。','进屋坐，外头风大。','包给我。'])],['me',pick(['想你们了嘛！','回来看看你们呗。','妈，我饿了！'])]);

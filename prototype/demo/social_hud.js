@@ -189,7 +189,7 @@ function finishContactTalk(id,kind,how){
   const phone=['text','call','video'].includes(kind),player=phone&&how==='player',keep=phone&&how==='keep'&&!c.family;
   // the player's own call counts for more (owner 2026-11-11); her keep-in-touch call only holds the line
   const base=['meet','visit-chat'].includes(kind)?1:kind==='text'?(player?3:2):(player?6:4),cap=player?10:6;
-  const before=c.affinity;const previous=contactRelation(c),gain=keep?(c.byPlayer?1:pick([-1,0,0,1])):Math.min(base,Math.max(0,cap-(c.dailyGain||0)));
+  const before=c.affinity;const previous=contactRelation(c),gain=window.peopleBook?.guarded(c)?0:keep?(c.byPlayer?1:pick([-1,0,0,1])):Math.min(base,Math.max(0,cap-(c.dailyGain||0)));
   c.affinity=Math.max(1,clamp(c.affinity+gain));c.dailyGain=(c.dailyGain||0)+Math.max(0,gain);c.lastContact=sim.t;c.contactCounts||={};c.contactCounts[kind]=(c.contactCounts[kind]||0)+1;discoverPersonality(c,c.affinity-before);if(c.affinity>before)showFriendshipGain(c,c.affinity-before);
   if(kind==='video'||kind==='meet'||kind==='visit'){c.forgotten=false;c.lastSeen=sim.t;}
   if(previous!==contactRelation(c)){const message=`和${contactName(c)}从${previous}成为了${contactRelation(c)}。`;log(message);addSocialMemory(c,'关系更近了一步',message);}

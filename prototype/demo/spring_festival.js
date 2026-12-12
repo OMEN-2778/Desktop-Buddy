@@ -181,7 +181,7 @@ function cnyRun(step, live) {
   const talk = step.lines.map(([who, text]) => [who === "me" ? nameOf() + "：" : contactName(A[who]?.c || { name: who }) + "：", text]);
   if (step.diary) log(step.diary, null, talk);
   if (step.mood) addMood(step.mood, { words: false });
-  if(!window.peopleBook?.strained())addMood("cnyFamily", { words: false, diary: false });
+  if(window.peopleBook)peopleBook.holidayMood();else addMood("cnyFamily", { words: false, diary: false });
   if (EFFECT[step.act]) for (const k of ["social", "fun"]) if (sim.needs[k] != null) sim.needs[k] = Math.min(100, sim.needs[k] + 6);
 }
 function tickSpring() {
@@ -192,7 +192,7 @@ function tickSpring() {
   // catch up: everything due so far happens; only the latest one plays out (and only if it's still fresh)
   const due = CNY_STEPS.filter(s => m >= s.at && !cny.done.has(s.id));
   due.forEach((s, i) => { cny.done.add(s.id); cnyRun(s, home && i === due.length - 1 && m - s.at < 50); });
-  if (home && back && !window.peopleBook?.strained() && cny.tickAt && cny.done.size > 1 && !due.length && !cny.leaving) cny.q.push({ who: "mom", text: "回来啦！外面冷不冷？" }, { who: "me", text: "不冷！家里好香啊。" });
+  if (home && back && !window.peopleBook?.guarded(contactFor('mom')) && cny.tickAt && cny.done.size > 1 && !due.length && !cny.leaving) cny.q.push({ who: "mom", text: "回来啦！外面冷不冷？" }, { who: "me", text: "不冷！家里好香啊。" });
   if (cny.q.length && speed && realClock > cny.qAt && !sim.talk) { const l = cny.q.shift(); cnySay(l.who, l.text); cny.qAt = realClock + 2.6; }
   if (cny.leaving && !cny.q.length && realClock > cny.qAt + 2) cny.gone = true;
 }

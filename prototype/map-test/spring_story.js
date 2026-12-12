@@ -136,14 +136,14 @@ const springFarm=(()=>{
     await say(hero(),'它不结果？');
     await say(guideName(),'十年没结过。我爸每年都在树上刻一道，说再等一年。去年他走了。');
     await say(hero(),'那今年这道我替他刻。');
-  }else if(window.peopleBook?.strained()){
-    await say(guideName(),'来了啊。行李先靠墙放吧。');
+  }else if(window.peopleBook?.guarded(momContact())){
+    await say(guideName(),peopleBook.group(momContact())==='tense'?'只谈地里的事，行吧？':'来了啊。行李先靠墙放吧。');
     await say(hero(),'我先看看要干些什么。');
     await say(guideName(),'好，咱们先看地。');
   }else{
   await say(guideName(),'哎哟，可算到了！路上累不累啊？');
-  await say(hero(),'还行，飞机上睡了一路。我爸呢？');
-  await say(guideName(),'上镇上买化肥去了，晚饭前就回来。');
+  await say(hero(),window.peopleBook?.guarded(contactFor('dad'))?'还行。咱们先看地吧。':'还行，飞机上睡了一路。我爸呢？');
+  if(!window.peopleBook?.guarded(contactFor('dad')))await say(guideName(),'上镇上买化肥去了，晚饭前就回来。');
   }
   const room=await ask(guideName(),'你是先进屋瞅瞅你那屋，还是先上地里转转？',['先看房间','去地里看看']);
   if(room===0)await showRoom();else await say(guideName(),'行啊，那就先上地里。');
@@ -191,7 +191,7 @@ const springFarm=(()=>{
     await say(hero(),'树上那道，是拿什么刻的？');
     await say(guideName(),'钥匙。给，连门带树，都交给你了。');
     F.pearPromise=true;
-  }else await say(guideName(),window.peopleBook?.strained()?'我去镇上。需要什么就写在桌上那张纸上。':'哟，口气还不小。那你忙着，我上镇上找你爸去了，晚上见啊！');
+  }else await say(guideName(),window.peopleBook?.guarded(momContact())?'我去镇上。需要什么就写在桌上那张纸上。':'哟，口气还不小。那你忙着，我上镇上找你爸去了，晚上见啊！');
   speech.hide();F.phase='done';F.welcomed=true;momTo(400).then(()=>mom.on=false);
   log(orchard()?'桑禾把果园的钥匙交给了我。答应她，东头那棵梨树再留一年。':'到了茵菲谷爸妈的农庄，妈妈把前头两块地交给了我。');
   T.state.autoAt=sim.t+60;setTimeout(()=>showHint(`点一下${nameOf()}，可以打开丢丢平板电脑看账`),900);

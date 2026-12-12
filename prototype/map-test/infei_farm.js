@@ -145,11 +145,11 @@ const infeiFarm=(()=>{
  function fedNote(who,list){log(`早上${pName(who)}把棚里的${list.length>2?'牲畜':list.map(a=>a.name).join('和')}都喂了草料。`);
   tellHer(who,pick([`棚里的${list.length>2?'牛羊':list.map(a=>a.name).join('和')}我早上喂过了，你甭管了。`,'草料我早上添了，今儿不用喂了。']));}
  // not in 茵菲谷 (or the day rolled by): it just happens
- function helpOff(d){const h=S().help;if(window.peopleBook?.orchard()||!h||h.who&&window.peopleBook?.group(contactFor(h.who))==='cold'||h.day!==d||h.done)return;h.done=true;
+ function helpOff(d){const h=S().help;if(window.peopleBook?.orchard()||!h||h.who&&window.peopleBook?.guarded(contactFor(h.who))||h.day!==d||h.done)return;h.done=true;
   if(X.seasonAt(d)===3){const list=S().animals.filter(a=>a.fedDay!==d);if(!list.length)return;for(const a of list)a.fedDay=d;log(`${pName(h.who)}帮你把棚里的牲畜喂了。`);return;}
   const beds=dryBeds(d);if(!beds.length)return;for(const i of beds)X.bedOf(i).watered=d;log(`${pName(h.who)}帮你把地都浇了一遍。`);}
  // in 茵菲谷: the parent walks over (season_parents.js) and does it, bed by bed
- function helpTick(){const h=S().help;if(window.peopleBook?.orchard()||!h||h.who&&window.peopleBook?.group(contactFor(h.who))==='cold'||h.day!==today()||h.done||sim.t<h.at)return;
+ function helpTick(){const h=S().help;if(window.peopleBook?.orchard()||!h||h.who&&window.peopleBook?.guarded(contactFor(h.who))||h.day!==today()||h.done||sim.t<h.at)return;
   const sp=window.seasonParents;if(!sp?.doErrand){helpOff(today());return;}
   if(X.seasonAt(today())===3){const list=hungry();h.done=true;if(!list.length)return;
    sp.doErrand(h.who,{s:5,x:540,face:-1,fx:'grain',stay:3},()=>{const now=hungry();for(const a of now)a.fedDay=today();if(now.length)fedNote(h.who,now);});return;}
