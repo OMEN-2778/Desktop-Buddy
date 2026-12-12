@@ -88,7 +88,7 @@ function tickSocialDecay(){
   const day=Math.floor(sim.t/1440);if(day<=socialState.decayDay)return;
   const previous=socialState.decayDay;socialState.decayDay=day;
   for(const c of [...socialState.contacts]){
-    if(c.family||c.kin)continue;
+    if(c.family||c.kin||window.loveBook?.status(c)==='dating')continue;
     const lastDay=Math.floor((c.lastContact??c.metAt??sim.t)/1440),days=Math.max(0,day-Math.max(previous,lastDay+4));
     if(!days)continue;const old=contactRelation(c);c.affinity=Math.max(0,c.affinity-days*personalityDecay(c));contactsSig='';
     if(c.affinity<10&&sim.t-(c.lastSeen??c.metAt??sim.t)>7*1440)c.forgotten=true;
@@ -126,7 +126,7 @@ function restoreSocialLife(data){
     c.memories=memories(saved.memories);for(const key of ['metAt','lastSeen','lastIncoming','rejectDay','rejectLoss','lastVisitOffer'])c[key]=Number.isFinite(saved[key])?saved[key]:key==='rejectLoss'?0:null;
     c.contactCounts={};for(const key of SOCIAL_CHANNELS)c.contactCounts[key]=Number.isFinite(saved.contactCounts?.[key])?Math.max(0,Math.min(10000,Math.floor(saved.contactCounts[key]))):0;
     c.parentVisitRoll=saved.parentVisitRoll&&Number.isInteger(saved.parentVisitRoll.period)?{period:saved.parentVisitRoll.period,available:saved.parentVisitRoll.available===true}:null;c.parentLastVisit=Number.isFinite(saved.parentLastVisit)?saved.parentLastVisit:null;c.bedTalkSeen=Array.isArray(saved.bedTalkSeen)?saved.bedTalkSeen.filter(t=>typeof t==='string').slice(-100):[];
-    c.child=!!socialState.world.find(p=>p.id===c.id)?.child;c.forgotten=!c.family&&!!saved.forgotten;c.farewellTried=!!saved.farewellTried;c.farewellPending=!!saved.farewellPending;c.byPlayer=!!saved.byPlayer;
+    c.child=!!socialState.world.find(p=>p.id===c.id)?.child;c.forgotten=!c.family&&!!saved.forgotten;c.farewellTried=!!saved.farewellTried;c.farewellPending=!!saved.farewellPending;c.byPlayer=!!saved.byPlayer;window.loveBook?.restore(c,saved);
   }
   socialState.decayDay=Number.isInteger(data?.decayDay)?data.decayDay:null;
   socialState.nextVisit=Number.isFinite(data?.nextVisit)?data.nextVisit:null;socialState.guest=null;

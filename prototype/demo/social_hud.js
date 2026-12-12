@@ -46,7 +46,7 @@ const INCOMING_RING_MS=10000;
 const phoneCall={phase:'idle',contactId:null,kind:'call',deadline:0,timeout:0,exitTimer:0,returnFocus:null};
 function phoneHolds(){return ['ringing','accepting','declining'].includes(phoneCall.phase);}
 function contactName(c){return c.nickname|| (c.family==='dad'?'爸爸':c.family==='mom'?'妈妈':c.name);}
-function contactRelation(c){return window.peopleBook?.label(c)||( c.family?'家人':c.affinity>90?'最好的朋友':c.affinity>=60?'挚友':c.affinity>=20?'朋友':c.affinity>0?'面熟':'陌生');}
+function contactRelation(c){return window.loveBook?.label(c)||window.peopleBook?.label(c)||( c.family?'家人':c.affinity>90?'最好的朋友':c.affinity>=60?'挚友':c.affinity>=20?'朋友':c.affinity>0?'面熟':'陌生');}
 function sortedContacts(){const rank=c=>c.family==='dad'?0:c.family==='mom'?1:2;return [...socialState.contacts].sort((a,b)=>rank(a)-rank(b)||b.affinity-a.affinity||a.id.localeCompare(b.id));}
 function contactFor(who,id=null){return socialState.contacts.find(c=>c.id===id)||socialState.contacts.find(c=>c.family===who)|| (who==='friend'?sortedContacts().find(c=>!c.family):null);}
 function drawContactAvatar(canvas,c){
@@ -113,6 +113,10 @@ function openContactActions(id){
   const c=socialState.contacts.find(c=>c.id===id);if(!c)return;closeRing();selectedContact=id;contactActions.replaceChildren();
   const visitLabel=socialState.guest?.id===id?(socialState.guest.phase==='scheduled'?'取消邀请':'送客'):'来我家';
   const actions=[['text','发消息'],['video','打视频'],['outing',friendOutingState?.id===id?'结束同行':'出门玩'],['visit','拜访'],['invite',visitLabel],['memories','经历'],['cancel','算了']];
+  if(window.loveBook?.allowed(c))actions.splice(2,0,['love','心意']);
+  if(window.loveBook&&['spring_test','summer_test','autumn_test'].includes(sim.place)){
+    for(let i=actions.length-1;i>=0;i--)if(['invite','visit','outing'].includes(actions[i][0]))actions.splice(i,1);
+  }
   for(const [i,[action,label]]of actions.entries()){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.action=action;b.setAttribute('role','menuitem');
     const a=-Math.PI/2+i*2*Math.PI/actions.length;b.style.setProperty('--x',`${Math.cos(a)*112}px`);b.style.setProperty('--y',`${Math.sin(a)*72}px`);
@@ -140,7 +144,7 @@ function placeContactActions(){
 contactActions.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.getAttribute('aria-disabled')==='true')return;
   const id=selectedContact;closeContactActions();if(b.dataset.action==='cancel')return;
-  setContactsOpen(false);if(b.dataset.action==='memories')showSocialMemories(id);else if(b.dataset.action==='invite'){if(socialState.guest?.id===id)endHomeVisit('主角和客人道别，约好下次再聚。');else inviteHome(id);}else if(b.dataset.action==='visit')requestFriendVisit(id);else if(b.dataset.action==='outing')openFriendOuting(id);else{playerCall=true;try{startContactTalk(id,b.dataset.action);}finally{playerCall=false;}}
+  setContactsOpen(false);if(b.dataset.action==='love')loveBook.open(id);else if(b.dataset.action==='memories')showSocialMemories(id);else if(b.dataset.action==='invite'){if(socialState.guest?.id===id)endHomeVisit('主角和客人道别，约好下次再聚。');else inviteHome(id);}else if(b.dataset.action==='visit')requestFriendVisit(id);else if(b.dataset.action==='outing')openFriendOuting(id);else{playerCall=true;try{startContactTalk(id,b.dataset.action);}finally{playerCall=false;}}
 });
 document.addEventListener('pointerdown',e=>{if(!contactsPanel.contains(e.target)&&!contactActions.contains(e.target)&&!networkTrigger.contains(e.target)&&!moodFace.contains(e.target))setContactsOpen(false);});
 document.addEventListener('keydown',e=>{
@@ -185,6 +189,7 @@ function startContactTalk(id,kind='text',incoming=false){
 }
 function finishContactTalk(id,kind,how){
   const c=socialState.contacts.find(c=>c.id===id);if(!c)return;
+  window.loveBook?.completed(c);
   const day=Math.floor(sim.t/1440);if(c.gainDay!==day){c.gainDay=day;c.dailyGain=0;}
   const phone=['text','call','video'].includes(kind),player=phone&&how==='player',keep=phone&&how==='keep'&&!c.family;
   // the player's own call counts for more (owner 2026-11-11); her keep-in-touch call only holds the line
@@ -273,6 +278,7 @@ function contactPrivacyBreak(){
   return null;
 }
 function tickSocial(dt,now){
+  window.loveBook?.tick();
   if(friendHousePreview)return;
   // Real time has one source, independent of the simulation's speed and frame clock.
   const callNow=performance.now();
@@ -285,7 +291,7 @@ function tickSocial(dt,now){
   }else if(speed&&sim.t>=socialState.nextCall&&hour()>=9&&hour()<21&&canReceiveCall()){
     const farewell=socialState.contacts.find(c=>c.farewellPending&&!contactWithHero(c.id)),eligible=sortedContacts().filter(c=>!contactWithHero(c.id)&&socialCallDue(c));
     if(farewell){farewell.farewellPending=false;requestIncomingCall(farewell.id,'farewell');}
-    else if(eligible.length){const c=pick(eligible);requestIncomingCall(c.id,canOfferFriendVisit(c)&&Math.random()<.3?'friend_home':'call');}socialState.nextCall=sim.t+180+Math.random()*300;
+    else if(eligible.length){const mate=window.loveBook?.partner(),c=mate&&eligible.includes(mate)&&Math.random()<.5?mate:pick(eligible);requestIncomingCall(c.id,canOfferFriendVisit(c)&&Math.random()<.3?'friend_home':'call');}socialState.nextCall=sim.t+180+Math.random()*300;
   }
   if(remoteSocial&&speed&&!cardHolds()&&!wiping){
     const session=remoteSocial;
@@ -306,7 +312,7 @@ function tickSocial(dt,now){
     showSay(text,who,socialState.contacts.find(c=>c.id===session.item.contactId),tk.kind);session.said.push([who,text]);session.wait=Math.min(4.6,Math.max(2.6,1.4+(who+text).length*.13));
   }
 }
-function socialSnapshot(){return {...socialLifeSnapshot(),giftCalls:giftCalls.slice(),rosterVersion:socialState.rosterVersion,contacts:socialState.contacts.map(c=>({kin:c.kin,nickname:c.nickname,customTraits:c.customTraits,personality:{...personalityOf(c)},personalityBond:{gain:c.personalityBond?.gain||0,days:[...(c.personalityBond?.days||[])]},parentVisitRoll:c.parentVisitRoll||null,parentLastVisit:c.parentLastVisit??null,bedTalkSeen:c.bedTalkSeen||[],contactCounts:Object.fromEntries(SOCIAL_CHANNELS.map(k=>[k,c.contactCounts?.[k]||0])),personalityTalks:c.personalityTalks||0,personalitySeen:c.personalitySeen||[],personalityTextSeen:c.personalityTextSeen||{},id:c.id,name:c.name,family:c.family||null,affinity:c.affinity,look:doll.normalize(c.look),lastContact:c.lastContact??null,gainDay:c.gainDay??null,dailyGain:c.dailyGain||0,memories:c.memories||[],metAt:c.metAt??null,lastSeen:c.lastSeen??null,forgotten:!!c.forgotten,lastIncoming:c.lastIncoming??null,rejectDay:c.rejectDay??null,rejectLoss:c.rejectLoss||0,farewellTried:!!c.farewellTried,farewellPending:!!c.farewellPending,byPlayer:!!c.byPlayer,lastVisitOffer:c.lastVisitOffer??null})),nextCall:socialState.nextCall};}
+function socialSnapshot(){return {...socialLifeSnapshot(),giftCalls:giftCalls.slice(),rosterVersion:socialState.rosterVersion,contacts:socialState.contacts.map(c=>({love:c.love,kin:c.kin,nickname:c.nickname,customTraits:c.customTraits,personality:{...personalityOf(c)},personalityBond:{gain:c.personalityBond?.gain||0,days:[...(c.personalityBond?.days||[])]},parentVisitRoll:c.parentVisitRoll||null,parentLastVisit:c.parentLastVisit??null,bedTalkSeen:c.bedTalkSeen||[],contactCounts:Object.fromEntries(SOCIAL_CHANNELS.map(k=>[k,c.contactCounts?.[k]||0])),personalityTalks:c.personalityTalks||0,personalitySeen:c.personalitySeen||[],personalityTextSeen:c.personalityTextSeen||{},id:c.id,name:c.name,family:c.family||null,affinity:c.affinity,look:doll.normalize(c.look),lastContact:c.lastContact??null,gainDay:c.gainDay??null,dailyGain:c.dailyGain||0,memories:c.memories||[],metAt:c.metAt??null,lastSeen:c.lastSeen??null,forgotten:!!c.forgotten,lastIncoming:c.lastIncoming??null,rejectDay:c.rejectDay??null,rejectLoss:c.rejectLoss||0,farewellTried:!!c.farewellTried,farewellPending:!!c.farewellPending,byPlayer:!!c.byPlayer,lastVisitOffer:c.lastVisitOffer??null})),nextCall:socialState.nextCall};}
 function restoreSocial(data,sourceIsDesktop=!!TAURI){
   hidePeerSay(true);
   giftCalls=(Array.isArray(data?.giftCalls)?data.giftCalls:[]).filter(q=>data.contacts?.some(c=>c.id===q?.id)&&Array.isArray(q.lines)&&q.lines.every(l=>typeof l==='string'));

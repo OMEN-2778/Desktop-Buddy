@@ -4728,6 +4728,9 @@ function showCard(cd) {
 function chooseCard(k, auto = false) {
   if (!card || card.phase !== "ask") return;
   clearTimeout(card.timer);
+  if(auto&&card.cd.a.out[0].heart==='yes'){
+    card.cd={...card.cd,b:{label:'晚点再答复',out:Array(2).fill({text:'还需要想一想。',need:{},friendship:0,heart:'wait'})}};k='b';
+  }
   Object.assign(card, { phase: "wait", k, auto, o: card.cd[k].out[Math.random() < 0.5 ? 0 : 1] });
   cardEl.classList.add("picked");
   cardOpts.find(b => b.dataset.k === k).classList.add("chosen");

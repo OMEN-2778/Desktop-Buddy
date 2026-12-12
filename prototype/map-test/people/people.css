@@ -114,3 +114,14 @@ dialog.kin-ask{
 .ask-actions button{flex:1;min-height:38px}
 .kin-ask button.discard:not(.studio *){background:#f5b497;color:#602e36;box-shadow:inset 0 2px #ffddba,inset 0 -3px #d88a76}
 .kin-ask button:focus-visible{outline:2px dashed #93533e;outline-offset:2px}
+dialog.kin.hearts{width:min(356px,94vw);background:#fff2da}
+.hearts section{display:flex;justify-content:center;gap:14px;align-items:center;color:#c45061;font-size:22px}
+.hearts canvas{width:52px;height:52px;border:3px solid #693f50;box-shadow:0 3px #d6ad89}
+.hearts h3,.hearts>p{text-align:center;margin:12px 0;overflow-wrap:anywhere}
+.hearts nav{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.hearts article{max-height:26vh;overflow:auto;overflow-wrap:anywhere}
+.hearts article p{padding-top:9px;border-top:2px dashed #dcb796}
+@media(prefers-reduced-motion:no-preference){
+.hearts[open] section{animation:heart-in .38s cubic-bezier(.22,1.6,.45,1)}
+@keyframes heart-in{from{opacity:0;transform:translateY(9px) scale(.88)}}
+}

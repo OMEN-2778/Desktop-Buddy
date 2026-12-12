@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-12 · Codex · 恋爱系统首轮网页原型
+- 自定义心意和性格、人脉、电话、表白卡、分手、见面约会文字事件，三种配对和三张季节地图分时聊天。
+- Chromium 模拟旅行、在场、存读档和配对，未实机验证旅行及桌面端。范围和待做项见 PEOPLE_BOOK.md。
+
 ## 2026-12-12 · Codex · 茵菲谷切换提示
 - 按作者指定文案更新默认提示，保留未拆信和已开农庄的说明。
 - 已检查语法和三种提示分支，未测客户端。

@@ -70,7 +70,7 @@ window.peopleBook=(()=>{
     document.body.append(modal);
     const $=s=>modal.querySelector(s),index=$('.kin-index'),bio=$('.kin-bio'),notice=$('output');
     const people=sortedContacts().filter(c=>c.family||c.kin||(!c.child&&!c.id.startsWith('bay_')&&c.id!=='autumn_jian')).map(c=>({
-      id:c.id,role:c.family||c.kin||(c.affinity<20?'new':'friend'),name:c.name,nickname:c.nickname||'',
+      stage:loveBook.status(c),style:c.love?.style||'auto',id:c.id,role:c.family||c.kin||(c.affinity<20?'new':'friend'),name:c.name,nickname:c.nickname||'',
       look:doll.normalize({...c.look,name:c.name}),traits:{...personalityOf(c)},affinity:c.affinity,house:friendHomes[c.id]?.houseId||'',changed:false
     }));
     let current,studio,route=lifeFlags.orchardRoute||'family',saving=false;
@@ -94,7 +94,7 @@ window.peopleBook=(()=>{
       }
       chip('＋ 新建小人',()=>{
         const name=doll.randomName('f'),id='kin_'+Date.now().toString(36);
-        const p={id,role:'friend',name,nickname:'',look:doll.normalize({...doll.PRESETS.f,name}),traits:seededPersonality(id),affinity:40,house:'',changed:true,fresh:true};
+        const p={stage:'none',style:'auto',id,role:'friend',name,nickname:'',look:doll.normalize({...doll.PRESETS.f,name}),traits:seededPersonality(id),affinity:40,house:'',changed:true,fresh:true};
         people.push(p);select(p);
       },index);
       index.scrollLeft=scroll;
@@ -123,7 +123,7 @@ window.peopleBook=(()=>{
           }
           select(target);return;
         }
-        p.role=role.value;p.changed=true;
+        p.role=role.value;if(!['friend','new'].includes(p.role))p.stage='none';p.changed=true;
         if(['friend','new'].includes(p.role))p.affinity=p.role==='new'?8:40;
         roster();controls();
       };
@@ -139,6 +139,7 @@ window.peopleBook=(()=>{
         note.textContent=route==='orchard'?'果农桑禾来信，在农舍门口等你。':'父母住在茵菲谷，妈妈带你看地。';
         story.append(note);
       }else{
+        loveBook.edit(p,field);
         const house=field('住处'),list=document.createElement('select');list.ariaLabel='住处';
         list.add(new Option('随机分配',''));for(const [id,h] of Object.entries(D.friendHouses))list.add(new Option(h.name,id));
         list.value=p.house;list.onchange=()=>{p.house=list.value;p.moved=true;p.changed=true;};house.append(list);
@@ -167,6 +168,7 @@ window.peopleBook=(()=>{
       if(saving)return;
       if(!commit&&changed()&&!await kinAsk('放弃修改？','这次新建的小人和改动过的亲友资料都不会保存。','放弃修改',true))return;
       const changes=commit?people.filter(p=>p.changed):[];
+      if(commit&&people.filter(p=>p.stage==='dating').length>1){notice.textContent='已有恋人，请先调整原来的关系。';return;}
       for(const p of changes){
         if(!p.name||p.name===nameOf()||p.nickname===nameOf()||people.some(q=>q!==p&&q.name===p.name)){
           select(p);notice.textContent='名字或称呼重复了，换一个吧。';notice.scrollIntoView({block:'nearest'});return;
@@ -174,11 +176,13 @@ window.peopleBook=(()=>{
       }
       if(commit&&route!==oldRoute&&!await kinAsk('切换茵菲谷故事？',peopleStories.changeNote(),'确认切换'))return;
       saving=true;
+      changes.sort((a,b)=>Number(a.stage==='dating')-Number(b.stage==='dating'));
       for(const p of changes){
         let c=socialState.contacts.find(c=>c.id===p.id);
         if(!c){c={id:p.id,metAt:sim.t,lastSeen:sim.t,memories:[],contactCounts:{},byPlayer:true};socialState.contacts.push(c);}
         Object.assign(c,{name:p.name,look:p.look,kin:p.role,nickname:p.nickname,customTraits:p.traits,personality:p.traits,affinity:p.affinity,
           personalitySeen:PERSONALITY_AXES.map(a=>a[0]),forgotten:false,farewellPending:false});
+        loveBook.set(c,p.stage,p.style);
         if(p.moved||p.fresh){
           delete friendHomes[p.id];
           if(p.house)friendHomes[p.id]={houseId:p.house,relations:[]};

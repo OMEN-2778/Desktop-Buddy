@@ -1,0 +1,91 @@
+// Run after make_demo.py + make_season_game_test.py. Uses an isolated browser save.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ try{
+  const p=await browser.newPage({viewport:{width:1140,height:860},reducedMotion:'reduce'}),errors=[];
+  p.setDefaultTimeout(30000);
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,300))});
+  p.on('dialog',d=>{errors.push('Native '+d.message());d.dismiss()});
+  const ask=p.locator('dialog.kin-ask');
+  const html=fs.readFileSync('desktop/dist/map-test/index.html','utf8');
+  await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({body:html,contentType:'text/html;charset=utf-8'}):r.abort());
+  const boot=()=>p.waitForFunction(()=>typeof booted!=='undefined'&&booted&&window.seasonMapTest?.state.spring.state.loaded);
+  const click=(el,name)=>el.getByRole('button',{name,exact:true}).click();
+  const album=p.locator('.album'),ink=p.locator('.ink');
+  await p.goto('http://people.test/?fate=1');await boot();
+  await p.waitForFunction(()=>guideOn);
+  await p.evaluate(()=>{speed=0;});await p.locator('.gd-x').first().click();await album.waitFor();
+  await p.keyboard.press('Escape');
+  assert(await album.isVisible());
+  assert(await p.evaluate(()=>cardHolds()&&lifeFlags.peoplePending));
+  if(process.env.SHOTS)await album.screenshot({path:process.env.SHOTS+'/album.png'});
+  await click(album,'＋ 新建小人');
+  await album.locator('.st-nameinput').fill('鹿小南');
+  await album.getByLabel('感情关系').selectOption('dating');
+  await click(album,'完成');await p.waitForFunction(()=>!!localStorage.getItem('fate-preview-save'));
+  await p.reload();await boot();
+  await p.waitForTimeout(1600);
+  assert(await p.evaluate(()=>{
+    speed=0;sim.mode='idle';sim.act=null;
+    if(card){clearTimeout(card.timer);card=null;cardEl.hidden=true;}
+    const c=loveBook.partner();
+    if(!c||c.name!=='鹿小南'||loveBook.allowed({...c,child:true})||loveBook.allowed({...c,kin:'sister'}))return false;
+    setContactsOpen(true);fillContacts();openContactActions(c.id);return true;
+  }));
+  await p.locator('[data-action=love]').click();
+  const panel=p.locator('dialog.hearts');
+  await panel.waitFor();
+  if(process.env.SHOTS)await panel.screenshot({path:process.env.SHOTS+'/heart.png'});
+  await click(panel,'关闭');
+  assert.equal(await p.evaluate(()=>{
+    const c=loveBook.partner(),base=100.0000000000001,titles=new Set();
+    for(const map of Object.keys(loveTrips)){
+      sim.place=map;sim.t=base;loveBook.tick();
+      setContactsOpen(true);fillContacts();openContactActions(c.id);
+      if(contactActions.querySelector('[data-action=outing],[data-action=visit],[data-action=invite]'))throw Error('travel');
+      closeContactActions();
+      for(const dt of [0,360,2880,10080]){
+        sim.t=base+dt;
+        for(const mode of ['call','text','video']){
+          const t=chatItem(mode,'friend','phone',c.id).talk;
+          if(t.id!=='heart_talk')throw Error(t.title);
+          if(titles.has(t.title))throw Error([map,dt,sim.t,c.love.start,t.title]);titles.add(t.title);
+        }
+      }
+      sim.place='home';loveBook.tick();
+    }
+    sim.t=base;return titles.size;
+  }),36);
+  await p.evaluate(()=>{
+    setContactsOpen(false);
+    const c=loveBook.partner();
+    withHeroHooks.push(id=>id===c.id);loveBook.open(c.id);
+  });
+  await click(panel,'约会小事');await click(panel,'靠着聊会儿');
+  assert((await panel.innerText()).includes('从午饭聊到小时候'));
+  await click(panel,'关闭');
+  for(const [hero,mate,text] of [['m','m','借一件男朋友的衬衫'],['f','f','交换一对女友手链'],['m','f','互换情侣杯'],['f','m','互换情侣杯']]){
+    await p.evaluate(([hero,mate])=>{
+      const c=loveBook.partner();look.gender=hero;c.look.gender=mate;
+      loveBook.open(c.id);
+    },[hero,mate]);
+    assert(await panel.getByText(text,{exact:true}).isVisible());await click(panel,'关闭');
+  }
+  await p.evaluate(()=>{withHeroHooks.pop();loveBook.open(loveBook.partner().id);});
+  await click(panel,'分手');await click(ask,'取消');
+  await click(panel,'分手');await click(ask,'确认分手');
+  assert(await p.evaluate(()=>!loveBook.partner()));
+  assert(await p.evaluate(()=>{
+    const c=socialState.contacts.find(x=>x.name==='鹿小南');
+    loveBook.set(c,'none','bold');c.affinity=80;
+    for(let i=0;i<2;i++){sim.t+=800;loveBook.completed(c);}
+    if(!loveBook.offer(c))return false;
+    peopleBook.resolve({cd:{kinId:c.id,title:'有句话想说'},o:{heart:'yes',text:'好',friendship:1}});
+    if(loveBook.partner()!==c)return false;
+    const duplicate={...c,id:'duplicate',love:null};loveBook.set(duplicate,'dating');if(duplicate.love)return false;
+    return loveBook.partner()===c;
+  }));
+  assert.deepEqual(errors,[]);console.log('恋爱存档、旅行分段与分手通过');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
