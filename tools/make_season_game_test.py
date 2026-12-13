@@ -216,6 +216,7 @@ def main():
     if not RELEASE:
         for key in ('save','settings','look-v2','look-at'):
             page = page.replace(f'"season-test-buddy-{key}"', f'(new URLSearchParams(location.search).has("fate")?"fate-preview-{key}":"season-test-buddy-{key}")')
+    if not MOBILE:
         people = ROOT / 'prototype/map-test/people'
         source += '\n' + '\n'.join((people / file).read_text() for file in ('stories.js', 'editor.js', 'paint.js', 'letters.js', 'days.js', 'court.js', 'more.js', 'love.js'))
         page = page.replace('</style>', (people / 'people.css').read_text() + '</style>', 1)

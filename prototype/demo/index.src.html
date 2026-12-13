@@ -5729,7 +5729,10 @@ document.getElementById("testDown").addEventListener("click", () => { if (sim.mo
   }
   try { applySettings(st); } catch (e) { console.error("settings failed", e); }
   if(window.peopleBook){
-    lifeFlags.peoplePending=!sv||sv.flags?.peoplePending===true;
+    const params=new URLSearchParams(location.search);
+    const cityPreview=typeof SEASON_TEST_PAGE!=='undefined'&&SEASON_TEST_PAGE&&
+      !params.has('fate')&&(params.has('liwei')||params.get('repair-test')==='1');
+    lifeFlags.peoplePending=!cityPreview&&(!sv||sv.flags?.peoplePending===true);
     if(lifeFlags.peoplePending)prefs.guided=false;
   }
   await refreshSaveDir();

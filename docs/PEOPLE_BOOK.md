@@ -8,9 +8,9 @@
 
 ## 预览与回归
 
-只在 tools/make_season_game_test.py 的普通网页构建中挂载，正式版、手机版和试玩版不开放。普通 /map-test/ 读取原来的测试档，/map-test/?fate=1 使用独立的存档、设置和造型键。网页不能直接读取电脑上的正式版存档。备份按钮导出操作前的游戏快照。
+2026-12-13 按玩家要求接入正式桌面版。正式版使用原有存档键，手机版和试玩版不开放。栗尾市剧情和维修台的独立测试入口跳过新档亲友引导。普通 /map-test/ 读取原来的测试档，/map-test/?fate=1 使用独立的存档、设置和造型键。网页不能直接读取电脑上的正式版存档。备份按钮导出操作前的游戏快照。
 
-运行 PYTHONPATH=tools python tools/make_demo.py、npm run web --prefix desktop、PYTHONPATH=tools python tools/make_season_game_test.py。运行 node tools/check_people_book.js 检查新档、重生、亲友、两类饰品、三种朝向/姿态、旧档和桑禾故事。可设置 CHROMIUM_PATH 和 SHOTS。正式版另行运行 make_season_game_test.py --release 和 check_save_roundtrip.js。
+运行 PYTHONPATH=tools python tools/make_demo.py、npm run web --prefix desktop、PYTHONPATH=tools python tools/make_season_game_test.py。运行 node tools/check_people_book.js 检查新档、重生、亲友、两类饰品、三种朝向/姿态、旧档和桑禾故事。可设置 CHROMIUM_PATH 和 SHOTS。正式版构建需运行 make_season_game_test.py --release 和 BUDDY_MINIFY=1 npm run web --prefix desktop。设置 PEOPLE_RELEASE=1 可在正式构建上运行 check_people_book.js、check_parent_tone.js 和 check_love.js，再用 check_save_roundtrip.js 检查存档。
 
 ## 代码和存档
 

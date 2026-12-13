@@ -8,7 +8,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,300))});
   p.on('dialog',d=>{errors.push('Native '+d.message());d.dismiss()});
   const ask=p.locator('dialog.kin-ask');
-  const html=fs.readFileSync('desktop/dist/map-test/index.html','utf8');
+  const release=process.env.PEOPLE_RELEASE==='1';
+  const html=fs.readFileSync(release?'desktop/dist/index.html':'desktop/dist/map-test/index.html','utf8');
+  const saveKey=release?'buddy-save':'fate-preview-save';
   await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({body:html,contentType:'text/html;charset=utf-8'}):r.abort());
   const boot=()=>p.waitForFunction(()=>typeof booted!=='undefined'&&booted&&window.seasonMapTest?.state.spring.state.loaded);
   const click=(el,name)=>el.getByRole('button',{name,exact:true}).click();
@@ -23,7 +25,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     await p.getByRole('menuitem',{name:'命运重来器'}).click();
     await album.waitFor();
   }
-  await p.goto('http://people.test/?fate=1');await boot();
+  await p.goto(release?'http://people.test/':'http://people.test/?fate=1');await boot();
   await p.waitForFunction(()=>guideOn);
   await p.evaluate(()=>{speed=0;});await p.locator('.gd-x').first().click();await album.waitFor();
   await p.keyboard.press('Escape');
@@ -50,7 +52,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await ink.locator('.ink-grid').click({button:'right',position:{x:10,y:30}});
   assert(await ink.locator('[data-act=undo]').isDisabled());
   await click(ink,'重做');await click(ink,'取消');await click(ask,'取消');assert(await ink.isVisible());await click(ink,'穿上');
-  await click(album,'完成');if(process.env.SHOTS)await ask.screenshot({path:process.env.SHOTS+'/dialog.png'});await click(ask,'确认切换');await p.waitForFunction(()=>!!localStorage.getItem('fate-preview-save'));
+  await click(album,'完成');if(process.env.SHOTS)await ask.screenshot({path:process.env.SHOTS+'/dialog.png'});await click(ask,'确认切换');await p.waitForFunction(key=>!!localStorage.getItem(key),saveKey);
   await p.reload();await boot();
   assert(await p.evaluate(()=>{
     speed=0;const c=socialState.contacts.find(c=>c.kin==='sister');

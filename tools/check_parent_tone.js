@@ -7,10 +7,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   p.setDefaultTimeout(30000);
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,300))});
   p.on('dialog',d=>d.accept());
-  const html=fs.readFileSync('desktop/dist/map-test/index.html','utf8');
+  const release=process.env.PEOPLE_RELEASE==='1';
+  const html=fs.readFileSync(release?'desktop/dist/index.html':'desktop/dist/map-test/index.html','utf8');
   await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({body:html,contentType:'text/html;charset=utf-8'}):r.abort());
   const boot=()=>p.waitForFunction(()=>typeof booted!=='undefined'&&booted&&window.seasonMapTest?.state.spring.state.loaded);
-  await p.goto('http://people.test/?fate=1');await boot();
+  await p.goto(release?'http://people.test/':'http://people.test/?fate=1');await boot();
   const report=await p.evaluate(()=>{
     speed=0;sim.t=720;
     const P=peopleBook,parents=['mom','dad'].map(id=>contactFor(id)),tiers=[10,30,55,90];

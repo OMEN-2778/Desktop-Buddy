@@ -14,7 +14,7 @@ const {chromium}=require('playwright');
   await page.goto('http://game.test/');
   await page.waitForFunction(()=>booted&&seasonMapTest.state.spring.state.loaded&&seasonMapTest.state.summer.state.loaded);
   await page.evaluate(()=>{
-   closeGuide();prefs.guided=true;prefs.scale=50;fit();
+   lifeFlags.peoplePending=false;closeGuide();prefs.guided=true;prefs.scale=50;fit();
    speed=0;cardMoment=rollCard=rollEvents=()=>false;
    socialState.nextCall=socialState.nextVisit=1e12;
    for(const key in sim.needs)sim.needs[key]=90;

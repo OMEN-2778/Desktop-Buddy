@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-13 · Codex · 自定义小人与恋爱系统正式版
+- 正式桌面版开放命运重来器、手绘造型、父母关系、果园分支及已扩写的恋爱互动。保留正式存档键，已玩过的存档可从主屋电脑进入。
+- 修复栗尾市独立测试入口被新档亲友册遮挡、草帽湾旅舍读档后晕倒角色隐藏及长按被交互暂停拦截。网页重新发布时保留海报和视频下载页。
+- Chromium 回归覆盖新旧档、亲友与恋爱、装修、季节地图、自理、维修台、旅舍唤醒和更新启动。未在 Windows 或 macOS 真机上执行安装。
+
 ## 2026-12-12 · Codex · 浪漫对白扩写及数值隐藏
 - 网页测试版改名分享歌单，移除感情友谊数字，扩充对话、约会和事件。
 - 已构建并通过 Chromium check_love，未测原生桌面。

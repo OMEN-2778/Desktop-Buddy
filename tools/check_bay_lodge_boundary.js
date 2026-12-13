@@ -18,7 +18,7 @@ const {chromium} = require('playwright');
     await page.waitForFunction(() => booted && window.summerMore && seasonMapTest.state.summer.state.loaded);
 
     const setup = () => page.evaluate(() => {
-      closeGuide();
+      lifeFlags.peoplePending=false;closeGuide();
       prefs.guided = true;
       prefs.autosave = false;
       cardMoment = rollCard = rollEvents = () => false;
@@ -122,6 +122,28 @@ const {chromium} = require('playwright');
       return {inside, market, x, y, target};
     });
     assert.deepEqual(restored, {inside: true, market: false, x: 304, y: 84, target: null});
+    const target = await page.evaluate(() => {
+      const save = snapshot();
+      Object.assign(save.sim, {mode:'down', act:null, down:{cause:'energy',t:sim.t}});
+      Object.assign(save.seasonMapTest.state, {inside:true,x:180,y:84,hideHero:true,pose:'sleep',iy:-12});
+      restore(save);
+      speed=0;
+      const lodge=seasonMapTest.ctl();
+      if(lodge.state.hideHero||lodge.state.pose||lodge.state.iy)throw Error('Collapsed player stayed hidden after loading');
+      const oldPhoneHolds=phoneHolds;
+      phoneHolds=()=>true;
+      window.releasePhoneForTest=()=>{phoneHolds=oldPhoneHolds;};
+      const map=seasonMapTest.viewport(lodge),point=map.scene(lodge.state.x,lodge.state.y-10),bounds=view.getBoundingClientRect();
+      return [bounds.left+point.x*bounds.width/342,bounds.top+point.y*bounds.height/map.height];
+    });
+    await page.mouse.move(...target);
+    await page.mouse.down();
+    assert.equal(await page.evaluate(()=>!!holding),true,'An interaction pause blocked the rescue press');
+    await page.evaluate(()=>{holding.t0=realClock-REVIVE_S;});
+    await page.waitForFunction(()=>sim.mode!=='down');
+    await page.mouse.up();
+    await page.evaluate(()=>window.releasePhoneForTest());
+    console.log('PASS: a collapsed lodge save stays visible and can be revived while interactions are paused');
     assert.deepEqual(errors, []);
     console.log('Old out-of-bounds lodge saves return to the indoor floor');
   } finally {
