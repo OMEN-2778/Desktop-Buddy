@@ -31,6 +31,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.keyboard.press('Escape');
   assert(await album.isVisible());
   assert(await p.evaluate(()=>cardHolds()&&lifeFlags.peoplePending));
+  const fits=el=>{
+    const r=el.getBoundingClientRect();
+    return getComputedStyle(el,'::backdrop').backgroundColor==='rgba(0, 0, 0, 0)' &&
+      el.scrollWidth<=el.clientWidth && r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight;
+  };
+  await p.waitForFunction(()=>document.documentElement.style.getPropertyValue('--kin-width'));
+  assert(await album.evaluate(fits));
   if(process.env.SHOTS)await album.screenshot({path:process.env.SHOTS+'/album.png'});
   await click(album,'关系紧张');await click(album,'否 · 接手果园');
   await click(album,'＋ 新建小人');
@@ -41,6 +48,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await role.selectOption('sister');
   assert.equal(await album.locator('.kin-pencil').count(),6);
   await album.locator('.st-panel.on .kin-pencil').click();
+  assert(await ink.evaluate(fits));
   if(process.env.SHOTS)await ink.screenshot({path:process.env.SHOTS+'/ink.png'});
   await ink.locator('.ink-grid').click({position:{x:48,y:50}});
   const replace=ink.locator('[data-toggle=replace]');
@@ -82,7 +90,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert(await album.evaluate(el=>el.clientWidth===el.scrollWidth));
   await click(album,'亲密');await click(album,'取消');
   await p.setViewportSize({width:370,height:660});
-  assert(await ask.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().right<=innerWidth));
+  assert(await ask.evaluate(fits));
   await click(ask,'放弃修改');await p.setViewportSize({width:1140,height:860});
   assert.equal(await p.evaluate(()=>contactFor('mom').affinity),10);
   await p.setViewportSize({width:1140,height:860});
@@ -101,6 +109,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await ink.locator('.ink-grid').click({position:{x:90,y:60}});
   await click(ink,'随身体');
   await ink.locator('.ink-grid').click({position:{x:110,y:285}});
+  assert(await ink.evaluate(fits));
   if(process.env.SHOTS)await ink.screenshot({path:process.env.SHOTS+'/pins.png'});
   await click(ink,'穿上');
   assert(await p.evaluate(()=>{closeWardrobe();return !!(look.ink.acc.front&&look.ink.pin.front)}));

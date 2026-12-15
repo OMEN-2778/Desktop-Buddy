@@ -1,3 +1,14 @@
+// Keep the modal in the top layer until the last frame, including on WebKit.
+async function kinDismiss(box){
+  if(!box.open || box.inert)return;
+  box.inert=true;
+  if(!reduceMotionUI && box.animate){
+    await box.animate([{opacity:0,transform:'translateY(6px) scale(.974)'}],
+      {duration:145,easing:'cubic-bezier(.4,0,.8,.45)'}).finished.catch(()=>{});
+  }
+  box.close();
+  box.remove();
+}
 // Shared by the album and the drawing desk. Keep the underlying draft inert until exit.
 function kinAsk(title,message,action,discard=false){
   if(document.querySelector('.kin-ask[open]'))return Promise.resolve(false);
@@ -18,8 +29,7 @@ function kinAsk(title,message,action,discard=false){
       if(busy)return;
       busy=true;
       gameAudio.sound(ok?'ui-message':'ui-close',.42);
-      if(!reduceMotionUI&&box.animate)await box.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(5px) scale(.96)'}],{duration:125,easing:'ease-in'}).finished.catch(()=>{});
-      box.close();box.remove();resolve(ok);
+      await kinDismiss(box);resolve(ok);
     }
     box.onkeydown=e=>e.stopPropagation();
     box.oncancel=e=>{e.preventDefault();end(false);};
@@ -31,9 +41,17 @@ window.peopleBook=(()=>{
   // The map test page keeps the desktop viewport for the house and guide.
   function sizeDialogs(){
     const ratio=matchMedia('(pointer:coarse)').matches?Math.max(1,innerWidth/Math.max(screen.width,320)):1;
-    document.documentElement.style.setProperty('--kin-scale',String(ratio));
+    const root=document.documentElement, house=document.getElementById('view');
+    const width=Math.min(innerWidth-16,Math.max(320*ratio,house?.getBoundingClientRect().width||innerWidth));
+    root.style.setProperty('--kin-scale',String(ratio));
+    root.style.setProperty('--kin-width',Math.floor(width/ratio)+'px');
+    root.style.setProperty('--kin-fit',Math.floor(width)+'px');
+    root.classList.toggle('kin-stack',width/ratio<810);
+    root.classList.toggle('kin-small',width/ratio<510);
   }
   sizeDialogs();
+  const house=document.getElementById('view');
+  if(house)new ResizeObserver(sizeDialogs).observe(house);
   window.addEventListener('resize',sizeDialogs);
   const roles={friend:'朋友',new:'刚认识',brother:'哥哥',sister:'姐姐',youngerBrother:'弟弟',youngerSister:'妹妹',dad:'爸爸',mom:'妈妈'};
   const parent=id=>id==='dad'||id==='mom';
@@ -193,7 +211,7 @@ window.peopleBook=(()=>{
       if(commit&&(route!==oldRoute||changes.some(p=>parent(p.role))))peopleStories.switchRoute(route,route!==oldRoute);
       if(commit&&changed()){syncWorld();contactsSig='';cny.actors=null;cny.v={};}
       if(first)lifeFlags.peoplePending=false;
-      studio.destroy();modal.close();modal.remove();gameAudio.sound('ui-close',.5);
+      await kinDismiss(modal);studio.destroy();gameAudio.sound('ui-close',.5);
       if((first||commit&&changed())&&!await saveGame())showHint('本次修改已应用，存档写入失败，请手动保存。');
     }
     modal.onkeydown=e=>e.stopPropagation();

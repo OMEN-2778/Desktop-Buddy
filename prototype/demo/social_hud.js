@@ -93,7 +93,10 @@ function placeContactsPanel(){
   contactsPanel.classList.add('full');
   Object.assign(contactsPanel.style,{left:left+'px',top:top+'px',right:'auto',bottom:'auto',width:(vr.right-pr.left-left)+'px',height:(vr.bottom-pr.top-top)+'px'});
 }
-addEventListener('resize',()=>{if(moodrow.classList.contains('contacts-open'))placeContactsPanel();});
+addEventListener('resize',()=>{
+  if(moodrow.classList.contains('contacts-open'))placeContactsPanel();
+  if(contactActions.matches('.court-menu.on'))placeContactActions();
+});
 function queueContactsClose(){clearTimeout(contactsCloseT);if(!selectedContact)contactsCloseT=setTimeout(()=>setContactsOpen(false),280);}
 moodFace.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')revealNetwork();});
 moodFace.addEventListener('pointerleave',queueNetworkClose);moodFace.addEventListener('focus',revealNetwork);
@@ -147,9 +150,17 @@ function placeContactActions(){
   if(!selectedContact)return;const card=[...contactsList.children].find(b=>b.dataset.id===selectedContact);if(!card){closeContactActions();return;}
   const buttons=[...contactActions.children],edgeX=Math.max(...buttons.map(b=>Math.abs(parseFloat(b.style.getPropertyValue('--x')))+b.offsetWidth/2))+8;
   const r=card.getBoundingClientRect(),viewportWidth=document.documentElement.clientWidth,x=Math.max(edgeX,Math.min(viewportWidth-edgeX,r.x+r.width/2)),y=Math.max(100,Math.min(innerHeight-100,r.y+r.height/2));
-  if(contactActions.classList.contains("court-menu")){contactActions.style.setProperty("--court-x",r.x+r.width/2+"px");contactActions.style.setProperty("--court-y",r.y+r.height/2+"px");}
+  if(contactActions.classList.contains('court-menu')){
+    const dx=contactActions.offsetWidth/2+8,dy=contactActions.offsetHeight/2+8;
+    contactActions.style.left=Math.max(dx,Math.min(viewportWidth-dx,r.x+r.width/2))+'px';
+    contactActions.style.top=Math.max(dy,Math.min(innerHeight-dy,r.y+r.height/2))+'px';
+    return;
+  }
   contactActions.style.left=x+'px';contactActions.style.top=y+'px';
 }
+new ResizeObserver(()=>{
+  if(contactActions.matches('.court-menu.on'))placeContactActions();
+}).observe(contactActions);
 contactActions.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.getAttribute('aria-disabled')==='true')return;
   const id=selectedContact;closeContactActions();if(b.dataset.action==='cancel')return;

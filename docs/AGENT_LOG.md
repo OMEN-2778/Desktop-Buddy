@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-13 · Codex · 自定义与心意窗口
+- 亲友册与绣线工房跟随小屋宽度，确认框与浪漫界面共享宽度上限。移除整屏暗层，统一圆角、胶囊与回弹，心意菜单按实际尺寸避让屏幕边缘。
+- 正式压缩版通过 check_people_book、check_love、check_parent_tone 及六组窗口大小、动效检查。基础版通过社交 HUD 和 16 组人脉缩放检查。未测 Windows/macOS 原生窗口。
+
 ## 2026-12-13 · Codex · 自定义小人与恋爱系统正式版
 - 正式桌面版开放命运重来器、手绘造型、父母关系、果园分支及已扩写的恋爱互动。保留正式存档键，已玩过的存档可从主屋电脑进入。
 - 修复栗尾市独立测试入口被新档亲友册遮挡、草帽湾旅舍读档后晕倒角色隐藏及长按被交互暂停拦截。网页重新发布时保留海报和视频下载页。

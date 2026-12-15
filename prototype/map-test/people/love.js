@@ -158,7 +158,7 @@ window.loveBook=(()=>{
    const $=s=>box.querySelector(s);
    drawContactAvatar($('canvas'),{look});drawContactAvatar($('canvas:last-child'),c);
    box.onkeydown=e=>e.stopPropagation();
-   box.onclose=()=>box.remove();$('button').onclick=()=>box.close();
+   box.oncancel=e=>{e.preventDefault();kinDismiss(box);};$('button').onclick=()=>kinDismiss(box);
    function button(label,fn){
      const b=document.createElement('button');b.textContent=label;
      b.onclick=()=>{gameAudio.sound('ui-message',.25);fn();};$('nav').append(b);
@@ -185,7 +185,7 @@ window.loveBook=(()=>{
        if(canConfess(c))button('表白',()=>confess(c,render));
        return;
      }
-     if(!loveTrips[sim.place]&&!near)button(friendOutingState?.id===id?'取消约定':'约会',()=>{box.close();openFriendOuting(id);});
+     if(!loveTrips[sim.place]&&!near)button(friendOutingState?.id===id?'取消约定':'约会',async()=>{await kinDismiss(box);openFriendOuting(id);});
      if(r.fight)button('聊聊那天的事',()=>{r.fight=false;r.points=clamp(r.points+3);contactsSig='';r.trust=clamp(r.trust+5);remember('和好了','「我当时其实很难过。谢谢你愿意听我说完。」');});
      else if(near){
        const [name,text]=lovePairs[pair(c)];
@@ -294,7 +294,7 @@ window.loveBook=(()=>{
      box.innerHTML='<header><b></b></header><article></article><button class="mint">聊完了</button>';
      box.querySelector('b').textContent=title;
      script.forEach((t,i)=>{const p=document.createElement('p');p.textContent=(i%2?contactName(c):nameOf())+'：'+t;box.querySelector('article').append(p);});
-     box.onkeydown=e=>e.stopPropagation();box.querySelector('button').onclick=()=>box.close();box.onclose=()=>{box.remove();done();};document.body.append(box);box.showModal();return;
+     box.onkeydown=e=>e.stopPropagation();box.oncancel=e=>{e.preventDefault();kinDismiss(box);};box.querySelector('button').onclick=()=>kinDismiss(box);box.onclose=done;document.body.append(box);box.showModal();return;
    }
    writing=true;playerCall=true;
    try{

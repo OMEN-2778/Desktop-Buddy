@@ -38,10 +38,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const tap=key=>p.locator('.contact-actions [data-action="'+key+'"]').click();
   await tap('chat');assert(await p.locator('[data-action=video]').isVisible());await tap('root');
   await tap('love');
+  const menuRect=await p.locator('.court-menu').boundingBox();
+  assert(menuRect.x>=0&&menuRect.y>=0&&menuRect.x+menuRect.width<=1140&&menuRect.y+menuRect.height<=860);
   if(process.env.SHOTS)await p.locator('.court-menu').screenshot({path:process.env.SHOTS+'/court.png'});
   await p.locator('[data-action=overview]').click();
   const panel=p.locator('dialog.hearts[open]');
   await panel.waitFor();
+  assert.equal((await panel.boundingBox()).width,menuRect.width);
+  assert(await panel.evaluate(el=>getComputedStyle(el,'::backdrop').backgroundColor==='rgba(0, 0, 0, 0)'));
   if(process.env.SHOTS)await panel.screenshot({path:process.env.SHOTS+'/heart.png'});
   await click(panel,'关闭');
   await p.evaluate(()=>{
