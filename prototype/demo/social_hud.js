@@ -254,7 +254,7 @@ function showIncomingCall(){
   const now=performance.now();
   const c=socialState.contacts.find(c=>c.id===phoneCall.contactId);if(!c||phoneCall.kind!=='gift'&&contactWithHero(c.id)){phoneCall.phase='idle';return;}
   hidePeerSay(true);setContactsOpen(false);setNeedsOpen(false);showMoodTip(false);closeRing();closePicker();
-  incomingCall.querySelector('strong').textContent=c.family||c.affinity<20?contactName(c):contactRelation(c)+contactName(c);
+  incomingCall.querySelector('strong').textContent=window.loveBook?.status(c)==='both'?'暧昧对象'+contactName(c):c.family||c.affinity<20?contactName(c):contactRelation(c)+contactName(c);
   incomingCall.classList.toggle('friend-home-invite',phoneCall.kind==='friend_home');
   incomingCall.querySelector('.call-answer').textContent=phoneCall.kind==='friend_home'?'去你家':'接听';incomingCall.querySelector('.call-decline').textContent=phoneCall.kind==='friend_home'?'下次吧':'拒绝';
   for(const [selector,key]of [['.call-answer',phoneCall.kind==='friend_home'?'invite':'answer'],['.call-decline',phoneCall.kind==='friend_home'?'later':'decline']])incomingCall.querySelector(selector).style.setProperty('--hud-relief-img',`url(${D.uiRelief[key]})`);

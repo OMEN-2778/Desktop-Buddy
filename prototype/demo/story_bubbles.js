@@ -40,11 +40,11 @@ function createStorySpeech({view,host=view.parentElement,anchor,speakerFor,onClo
   if(!open&&storyWaitsForPhone()){waiting=[speaker,words,o];if(!waitT)waitT=setInterval(()=>{if(storyWaitsForPhone())return;clearInterval(waitT);waitT=0;const w=waiting;waiting=null;if(w)show0(...w);},250);return;}
   return show0(speaker,words,o);
  }
- function show0(speaker,words,{special=true,last=false,advance:next,choices:opts=null,asNpc=false,variant=null}={}){
+ function show0(speaker,words,{special=true,last=false,advance:next,choices:opts=null,asNpc=false,variant=null,medium=null}={}){
   if(!open)previous=document.activeElement,busyWas=sayBusy;
   open=true;hero=!asNpc&&speaker===nameOf();advance=opts?null:next;
   const contact=speaker?speakerFor?.(speaker):null;
-  const channel=/(?:（|\()(?:电话|来电)(?:）|\))$/.test(contact?.name||speaker)?'call':null;
+  const channel=medium|| (/(?:（|\()(?:电话|来电)(?:）|\))$/.test(contact?.name||speaker)?'call':null);
   const icon=variant==='event'?'event':opts&&!channel?'branch':null;
   const npc=hero?null:icon||speaker.split('（')[0];
   const swapPortrait=!!(npc&&previousNpc&&npc!==previousNpc);
@@ -86,5 +86,5 @@ function createStorySpeech({view,host=view.parentElement,anchor,speakerFor,onClo
   hidePeerSay();popBubble(popSay,0);sayBusy=busyWas;
   if(previous?.isConnected)previous.focus({preventScroll:true});previous=null;
  }
- const api={el:peerHud,show,hide,position(){},get open(){return open},get waiting(){return !!waiting}};STORY_SPEECHES.push(api);return api;
+ const api={el:peerHud,choices,show,hide,position(){},get open(){return open},get waiting(){return !!waiting}};STORY_SPEECHES.push(api);return api;
 }

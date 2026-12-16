@@ -24,7 +24,7 @@ window.loveBook=(()=>{
    for(const k of ['place','returned'])if(Object.hasOwn(loveTrips,r[k]))c.love[k]=r[k];
    for(const k of ['asked','fight','declined'])c.love[k]=!!r[k];
    c.love.history=Array.isArray(r.history)?r.history.slice(-2304).filter(t=>typeof t==='string'&&t.length<240):[];
-   if(r.seen&&typeof r.seen==='object')for(const [key,v] of Object.entries(r.seen))if(Array.isArray(v)&&/^[a-z_0-9]+$/.test(key)&&!key.startsWith('_'))c.love.seen[key]=v.filter(Number.isInteger).slice(k==='moments'?-100:-20);
+   if(r.seen&&typeof r.seen==='object')for(const [key,v] of Object.entries(r.seen))if(Array.isArray(v)&&/^[a-z_0-9]+$/.test(key)&&!key.startsWith('_'))c.love.seen[key]=v.filter(Number.isInteger).slice(key==='moments'?-100:-20);
  }
  function edit(p,field){
    if(!['friend','new'].includes(p.role))return;
@@ -335,7 +335,7 @@ window.loveBook=(()=>{
    c.lastIncoming=sim.t;return true;
  }
  function dateMoment(c,st){
-   if(status(c)!=='dating'||c.love.fight||st.phase!=='active'||sim.place!==st.dest||
+   if(!['dating','both'].includes(status(c))||c.love.fight||st.phase!=='active'||sim.place!==st.dest||
       !st.count||st.seen.includes('date-choice')||phoneCall.phase!=='idle'||mallVisitInside())return false;
    if(!loveMoments.show(c,'date',sim.place))return false;
    st.seen.push('date-choice');st.nextTalk=realClock+20;return true;

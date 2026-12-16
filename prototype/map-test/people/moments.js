@@ -112,9 +112,58 @@ const loveMoments=(()=>{
  quiet:['有点挂心','dazed',0],visit:['等着门铃响','energized',2],relief:['终于说开了','happy',2]
  };
  for(const [k,[name,emo,pts]] of Object.entries(moods))ML['reply_'+k]={name,emo,pts,min:90};
+ const invites=rows(`
+家门口那只猫又来了！你下楼吗|来！帮我留住它|它已经坐我鞋上了|今天不出门啦|行 我拍给你看|0
+想去公园踩落叶。就咱俩，去吗|走啊 去公园|我换双响点的鞋哈哈|今天走不动啦|那你歇歇呀|0
+商场新开了家照相馆，一起去拍吗|行啊 我去换衣服|别穿绿的！背景是绿的|改天拍吧|好啊 下回再去|0
+去码头吹吹风吗？有点想跟你待会儿|好啊 等我一下|好 我多带件外套|今天想宅着|嗯嗯 那改天|0
+去酒吧听歌吗？上回那支乐队又来了|去！我想坐前面|好 我争取一下！|今天就算啦|那我自己去听听|0
+一起去迪厅吗？说好啊 不许笑我|我跳得比你还烂|那可得比比了|今天怕吵|行 那改天再约|0
+`);
+ const gifts=rows(`
+给你挑了盒草莓，收不收呀|收！你也留点啊|放心 挑的时候就吃了半盒|你自己吃吧|那我拿去做果酱啦|0
+路过菜摊闻着玉米好香，给你也买了份|好耶 正好想吃|你趁热吃啊|我还有呢|行 我留着明早吃|0
+这筐番茄特别甜，你要不要尝尝？|要！谢谢啦|嘿嘿 猜你会喜欢|家里还没吃完|好 下回缺了喊我|0
+给你挑了个圆滚滚的小南瓜，要吗|要啊 想煮粥了|给我留一碗呗|我不会做诶|那先放我这儿|0
+`);
+ const sweet=rows(`
+刚想到你笑起来那个样子，我在公交上笑出了声……|哪种笑啊 发个图|不发！怕你让我删|先坐好 别过站|……刚过一站|0
+我今天其实特想牵你手的|下回你试试？|啊啊啊你别删 我再看一眼|我还没准备好|嗯 等你愿意再说|0
+好奇怪，明明啥事没有，就想喊你一声|欸！我在呢|嗯嗯 现在开心了|我这儿正忙呢|好 你先忙|0
+有件事没好意思当面说。你今天真好看|你当时怎么不说！|你一看我我就忘词了啊|嗯？就今天？|救命 我就知道你要问|0
+刚听人叫你名字，我回头了两次|你有多想见我呀|第三次就准备跑过去了|同名的人挺多的|是啊 好巧|0
+我好像有点太期待你回消息了……|我也老点开看|那咱俩刚才在等啥啊！|别一直等我呀|嗯 我去忙点别的|0
+`);
+ const earlier=rows(`
+你跟别人也会聊到半夜吗？我有点在意|会。咱俩聊聊吧|嗯 我想听实话|你管得有点多了|……行 当我没问|-3
+我以为就咱俩这样。是我会错意了吗|对不起 没跟你说清楚|我有点难受 让我缓会儿|我又没答应过什么|好 知道了|-4
+你也在跟别人约会吗？别拿玩笑糊弄我啊|还有人在接触|谢谢你直说。我想想|你听谁说的？|你又岔开话题了|-2
+`);
+ const later=rows(`
+我是不是来晚了啊？你已经有喜欢的人了？|嗯 有件事得跟你说|嗯 你说 我听着|干嘛突然问这个|算了 我还是先退一步吧|-2
+你跟那个人到底断没断啊，我都不敢约你了|还没理清楚 对不起|那等你理清楚再说吧|你别问了行吗|……那我不问了|-3
+我不想稀里糊涂当了第三个人。你跟我说实话|好 我从头跟你讲|嗯 别瞒我就好|想这么多不累吗|累啊 所以才问你|-4
+`);
+ const steady=rows(`
+咱俩都在一起了，你还在跟别人暧昧吗？|嗯 对不起 我得说清楚|我现在很生气 但你说吧|你又开始了|我问你一句都不行了？|-5
+你跟别人说想见面的时候，有想过我吗|是我没把握好分寸|……让我自己待会儿吧|这也值得吵？|算了 我先挂了|-4
+`);
+ const places=['front','park','mall','beach','bar','disco'],items=['strawberry','corn','tomato','pumpkin'];
+ function outings(c){
+   if(!canVisit(c)||sim.needs.energy<30||sim.needs.hunger<30||sim.needs.hygiene<20)return [];
+   return invites.filter((_,i)=>[weather.kind!=='storm',weather.kind!=='storm',true,weather.kind!=='storm',barIsOpen(),discoOpen()][i]);
+ }
+ function questions(c){
+   const l=window.loveBook;
+   if(!['both','dating'].includes(l.status(c)))return [];
+   const group=socialState.contacts.filter(p=>['both','dating'].includes(l.status(p))).sort((a,b)=>a.love.since-b.love.since);
+   if(group.length<2)return [];
+   return l.partner()===c?steady:l.partner()||group[0]!==c?later:earlier;
+ }
+ let speech,speaker;
  function eligible(c){
    const l=window.loveBook;
-   return l.allowed(c)&&(l.status(c)==='dating'||(!l.partner()&&['crush','both','secret'].includes(l.status(c))));
+   return l.allowed(c)&&(questions(c).length>0||l.status(c)==='dating'||(!l.partner()&&['crush','both','secret'].includes(l.status(c))));
  }
  function canVisit(c){
    return sim.place==='home'&&!socialState.guest&&!friendVisit&&!friendOutingState&&!cnyPresent()&&c.id!=='autumn_jian'&&
@@ -123,22 +172,29 @@ const loveMoments=(()=>{
  function show(c,kind,place){
    const date=kind==='date',r=c?.love;
    if(!r||!eligible(c)||cardHolds()||wiping||asleep()||sim.mode==='down'||storyLocked()||remoteSocial||contactPrivacyBreak())return false;
-   if(date?(!dates[place]||!contactWithHero(c.id)||r.stage!=='dating'):contactWithHero(c.id))return false;
-   const visit=!date&&!r.fight&&canVisit(c)&&(kind==='visit'||Math.random()<.24);
+   if(date?(!dates[place]||!contactWithHero(c.id)||!['both','dating'].includes(r.stage)):contactWithHero(c.id))return false;
+   if(phoneHolds()||phoneCall.phase==='waiting')return false;
+   const proactive=!date&&!r.fight&&['text','call'].includes(kind)&&['both','dating'].includes(r.stage);
+   const q=questions(c),other=window.loveBook.partner();
+   const conflict=proactive&&q.length&&sim.t-(r.seen.checkin?.[0]??-Infinity)>=2880&&Math.random()<.25;
+   if(other&&other!==c&&!conflict)return false;
+   const roll=proactive?Math.random():1;
+   const plans=proactive?outings(c):[];
+   const initiative=conflict?q:roll<.22&&plans.length?plans:
+     roll>=.22&&roll<.36&&window.springFarm?.state.unlocked&&sim.t-(r.seen.present?.[0]??-Infinity)>=1440?gifts:
+     roll>=.36&&roll<.56?sweet:null;
+   const visit=!initiative&&!date&&!r.fight&&canVisit(c)&&(kind==='visit'||Math.random()<.24);
    if(kind==='visit'&&!visit)return false;
-   const pool=date?dates[place]:r.fight?fights:visit?(place==='missYou'?[visits[1]]:visits):[
-     ...phone,...(kind==='call'?call:text),...(r.stage==='dating'?dating:[]),...(loveTrips[sim.place]?away:[])];
-   const seen=r.seen.moments||[],all=[...phone,...text,...call,...dating,...visits,...away,...fights,...Object.values(dates).flat()];
+   const pool=initiative||(date?dates[place]:r.fight?fights:visit?(place==='missYou'?[visits[1]]:visits):[
+     ...phone,...(kind==='call'?call:text),...(r.stage==='dating'?dating:[]),...(loveTrips[sim.place]?away:[])]);
+   const seen=r.seen.moments||[],all=[...phone,...text,...call,...dating,...visits,...away,...fights,...Object.values(dates).flat(),...invites,...gifts,...sweet,...earlier,...later,...steady];
    const available=pool.filter(row=>!seen.includes(all.indexOf(row)));
    const row=available.length?pick(available):all[seen.find(i=>pool.includes(all[i]))];
    const [question,a,x,b,y,delta]=row;
-   const box=document.createElement('dialog');box.className='kin hearts reply-choice';
-   box.innerHTML='<header><b></b></header><div class="reply-in"><canvas width="40" height="40"></canvas><span></span></div><div class="reply-options"></div><small>30 秒后自动回复选中项</small>';
-   const name=contactName(c);
-   box.querySelector('b').textContent=name+' · '+(date?'约会':kind==='call'?'通话中':'新消息');
-   drawContactAvatar(box.querySelector('canvas'),c);box.querySelector('span').textContent=question;
-   box.onkeydown=e=>e.stopPropagation();box.oncancel=e=>e.preventDefault();
-   document.body.append(box);
+   const name=contactName(c),dest=places[invites.indexOf(row)],item=items[gifts.indexOf(row)];
+   speaker=c;
+   speech??=createStorySpeech({view:moodTalk,speakerFor:()=>speaker});
+   const box=speech.choices;
    let selected=1,done=false,frame,timer;
    const start=performance.now(),buttons=[];
    function choose(i){
@@ -147,13 +203,22 @@ const loveMoments=(()=>{
    function answer(i){
      if(done)return;
      done=true;clearTimeout(timer);cancelAnimationFrame(frame);
-     box.close();box.remove();
+     speech.hide();box.classList.remove('reply-choice');speaker=null;
      if(c.love!==r||!eligible(c)||!socialState.contacts.includes(c))return;
      const index=all.indexOf(row);
      r.seen.moments=[...seen.filter(v=>v!==index),index].slice(-100);
      const invited=visit&&i===0&&canVisit(c)&&inviteHome(c.id,true);
      if(visit&&!i&&!invited)return;
-     const change=i?Number(delta):date?3:2;
+     if(conflict)r.seen.checkin=[Math.floor(sim.t)];
+     if(dest&&!i&&(!outings(c).includes(row)||!scheduleFriendOuting(c,dest)))return;
+     if(item&&!i&&window.springFarm.state.unlocked){
+       const farm=window.springFarm.X;
+       farm.addItem(item);r.seen.present=[Math.floor(sim.t)];
+       log(name+'送来的'+farm.ITEMS[item].name+'已收入仓库。');
+       showHint(farm.ITEMS[item].name+' ×1 已收入仓库');
+     }
+     const change=conflict&&!i?0:i?Number(delta):date?3:2;
+     if(conflict&&i&&r.stage==='dating')r.fight=true;
      const mood=invited?'visit':change<0?'hurt':!change?'quiet':r.fight?'relief':date?'date':'close';
      r.points=clamp(r.points+change);r.trust=clamp(r.trust+change);
      if(r.fight&&change>0)r.fight=false;
@@ -163,26 +228,28 @@ const loveMoments=(()=>{
      addMood('reply_'+mood,{words:false,diary:false});
      addSocialMemory(c,question,reply+'　'+end);
      log((date?'约会 · ':kind==='call'?'电话 · ':'消息 · ')+name,null,[[name+'：',question],['',reply],[name+'：',end]]);
-     if(!invited)showSay(end,name+'：',c);
+     if(!invited&&(!dest||i))showSay(end,name+'：',c,date?null:kind==='call'?'call':'text');
      gameAudio.sound('ui-message',.4);
    }
-   for(const i of Math.random()<.5?[0,1]:[1,0]){
-     const btn=document.createElement('button');buttons[i]=btn;btn.textContent=i?b:a;
-     btn.append(document.createElement('i'));btn.onclick=()=>answer(performance.now()-start>=30000?selected:i);
-     btn.onfocus=()=>choose(i);box.querySelector('.reply-options').append(btn);
-   }
-   // Timeout never commits to a visit or selects a hurtful response by default.
-   const initial=visit||Number(delta)===0?1:0;
-   buttons[initial].autofocus=true;choose(initial);
+   const initial=visit||dest||item||Number(delta)===0&&!conflict?1:0;
+   const order=Math.random()<.5?[0,1]:[1,0];
+   box.classList.add('reply-choice');
+   speech.show(name,question,{asNpc:true,medium:date?null:kind==='call'?'call':'text',
+     choices:order.map(i=>({label:i?b:a,on:()=>answer(performance.now()-start>=30000?selected:i)}))});
+   order.forEach((i,j)=>{
+     const btn=buttons[i]=box.children[j];
+     btn.onfocus=()=>choose(i);
+   });
+   choose(initial);buttons[initial].focus({preventScroll:true});
    function draw(){
      if(done)return;
      const left=30000-(performance.now()-start);
      if(left<=0)return answer(selected);
      box.style.setProperty('--remaining',left/30000);
-     box.querySelector('small').textContent=Math.ceil(left/1000)+' 秒后自动回复选中项';
+
      frame=requestAnimationFrame(draw);
    }
-   box.showModal();gameAudio.sound('ui-message',.45);draw();
+   gameAudio.sound('ui-message',.45);draw();
    timer=setTimeout(()=>answer(selected),30000);return true;
  }
  const incidents=rows(`

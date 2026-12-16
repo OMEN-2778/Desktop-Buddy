@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-16 · Codex · 主动邀约与关系追问
+- 恋爱选择复用主线气泡，保留倒计时。来电称呼、主动约会、平板礼物、情话及多人关系追问已接入。
+- 修复带 seen 数组的关系读档。正式页 Chromium 验证超时、邀约、库存、多人追问与来电称呼，未实测原生端。
+
 ## 2026-12-16 · Codex · 想见你与约会
 - 恋爱对话新增 78 个场景的 1094 种组合，支持同一人连发，最长六句。统一友谊条。
 - 来电消息与六地约会共 79 个限时选择，另加 12 张机会卡。看车次后征求来访同意，默认不来。
