@@ -23,8 +23,8 @@ window.loveBook=(()=>{
    for(const k of ['since','trust','spark','last','lastCall','start','lastTalk','dateDay'])if(Number.isFinite(r[k]))c.love[k]=r[k];
    for(const k of ['place','returned'])if(Object.hasOwn(loveTrips,r[k]))c.love[k]=r[k];
    for(const k of ['asked','fight','declined'])c.love[k]=!!r[k];
-   c.love.history=Array.isArray(r.history)?r.history.slice(-1024).filter(t=>typeof t==='string'&&t.length<240):[];
-   if(r.seen&&typeof r.seen==='object')for(const [key,v] of Object.entries(r.seen))if(Array.isArray(v)&&/^[a-z_0-9]+$/.test(key)&&!key.startsWith('_'))c.love.seen[key]=v.filter(Number.isInteger).slice(-20);
+   c.love.history=Array.isArray(r.history)?r.history.slice(-2304).filter(t=>typeof t==='string'&&t.length<240):[];
+   if(r.seen&&typeof r.seen==='object')for(const [key,v] of Object.entries(r.seen))if(Array.isArray(v)&&/^[a-z_0-9]+$/.test(key)&&!key.startsWith('_'))c.love.seen[key]=v.filter(Number.isInteger).slice(k==='moments'?-100:-20);
  }
  function edit(p,field){
    if(!['friend','new'].includes(p.role))return;
@@ -53,8 +53,18 @@ window.loveBook=(()=>{
    const available=priority.filter(t=>!seen.has(t));
    const other=extra.filter(t=>!seen.has(t));
    const eligible=new Set([...priority,...extra]);
-   const text=available.length?pick(available):other.length?pick(other):used.find(t=>eligible.has(t));
-   r.history=[...used.filter(t=>t!==text),text].slice(-1024);
+   // Rotate situations before drawing another branch of the same exchange.
+   const recent=used.slice(-48);
+   const openings=new Set(recent.map(t=>t.split('|')[0]));
+   const endings=new Set(recent.map(t=>t.slice(t.indexOf('|'))));
+   const situations=new Set(recent.map(t=>loveThreads.scenes.get(t)).filter(n=>n!=null));
+   const candidates=available.concat(other);
+   const varied=candidates.filter(t=>!situations.has(loveThreads.scenes.get(t))&&!openings.has(t.split('|')[0]));
+   const different=candidates.filter(t=>!openings.has(t.split('|')[0])&&!endings.has(t.slice(t.indexOf('|'))));
+   const choices=varied.length?varied:different.length?different:candidates;
+   const preferred=choices.filter(t=>priority.includes(t));
+   const text=choices.length?pick(preferred.length?preferred:choices):used.find(t=>eligible.has(t));
+   r.history=[...used.filter(t=>t!==text),text].slice(-2304);
    return text;
  }
  const back={spring_test:'你回来啦！鞋呢？|门外，泥还没洗|那我先抱人。',summer_test:'回来了？让我听听|听什么？|终于没有风声了。',autumn_test:'第一件事想干嘛？|给你看照片|先看你，照片等会儿。'};
@@ -78,7 +88,8 @@ window.loveBook=(()=>{
    };
    return fresh(r,[...rows,...channel[kind],...moreLove.media[kind],{slow:'那个……|嗯？|刚刚有点想你。其实也不止刚刚。',bold:'想我没？|你先说|想啊，所以来找你了。',quiet:'吃饭没？|吃了。还有事吗？|有。想你。'}[style(c)]],[...everyday,...moreLove.daily]);
  }
- const lines=t=>t.split('|').map((s,i)=>i%2?s:'>'+s);
+ const lines=(t,firstOther=true)=>t.split('|').flatMap((s,i)=>
+   s.split('¦').map(v=>(i%2===0)===firstOther?'>'+v:v));
  const chat=chatItem;
  chatItem=function(kind){
    const item=chat.apply(this,arguments);
@@ -86,7 +97,7 @@ window.loveBook=(()=>{
    const c=socialState.contacts.find(x=>x.id===item.contactId);
    if(!c||writing)return item;
    const t=topic(c,kind);if(!t)return item;
-   const title=t.split('|')[0];
+   const title=t.split(/[|¦]/)[0];
    Object.assign(item.talk,{lines:lines(t),end:item.talk.end.replace(item.talk.title,title),title,id:c.love.fight?null:'heart_talk',mood:c.love.fight?null:ML.heart_talk});
    c.lastTopic=title;return item;
  };
@@ -95,7 +106,7 @@ window.loveBook=(()=>{
  const visit=peopleBook.visitExchange;
  peopleBook.visitExchange=function(c,host){
    const t=c&&topic(c,'visit');if(!t)return visit(c,host);
-   return {title:t.split('|')[0],lines:t.split('|').map((x,i)=>i%2===Number(host)?'>'+x:x)};
+   return {title:t.split(/[|¦]/)[0],lines:lines(t,!host)};
  };
  function tick(){
    const c=partner();if(c)travel(c);
@@ -125,12 +136,12 @@ window.loveBook=(()=>{
    const c=partner()||socialState.contacts.find(offer);
    if(!c||contactWithHero(c.id)||Math.random()>.6)return chance(service,state);
    const confess=offer(c),r=c.love;
-   const rows=confess?['有句话想说|{人}：「我喜欢你。想问问你，愿不愿意跟我在一起？」|我也喜欢你|电话那边传来一声很轻的「耶」。|还是做朋友吧|「好，谢谢你告诉我。」']:r.fight?['那天的事|{人}想和你重新聊聊上次的争执。|听听对方的感受|总算把没说完的话说完了。|再给我点时间|约好改天再聊。']:[...incidents,...moreLove.incidents];
+   const rows=confess?['有句话想说|{人}：「我喜欢你。想问问你，愿不愿意跟我在一起？」|我也喜欢你|电话那边传来一声很轻的「耶」。|还是做朋友吧|「好，谢谢你告诉我。」']:r.fight?['那天的事|{人}想和你重新聊聊上次的争执。|听听对方的感受|总算把没说完的话说完了。|再给我点时间|约好改天再聊。']:[...incidents,...moreLove.incidents,...loveMoments.cards()];
    const available=rows.map((_,i)=>i).filter(i=>!state.seen.includes('heart_'+c.id+'_'+rows[i].split('|')[0]));
    const i=available.length?pick(available):Math.floor(sim.t/1440)%rows.length;
    const [title,text,a,x,b,y]=rows[i].split('|');
-   const choice=(label,text,result)=>{const o={text,need:{social:2},friendship:1,heart:result};return {label,out:[o,o]};};
-   return {n:'heart_'+c.id+'_'+title,kinId:c.id,title,text:text.replace('{人}',()=>contactName(c)),a:choice(a,x,confess?'yes':r.fight?'peace':'good'),b:choice(b,y,confess?'no':r.fight?'wait':i===1||i===2?'fight':'good')};
+   const choice=(label,text,result)=>{const o={text,need:{social:2},friendship:result==='fight'?-1:result==='good'?1:0,heart:result};return {label,out:[o,o]};};
+   return {n:'heart_'+c.id+'_'+title,kinId:c.id,title,text:text.replace('{人}',()=>contactName(c)),a:choice(a,x,confess?'yes':r.fight?'peace':'good'),b:choice(b,y,confess?'no':r.fight?'wait':i===1||i===2?'fight':'wait')};
  };
  peopleBook.resolve=function(card){
    const c=socialState.contacts.find(x=>x.id===card.cd.kinId),a=card.o.heart;
@@ -142,6 +153,7 @@ window.loveBook=(()=>{
      c.love.points=clamp(score(c)+(a==='fight'?-5:a==='peace'?3:a==='good'?1:0));
      c.love.trust=clamp(c.love.trust+(a==='fight'?-15:a==='wait'?0:5));
    }
+   contactsSig='';addMood('reply_'+(a==='fight'?'hurt':a==='wait'||a==='no'?'quiet':'close'),{words:false,diary:false});
    resolve(card);
  };
  function start(c){
@@ -225,12 +237,14 @@ window.loveBook=(()=>{
  const degree=n=>n<10?'萌芽':n<40?'渐近':n<70?'亲近':'深厚';
  function bars(host,old,c){
    const wrap=document.createElement('span');wrap.className='heart-stats-row';
-   for(const [name,n] of [['友谊',Math.round(c.affinity)],['感情',score(c)]]){
+   const meters=[['友谊',Math.round(c.affinity)]];
+   if(allowed(c))meters.push(['感情',score(c)]);
+   for(const [name,n] of meters){
      const row=document.createElement('span');row.textContent=name;
      const track=document.createElement('i');track.append(document.createElement('b'));
      track.firstChild.style.width=n+'%';row.append(track);row.ariaLabel=name+'，'+degree(n);wrap.append(row);
    }
-   if(old){old.remove();host.classList.add('love-contact');host.ariaLabel+='，友谊'+degree(c.affinity)+'，感情'+degree(score(c));}
+   if(old){old.remove();host.classList.add('love-contact');host.ariaLabel+=meters.map(([name,n])=>'，'+name+degree(n)).join('');}
    host.append(wrap);
  }
  const canConfess=c=>allowed(c)&&sim.t>=(c.love?.retryAt||0)&&!partner()&&status(c)!=='off'&&score(c)>=70;
@@ -270,7 +284,8 @@ window.loveBook=(()=>{
      change=Math.random()<.5?-2:0;
      pool=key==='flirt'?courtTalk.miss:rows.map((row,i)=>row.split('|')[0]+'|'+['啊……我一下不知道说什么。','嗯。我们先聊点别的吧。','我今天没太多心情聊这个。','哦……我刚刚走神了。','这话我有点接不住。','等一下，咱俩是不是聊得有点快了？'][i%6]);
    }
-   const script=fresh(r,pool).split('|');
+   const canAsk=key==='missYou'&&change>0&&!near&&!r.fight&&loveMoments.eligible(c)&&loveMoments.canVisit(c);
+   const script=lines(fresh(r,pool),false).map(t=>canAsk?t:t.replace('我在看车次啊 等一下','我在翻咱俩的合照啊 等一下'));
    function done(){
      if(c.love!==r)return;
      if(key==='single')r.questions++;
@@ -287,22 +302,43 @@ window.loveBook=(()=>{
      c.lastContact=sim.t;contactsSig='';
      const note=delta>0?'好像又亲近了一点。':delta<0?'这句好像没接住。':gain?change>0?'今天已经很亲近了':'有点尴尬…':'';
      if(note)showHint(note);
-     addSocialMemory(c,title,script.join('　')+(note?' · '+note:''));
+     addSocialMemory(c,title,script.map(v=>v.replace(/^>/,'')).join('　')+(note?' · '+note:''));
    }
+   const askOver=canAsk&&(script.some(t=>t.includes('看车次'))||Math.random()<.35);
    if(near){
      const box=document.createElement('dialog');box.className='kin hearts';
      box.innerHTML='<header><b></b></header><article></article><button class="mint">聊完了</button>';
      box.querySelector('b').textContent=title;
-     script.forEach((t,i)=>{const p=document.createElement('p');p.textContent=(i%2?contactName(c):nameOf())+'：'+t;box.querySelector('article').append(p);});
+     script.forEach(t=>{const p=document.createElement('p');p.textContent=(t.startsWith('>')?contactName(c):nameOf())+'：'+t.replace(/^>/,'');box.querySelector('article').append(p);});
      box.onkeydown=e=>e.stopPropagation();box.oncancel=e=>{e.preventDefault();kinDismiss(box);};box.querySelector('button').onclick=()=>kinDismiss(box);box.onclose=done;document.body.append(box);box.showModal();return;
    }
    writing=true;playerCall=true;
    try{
      if(!startContactTalk(id,'text')||!remoteSocial)return;
-     Object.assign(remoteSocial.item.talk,{title,lines:script.map((v,i)=>i%2?'>'+v:v),end:'和'+contactName(c)+'聊了聊。',id:null,mood:null});
-     remoteSocial.romance=done;
+     Object.assign(remoteSocial.item.talk,{title,lines:script,end:'和'+contactName(c)+'聊了聊。',id:null,mood:null});
+     remoteSocial.romance=()=>{
+       done();
+       if(askOver&&c.love===r)queueMicrotask(()=>{
+         if(sim.place==='home'&&canReceiveCall())loveMoments.show(c,'visit', 'missYou');
+       });
+     };
    }finally{writing=false;playerCall=false;}
  }
 
- return {bars,menu,act,score,odds,allowed,status,restore,set,edit,label,open,tick,completed,partner,offer};
+ function incoming(eligible){
+   if(cardHolds()||contactPrivacyBreak()||Math.random()>.52)return false;
+   const people=eligible.filter(loveMoments.eligible);
+   if(!people.length)return false;
+   const c=pick(people);
+   if(Math.random()<.42)return requestIncomingCall(c.id,'heartCall');
+   if(!loveMoments.show(c,'text'))return false;
+   c.lastIncoming=sim.t;return true;
+ }
+ function dateMoment(c,st){
+   if(status(c)!=='dating'||c.love.fight||st.phase!=='active'||sim.place!==st.dest||
+      !st.count||st.seen.includes('date-choice')||phoneCall.phase!=='idle'||mallVisitInside())return false;
+   if(!loveMoments.show(c,'date',sim.place))return false;
+   st.seen.push('date-choice');st.nextTalk=realClock+20;return true;
+ }
+ return {incoming,dateMoment,respond:loveMoments.show,bars,menu,act,score,odds,allowed,status,restore,set,edit,label,open,tick,completed,partner,offer};
 })();

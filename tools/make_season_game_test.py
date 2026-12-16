@@ -218,7 +218,7 @@ def main():
             page = page.replace(f'"season-test-buddy-{key}"', f'(new URLSearchParams(location.search).has("fate")?"fate-preview-{key}":"season-test-buddy-{key}")')
     if not MOBILE:
         people = ROOT / 'prototype/map-test/people'
-        source += '\n' + '\n'.join((people / file).read_text() for file in ('stories.js', 'editor.js', 'paint.js', 'letters.js', 'days.js', 'court.js', 'more.js', 'love.js'))
+        source += '\n' + '\n'.join((people / file).read_text() for file in ('stories.js', 'editor.js', 'paint.js', 'letters.js', 'days.js', 'court.js', 'more.js', 'threads.js', 'moments.js', 'love.js'))
         page = page.replace('</style>', (people / 'people.css').read_text() + '</style>', 1)
     mark='(async function boot() {'
     assert page.count(mark)==1

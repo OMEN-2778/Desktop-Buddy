@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-16 · Codex · 想见你与约会
+- 恋爱对话新增 78 个场景的 1094 种组合，支持同一人连发，最长六句。统一友谊条。
+- 来电消息与六地约会共 79 个限时选择，另加 12 张机会卡。看车次后征求来访同意，默认不来。
+- 正式页构建和 Chromium check_love、check_love_choices 通过，覆盖 30 秒超时、来访、电话、六地和季节隔离。未实测桌面原生端。
+
 ## 2026-12-13 · Codex · 窗边听歌
 - 仅更新 /music/#porch，20 首改编可对听原版，4 首独立新作暂存 /music/#extras。保留正式版与旧试听资源。
 - 见 AUDIO_LIBRARY/projects/porch/README.md、tools/check_porch_sessions.js。冬日与冬夜原谱三处改音保留，去掉长铺底并测量持续频率。耳机舒适度由作者试听确认。

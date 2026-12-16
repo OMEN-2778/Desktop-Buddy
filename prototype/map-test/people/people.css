@@ -196,3 +196,13 @@ dialog.kin.hearts{width:var(--kin-card);background:#fff2da}
   .contact-actions.court-menu.on{transition-delay:0s}
 }
 @media(prefers-reduced-motion:reduce){.kin *,.court-menu button{animation:none!important;transition:none!important}}
+.reply-choice .reply-in{display:flex;gap:12px;align-items:flex-start;margin:14px 0}
+.reply-choice .reply-in canvas{flex:none;width:46px;height:46px;border-width:2px}
+.reply-in span{position:relative;overflow-wrap:anywhere;border-radius:6px 16px 16px;background:#fffdf4;padding:10px 13px;box-shadow:0 2px #d9b691}
+.reply-in span::before{content:'';position:absolute;top:9px;left:-6px;border:6px solid transparent;border-top-color:#fffdf4}
+.reply-options{display:grid;gap:8px;margin-left:12%}
+.reply-choice .reply-options button:not(.studio *){position:relative;overflow:hidden;min-height:44px;padding:8px 12px 12px;text-align:left;border-radius:15px 6px 15px 15px;white-space:normal}
+.reply-options button[aria-pressed=true] i{position:absolute;inset:auto 10px 4px;height:4px;background:#41785e;transform-origin:left;transform:scaleX(var(--remaining,1));border-radius:2px}
+.reply-choice small{display:block;text-align:right;color:#70545a;margin:9px 4px 0}
+@media(prefers-reduced-motion:no-preference){.reply-in,.reply-options{animation:kin-up .32s var(--kin-curve) backwards}.reply-options{animation-delay:.11s}}
+.contacts-panel.full.compact.stacked .contact-card.love-contact{grid-template-rows:20px auto 34px auto}

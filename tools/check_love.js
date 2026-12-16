@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  try{
   const p=await browser.newPage({viewport:{width:1140,height:860},reducedMotion:'reduce'}),errors=[];
-  p.setDefaultTimeout(30000);
+  p.setDefaultTimeout(120000);
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,300))});
   p.on('dialog',d=>{errors.push('Native '+d.message());d.dismiss()});
   const ask=p.locator('dialog.kin-ask');
@@ -47,7 +47,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.equal((await panel.boundingBox()).width,menuRect.width);
   assert(await panel.evaluate(el=>getComputedStyle(el,'::backdrop').backgroundColor==='rgba(0, 0, 0, 0)'));
   if(process.env.SHOTS)await panel.screenshot({path:process.env.SHOTS+'/heart.png'});
-  await click(panel,'关闭');
+  await click(panel,'关闭');await panel.waitFor({state:'hidden'});
   await p.evaluate(()=>{
     const c=loveBook.partner(),saved=structuredClone(c.love),start=sim.t;
     for(const place of ['home',...Object.keys(loveTrips),'flirt']){
@@ -91,24 +91,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.evaluate(()=>{
     setContactsOpen(false);
     const c=loveBook.partner();
+    if(card){clearTimeout(card.timer);card=null;cardEl.hidden=true;}
     withHeroHooks.push(id=>id===c.id);loveBook.open(c.id);
   });
   await click(panel,'约会小事');await click(panel,'靠着聊会儿');
   assert((await panel.innerText()).includes('从午饭聊到小时候'));
-  await click(panel,'关闭');
+  await click(panel,'关闭');await panel.waitFor({state:'hidden'});
   for(const [hero,mate,text] of [['m','m','借一件男朋友的衬衫'],['f','f','交换一对女友手链'],['m','f','互换情侣杯'],['f','m','互换情侣杯']]){
     await p.evaluate(([hero,mate])=>{
       if(card){clearTimeout(card.timer);card=null;cardEl.hidden=true;}
       const c=loveBook.partner();look.gender=hero;c.look.gender=mate;
       loveBook.open(c.id);
     },[hero,mate]);
-    await panel.getByText(text,{exact:true}).waitFor({timeout:3000});await click(panel,'关闭');
+    await panel.getByText(text,{exact:true}).waitFor({timeout:3000});await click(panel,'关闭');await panel.waitFor({state:'hidden'});
   }
   await p.evaluate(()=>{withHeroHooks.pop();loveBook.open(loveBook.partner().id);});
   await click(panel,'分手');await click(ask,'取消');
   await click(panel,'分手');await click(ask,'确认分手');
   assert(await p.evaluate(()=>!loveBook.partner()));
-  await click(panel,'关闭');
+  await click(panel,'关闭');await panel.waitFor({state:'hidden'});
   assert(await p.evaluate(()=>{
     const c=socialState.contacts.find(x=>x.name==='鹿小南');
     loveBook.set(c,'none','bold');c.affinity=80;

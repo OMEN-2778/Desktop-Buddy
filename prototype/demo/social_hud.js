@@ -69,7 +69,7 @@ function fillContacts(){
     const traits=document.createElement('span');traits.className='contact-traits';
     for(const label of knownPersonalityTraits(c)){const chip=document.createElement('span');chip.textContent=label;traits.append(chip);}
     traits.hidden=!traits.childElementCount;
-    card.append(avatar,copy,traits,meter);if(window.loveBook?.allowed(c))loveBook.bars(card,meter,c);contactsList.append(card);
+    card.append(avatar,copy,traits,meter);if(window.loveBook)loveBook.bars(card,meter,c);contactsList.append(card);
   }
   contactsList.scrollTop=scrollTop;
 }
@@ -117,6 +117,7 @@ function openContactActions(id,page="root"){
   const visitLabel=socialState.guest?.id===id?(socialState.guest.phase==='scheduled'?'取消邀请':'送客'):'来我家';
   const actions=[['text','发消息'],['video','打视频'],['outing',friendOutingState?.id===id?'结束同行':'出门玩'],['visit','拜访'],['invite',visitLabel],['memories','经历'],['cancel','算了']];
   if(window.loveBook){
+    if(loveBook.status(c)==='dating')actions[2][1]=friendOutingState?.id===id?'结束约会':'约会';
     actions.pop();actions.splice(0,2,['chat','聊天']);
     if(loveBook.allowed(c))actions.splice(1,0,['love','心意']);
     if(page!=='root'){
@@ -286,7 +287,8 @@ function finishIncomingCall(accepted,automatic=false){
       }else if(kind==='friend_home'){if(c)finishFriendVisitInvitation(c);}
       else if(kind==='visit'){if(c)showVisitOffer(c,null,true);}
       else if(kind==='farewell'){if(c)showFarewellOffer(c);}
-      else if(!startContactTalk(id,kind,true)&&c){log(`记下了${contactName(c)}的来电，等忙完再回拨。`);}
+      else if(kind==='heartCall'&&c&&window.loveBook?.respond(c,'call'))return;
+      else if(!startContactTalk(id,kind==='heartCall'?'call':kind,true)&&c){log(`记下了${contactName(c)}的来电，等忙完再回拨。`);}
     }else if(!popSay.hidden&&performance.now()-sayShownAt<5200){popBubble(popSay,Math.max(600,5200-(performance.now()-sayShownAt)));}
   },reduceMotionUI?0:accepted?360:280);
 }
@@ -313,6 +315,7 @@ function tickSocial(dt,now){
   }else if(speed&&sim.t>=socialState.nextCall&&hour()>=9&&hour()<21&&canReceiveCall()){
     const farewell=socialState.contacts.find(c=>c.farewellPending&&!contactWithHero(c.id)),eligible=sortedContacts().filter(c=>!contactWithHero(c.id)&&socialCallDue(c));
     if(farewell){farewell.farewellPending=false;requestIncomingCall(farewell.id,'farewell');}
+    else if(window.loveBook?.incoming(eligible)){/* handled by the relationship phone */}
     else if(eligible.length){const mate=window.loveBook?.partner(),c=mate&&eligible.includes(mate)&&Math.random()<.5?mate:pick(eligible);requestIncomingCall(c.id,canOfferFriendVisit(c)&&Math.random()<.3?'friend_home':'call');}socialState.nextCall=sim.t+180+Math.random()*300;
   }
   if(remoteSocial&&speed&&!cardHolds()&&!wiping){

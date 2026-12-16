@@ -117,6 +117,7 @@ function tickFriendOuting(dt){
   if(st.talk){const tk=st.talk;if((tk.wait-=dt)>0)return;if(tk.i>=tk.lines.length){st.count++;if(tk.gain!==0)finishContactTalk(c.id,'visit-chat');if(tk.mood&&ML[tk.effectId])addMood(tk.effectId,{words:false,diary:false});log(`和${contactName(c)}在${FRIEND_OUTING_PLACES[st.dest]}聊起「${tk.title}」。`,null,tk.said);addSocialMemory(c,'一起出门 · '+tk.title,tk.said.map(([,t])=>t).join(' '));st.talk=null;st.nextTalk=realClock+14+Math.random()*14;return;}
     const raw=tk.lines[tk.i++],other=raw.startsWith('>'),text=fill(other?raw.slice(1):raw,{朋友:contactName(c)}),who=other?contactName(c)+'：':'';showSay(text,who,other?c:null);tk.said.push([who,text]);st.said.push([who,text]);st.said=st.said.slice(-100);tk.wait=Math.min(4.6,Math.max(2.6,1.4+text.length*.13));return;}
   if(realClock<st.nextTalk||pickOn||npcInteraction)return;
+  if(window.loveBook?.dateMoment(c,st))return;
   const context=sim.place==='park'?'park_'+parkLayout().id:mallVisitInside()?mallS.visit.kind:sim.place;
   const key=context!=='cinema'&&Math.random()<.3?'common':context;
   const pool=(FRIEND_OUTING_TEXT.talks[key]||[]).filter(row=>outingTalkFits(key,row,c));
