@@ -8,8 +8,106 @@ body{max-width:680px;margin:32px auto;padding:0 18px;color:#243342;background:#f
 .liwei-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .liwei-pair h3{font-size:15px;margin:3px 0 6px}
 @media(max-width:540px){.liwei-pair{grid-template-columns:1fr;gap:14px}}
+
+#porch{scroll-margin-top:12px}
+#porch h2{margin:0;font-size:23px}
+#porch h3{margin:24px 0 4px;scroll-margin-top:12px;color:#34514a;font-size:19px}
+#porch h4{margin:0;font-size:16px}
+#porch nav,.takes{display:flex;gap:6px;flex-wrap:wrap}
+#porch nav a,.takes button{border-radius:20px;border:1px solid #b3c6c3;background:#fff;color:#305650;text-decoration:none;cursor:pointer;font:inherit;font-size:14px;padding:6px 12px}
+#porch nav a:hover,.takes [aria-pressed=true]{background:#29574e;color:white}
+#porch article{border-color:#d4dfdc}
+.take-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+#porch audio{width:100%;height:44px}
+#porch .take-head a{white-space:nowrap}
+#porch .takes{margin:6px 0 10px}
+#porch .takes button{min-width:74px}
+#porch article p{color:#53616a}
 </style>
 <h1>BGM 试听</h1><p><a href="melody.html" style="color:inherit">打开旋律手记 →</a></p>
+<section id="porch"><h2>窗边听歌 · 四季重编</h2><p>20 首改编，4 首新曲。播放时点「原版」从同一处对听，下载保存的是新版。所有版本只在这里试听，游戏内仍是原曲。</p><nav>
+<a href="#winter">冬天</a>
+<a href="#year">春夏秋</a>
+<a href="#pier">码头</a>
+<a href="#orchard">茵菲谷与机场</a>
+<a href="#radio">栗尾市</a>
+<a href="#extras">新曲</a>
+</nav>
+<h3 id="winter">冬天 · 在家</h3>
+<article data-track="porch-winter-day"><div class="take-head"><h4>冬日｜窗台上的橘子</h4><a href="./audio/porch/winter-day.mp3" download="冬日｜窗台上的橘子.mp3">下载 MP3</a></div><p>钢琴唱前半段，尼龙弦接后半段。拨弦落在旋律的空隙里。</p>
+<div class="takes" role="group" aria-label="冬日｜窗台上的橘子 版本"><button aria-pressed="true" data-file="./audio/porch/winter-day.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/home/winter-day.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="冬日｜窗台上的橘子" src="./audio/porch/winter-day.mp3"></audio></article>
+<article data-track="porch-winter-night"><div class="take-head"><h4>冬夜｜给猫留半张毯子</h4><a href="./audio/porch/winter-night.mp3" download="冬夜｜给猫留半张毯子.mp3">下载 MP3</a></div><p>撤下长弦和高音铃，电钢琴与原声钢琴换班。</p>
+<div class="takes" role="group" aria-label="冬夜｜给猫留半张毯子 版本"><button aria-pressed="true" data-file="./audio/porch/winter-night.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/home/winter-night.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="冬夜｜给猫留半张毯子" src="./audio/porch/winter-night.mp3"></audio></article>
+<h3 id="year">春夏秋 · 在家</h3>
+<article data-track="porch-spring-day"><div class="take-head"><h4>春日｜风从哪一页翻起</h4><a href="./audio/porch/spring-day.mp3" download="春日｜风从哪一页翻起.mp3">下载 MP3</a></div><p>电钢琴、长笛和一小撮跳动的拨弦。</p>
+<div class="takes" role="group" aria-label="春日｜风从哪一页翻起 版本"><button aria-pressed="true" data-file="./audio/porch/spring-day.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/home/spring-day.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="春日｜风从哪一页翻起" src="./audio/porch/spring-day.mp3"></audio></article>
+<article data-track="porch-spring-night"><div class="take-head"><h4>春夜｜楼下还在下棋</h4><a href="./audio/porch/spring-night.mp3" download="春夜｜楼下还在下棋.mp3">下载 MP3</a></div><p>钢琴落在正拍，吉他和颤音琴从两侧接话。</p>
+<div class="takes" role="group" aria-label="春夜｜楼下还在下棋 版本"><button aria-pressed="true" data-file="./audio/porch/spring-night.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/home/spring-night.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="春夜｜楼下还在下棋" src="./audio/porch/spring-night.mp3"></audio></article>
+<article data-track="porch-summer-day"><div class="take-head"><h4>夏日｜冰块撞杯</h4><a href="./audio/porch/summer-day.mp3" download="夏日｜冰块撞杯.mp3">下载 MP3</a></div><p>马林巴、钢弦吉他和跳八度的电贝司。</p>
+<div class="takes" role="group" aria-label="夏日｜冰块撞杯 版本"><button aria-pressed="true" data-file="./audio/porch/summer-day.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/home/summer-day.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="夏日｜冰块撞杯" src="./audio/porch/summer-day.mp3"></audio></article>
+<article data-track="porch-summer-night"><div class="take-head"><h4>夏夜｜晚风穿堂</h4><a href="./audio/porch/summer-night.mp3" download="夏夜｜晚风穿堂.mp3">下载 MP3</a></div><p>干净的电吉他配短和弦，踩镲往后靠一点。</p>
+<div class="takes" role="group" aria-label="夏夜｜晚风穿堂 版本"><button aria-pressed="true" data-file="./audio/porch/summer-night.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/home/summer-night.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="夏夜｜晚风穿堂" src="./audio/porch/summer-night.mp3"></audio></article>
+<article data-track="porch-autumn-day"><div class="take-head"><h4>秋日｜晒被子的天气</h4><a href="./audio/porch/autumn-day.mp3" download="秋日｜晒被子的天气.mp3">下载 MP3</a></div><p>尼龙弦把旋律交给单簧管，低音提琴轻轻拨着走。</p>
+<div class="takes" role="group" aria-label="秋日｜晒被子的天气 版本"><button aria-pressed="true" data-file="./audio/porch/autumn-day.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/home/autumn-day.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="秋日｜晒被子的天气" src="./audio/porch/autumn-day.mp3"></audio></article>
+<article data-track="porch-autumn-night"><div class="take-head"><h4>秋夜｜书签掉了</h4><a href="./audio/porch/autumn-night.mp3" download="秋夜｜书签掉了.mp3">下载 MP3</a></div><p>电钢琴和单簧管，右边有几笔竖琴。</p>
+<div class="takes" role="group" aria-label="秋夜｜书签掉了 版本"><button aria-pressed="true" data-file="./audio/porch/autumn-night.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/home/autumn-night.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="秋夜｜书签掉了" src="./audio/porch/autumn-night.mp3"></audio></article>
+<h3 id="pier">码头</h3>
+<article data-track="porch-harbor"><div class="take-head"><h4>雾港归帆</h4><a href="./audio/porch/harbor.mp3" download="雾港归帆.mp3">下载 MP3</a></div><p>保留开头低八度的大提琴。中段由钢琴接过，末段换成吉他。</p>
+<div class="takes" role="group" aria-label="雾港归帆 版本"><button aria-pressed="true" data-file="./audio/porch/harbor.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/harbor/harbor-mist-return.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="雾港归帆" src="./audio/porch/harbor.mp3"></audio></article>
+<article data-track="porch-boat-day"><div class="take-head"><h4>端午白天｜海风拐了个弯</h4><a href="./audio/porch/boat-day.mp3" download="端午白天｜海风拐了个弯.mp3">下载 MP3</a></div><p>六拍的拨弦跑在四拍鼓组上，长笛领奏。</p>
+<div class="takes" role="group" aria-label="端午白天｜海风拐了个弯 版本"><button aria-pressed="true" data-file="./audio/porch/boat-day.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/harbor/dragon-boat-day.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="端午白天｜海风拐了个弯" src="./audio/porch/boat-day.mp3"></audio></article>
+<article data-track="porch-boat-night"><div class="take-head"><h4>端午夜晚｜末班船以后</h4><a href="./audio/porch/boat-night.mp3" download="端午夜晚｜末班船以后.mp3">下载 MP3</a></div><p>单簧管和钢琴轮流领奏，保留中段的低声部旋律。</p>
+<div class="takes" role="group" aria-label="端午夜晚｜末班船以后 版本"><button aria-pressed="true" data-file="./audio/porch/boat-night.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/harbor/dragon-boat-night.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="端午夜晚｜末班船以后" src="./audio/porch/boat-night.mp3"></audio></article>
+<h3 id="orchard">茵菲谷与机场</h3>
+<article data-track="porch-valley-spring"><div class="take-head"><h4>春｜风车转了</h4><a href="./audio/porch/valley-spring.mp3" download="春｜风车转了.mp3">下载 MP3</a></div><p>长笛起句，尼龙弦回应。</p>
+<div class="takes" role="group" aria-label="春｜风车转了 版本"><button aria-pressed="true" data-file="./audio/porch/valley-spring.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/infei/infei-spring.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="春｜风车转了" src="./audio/porch/valley-spring.mp3"></audio></article>
+<article data-track="porch-valley-summer"><div class="take-head"><h4>夏｜桃子装车</h4><a href="./audio/porch/valley-summer.mp3" download="夏｜桃子装车.mp3">下载 MP3</a></div><p>钢弦吉他、木琴和切分低音。</p>
+<div class="takes" role="group" aria-label="夏｜桃子装车 版本"><button aria-pressed="true" data-file="./audio/porch/valley-summer.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/infei/infei-summer.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="夏｜桃子装车" src="./audio/porch/valley-summer.mp3"></audio></article>
+<article data-track="porch-valley-autumn"><div class="take-head"><h4>秋｜苹果落地</h4><a href="./audio/porch/valley-autumn.mp3" download="秋｜苹果落地.mp3">下载 MP3</a></div><p>单簧管走在前面，钢琴从右边补上几个音。</p>
+<div class="takes" role="group" aria-label="秋｜苹果落地 版本"><button aria-pressed="true" data-file="./audio/porch/valley-autumn.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/infei/infei-autumn.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="秋｜苹果落地" src="./audio/porch/valley-autumn.mp3"></audio></article>
+<article data-track="porch-valley-winter"><div class="take-head"><h4>冬｜新雪没脚印</h4><a href="./audio/porch/valley-winter.mp3" download="冬｜新雪没脚印.mp3">下载 MP3</a></div><p>颤音琴与钢琴交接，收短高音的尾巴。</p>
+<div class="takes" role="group" aria-label="冬｜新雪没脚印 版本"><button aria-pressed="true" data-file="./audio/porch/valley-winter.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/infei/infei-winter.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="冬｜新雪没脚印" src="./audio/porch/valley-winter.mp3"></audio></article>
+<article data-track="porch-valley-night"><div class="take-head"><h4>夜｜田埂边的小路</h4><a href="./audio/porch/valley-night.mp3" download="夜｜田埂边的小路.mp3">下载 MP3</a></div><p>低音区长笛、竖琴和轻边击。</p>
+<div class="takes" role="group" aria-label="夜｜田埂边的小路 版本"><button aria-pressed="true" data-file="./audio/porch/valley-night.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/infei/infei-night.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="夜｜田埂边的小路" src="./audio/porch/valley-night.mp3"></audio></article>
+<article data-track="porch-airport"><div class="take-head"><h4>机场｜靠窗还是过道</h4><a href="./audio/porch/airport.mp3" download="机场｜靠窗还是过道.mp3">下载 MP3</a></div><p>电钢琴与电吉他接力，钢琴短和弦跟着鼓点走。</p>
+<div class="takes" role="group" aria-label="机场｜靠窗还是过道 版本"><button aria-pressed="true" data-file="./audio/porch/airport.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/infei/infei-airport.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="机场｜靠窗还是过道" src="./audio/porch/airport.mp3"></audio></article>
+<h3 id="radio">栗尾市</h3>
+<article data-track="porch-polluted"><div class="take-head"><h4>过湖的电波｜洁净前</h4><a href="./audio/porch/polluted.mp3" download="过湖的电波｜洁净前.mp3">下载 MP3</a></div><p>保留鼓组开场。电钢琴与单簧管的尾音在远处散开。</p>
+<div class="takes" role="group" aria-label="过湖的电波｜洁净前 版本"><button aria-pressed="true" data-file="./audio/porch/polluted.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/liwei/lake-radio-polluted.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="过湖的电波｜洁净前" src="./audio/porch/polluted.mp3"></audio></article>
+<article data-track="porch-clean"><div class="take-head"><h4>过湖的电波｜洁净后</h4><a href="./audio/porch/clean.mp3" download="过湖的电波｜洁净后.mp3">下载 MP3</a></div><p>同一座城，钢琴往前站了一步，电吉他和竖琴从两旁加入。</p>
+<div class="takes" role="group" aria-label="过湖的电波｜洁净后 版本"><button aria-pressed="true" data-file="./audio/porch/clean.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/liwei/lake-radio-clean.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="过湖的电波｜洁净后" src="./audio/porch/clean.mp3"></audio></article>
+<article data-track="porch-repair"><div class="take-head"><h4>维修摊｜收工前再试一次</h4><a href="./audio/porch/repair.mp3" download="维修摊｜收工前再试一次.mp3">下载 MP3</a></div><p>马林巴和电钢琴接力，保留整拍旋律。</p>
+<div class="takes" role="group" aria-label="维修摊｜收工前再试一次 版本"><button aria-pressed="true" data-file="./audio/porch/repair.mp3">新版</button><button aria-pressed="false" data-file="../map-test/audio/BGM/liwei/repair-after-hours.mp3">原版</button></div>
+<audio controls preload="none" loop aria-label="维修摊｜收工前再试一次" src="./audio/porch/repair.mp3"></audio></article>
+<h3 id="extras">新曲 · 暂存</h3>
+<article data-track="porch-rain"><div class="take-head"><h4>雨夜便利店｜伞借你了</h4><a href="./audio/porch/rain.mp3" download="雨夜便利店｜伞借你了.mp3">下载 MP3</a></div><p>128 BPM · 电钢琴先说半句，电吉他补完后半句。</p>
+<audio controls preload="none" loop aria-label="雨夜便利店｜伞借你了" src="./audio/porch/rain.mp3"></audio></article>
+<article data-track="porch-parcel"><div class="take-head"><h4>快递小哥｜上楼没带钥匙</h4><a href="./audio/porch/parcel.mp3" download="快递小哥｜上楼没带钥匙.mp3">下载 MP3</a></div><p>116 BPM · 八度贝司和短拨弦，一路小跑上楼。</p>
+<audio controls preload="none" loop aria-label="快递小哥｜上楼没带钥匙" src="./audio/porch/parcel.mp3"></audio></article>
+<article data-track="porch-orbit"><div class="take-head"><h4>深空观测站｜失重三分钟</h4><a href="./audio/porch/orbit.mp3" download="深空观测站｜失重三分钟.mp3">下载 MP3</a></div><p>124 BPM · 颤音琴浮在竖琴分解和弦上，低音从下方穿过。</p>
+<audio controls preload="none" loop aria-label="深空观测站｜失重三分钟" src="./audio/porch/orbit.mp3"></audio></article>
+<article data-track="porch-film"><div class="take-head"><h4>老电影院｜等字幕走完</h4><a href="./audio/porch/film.mp3" download="老电影院｜等字幕走完.mp3">下载 MP3</a></div><p>92 BPM · 单簧管、钢琴和大提琴的散场曲。</p>
+<audio controls preload="none" loop aria-label="老电影院｜等字幕走完" src="./audio/porch/film.mp3"></audio></article>
+</section>
 <section aria-labelledby="liwei-repair">
 <h2 id="liwei-repair">栗尾维修摊 BGM</h2>
 <article>
@@ -307,6 +405,23 @@ for(const player of players){
  player.volume=.5;
  player.addEventListener('play',()=>{for(const other of players)if(other!==player)other.pause();document.getElementById('error').textContent='';});
  player.addEventListener('error',()=>{document.getElementById('error').textContent='音频暂时没加载好，可刷新重试或下载 MP3 试听';});
+}
+
+for(const row of document.querySelectorAll('#porch .takes')){
+ const audio=row.parentElement.querySelector('audio');
+ let resumeAt=0;
+ row.onclick=e=>{
+  const choice=e.target.closest('button');
+  if(!choice||choice.getAttribute("aria-pressed")==='true')return;
+  const playing=!audio.paused;
+  if(audio.readyState>=1)resumeAt=audio.currentTime;
+  audio.pause();
+  for(const button of row.children)button.setAttribute('aria-pressed',String(button===choice));
+  audio.onloadedmetadata=()=>{audio.currentTime=Math.min(resumeAt,Math.max(0,audio.duration-.1))};
+  audio.preload="metadata";audio.src=choice.dataset.file;
+  audio.load();
+  if(playing)audio.play().catch(err=>{if(err.name!=='AbortError')document.getElementById('error').textContent='请再点一次播放。'});
+ };
 }
 </script>
 </html>

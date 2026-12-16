@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-13 · Codex · 窗边听歌
+- 仅更新 /music/#porch，20 首改编可对听原版，4 首独立新作暂存 /music/#extras。保留正式版与旧试听资源。
+- 见 AUDIO_LIBRARY/projects/porch/README.md、tools/check_porch_sessions.js。冬日与冬夜原谱三处改音保留，去掉长铺底并测量持续频率。耳机舒适度由作者试听确认。
+
 ## 2026-12-13 · Codex · 自定义与心意窗口
 - 亲友册与绣线工房跟随小屋宽度，确认框与浪漫界面共享宽度上限。移除整屏暗层，统一圆角、胶囊与回弹，心意菜单按实际尺寸避让屏幕边缘。
 - 正式压缩版通过 check_people_book、check_love、check_parent_tone 及六组窗口大小、动效检查。基础版通过社交 HUD 和 16 组人脉缩放检查。未测 Windows/macOS 原生窗口。

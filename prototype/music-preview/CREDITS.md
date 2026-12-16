@@ -189,3 +189,9 @@ compose_rhythm_reference.py 原创旋律与和声；借鉴用户提供谱面的�
 《封井之后》和《湖面回信》为原创曲目，主旋律、回答声部和逐小节和弦记录在 `AUDIO_LIBRARY/tools/liwei_score_material.py`。参照对象提供织体、动机发展与和声推进的创作思路。两首均以 GeneralUser GS 2.0.3 渲染，编辑器内置同一音源生成的逐轨采样。
 
 生成试听、MIDI 和独立编辑器使用 `python AUDIO_LIBRARY/tools/compose_liwei_scores.py --soundfont /path/to/GeneralUser-GS.sf2`。另传入 `--edit draft.json --out /path/to/mixes` 可读取编辑器导出的修改稿并重新渲染。
+
+## 窗边听歌 · 四季重编
+
+独立试听版。原曲沿用项目自有旋律，四首新作《伞借你了》《上楼没带钥匙》《失重三分钟》《等字幕走完》为本次试听所写。游戏录音未替换。
+
+编曲工程为 `AUDIO_LIBRARY/tools/porch_sessions.py`。居家采用原谱的三处改音，码头读取《雾港归帆》及端午两首工程，茵菲谷读取四季、夜间和机场乐谱，栗尾市采用《过湖的电波》的两份编辑谱和维修摊主题。鼓组由振荡器与带通噪声合成。钢琴、吉他、管弦与打击乐器通过 FluidSynth 渲染自 S. Christian Collins 的 [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)（[录音使用许可](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt)），不分发音色库。试听文件为 44.1 kHz 双声道 MP3。
