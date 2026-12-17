@@ -33,6 +33,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     if(card){clearTimeout(card.timer);card=null;cardEl.hidden=true;}
     const c=loveBook.partner();
     if(!c||c.name!=='鹿小南'||loveBook.allowed({...c,child:true})||loveBook.allowed({...c,kin:'sister'}))return false;
+    c.love.history.push('你睡了吗|还没¦怎么啦');
+    addSocialMemory(c,'说想你了','你睡了吗　还没　怎么啦');
+    for(let n=0;n<8;n++)addSocialMemory(c,'互发消息','聊天',[[true,'在吗'],[false,'在呀']]);
+    addSocialMemory(c,'互发消息','聊天',[[true,'明天还去吗？'],[false,'去啊'],[false,'老地方见！']]);
     setContactsOpen(true);fillContacts();openContactActions(c.id);return true;
   }));
   const tap=key=>p.locator('.contact-actions [data-action="'+key+'"]').click();
@@ -46,6 +50,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await panel.waitFor();
   assert.equal((await panel.boundingBox()).width,menuRect.width);
   assert(await panel.evaluate(el=>getComputedStyle(el,'::backdrop').backgroundColor==='rgba(0, 0, 0, 0)'));
+  const history=panel.locator('article');
+  assert(await history.evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollHeight-el.scrollTop-el.clientHeight<2));
+  assert.deepEqual(await history.locator('div').evaluateAll(nodes=>nodes.slice(0,3).map(n=>[n.className,n.textContent])),
+    [['mine','你睡了吗'],['theirs','还没'],['theirs','怎么啦']]);
+  assert.deepEqual(await history.locator('div').evaluateAll(nodes=>nodes.slice(-3).map(n=>[n.className,n.textContent])),
+    [['theirs','明天还去吗？'],['mine','去啊'],['mine','老地方见！']]);
+  for(const width of [310,370,540,820,1140]){
+    await p.setViewportSize({width,height:width<500?660:860});
+    await p.waitForTimeout(250);
+    assert(await history.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight<2),'latest at '+width);
+    assert(await panel.evaluate(el=>{
+      const r=el.getBoundingClientRect(),house=document.querySelector('#view').getBoundingClientRect();
+      return r.left>=house.left-.5&&r.right<=house.right+.5&&el.scrollWidth<=el.clientWidth;
+    }),'romance width '+width);
+  }
   if(process.env.SHOTS)await panel.screenshot({path:process.env.SHOTS+'/heart.png'});
   await click(panel,'关闭');await panel.waitFor({state:'hidden'});
   await p.evaluate(()=>{

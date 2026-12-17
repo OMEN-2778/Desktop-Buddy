@@ -160,12 +160,48 @@ window.loveBook=(()=>{
    set(c,'dating',c.love.style);addMood('heart_date',{words:false});
    addSocialMemory(c,'在一起了','今天开始，可以大大方方地牵手了。');
  }
+ function dialogueFor(c,m){
+   if(m.dialogue?.length)return m.dialogue;
+   // Before speaker flags were saved, heart actions joined the turns with full-width spaces.
+   if(!m.text.includes('　'))return;
+   if(Object.values(courtTalk.actions).some(([title])=>title===m.title)){
+     for(const row of c.love.history||[]){
+       const turns=lines(row,false).map(t=>[t.startsWith('>'),t.replace(/^>/,'')]);
+       const text=turns.map(t=>t[1]).join('　');
+       if(m.text===text||m.text.startsWith(text+' · '))return turns;
+     }
+     return;
+   }
+   return loveMoments.savedTurns(m);
+ }
+ function renderHistory(list,c){
+   list.replaceChildren();
+   const records=(c.memories||[]).slice(-40);
+   for(const memory of records){
+     const turns=dialogueFor(c,memory);
+     if(!turns){
+       const note=document.createElement('small');
+       note.textContent=memory.title+' · '+memory.text;
+       list.append(note);
+       continue;
+     }
+     for(const [other,text] of turns){
+       const bubble=document.createElement('div');
+       bubble.className=other?'theirs':'mine';
+       bubble.setAttribute('aria-label',(other?contactName(c):nameOf())+'：'+text);
+       bubble.textContent=text;
+       list.append(bubble);
+     }
+   }
+   if(!records.length)list.append(Object.assign(document.createElement('small'),{textContent:'还没聊过天'}));
+   requestAnimationFrame(()=>{list.scrollTop=list.scrollHeight;});
+ }
  function open(id){
    const c=socialState.contacts.find(x=>x.id===id);
    if(!allowed(c)||storyLocked()||card||wiping||asleep()||remoteSocial||phoneCall.phase!=='idle'||document.querySelector('dialog[open]')){showHint('稍后再聊吧。');return;}
    if(!c.love)set(c,'none');
-   const box=document.createElement('dialog');box.className='kin hearts';
-   box.innerHTML='<header><b>浪漫总览</b><button>关闭</button></header><section><canvas width="40" height="40"></canvas> ♥ <canvas width="40" height="40"></canvas></section><h3></h3><div class="heart-stats"></div><p></p><nav></nav><article></article>';
+   const box=document.createElement('dialog');box.className='kin hearts romance-log';
+   box.innerHTML='<header><b>浪漫总览</b><button>关闭</button></header><section><canvas width="40" height="40"></canvas><i class="pixel-heart" aria-hidden="true"></i><canvas width="40" height="40"></canvas></section><h3></h3><div class="heart-stats"></div><p></p><nav></nav><article aria-label="聊天记录" tabindex="0"></article>';
    document.body.append(box);
    const $=s=>box.querySelector(s);
    drawContactAvatar($('canvas'),{look});drawContactAvatar($('canvas:last-child'),c);
@@ -181,10 +217,8 @@ window.loveBook=(()=>{
      const stats=$('.heart-stats');stats.replaceChildren();
      bars(stats,null,c);
      $('p').textContent=note||(s==='dating'?(r.fight?'上次的话还没说完。':'在一起的第 '+(1+Math.floor(Math.max(0,sim.t-r.since)/1440))+' 天'):partner()?'已经有恋人了。':sim.t<r.retryAt?'给彼此一点时间，过一天再聊。':score(c)<70?'再多了解彼此一点，等时机到了再说吧。':'想把心里话告诉对方吗？');
-     $('nav').replaceChildren();$('article').replaceChildren();
-     for(const m of (c.memories||[]).slice(-8).reverse()){
-       const p=document.createElement('p');p.textContent=m.title+' · '+m.text;$('article').append(p);
-     }
+     $('nav').replaceChildren();
+     renderHistory($('article'),c);
      function remember(title,text){
        if(!reduceMotionUI&&near&&status(c)==='dating'){
          box.querySelectorAll('canvas').forEach((el,i)=>el.animate([{transform:'none'},{transform:'translateX('+(i?-15:15)+'px) translateY(-3px)',offset:.4},{transform:'none'}],{duration:680,easing:'ease-out'}));
@@ -230,7 +264,25 @@ window.loveBook=(()=>{
        set(c,'ex',r.style);remember('分开了','各自回到了自己的生活里。');
      });
    }
-   render();box.showModal();gameAudio.sound('ui-open',.4);
+   const list=$('article');
+   let followLatest=true,layoutWidth,layoutHeight;
+   list.onscroll=()=>{
+     // Zooming can dispatch scroll before ResizeObserver with the old scroll position.
+     if(list.clientWidth===layoutWidth&&list.clientHeight===layoutHeight){
+       followLatest=list.scrollHeight-list.scrollTop-list.clientHeight<3;
+     }
+   };
+   const resize=new ResizeObserver(()=>{
+     layoutWidth=list.clientWidth;
+     layoutHeight=list.clientHeight;
+     if(followLatest)list.scrollTop=list.scrollHeight;
+   });
+   box.onclose=()=>resize.disconnect();
+   render();
+   box.showModal();
+   list.scrollTop=list.scrollHeight;
+   resize.observe(list);
+   gameAudio.sound('ui-open',.4);
  }
  let writing=false;
  const score=c=>c?.love?.points||0;
@@ -302,7 +354,7 @@ window.loveBook=(()=>{
      c.lastContact=sim.t;contactsSig='';
      const note=delta>0?'好像又亲近了一点。':delta<0?'这句好像没接住。':gain?change>0?'今天已经很亲近了':'有点尴尬…':'';
      if(note)showHint(note);
-     addSocialMemory(c,title,script.map(v=>v.replace(/^>/,'')).join('　')+(note?' · '+note:''));
+     addSocialMemory(c,title,script.map(v=>v.replace(/^>/,'')).join('　')+(note?' · '+note:''),script.map(v=>[v.startsWith('>'),v.replace(/^>/,'')]));
    }
    const askOver=canAsk&&(script.some(t=>t.includes('看车次'))||Math.random()<.35);
    if(near){

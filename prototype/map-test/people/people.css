@@ -180,7 +180,7 @@ dialog.kin.hearts{width:var(--kin-card);background:#fff2da}
 @keyframes kin-up{from{opacity:0;transform:translateY(6px)}}
 @keyframes kin-open{
   from{opacity:0;transform:translateY(13px) scale(.955)}
-  65%{opacity:1;transform:translateY(-2px) scale(1.005)}
+  65%{opacity:1;transform:translateY(-2px) scale(1)}
   to{transform:none}
 }
 @keyframes kin-fill{from{transform:scaleX(0)}}
@@ -201,3 +201,44 @@ dialog.kin.hearts{width:var(--kin-card);background:#fff2da}
 .story-choices.reply-choice button[aria-pressed=true]::after{content:"";position:absolute;bottom:5px;left:13%;width:74%;height:4px;background:#488369;transform:scaleX(var(--remaining,1));transform-origin:left}
 .story-choices.reply-choice button[aria-pressed=true] .bg::after{background:#d9f1cf}
 .contacts-panel.full.compact.stacked .contact-card.love-contact{grid-template-rows:20px auto 34px auto}
+
+/* Pin the modal to the visible house even if the window has spare space on one side. */
+dialog.kin{inset-inline:var(--kin-left,0) var(--kin-right,0);margin:auto}
+dialog.kin.album[open]{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.kin.album header,.kin-small .kin.album header{flex:none;margin:0}
+.album-scroll{padding:10px 12px 14px;overflow:auto;min-height:0;scrollbar-width:thin;overscroll-behavior:contain}
+.kin-small .album-scroll{padding-inline:8px}
+
+dialog.kin.romance-log{
+  --cut:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px));
+  border-radius:0;clip-path:var(--cut);border-color:#513449;
+  box-shadow:inset 0 0 0 3px #fffbdf,inset 0 -6px #ce9f85;
+}
+.kin.romance-log :is(canvas,button,.heart-stats,i,b){border-radius:0}
+.romance-log section{padding:0;gap:12px}
+.romance-log section canvas{width:48px;height:48px;border:0;box-shadow:0 2px #693f50,0 -2px #693f50,2px 0 #693f50,-2px 0 #693f50,0 4px #d6ad89}
+.romance-log .pixel-heart{
+  width:22px;height:18px;background:#c45061;
+  clip-path:polygon(0 22%,9% 22%,9% 0,36% 0,36% 11%,45% 11%,45% 22%,55% 22%,55% 11%,64% 11%,64% 0,91% 0,91% 22%,100% 22%,100% 55%,91% 55%,91% 66%,82% 66%,82% 77%,73% 77%,73% 88%,64% 88%,64% 100%,36% 100%,36% 88%,27% 88%,27% 77%,18% 77%,18% 66%,9% 66%,9% 55%,0 55%);
+}
+.romance-log h3,.romance-log>p{margin:7px 0}
+.romance-log .heart-stats{padding:6px 10px;background:#fff9ea}
+.romance-log article{
+  padding:5px 13px;margin-top:10px;background-color:#f3dfcd;
+  background-image:radial-gradient(#bd8d781f 1px,transparent 1px);background-size:6px 6px;
+  border:2px solid #c28f79;box-shadow:inset 0 2px #dfbca4;
+  max-height:36dvh;scrollbar-width:thin;overscroll-behavior:contain;
+}
+.romance-log article small{display:block;text-align:center;color:#735059;margin:7px auto}
+.romance-log article div{
+  position:relative;margin:12px 2px;max-width:84%;width:fit-content;
+  background:var(--bubble);padding:6px 9px;
+  box-shadow:0 2px #785768,0 -2px #785768,2px 0 #785768,-2px 0 #785768,0 4px #dab198,inset 0 2px #ffffff99;
+}
+.romance-log article .mine{margin-left:auto;--bubble:#d4edda}
+.romance-log article .theirs{--bubble:#fff9ea}
+.romance-log article div::before{
+  content:'';position:absolute;top:8px;left:-5px;width:6px;height:5px;background:var(--bubble);
+  box-shadow:-2px 0 #785768,0 2px #785768,0 -2px #785768;
+}
+.romance-log article .mine::before{left:auto;right:-5px;transform:scaleX(-1)}

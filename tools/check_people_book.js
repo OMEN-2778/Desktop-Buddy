@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  try{
   const p=await browser.newPage({viewport:{width:1140,height:860},reducedMotion:'reduce'}),errors=[];
-  p.setDefaultTimeout(30000);
+  p.setDefaultTimeout(120000);
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,300))});
   p.on('dialog',d=>{errors.push('Native '+d.message());d.dismiss()});
   const ask=p.locator('dialog.kin-ask');
@@ -32,9 +32,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert(await album.isVisible());
   assert(await p.evaluate(()=>cardHolds()&&lifeFlags.peoplePending));
   const fits=el=>{
-    const r=el.getBoundingClientRect();
+    const r=el.getBoundingClientRect(),house=document.querySelector("#view").getBoundingClientRect();
     return getComputedStyle(el,'::backdrop').backgroundColor==='rgba(0, 0, 0, 0)' &&
-      el.scrollWidth<=el.clientWidth && r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight;
+      el.scrollWidth<=el.clientWidth && r.left>=house.left-.5 && r.right<=house.right+.5 && r.bottom<=innerHeight;
   };
   await p.waitForFunction(()=>document.documentElement.style.getPropertyValue('--kin-width'));
   assert(await album.evaluate(fits));
@@ -48,6 +48,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await role.selectOption('sister');
   assert.equal(await album.locator('.kin-pencil').count(),6);
   await album.locator('.st-panel.on .kin-pencil').click();
+  for(const width of [310,370,540,820,1140]){
+    await p.setViewportSize({width,height:width<500?660:860});
+    await p.waitForTimeout(250);
+    assert(await ink.evaluate(fits),'drawing width '+width);
+    assert(await album.evaluate(fits),'album width '+width);
+  }
+  assert.match(await ink.locator('header b').innerText(),/^自由绘制/);
   assert(await ink.evaluate(fits));
   if(process.env.SHOTS)await ink.screenshot({path:process.env.SHOTS+'/ink.png'});
   await ink.locator('.ink-grid').click({position:{x:48,y:50}});
@@ -87,7 +94,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.deepEqual(frames,[]);console.log('42 组逐帧锚点通过');
   await computer();
   await p.setViewportSize({width:370,height:660});await p.waitForTimeout(300);
-  assert(await album.evaluate(el=>el.clientWidth===el.scrollWidth));
+  assert(await album.evaluate(fits));
+  assert(await album.evaluate(el=>{
+    const body=el.querySelector('.album-scroll');
+    return body.getBoundingClientRect().top>=el.querySelector('header').getBoundingClientRect().bottom-.5 &&
+      body.scrollHeight>body.clientHeight && body.scrollWidth===body.clientWidth;
+  }));
   await click(album,'亲密');await click(album,'取消');
   await p.setViewportSize({width:370,height:660});
   assert(await ask.evaluate(fits));

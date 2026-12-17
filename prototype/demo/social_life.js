@@ -29,9 +29,15 @@ function openSocialSheet(title){
 }
 socialSheet.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();if(!visitOffer.id&&!socialSheet.classList.contains('overnight-sheet'))closeSocialSheet();}if(e.key==='Tab'){const buttons=[...socialSheet.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);if(e.shiftKey&&i===0){e.preventDefault();buttons.at(-1).focus();}else if(!e.shiftKey&&i===buttons.length-1){e.preventDefault();buttons[0].focus();}}});
 function socialContent(sheet){const content=document.createElement('div');content.className='social-sheet-content';sheet.append(content);return content;}
-function addSocialMemory(c,title,text){
-  c.memories||=[];const last=c.memories.at(-1);if(last&&last.title===title&&Math.abs(last.t-sim.t)<60)return;
-  c.memories.push({t:sim.t,title,text});
+function memoryLines(said){
+  if(!Array.isArray(said))return;
+  return said.filter(line=>Array.isArray(line)&&typeof line[1]==='string')
+    .slice(-30).map(([who,text])=>[!!who,text.slice(0,500)]);
+}
+function addSocialMemory(c,title,text,said){
+  const dialogue=memoryLines(said);
+  c.memories||=[];const last=c.memories.at(-1);if(!dialogue?.length&&last&&last.title===title&&Math.abs(last.t-sim.t)<60)return;
+  c.memories.push({t:sim.t,title,text,dialogue});
 }
 function showSocialMemories(id){
   const c=socialState.contacts.find(c=>c.id===id);if(!c)return;
@@ -102,7 +108,7 @@ function socialCallDue(c){const gap=c.family?1440:c.affinity>90?600:c.affinity>=
 function socialLifeSnapshot(){return {homeSeed:friendHomeSeed,homes:friendHomes,friendVisit:friendVisitSnapshot(),friendOuting:friendOutingSnapshot(),heroPersonality:{...heroPersonality},heroPersonalityChosen,namePoolVersion:2,worldStyleVersion:2,world:socialState.world,archive:socialState.archive,decayDay:socialState.decayDay,nextVisit:socialState.nextVisit,guest:socialState.guest?{...socialState.guest,npc:undefined}:null};}
 function restoreSocialLife(data){
   restoreFriendHomes(data);
-  const memories=value=>Array.isArray(value)?value.filter(m=>m&&Number.isFinite(m.t)&&typeof m.title==='string'&&typeof m.text==='string').map(m=>({t:m.t,title:m.title.slice(0,100),text:m.text.slice(0,2000)})):[];
+  const memories=value=>Array.isArray(value)?value.filter(m=>m&&Number.isFinite(m.t)&&typeof m.title==='string'&&typeof m.text==='string').map(m=>({t:m.t,title:m.title.slice(0,100),text:m.text.slice(0,2000),dialogue:memoryLines(m.dialogue)})):[];
   socialState.world=makeSocialWorld();
   const worldData=new Map((Array.isArray(data?.world)?data.world:[]).filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string').map(p=>[p.id,p]));
   // Existing friends and archived memories keep their identities; only unmet people
@@ -240,7 +246,7 @@ function tickHomeVisit(dt){
   else if(sim.act==='host'&&sim.needs.hygiene<20){sim.player=false;startAct('bath');}
   if(!homeGuestCanTalk(g)){if(g.talk)g.talk.wait=Math.max(.5,g.talk.wait);return;}
   if(g.talk){const tk=g.talk;tk.wait-=dt;if(tk.wait>0)return;
-    if(tk.i>=tk.lines.length){g.count++;finishContactTalk(c.id,'visit-chat');log(`和${contactName(c)}在家聊起「${tk.title}」。`,null,tk.said);addSocialMemory(c,tk.title,`${contactName(c)}来家里时，${tk.said.map(([,s])=>s).join(' ')}`);g.talk=null;g.next=realClock+4+Math.random()*6;return;}
+    if(tk.i>=tk.lines.length){g.count++;finishContactTalk(c.id,'visit-chat');log(`和${contactName(c)}在家聊起「${tk.title}」。`,null,tk.said);addSocialMemory(c,tk.title,`${contactName(c)}来家里时，${tk.said.map(([,s])=>s).join(' ')}`,tk.said);g.talk=null;g.next=realClock+4+Math.random()*6;return;}
     const raw=tk.lines[tk.i++],other=raw.startsWith('>'),text=fill(raw.replace(/^>/,''),{主角:nameOf(),朋友:contactName(c)});if(other)homeGuestSay(text,c);else showSay(text);tk.said.push([other?contactName(c)+'：':'',text]);g.said.push([other?contactName(c)+'：':'',text]);tk.wait=3+text.length*.04;return;
   }
   if(realClock<g.next)return;g.usedTalks||=[];g.usedEvents||=[];

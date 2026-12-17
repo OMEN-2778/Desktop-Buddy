@@ -160,6 +160,15 @@ const loveMoments=(()=>{
    if(group.length<2)return [];
    return l.partner()===c?steady:l.partner()||group[0]!==c?later:earlier;
  }
+ const all=[...phone,...text,...call,...dating,...visits,...away,...fights,...Object.values(dates).flat(),...invites,...gifts,...sweet,...earlier,...later,...steady];
+ function savedTurns(memory){
+   for(const [question,a,x,b,y] of all){
+     if(memory.title!==question)continue;
+     for(const [reply,end] of [[a,x],[b,y]]){
+       if(memory.text===reply+'　'+end)return [[true,question],[false,reply],[true,end]];
+     }
+   }
+ }
  let speech,speaker;
  function eligible(c){
    const l=window.loveBook;
@@ -187,7 +196,7 @@ const loveMoments=(()=>{
    if(kind==='visit'&&!visit)return false;
    const pool=initiative||(date?dates[place]:r.fight?fights:visit?(place==='missYou'?[visits[1]]:visits):[
      ...phone,...(kind==='call'?call:text),...(r.stage==='dating'?dating:[]),...(loveTrips[sim.place]?away:[])]);
-   const seen=r.seen.moments||[],all=[...phone,...text,...call,...dating,...visits,...away,...fights,...Object.values(dates).flat(),...invites,...gifts,...sweet,...earlier,...later,...steady];
+   const seen=r.seen.moments||[];
    const available=pool.filter(row=>!seen.includes(all.indexOf(row)));
    const row=available.length?pick(available):all[seen.find(i=>pool.includes(all[i]))];
    const [question,a,x,b,y,delta]=row;
@@ -226,7 +235,7 @@ const loveMoments=(()=>{
      contactsSig='';c.lastContact=sim.t;
      const reply=i?b:a,end=i?y:x;
      addMood('reply_'+mood,{words:false,diary:false});
-     addSocialMemory(c,question,reply+'　'+end);
+     addSocialMemory(c,question,reply+'　'+end,[[true,question],[false,reply],[true,end]]);
      log((date?'约会 · ':kind==='call'?'电话 · ':'消息 · ')+name,null,[[name+'：',question],['',reply],[name+'：',end]]);
      if(!invited&&(!dest||i))showSay(end,name+'：',c,date?null:kind==='call'?'call':'text');
      gameAudio.sound('ui-message',.4);
@@ -270,5 +279,5 @@ const loveMoments=(()=>{
    const n=hour()<11?0:hour()<17?2:4;
    return [...incidents.slice(n,n+2),...incidents.slice(6)].map(row=>row.join('|').trim());
  }
- return {eligible,show,cards,canVisit};
+ return {eligible,show,cards,canVisit,savedTurns};
 })();

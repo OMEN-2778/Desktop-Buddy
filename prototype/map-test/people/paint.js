@@ -5,7 +5,7 @@ window.paintBuddy=function(part,person,apply){
   const accessory=part==='acc';
   const modal=document.createElement('dialog');
   modal.className='kin ink';
-  modal.innerHTML=`<header><b>绣线工房　/　${parts[part]}</b><button data-act="exit">取消</button><button class="mint" data-act="save">穿上</button></header>
+  modal.innerHTML=`<header><b>自由绘制 · ${parts[part]}</b><button data-act="exit">取消</button><button class="mint" data-act="save">穿上</button></header>
   <section class="ink-body"><div><nav><button data-view="front">正面</button><button data-view="back">背面</button><button data-view="sit">坐姿</button></nav>
   <canvas class="ink-grid" aria-label="逐格绘制"></canvas></div>
   <aside><div class="ink-mirror"><canvas width="20" height="28"></canvas><canvas width="20" height="28"></canvas></div>

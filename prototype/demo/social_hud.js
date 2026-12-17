@@ -152,8 +152,9 @@ function placeContactActions(){
   const buttons=[...contactActions.children],edgeX=Math.max(...buttons.map(b=>Math.abs(parseFloat(b.style.getPropertyValue('--x')))+b.offsetWidth/2))+8;
   const r=card.getBoundingClientRect(),viewportWidth=document.documentElement.clientWidth,x=Math.max(edgeX,Math.min(viewportWidth-edgeX,r.x+r.width/2)),y=Math.max(100,Math.min(innerHeight-100,r.y+r.height/2));
   if(contactActions.classList.contains('court-menu')){
-    const dx=contactActions.offsetWidth/2+8,dy=contactActions.offsetHeight/2+8;
-    contactActions.style.left=Math.max(dx,Math.min(viewportWidth-dx,r.x+r.width/2))+'px';
+    const bounds=view.getBoundingClientRect();
+    const dx=contactActions.offsetWidth/2,dy=contactActions.offsetHeight/2+8;
+    contactActions.style.left=Math.max(Math.max(8,bounds.left)+dx,Math.min(Math.min(viewportWidth-8,bounds.right)-dx,r.x+r.width/2))+'px';
     contactActions.style.top=Math.max(dy,Math.min(innerHeight-dy,r.y+r.height/2))+'px';
     return;
   }
@@ -210,7 +211,7 @@ function startContactTalk(id,kind='text',incoming=false){
   remoteSocial={item,i:0,wait:.5,said:[]};log(item.talk.start);
   return true;
 }
-function finishContactTalk(id,kind,how){
+function finishContactTalk(id,kind,how,said){
   const c=socialState.contacts.find(c=>c.id===id);if(!c)return;
   window.loveBook?.completed(c);
   const day=Math.floor(sim.t/1440);if(c.gainDay!==day){c.gainDay=day;c.dailyGain=0;}
@@ -221,7 +222,7 @@ function finishContactTalk(id,kind,how){
   c.affinity=Math.max(1,clamp(c.affinity+gain));c.dailyGain=(c.dailyGain||0)+Math.max(0,gain);c.lastContact=sim.t;c.contactCounts||={};c.contactCounts[kind]=(c.contactCounts[kind]||0)+1;discoverPersonality(c,c.affinity-before);if(c.affinity>before)showFriendshipGain(c,c.affinity-before);
   if(kind==='video'||kind==='meet'||kind==='visit'){c.forgotten=false;c.lastSeen=sim.t;}
   if(previous!==contactRelation(c)){const message=`和${contactName(c)}从${previous}成为了${contactRelation(c)}。`;log(message);addSocialMemory(c,'关系更近了一步',message);}
-  if(['text','call','video'].includes(kind))addSocialMemory(c,{text:'互发消息',call:'通了电话',video:'视频见面'}[kind],`和${contactName(c)}聊起「${c.lastTopic||'彼此的近况'}」。`);
+  if(['text','call','video'].includes(kind))addSocialMemory(c,{text:'互发消息',call:'通了电话',video:'视频见面'}[kind],`和${contactName(c)}聊起「${c.lastTopic||'彼此的近况'}」。`,said);
   sim.needs.social=clamp(sim.needs.social+(kind==='text'?5:10));applyNeedConsequences();contactsSig='';if(moodrow.classList.contains('contacts-open'))fillContacts();
 }
 function canReceiveCall(){return !document.querySelector('dialog.kin[open]')&&!storyLocked()&&!friendVisit&&!friendHousePreview&&ringOf!=='outing'&&!asleep()&&sim.mode!=='down'&&!wiping&&!guideOn&&!card&&!wardrobeOpen&&!socialBusy()&&!socialDialogHolds()&&!homeVisitActive();}
@@ -331,7 +332,7 @@ function tickSocial(dt,now){
     session.wait-=dt;if(session.wait>0)return;
     const tk=session.item.talk;
     if(session.i>=tk.lines.length){
-      log(fill(tk.end,session.item.vars),null,session.said);if(tk.id)addMood(tk.id,{vars:session.item.vars,diary:false,words:false});if(session.romance)session.romance();else if(session.item.how!=='gift')finishContactTalk(session.item.contactId,tk.kind,session.item.how);remoteSocial=null;return;
+      log(fill(tk.end,session.item.vars),null,session.said);if(tk.id)addMood(tk.id,{vars:session.item.vars,diary:false,words:false});if(session.romance)session.romance();else if(session.item.how!=='gift')finishContactTalk(session.item.contactId,tk.kind,session.item.how,session.said);remoteSocial=null;return;
     }
     const raw=tk.lines[session.i++],other=raw.startsWith('>'),text=fill(other?raw.slice(1).trim():raw,session.item.vars),who=other?`${tk.name}：`:'';
     showSay(text,who,socialState.contacts.find(c=>c.id===session.item.contactId),tk.kind);session.said.push([who,text]);session.wait=Math.min(4.6,Math.max(2.6,1.4+(who+text).length*.13));

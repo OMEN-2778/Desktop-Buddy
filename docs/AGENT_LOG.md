@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-17 · Codex · 浪漫总览聊天记录
+- 像素聊天气泡按时间显示，保存对话角色，兼容旧摘要。窗口限制在小屋内，命运重来器标题下滚动，绘制标题改为自由绘制。
+- 正式构建 Chromium 通过 check_love、check_people_book、check_love_choices 和存档往返，测 310–1140px 五档。未实测原生端。
+
 ## 2026-12-16 · Codex · 主动邀约与关系追问
 - 恋爱选择复用主线气泡，保留倒计时。来电称呼、主动约会、平板礼物、情话及多人关系追问已接入。
 - 修复带 seen 数组的关系读档。正式页 Chromium 验证超时、邀约、库存、多人追问与来电称呼，未实测原生端。

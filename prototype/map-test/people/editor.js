@@ -40,9 +40,15 @@ function kinAsk(title,message,action,discard=false){
 window.peopleBook=(()=>{
   // The map test page keeps the desktop viewport for the house and guide.
   function sizeDialogs(){
-    const ratio=matchMedia('(pointer:coarse)').matches?Math.max(1,innerWidth/Math.max(screen.width,320)):1;
+    const preferred=matchMedia('(pointer:coarse)').matches?Math.max(1,innerWidth/Math.max(screen.width,320)):1;
     const root=document.documentElement, house=document.getElementById('view');
-    const width=Math.min(innerWidth-16,Math.max(320*ratio,house?.getBoundingClientRect().width||innerWidth));
+    const rect=house?.getBoundingClientRect();
+    const left=rect?.width?Math.max(8,Math.ceil(rect.left)):8;
+    const right=rect?.width?Math.min(root.clientWidth-8,Math.floor(rect.right)):root.clientWidth-8;
+    const width=Math.max(1,right-left);
+    const ratio=Math.min(preferred,width/340);
+    root.style.setProperty('--kin-left',left/ratio+'px');
+    root.style.setProperty('--kin-right',(innerWidth-right)/ratio+'px');
     root.style.setProperty('--kin-scale',String(ratio));
     root.style.setProperty('--kin-width',Math.floor(width/ratio)+'px');
     root.style.setProperty('--kin-fit',Math.floor(width)+'px');
@@ -83,8 +89,8 @@ window.peopleBook=(()=>{
     const modal=document.createElement('dialog');
     modal.className='kin album';modal.setAttribute('aria-label','命运重来器');
     modal.innerHTML=`<header><b>命运重来器</b><small>亲友册</small><button data-act="backup">备份存档</button><button data-act="cancel">${first?'沿用原设定':'取消'}</button><button class="mint" data-act="done">完成</button></header>
-    <div class="kin-index"></div><div class="kin-main"><div class="kin-studio"></div><aside class="kin-bio"></aside></div><div class="kin-traits kin-bio"></div>
-    <footer><output></output><button data-act="remove">移出草稿</button></footer>`;
+    <div class="album-scroll"><div class="kin-index"></div><div class="kin-main"><div class="kin-studio"></div><aside class="kin-bio"></aside></div><div class="kin-traits kin-bio"></div>
+    <footer><output></output><button data-act="remove">移出草稿</button></footer></div>`;
     document.body.append(modal);
     const $=s=>modal.querySelector(s),index=$('.kin-index'),bio=$('.kin-bio'),notice=$('output');
     const people=sortedContacts().filter(c=>c.family||c.kin||(!c.child&&!c.id.startsWith('bay_')&&c.id!=='autumn_jian')).map(c=>({
