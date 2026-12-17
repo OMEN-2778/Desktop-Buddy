@@ -242,12 +242,38 @@ fn open_save_dir(app: AppHandle) -> Result<(), String> {
 /// non-resizable window, so it's unlocked for the moment of the resize.
 static SHOWN: AtomicBool = AtomicBool::new(false);
 static DRAGGING: AtomicBool = AtomicBool::new(false);
+#[cfg(not(target_os = "macos"))]
+static FIT_GENERATION: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 #[tauri::command]
 /// All in physical (screen) pixels, converted by the page with its own
 /// devicePixelRatio, which can differ from the window's scale factor.
 fn fit_window(window: WebviewWindow, width: f64, height: f64, dx: Option<f64>, dy: Option<f64>) -> Result<(f64, f64), String> {
     if DRAGGING.load(Ordering::SeqCst) { return Ok((0.0, 0.0)); }
+    // A prior fit's delayed relock must not interrupt a newer resize.
+    #[cfg(not(target_os = "macos"))]
+    let generation = FIT_GENERATION.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
+    #[cfg(not(target_os = "macos"))]
+    let _ = window.set_resizable(true);
+    let sf = window.scale_factor().unwrap_or(1.0);
+    let result = window.set_size(PhysicalSize::new(
+        width.max(200.0 * sf).round() as u32,
+        height.max(150.0 * sf).round() as u32,
+    ));
+    #[cfg(not(target_os = "macos"))]
+    {
+        let window = window.clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(150));
+            let target = window.clone();
+            let _ = window.run_on_main_thread(move || {
+                if FIT_GENERATION.load(Ordering::SeqCst) == generation {
+                    let _ = target.set_resizable(false);
+                }
+            });
+        });
+    }
+    result.map_err(|e| e.to_string())?;
     // dy > 0: the page made room above the house (造型室, diary list), dx > 0
     // to its left (the pick-a-thing panel) — move the window up / left as
     // much so the house stays put on screen, but not past the screen's edge;
@@ -263,24 +289,17 @@ fn fit_window(window: WebviewWindow, width: f64, height: f64, dx: Option<f64>, d
                 if dx > 0.0 { x = x.max(wa.x.min(pos.x)); }
                 if dy > 0.0 { y = y.max(wa.y.min(pos.y)); }
             }
-            moved_x = (pos.x - x) as f64;
-            moved_y = (pos.y - y) as f64;
-            let _ = window.set_position(PhysicalPosition::new(x, y));
+            if window.set_position(PhysicalPosition::new(x, y)).is_ok() {
+                moved_x = (pos.x - x) as f64;
+                moved_y = (pos.y - y) as f64;
+            }
         }
     }
-    // macOS resizes a fixed-size window fine, and flipping the style mask of a
-    // borderless see-through window there is asking for trouble
-    #[cfg(not(target_os = "macos"))]
-    let _ = window.set_resizable(true);
-    let sf = window.scale_factor().unwrap_or(1.0);
-    let done = window.set_size(PhysicalSize::new((width.max(200.0 * sf)).round() as u32, (height.max(150.0 * sf)).round() as u32));
     let first = !SHOWN.swap(true, Ordering::SeqCst);
-    // lock it again (and show it, the first time) once the new size has gone through
-    thread::spawn(move || {
-        thread::sleep(Duration::from_millis(150));
-        #[cfg(not(target_os = "macos"))]
-        let _ = window.set_resizable(false);
-        if first {
+    if first {
+        let window = window.clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(150));
             // back where it was before an update restarted it, else centred
             let app = window.app_handle();
             let mut config = read_config(app);
@@ -296,9 +315,9 @@ fn fit_window(window: WebviewWindow, width: f64, height: f64, dx: Option<f64>, d
             }
             let _ = window.show();
             let _ = window.set_focus();
-        }
-    });
-    done.map(|_| (moved_x, moved_y)).map_err(|e| e.to_string())
+        });
+    }
+    Ok((moved_x, moved_y))
 }
 
 /// Centred in the screen's work area, but never with the bottom (the house)

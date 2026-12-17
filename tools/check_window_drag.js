@@ -9,16 +9,19 @@ const end = source.indexOf('if (TAURI) {\n  const ro = new ResizeObserver', star
 assert.ok(start > 0 && end > start, 'Desktop bridge source not found');
 
 function harness() {
-  const calls = [], frames = [], intervals = [], events = new Map();
+  const calls = [], frames = [], intervals = [], timers = [], events = new Map();
   const box = { left: 10, top: 700, right: 350, bottom: 960 };
   const anchor = { left: 10, top: 700 };
-  let finishDrag, failDrag, cursor = [20, 720];
+  let finishDrag, failDrag, fitFailure, cursor = [20, 720];
   const fake = { getBoundingClientRect: () => ({ ...box }), addEventListener() {} };
   const context = vm.createContext({
     TAURI: { core: { invoke(name, args) {
       calls.push({ name, args });
       if (name === 'start_drag') return new Promise((resolve, reject) => { finishDrag = resolve; failDrag = reject; });
-      if (name === 'fit_window') return Promise.resolve([args.dx, args.dy]);
+      if (name === 'fit_window') {
+        if (fitFailure) { fitFailure = false; return Promise.reject(new Error('resize refused')); }
+        return Promise.resolve([args.dx, args.dy]);
+      }
       if (name === 'cursor_in_window') return Promise.resolve(cursor);
       return Promise.resolve();
     } } },
@@ -36,11 +39,11 @@ function harness() {
     getComputedStyle: () => ({ paddingLeft: '0', paddingRight: '0', paddingTop: '700', paddingBottom: '0' }),
     setPop: { hidden: true }, guideEl: { hidden: true },
     moodrow: { getBoundingClientRect: () => ({ ...anchor }) },
-    setInterval: fn => intervals.push(fn), requestAnimationFrame: fn => frames.push(fn),
+    setTimeout: fn => timers.push(fn), setInterval: fn => intervals.push(fn), requestAnimationFrame: fn => frames.push(fn),
     view: fake, skyHit: {}, moodHover() {}, listOpen: false,
   });
   vm.runInContext(source.slice(start, end), context);
-  return { calls, box, anchor, frames, intervals, events,
+  return { calls, box, anchor, frames, intervals, timers, events, rejectFit: () => { fitFailure = true; },
     run: code => vm.runInContext(code, context),
     finish: () => finishDrag(), fail: () => failDrag(Error('native drag interrupted')),
     fits: () => calls.filter(c => c.name === 'fit_window'),
@@ -109,6 +112,25 @@ function harness() {
     fire('pointerdown', ev(on('.audio-volume'), 0)); fire('pointermove', ev(on('.audio-volume'), 30));
     assert.equal(u.calls.filter(c => c.name === 'start_drag').length, n, 'Volume slider dragged the window');
   }
+  {
+    const u = harness();
+    u.rejectFit();
+    u.run('fitWindow()');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(u.timers.length, 1, 'Failed resize did not schedule a retry');
+    u.timers.shift()();
+    assert.equal(u.fits().length, 2, 'Retry skipped the failed window size');
+    assert.equal(u.fits()[1].args.width, u.fits()[0].args.width);
+    u.run('window.devicePixelRatio=1.25;fitWindow()');
+    assert.equal(u.fits()[2].args.width, Math.ceil(u.fits()[1].args.width * 1.25));
+    u.rejectFit();
+    u.run('window.devicePixelRatio=1.5;fitWindow()');
+    await new Promise(resolve => setImmediate(resolve));
+    u.run('window.devicePixelRatio=2;fitWindow()');
+    u.timers.shift()();
+    assert.equal(u.fits().length, 5, 'An obsolete resize triggered another request');
+  }
+  console.log('PASS: window resize retry and physical DPI cache.');
   console.log('PASS: UI presses tell clicks from drags; slider excluded. ');
   console.log('PASS: all 4 scales defer/coalesce window resizing during drag, preserve both position axes, restore click-through/release state, prevent duplicate drags and recover from interruption.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

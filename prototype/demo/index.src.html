@@ -1140,7 +1140,7 @@ function fit() {
   if (TAURI || friendHousePreview || wardrobeOpen || diaryOn || (typeof guideOn !== "undefined" && guideOn)) { if (studio) studio.refit(); makeRoom(); }   // studio is made at boot: a save restored outdoors arrives before it (player crash, 0.2.1)
   if (pickOn) fitPicker();                          // (fit runs only after the page has loaded)   // what's open above the house got a new size
   fitPetPanel();
-  if (TAURI) { fitWindow(); requestAnimationFrame(fitWindow); }   // the app window starts hidden: no frames until it's sized
+  if (TAURI) { fitWindow(); requestAnimationFrame(() => fitWindow()); }   // the app window starts hidden: no frames until it's sized
 }
 
 function baseActivityFrame(ms) {
@@ -5529,7 +5529,8 @@ let lastVB = null;
 // the house's bottom as laid out, without a running slide of the widget (its transform would fool the window)
 function viewBottomLaid() { const w = document.getElementById("widget"), t = getComputedStyle(w).transform; let ty = 0; if (t && t !== "none") { try { ty = new DOMMatrixReadOnly(t).m42; } catch (e) { } } return view.getBoundingClientRect().bottom - ty; }
 let desktopDragging = false, desktopFitPending = false;
-function fitWindow() {
+let desktopFitRequest = 0;
+function fitWindow(retry = false) {
   if (!TAURI) return;
   if (desktopDragging) { desktopFitPending = true; return; }
   const w = document.getElementById("widget"), desk = document.querySelector(".desk"), cs = getComputedStyle(desk);
@@ -5552,16 +5553,29 @@ function fitWindow() {
   lastTop = top; lastVB = vb; lastLeft = left;
   if (dy < 0) dy = -Math.min(-dy, lifted);
   if (dx < 0) dx = -Math.min(-dx, shifted);
-  if (`${width}x${height}` === lastWin && !dy && !dx) return;
-  lastWin = `${width}x${height}`;
-  // in screen pixels by the PAGE's own pixel ratio: the app's idea of the
-  // display scale can differ from the web view's (Windows text size, a
-  // scaling change without signing out), and the window then came out
-  // smaller than the page, cut off right and bottom (a player's report)
+  // Cache physical dimensions so a DPI change is also part of the request.
   const dpr = window.devicePixelRatio || 1;
-  TAURI.core.invoke("fit_window", { width: Math.ceil(width * dpr), height: Math.ceil(height * dpr), dx: dx * dpr, dy: dy * dpr })
-    .then(m => { const [mx, my] = Array.isArray(m) ? m : [0, +m || 0]; shifted = Math.max(0, shifted + mx / dpr); lifted = Math.max(0, lifted + my / dpr); })
-    .catch(e => TAURI.core.invoke("log_js", { message: `fit_window: ${e}` }));
+  const size = { width: Math.ceil(width * dpr), height: Math.ceil(height * dpr) };
+  const key = `${size.width}x${size.height}`;
+  if (key === lastWin && !dy && !dx) return;
+  lastWin = key;
+  const request = ++desktopFitRequest;
+  TAURI.core.invoke("fit_window", { ...size, dx: dx * dpr, dy: dy * dpr })
+    .then(m => {
+      const [mx, my] = Array.isArray(m) ? m : [0, +m || 0];
+      shifted = Math.max(0, shifted + mx / dpr);
+      lifted = Math.max(0, lifted + my / dpr);
+    })
+    .catch(e => {
+      TAURI.core.invoke("log_js", { message: `fit_window ${key}: ${e}` }).catch(() => {});
+      if (request !== desktopFitRequest) return;
+      if (retry) { lastWin = ""; return; }
+      setTimeout(() => {
+        if (request !== desktopFitRequest) return;
+        lastWin = "";
+        fitWindow(true);
+      }, 180);
+    });
 }
 // Moving the window (it has no title bar): press on the time bar, or on the
 // house's walls or floor (not on her or a piece of furniture) and move a
@@ -5586,7 +5600,7 @@ async function dragWindow() {
       // the newly chosen screen position back to an old layout anchor.
       const mr = moodrow.getBoundingClientRect();
       lastTop = mr.top; lastLeft = mr.left; lastVB = viewBottomLaid(); lastWin = "";
-      requestAnimationFrame(fitWindow);
+      requestAnimationFrame(() => fitWindow());
     }
   }
 }
