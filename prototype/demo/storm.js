@@ -64,7 +64,7 @@ function drawStorm(ctx,interior=null){
     // At home, light comes through windows instead of whitening the whole room.
     if(!home){ctx.fillStyle=`rgba(255,255,255,${flash})`;ctx.fillRect(0,0,W,height);}
     if(home)for(const[id,win]of Object.entries(windows)){
-      if(states[id]==='drawn')continue;
+      if(shadeDrawn(states[id]))continue;
       const m=states[id]==='open'&&win.open?win.open:win.closed;
       if(!m)continue;
       const x=win.x+m.w/2,y=win.y+m.h/2;

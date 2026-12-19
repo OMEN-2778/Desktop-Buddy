@@ -58,7 +58,7 @@
 .contact-traits { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:2px; align-items:center; min-width:0; }
 .contact-traits[hidden] { display:none; }
 .contact-traits span { padding:1px 1px; background:var(--ring); color:var(--muted); font-size: calc(12px * var(--fs, 1)); line-height:16px; white-space:nowrap; clip-path:var(--hud-trait-clip); }
-.affinity { grid-column:1/-1; grid-row:3; height:10px; padding:2px; background:var(--ring); clip-path:var(--hud-meter-clip); overflow:hidden; }
+.affinity { grid-column:1/-1; grid-row:3; height:10px; padding:2px; background:#dfdce5; clip-path:var(--hud-meter-clip); overflow:hidden; }
 .affinity i { display:block; height:100%; width:calc(var(--affinity)*1%); background:var(--need-ok); clip-path:var(--hud-meter-in); box-shadow:inset 0 2px 0 #ffffff55; }
 .contact-actions { position:fixed; z-index:60; width:0; height:0; opacity:0; visibility:hidden; transition:opacity .15s,visibility 0s .25s; }
 .contact-actions.on { visibility:visible; opacity:1; transition-delay:0s; }
@@ -264,3 +264,53 @@
   border:1px solid var(--edge); border-radius:6px; background:var(--panel); color:var(--ink);
   overflow-wrap:anywhere; text-align:center; font-size:14px;
 }
+
+/* Offset the two HUD rows without moving the house or the native drag anchor. */
+html:not(.m) .house-col > :is(.moodrow,.status-row){
+ top:calc(-1 * var(--festival-space,0px));
+ transition:top .46s cubic-bezier(.22,.91,.3,1.08);
+}
+html:not(.m) .house-col > .studio-slot{
+ bottom:calc(100% + var(--row-h,42px) + 20px + var(--festival-space,0px));
+}
+.split-hud .status-row{width:calc(50% - 8px);margin-left:auto}
+.split-hud .mood-talk{margin-right:calc(50% + 8px)}
+.split-hud .peer-hud{right:calc(50% + 8px)}
+.split-hud .diary{top:2px;left:calc(50% + 70px)}
+.split-hud .diary.open{width:calc(50% - 70px);transition-timing-function:ease,ease,var(--hud-settle),var(--hud-settle)}
+.split-hud .settings{left:calc(50% + 70px)}
+.split-hud .set-pop{width:clamp(340px,calc(var(--house-w) / 2 - 128px),440px)}
+.stack-settings .set-pop{position:absolute;bottom:56px;right:calc(118px - var(--house-w) / 2);width:calc(var(--house-w) / 2 - 8px)}
+.split-hud .moodrow.setting :is(.mood-talk,.peer-hud){opacity:1}
+.split-hud .moodrow.contacts-open + .status-row{pointer-events:none;visibility:hidden}
+@media(prefers-reduced-motion:reduce){
+ html:not(.m) .house-col > :is(.moodrow,.status-row){transition:none}
+}
+
+.save-receipt:not([hidden]){
+ position:absolute;z-index:64;left:50%;translate:-50% 0;pointer-events:none;
+ width:max-content;max-width:96%;box-sizing:border-box;padding:9px 18px 10px 44px;
+ background:#fff7dd;color:#524058;clip-path:var(--clip-btn);font:bold 14px/20px var(--font);
+ overflow-wrap:anywhere;box-shadow:inset 0 -3px #d8bc92;
+}
+.save-receipt::before,.save-receipt::after{content:"";position:absolute}
+.save-receipt::before{
+ left:13px;top:9px;width:20px;height:20px;background:#75618e;
+ clip-path:polygon(0 0,85% 0,85% 15%,100% 15%,100% 100%,0 100%);
+}
+.save-receipt::after{left:17px;top:11px;width:10px;height:5px;background:#fff2ce;box-shadow:1px 9px #fff2ce,1px 11px #fff2ce}
+.save-receipt[data-state=done]{background:#f0ffdd;color:#35594e;box-shadow:inset 0 -3px #afd6a9}
+.save-receipt[data-state=done]::before{background:#459577;clip-path:polygon(0 44%,20% 44%,20% 60%,36% 60%,36% 44%,52% 44%,52% 28%,68% 28%,68% 12%,88% 12%,88% 36%,72% 36%,72% 52%,56% 52%,56% 68%,40% 68%,40% 84%,20% 84%,20% 68%,0 68%)}
+.save-receipt[data-state=done]::after{left:10px;top:8px;width:4px;height:4px;background:#e9b052;box-shadow:22px 18px #e9b052,24px -2px #75bc94}
+.save-receipt[data-state=error]{background:#ffe6db;color:#893e46;box-shadow:inset 0 -3px #e3a397}
+.save-receipt[data-state=error]::before{background:#b5514e}
+.save-receipt[data-state=error]::after{left:21px;top:12px;width:4px;height:14px;background:linear-gradient(#fff2ce 8px,transparent 8px 10px,#fff2ce 10px)}
+@media(prefers-reduced-motion:no-preference){
+ .save-receipt[data-state=writing]::before{animation:save-pulse .55s steps(3) infinite alternate}
+ .save-receipt[data-state=done]{animation:save-pop .42s cubic-bezier(.19,1.56,.38,1),save-away .24s ease-in 1.96s forwards}
+ .save-receipt[data-state=done]::after{animation:save-spark .72s ease-out forwards}
+}
+@keyframes save-pulse{to{opacity:.42}}
+@keyframes save-pop{from{opacity:0;transform:translateY(7px) scale(.84)}}
+@keyframes save-spark{from{transform:translate(10px,8px) scale(.1)}to{transform:translate(-3px,-3px) scale(1.3);opacity:0}}
+@keyframes save-away{to{opacity:0;transform:translateY(-5px)}}

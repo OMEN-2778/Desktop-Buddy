@@ -10,7 +10,7 @@ window.loveBook=(()=>{
  function set(c,stage,mode='auto'){
    if(!allowed(c)){delete c.love;return;}
    if(stage==='dating'&&partner()&&partner()!==c)return;
-   if(c.love?.stage!==stage)c.love={stage,since:sim.t,trust:stage==='dating'?60:20,points:({dating:80,both:40,crush:20,secret:15,ex:10})[stage]||0,questions:c.love?.questions||0,seen:{},history:c.love?.history||[],spark:0};
+   if(c.love?.stage!==stage)c.love={stage,since:sim.t,trust:stage==='dating'?60:20,points:({dating:80,both:40,crush:20,secret:15,ex:10})[stage]||0,questions:c.love?.questions||0,seen:{},history:c.love?.history||[],spark:0,asked:false,fight:false,declined:false};
    c.love.style=mode;contactsSig='';
  }
  function restore(c,s){
@@ -198,7 +198,7 @@ window.loveBook=(()=>{
  }
  function open(id){
    const c=socialState.contacts.find(x=>x.id===id);
-   if(!allowed(c)||storyLocked()||card||wiping||asleep()||remoteSocial||phoneCall.phase!=='idle'||document.querySelector('dialog[open]')){showHint('稍后再聊吧。');return;}
+   if(!allowed(c)||storyLocked()||card||wiping||asleep()||(remoteSocial&&!automaticRemote())||phoneCall.phase!=='idle'||document.querySelector('dialog[open]')){showHint('稍后再聊吧。');return;}
    if(!c.love)set(c,'none');
    const box=document.createElement('dialog');box.className='kin hearts romance-log';
    box.innerHTML='<header><b>浪漫总览</b><button>关闭</button></header><section><canvas width="40" height="40"></canvas><i class="pixel-heart" aria-hidden="true"></i><canvas width="40" height="40"></canvas></section><h3></h3><div class="heart-stats"></div><p></p><nav></nav><article aria-label="聊天记录" tabindex="0"></article>';
@@ -329,7 +329,8 @@ window.loveBook=(()=>{
    const c=socialState.contacts.find(x=>x.id===id);
    if(!allowed(c)||!['love','moreLove'].some(p=>menu(c,p).some(([a])=>a==='heart-'+key)))return;
    const near=contactWithHero(id)&&!loveTrips[sim.place];
-   if(card||remoteSocial||storyLocked()||wiping||asleep()||sim.mode==='down'||phoneCall.phase!=='idle'||(!near&&contactTalkUnavailable(true)))return showHint('等忙完再聊吧。');
+   if(card||(remoteSocial&&!automaticRemote())||storyLocked()||wiping||asleep()||sim.mode==='down'||phoneCall.phase!=='idle'||(!near&&contactTalkUnavailable(true)))return showHint('等忙完再聊吧。');
+   if(near||key==='confess')yieldAmbientSpeech();
    if(key==='confess')return confess(c);
    if(!c.love)set(c,'none');
    const r=c.love,[title,min,gain,rows]=courtTalk.actions[key],type=style(c);

@@ -47,3 +47,24 @@ clip-path:polygon(0 12px,2px 12px,2px 8px,4px 8px,4px 4px,8px 4px,8px 2px,12px 2
 @media(prefers-reduced-motion:reduce){
  .social-sheet.ios-out,.social-sheet.ios-keep,.social-sheet .ios-swap,.contact-actions.court-menu,.contact-actions.court-menu button,.kin[open],.kin[open] *{animation:none!important;transition:none!important}
 }
+
+/* Carry the guide palette into the everyday pickers and wardrobe. */
+#studio,.picker:not(.infei-ui){
+ --edge:#896079;--title:#805066;--ink:#503748;--muted:#73596a;--panel:#fff5e2;--panel-2:#f4e3d0;
+ --shadow:#ba948a;--bevel-lo:#d6af9b;--accent:#52796e;--accent-soft:#cae7d6;--accent-ink:#fffdf2;
+ background:#fff5e2;box-shadow:inset 0 0 0 3px #78556a;
+ clip-path:var(--hud-panel-clip);
+}
+#studio .st-title,.picker:not(.infei-ui) .pk-head{background:#805066;box-shadow:inset 0 -3px #693e55,inset 0 3px #ac7580}
+#studio :is(.st-thumbs button,.st-tabs button,.st-chips button),.picker:not(.infei-ui) .pk-item,.picker:not(.infei-ui) .pk-head .rand{
+ border:2px solid transparent;border-image:var(--px-cream);background:none;box-shadow:none;clip-path:none;color:#604553;image-rendering:pixelated;
+}
+#studio :is(.st-thumbs,.st-tabs,.st-chips) button[aria-pressed=true],.picker:not(.infei-ui) .pk-item:hover{border-image:var(--px-mint);color:#285b4c}
+#studio :is(.st-tabs,.st-thumbs,.st-chips) button::before,#studio :is(.st-tabs,.st-thumbs,.st-chips) button::after{display:none}
+#studio .st-thumb span{font-weight:600}
+#studio .st-panel[data-tab="acc"] .st-thumbs{grid-template-columns:repeat(auto-fill,minmax(max(72px,calc(5 * var(--ui-font-caption,11px) + 14px)),1fr))}
+#studio .st-tabs,.picker .pk-group{color:#794660}
+@media(prefers-reduced-motion:no-preference){
+ #studio .st-thumb,.picker .pk-item{transition:transform 180ms var(--ui-spring)}
+ #studio .st-thumb:hover,.picker .pk-item:hover{transform:translateY(-2px)}
+}

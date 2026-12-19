@@ -134,7 +134,8 @@ function barWatch() {
   barScene.watchAt = sim.t;
   speak(barScene.show.kind === 'singer' ? '这首歌，想认真听到最后。' : '这个节拍，脚尖已经跟上啦。', true);
 }
-function barChat(to, target = null) {
+function barChat(to, target = null, manual = false) {
+  if(remoteSocial)return;
   if (!barScene || npcInteraction || card || guideOn || pickOn || barScene.chat || sim.bar?.toilet) return;
   const pool = BAR_TEXT.talks.map((t, i) => ({ ...t, id: i })).filter(t => t.to === to);
   const seen = (lifeFlags.barTalkSeen ||= []);
@@ -146,7 +147,7 @@ function barChat(to, target = null) {
   }
   const t = pick(fresh), guest = target || pick(barScene.guests);
   lifeFlags.barTalkSeen.push(t.id);
-  barScene.chat = { t, guest, wait: 3.6 };
+  barScene.chat = { t, guest, manual, wait: 3.6 };
   npcSay(barScene.bartender, t.bartender);
   barScene.nextChat = 12 + Math.random() * 8;
 }

@@ -186,26 +186,40 @@ CHATS.text={};CHAT_ACT.phone_text='text';
 for(const who of ['dad','mom','friend'])CHATS.text[who]={name:who==='dad'?'爸爸':who==='mom'?'妈妈':'{朋友}',talks:TEXT_TALKS[who].map((talk,i)=>{
  const id=`contact_text_${who}_${i}`;ML[id]={name:'互相惦记',emo:'happy',pts:1,min:90};return {...talk,id};
 })};
+function automaticRemote(){
+  return !!remoteSocial&&!remoteSocial.romance&&['self','keep',undefined].includes(remoteSocial.item?.how);
+}
 function socialBusy(replaceAutoChat=false,includeQueued=true){
-  const ongoing=remoteSocial && (!replaceAutoChat || ![undefined,'self','keep'].includes(remoteSocial.item?.how));
-  const liveTalk=sim.mode==='act'&&CHAT_ACT[sim.act]&&sim.talk&&sim.talk.i<sim.item?.talk?.lines?.length;
-  const queued=includeQueued&&!replaceAutoChat&&(sim.chosen?.item?.talk||sim.windup&&CHAT_ACT[sim.windup.act]);
-  return friendVisit?.talk||friendOutingState?.talk||socialState.guest?.talk||socialState.guest?.bedTalk||
-    npcInteraction||life.talkQ||(sim.place==='bar'&&barScene?.chat)||ongoing||liveTalk||queued;
+  const live=sim.mode==='act'&&CHAT_ACT[sim.act]&&sim.talk&&sim.talk.i<sim.item?.talk?.lines?.length;
+  const queued=includeQueued&&(sim.chosen?.item?.talk||sim.windup&&CHAT_ACT[sim.windup.act]);
+  if(remoteSocial&&(!replaceAutoChat||!automaticRemote()))return true;
+  if(socialState.guest?.bedTalk||npcInteraction||life.talkQ?.manual)return true;
+  if((live||queued)&&(!replaceAutoChat||sim.player||sim.forced))return true;
+  if(sim.place==='bar'&&barScene?.chat&&(!replaceAutoChat||barScene.chat.manual))return true;
+  return !replaceAutoChat&&!!(friendVisit?.talk||friendOutingState?.talk||socialState.guest?.talk||life.talkQ);
+}
+// Called only after eligibility checks. Never award completion for the displaced chat.
+function yieldAmbientSpeech(){
+  if(automaticRemote()){
+    if(remoteSocial.said?.length)log('先收起刚才的聊天。',null,remoteSocial.said);
+    remoteSocial=null;
+  }
+  if(life.talkQ&&!life.talkQ.manual&&!npcInteraction)stopNpcTalk('',false);
+  if(sim.place==='bar'&&barScene?.chat&&!barScene.chat.manual)barScene.chat=null;
+  if(!sim.player&&!sim.forced&&CHAT_ACT[sim.act]&&sim.mode==='act'){
+    sim.talk=null;sim.item=null;sim.act=null;sim.mode='idle';sim.idleUntil=sim.t+1;
+  }
+  hidePeerSay(true);
 }
 function contactTalkUnavailable(manual=false){
-  const inTown=manual&&sim.place==='autumn_test';
   return sim.mode==='down'||asleep()||wiping||storyLocked()||cardHolds()||
-    inTown&&!!contactPrivacyBreak()||socialBusy(inTown);
+    manual&&sim.place==='autumn_test'&&!!contactPrivacyBreak()||socialBusy(manual);
 }
 let playerCall=false,keepCallId=null;   // who started a phone talk: the player (人脉), her keep-in-touch round (social_life.js)
 function startContactTalk(id,kind='text',incoming=false){
   const c=socialState.contacts.find(c=>c.id===id);if(!c)return false;
   if(contactTalkUnavailable(playerCall&&!incoming))return false;
-  if(playerCall&&!incoming&&sim.place==='autumn_test'&&remoteSocial){
-    log('先收起刚才的聊天。',null,remoteSocial.said);
-    hidePeerSay(true);
-  }
+  if(playerCall&&!incoming)yieldAmbientSpeech();
   const who=c.family||'friend',item=chatItem(kind,who,kind==='video'?'phone':'call',id,incoming);
   item.how=incoming?'incoming':playerCall?'player':keepCallId===id?'keep':'self';
   if(incoming)item.talk.start=`接听了${contactName(c)}的${kind==='video'?'视频':'电话'}。`;

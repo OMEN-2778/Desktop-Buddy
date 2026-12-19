@@ -113,12 +113,13 @@ function fbUnderTop() {
   return top;
 }
 function fbPlace() {
-  const box = fbEl.parentElement.getBoundingClientRect(), above = fbUnderTop();
-  let top = above - box.top - fbEl.offsetHeight - 6;
-  fbEl.style.top = Math.round(top) + "px";
-  fbEl.style.left = view.offsetLeft + "px";
-  fbEl.style.width = view.offsetWidth + "px";
-  const h = fbEl.offsetHeight;                                   // pixel-stepped round ends, sized to the bar and its pills
+  const host=fbEl.parentElement,split=host.closest('.split-hud');
+  const width=split?view.offsetWidth/2-8:view.offsetWidth;
+  fbEl.style.left=(view.offsetLeft+view.offsetWidth-width)+'px';
+  fbEl.style.width=width+'px';
+  const h=fbEl.offsetHeight;
+  fbEl.style.top=(view.offsetTop-h-4)+'px';
+  host.style.setProperty('--festival-space',(h+9)+'px');
   if (h && h !== fbEl._clipH) {
     fbEl._clipH = h;
     fbEl.style.setProperty("--fb-clip", roundClip(Math.max(3, Math.floor(h / 4)), 2));
@@ -130,7 +131,7 @@ function fbFollow() {
   fbPlace();
   if (fbEl.offsetHeight !== fbEl._liftH) { fbEl._liftH = fbEl.offsetHeight; liftDiary(); }   // the gear goes over the bar
   if (fbEl.getBoundingClientRect().top + window.scrollY < 4 && performance.now() - (fbEl._room || 0) > 250) { fbEl._room = performance.now(); makeRoom(); }   // pushed off the top: ask for room
-  requestAnimationFrame(fbFollow);
+  cancelAnimationFrame(fbFollow.frame);fbFollow.frame=requestAnimationFrame(fbFollow);
 }
 function fbShow(f) {
   const [a, b, line, ...acts] = FEST_BAR[f.name] || ["#e1725b", "#f6a487", pick(f.say || ["节日快乐"])];
@@ -158,13 +159,13 @@ function fbShow(f) {
   fbEl.hidden = false; fbEl.className = "fest-bar"; void fbEl.offsetWidth;
   fbPlace(); makeRoom(); fbPlace();
   fbEl.classList.add("in");
-  requestAnimationFrame(fbFollow);
+  cancelAnimationFrame(fbFollow.frame);fbFollow.frame=requestAnimationFrame(fbFollow);
   fbTimer = setTimeout(() => { fbEl.classList.remove("in"); fbEl.classList.add("idle"); }, 1100);
 }
 function fbHide() {
   clearTimeout(fbTimer);
   fbEl.classList.remove("in", "idle"); fbEl.classList.add("out");
-  fbTimer = setTimeout(() => { fbEl.hidden = true; fbEl.classList.remove("out"); makeRoom(); liftDiary(); }, 650);
+  fbTimer = setTimeout(() => { fbEl.hidden = true; fbEl.parentElement.style.removeProperty("--festival-space"); fbEl.classList.remove("out"); makeRoom(); liftDiary(); }, 650);
 }
 function fbTick() {
   if (!booted) return;

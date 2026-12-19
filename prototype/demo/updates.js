@@ -31,11 +31,10 @@ function retryUpdateCheck(){
 }
 for (const ev of ["pointerdown", "keydown", "wheel"]) document.addEventListener(ev, () => { lastInput = Date.now(); }, true);
 // above the diary box, flush with the house's right edge (user: off the house)
-// on top of everything above the house (user): over the festival bar when it shows,
-// else over the diary / chat / settings stack; it follows them as they move
+// Follow the diary and dialogue as the festival strip lifts them.
 function placeUpdate() {
   const box = updEl.parentElement.getBoundingClientRect();
-  const fb = document.getElementById("festBanner"), under = fb && !fb.hidden ? fb.getBoundingClientRect().top : fbUnderTop();
+  const under = fbUnderTop();
   updEl.style.top = Math.round(under - box.top - updEl.offsetHeight - 6) + "px";
   updEl.style.right = updEl.parentElement.clientWidth - view.offsetLeft - view.offsetWidth + "px";
   const h = updEl.offsetHeight;                        // concentric pixel capsules, sized to it

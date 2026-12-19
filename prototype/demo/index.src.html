@@ -577,7 +577,7 @@ function startAct(name, quiet = false) {
     else if(name==='eat'&&!homeMeal())name='cook';
   }
   if(['phone_call','phone_video','phone_text'].includes(name)){
-    if(!remoteSocial){const item=sim.chosen?.act===name?sim.chosen.item:pickItem(name);remoteSocial={item,i:0,wait:.5,said:[]};log(item.talk.start);}
+    if(!remoteSocial){const item=sim.chosen?.act===name?sim.chosen.item:pickItem(name);item.how=sim.forced?"event":sim.player?"player":"self";remoteSocial={item,i:0,wait:.5,said:[]};log(item.talk.start);}
     sim.chosen=null;sim.player=false;name=choose();
   }
   if (sim.place !== "home" && !OUT_ACTS.has(name) && ACTS[name].spot) { sim.queue.unshift(name); name = "go_home"; }   // indoor things: home first
@@ -883,9 +883,26 @@ function grade(ctx, f, lit) {
 
 // ================================================================ clickable furniture
 const lamps = { bed_lamp: true, desk_lamp: false, floor_lamp: true };
-// windows cycle on click: closed -> curtains drawn -> open -> closed
+// A sash and a blind have separate actions. Opening a sash reveals the view.
 const windowState = { win_bed: "closed", win_study: "closed", win_living: "closed" };
-const WINDOW_NEXT = { closed: "drawn", drawn: "open", open: "closed" };
+let changePane=null;
+// Retain the three legacy save values. A drawn curtain no longer closes a window.
+const paneOpen = state => state === 'open' || state === 'drawnOpen';
+const shadeDrawn = state => state === 'drawn' || state === 'drawnOpen';
+function openWindowMenu(state, at, commit) {
+  const open = paneOpen(state), drawn = shadeDrawn(state);
+  RINGS.pane = [['pane:air', open ? '关窗' : '开窗'], ['pane:shade', drawn ? '拉开窗帘' : '拉上窗帘']];
+  changePane = key => {
+    const air = key === 'air', nextOpen = air ? !open : open, nextDrawn = air ? drawn : !drawn;
+    commit(nextDrawn ? (nextOpen ? 'drawnOpen' : 'drawn') : (nextOpen ? 'open' : 'closed'));
+    gameAudio.sound(air ? 'switch' : 'fabric', .5);
+    if (air && nextOpen) addMood(seasonOf(sim.t).i === 3 ? 'chilly' : 'freshAir', {diary:false});
+    log(air ? (nextOpen ? '推开窗，透透气。' : '关上了窗户。') : (nextDrawn ? '拉上了窗帘。' : '拉开了窗帘。'));
+    if (air) cardMoment(nextOpen ? 'openWindow' : 'closeWindow');
+    autoSave();
+  };
+  openRing('pane', at);
+}
 const CLICK_ACT = {
   bed: "sleep", wardrobe: "dress", bathtub: "bath", toilet: "toilet", vanity: "wash", towel: "towel",
   bookshelf: "read", computer: "computer", sofa: "tv", tv: "tv", stove: "cook", table: "eat", fridge: "snack",
@@ -956,14 +973,11 @@ function useFurniture(id, glowOnly = false) {
   gameAudio.sound("ui-click",.45);
   if (id in lamps) { gameAudio.sound("switch",.6); lamps[id] = !lamps[id]; log(`${lamps[id] ? "打开" : "关掉"}了${CLICK_NAME[id]}。`); return; }
   if (id in windowState) {
-    gameAudio.sound("fabric",.5);
-    const st = windowState[id] = WINDOW_NEXT[windowState[id]];
-    lifeFlags.windowSince[id] = sim.t;
-    if (st === "open") addMood(seasonOf(sim.t).i === 3 ? "chilly" : "freshAir", { diary: false });
-    const blind = id === "win_study";   // the study window has a roller blind instead of curtains
-    log(st === "drawn" ? (blind ? "放下了卷帘。" : "拉上了窗帘。")
-      : st === "open" ? (blind ? "卷起卷帘，推开窗户，风吹了进来。" : "拉开窗帘，推开窗户，风吹了进来。") : "关上了窗户。");
-    cardMoment(st === "open" ? "openWindow" : "closeWindow");
+    const w=CLICK[id];
+    openWindowMenu(windowState[id],{x:w.x+w.w/2,y:w.y+w.h/2},st=>{
+      windowState[id]=st;
+      lifeFlags.windowSince[id]=sim.t;
+    });
     return;
   }
   if(id==='table'&&homeMeal()){command('eat');return;}
@@ -1091,7 +1105,13 @@ function fit() {
   widget.style.setProperty("--house-w", wPx + "px");
   widget.style.setProperty("--house-h", hPx + "px");
   sizeGameUi(wPx,hPx);
-  sizeSky((wPx - 6) / 2, hPx, u);
+  // Keep tap targets usable on very high DPI screens.
+  const split = N >= 3 && wPx >= 650 && typeof mobileScale !== "function";
+  widget.classList.toggle("split-hud",split);
+  widget.classList.toggle("stack-settings",split && wPx < 936);
+  sizeSky(((split ? wPx/2-8 : wPx) - 6) / 2, hPx, u);
+  if (!fbEl.hidden) fbPlace();
+  syncPeerDiary();
   // The studio shares the house width, including on small screens.
   const narrowHouse = wPx < 520;
   widget.style.setProperty("--studio-w", wPx + "px");
@@ -1362,7 +1382,7 @@ function render() {
   const sway = [0, 1, 2, 1][Math.floor(realClock * 2.2) % 4];
   for (const [id, st] of Object.entries(windowState)) {
     const wv = D.windows[id];
-    if (st === "drawn") { bctx.drawImage(IMG.win[id].drawn, wv.x, wv.y); continue; }   // the night pass dims it
+    if (shadeDrawn(st)) { bctx.drawImage(IMG.win[id].drawn, wv.x, wv.y); continue; }   // the night pass dims it
     if (st !== "open") continue;
     bctx.drawImage(IMG.win[id]["day" + sway], wv.x, wv.y);
     if (f > 0) { bctx.globalAlpha = f; bctx.drawImage(IMG.win[id]["night" + sway], wv.x, wv.y); bctx.globalAlpha = 1; }
@@ -1552,11 +1572,40 @@ function masked(ctx, m, mask, x, y, paint) {   // paint(local ctx), keep only th
   ctx.drawImage(wtmp, x, y);
 }
 function hash(n) { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
+// Use the park's cloud silhouettes, but keep their motion independent of
+// the outdoor simulation. The window mask clips both the sky and clouds.
+function paintWindowSky(ctx,horizon,night,evening,mode){
+  const day=['#70aad8','#94c5e4','#b4d9ef','#e1edf1'];
+  const dusk=mode==='rose'?['#827fac','#c797bf','#f1b5b7','#ffdbba']:['#827fa5','#bc97ae','#f2b096','#ffe1ab'];
+  const dark=['#192441','#2d4064','#445a7c','#667a91'];
+  const sky=ctx.createLinearGradient(0,0,0,Math.max(1,horizon));
+  day.forEach((v,i)=>{
+    const channels=[1,3,5].map(j=>{
+      const n=hex=>parseInt(hex.slice(j,j+2),16);
+      return Math.round(((1-evening)*n(v)+evening*n(dusk[i]))*(1-night)+night*n(dark[i]));
+    });
+    sky.addColorStop([0,.48,.8,1][i],'rgb('+channels.join(',')+')');
+  });
+  ctx.fillStyle=sky;ctx.fillRect(0,0,ctx.canvas.width,horizon+4);
+}
+function paintWindowClouds(ctx,left,width,top,height,night,evening,time){
+  const clouds=IMG.out?.park?.cloud;if(!clouds?.length)return;
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  for(let n=0;n<10;n++){
+    const img=clouds[n%clouds.length],k=.44+hash(n+7)*.33;
+    const w=Math.round(img.width*k),h=Math.round(img.height*k);
+    const x=Math.floor((n*41+time*(.55+hash(n)*.62))%(W+58))-48-left;
+    if(x>=width||x+w<=0)continue;
+    ctx.globalAlpha=(.28+hash(n+3)*.37)*(1-night*.84)*(1-evening*.35);
+    ctx.drawImage(img,x,Math.round(top+hash(61+n+top)*height*.68),w,h);
+  }
+  ctx.restore();
+}
 function drawWeather(ctx, night, windows = WMASK, states = windowState, twilight = false) {
   const se = weather.season, w = weather.kind;
   const tint = se === 2 ? "rgba(214, 140, 52, 0.62)" : se === 1 ? "rgba(46, 104, 52, 0.22)" : null;
   for (const [id, win] of Object.entries(windows)) {
-    if (states[id] === "drawn") continue;              // curtains shut: no view
+    if (shadeDrawn(states[id])) continue;              // curtains shut: no view
     const m = states[id] === "open" && win.open ? win.open : win.closed;
     if (!m) continue;
     // the season on the hill
@@ -1566,7 +1615,13 @@ function drawWeather(ctx, night, windows = WMASK, states = windowState, twilight
         if (weather.snowCover > 0) { g.fillStyle = `rgba(244, 247, 252, ${0.9 * weather.snowCover})`; g.fillRect(0, 0, m.w, m.h); }
       });
     }
-    if(twilight){const dusk=duskState();if(dusk.strength)masked(ctx,m,m.sky,win.x,win.y,g=>{g.globalAlpha=dusk.strength;g.drawImage(IMG.dusk[dusk.mode],0,0,m.w,m.h);g.globalAlpha=1;});}
+    if(m.sky){
+      const dusk=duskState(),phase=outdoorNightness(hour());
+      masked(ctx,m,m.sky,win.x,win.y,g=>{
+        paintWindowSky(g,m.h,phase,dusk.strength,dusk.mode);
+        paintWindowClouds(g,win.x,m.w,0,m.h,phase,dusk.strength,reduceMotionUI?0:realClock);
+      });
+    }
     if (w === "clear") continue;
     // grey sky + falling rain / drifting snow, only on the glass
     masked(ctx, m, m.glass, win.x, win.y, g => {
@@ -1811,7 +1866,7 @@ const COND = {
   bladder1: n => band(n.bladder, 12, 35), bladder3: n => n.bladder < 12,
   fresh: n => Object.values(n).every(v => v > 80),
   bedHair: () => lifeFlags.bedHair && !asleep(),
-  stuffy: () => Object.entries(windowState).some(([id, st]) => st === "drawn" && sim.t - (lifeFlags.windowSince[id] ?? sim.t) > 1440),
+  stuffy: () => workshop?.active()?workshop.stuffy():Object.entries(windowState).some(([id, st]) => st === "drawn" && sim.t - (lifeFlags.windowSince[id] ?? sim.t) > 1440),
   lampGlow: () => nightness(hour()) > 0.5 && lamps.bed_lamp && !asleep() && roomAt(here()) === "bedroom",
   rainy: () => isRain(weather.kind) && (weather.kind !== "storm" || stormExposed()),
   hot: () => seasonOf(sim.t).i === 1 && weather.kind === "clear" && hour() >= 12 && hour() < 16,
@@ -2106,7 +2161,7 @@ function rollChains(c) {
 function lifeCtx() {          // what the event / card conditions look at
   const h = hour(), sleeping = asleep();
   return { h, se: seasonOf(sim.t), act: sim.mode === "act" ? sim.act : null, sleeping, awake: !sleeping,
-           open: Object.values(windowState).includes("open"), clear: weather.kind === "clear", day: h >= 8 && h < 18 };
+           open: workshop?.active()?workshop.hasAir():Object.values(windowState).some(paneOpen), clear: weather.kind === "clear", day: h >= 8 && h < 18 };
 }
 const eventLast = {};
 let lastHour = -1, lastFestivalDay = 0;
@@ -2519,14 +2574,15 @@ function liftDiary() {
   // story choices sit in her row and can be taller than it (small 界面大小, big font): the rows above make room (owner 2026-11-05)
   const ch=document.querySelector('.story-choices:not([hidden])');
   if(ch&&peer&&!peer.hidden){const ty=parseFloat((getComputedStyle(peer).translate||'0 0').split(' ')[1])||0,over=peer.getBoundingClientRect().bottom-ty-growth+6-ch.getBoundingClientRect().top;if(over>0)growth+=Math.ceil(over);}   // measured without the running lift animation
-  peer?.style.setProperty('--peer-lift',-growth+'px');diary.style.setProperty('--lift',-(growth+diaryGrow)+'px');
+  peer?.style.setProperty('--peer-lift',-growth+'px');const split=diary.closest('.split-hud');
+  diary.style.setProperty('--lift',-((split?0:growth)+diaryGrow)+'px');
   moodrow.style.setProperty('--buddy-lift',!listOpen&&popSay.classList.contains('wide')?'0px':growth/2+'px');
   // Align each left-hand icon with the centre of its actual, wrapped text row.
-  const gear=document.getElementById('setGear'),upper=peer&&!peer.hidden?peer:diary;
+  const gear=document.getElementById('setGear'),upper=!split&&peer&&!peer.hidden?peer:diary;
   // the gear rides one row above the diary (user): shown while the diary is pointed at
-  let target=upper.offsetTop-growth-(upper===diary?diaryGrow:0)-8-24;
-  // today's festival bar (and the update pill on it) ride over the diary: the gear goes over them (user)
-  for(const id of ['festBanner','update']){const el=document.getElementById(id);if(el&&!el.hidden&&el.offsetHeight)target-=el.offsetHeight+6;}
+  let target=upper.offsetTop-(split?0:growth)-(upper===diary?diaryGrow:0)-8-24;
+  const update=document.getElementById('update');
+  if(update&&!update.hidden)target-=update.offsetHeight+6;
   const origin=gear.parentElement.offsetTop+gear.offsetTop+gear.offsetHeight/2;
   moodrow.style.setProperty('--settings-lift',Math.round(origin-target)+'px');
 }
@@ -3050,7 +3106,7 @@ function openRing(which, at = which === "computer" ? "computer" : "buddy") {
   ringEl.classList.add("on");
   if (reduceMotionUI) ringEl.classList.add("on");
 }
-function closeRing() { delete ringEl.dataset.contactId;ringEl.removeAttribute('aria-label');ringEl.hidden = true; ringEl.classList.remove("on"); ringOf = null; }
+function closeRing() { changePane=null;delete ringEl.dataset.contactId;ringEl.removeAttribute('aria-label');ringEl.hidden = true; ringEl.classList.remove("on"); ringOf = null; }
 // renaming from the ring: a name box, a die and OK, in a row over her head
 const DIE = [".########.", "#........#", "#.##..##.#", "#.##..##.#", "#........#",
              "#........#", "#.##..##.#", "#.##..##.#", "#........#", ".########."];
@@ -3114,6 +3170,11 @@ document.addEventListener("pointerdown", e => { if (ringOf && !ringEl.contains(e
 document.addEventListener("keydown", e => { if (e.key === "Escape" && ringOf) closeRing(); });
 let lastChat = -1e9;
 function ringPick(id) {
+  if(id.startsWith('pane:')){
+    const apply=changePane;closeRing();
+    if(sim.place==='home'&&!atFriendHome())apply?.(id.slice(5));
+    return;
+  }
   if(id.startsWith('furn:')){closeRing();workshop?.select(id.slice(5));return;}
   if(id==='fate'){closeRing();peopleBook.open();return;}
   if(id==="renovate"){closeRing();homeLayout.open();return;}
@@ -3131,7 +3192,7 @@ function ringPick(id) {
     if (id === "bar_menu") openPicker("bar_drink", pickFrom("buddy"));
     if (id === "bar_stand") barWalk(null, here().x);
     if (id === "bar_watch") barWatch();
-    if (id === "bar_chat") barChat("player");
+    if (id === "bar_chat") barChat("player",null,true);
     return;
   }
   if (id === "phone") { openRing("phone", "buddy"); return; }
@@ -4950,10 +5011,9 @@ function makeRoom() {
   if (guideOn) need = Math.max(need, rowH + 20 + guideEl.offsetHeight + 4 * u);
   if (diaryOn) need = Math.max(need, mTop - diaryBox.getBoundingClientRect().top + 8 + diaryPop.offsetHeight);
   if (!setPop.hidden) need = Math.max(need, mTop - setPop.getBoundingClientRect().top + 8);
-  const fb = document.getElementById("festBanner");   // the festival banner rides above the diary
   const fbUnder = fbUnderTop();
-  const upEl = document.getElementById("update");   // the update pill rides on top of the festival bar
-  const stack = (fb.hidden ? 0 : fb.offsetHeight + 6) + (upEl.hidden ? 0 : upEl.offsetHeight + 6);
+  const upEl = document.getElementById("update");   // the update pill stays above the dialogue
+  const stack = upEl.hidden ? 0 : upEl.offsetHeight + 6;
   if (stack) need = Math.max(need, mTop - fbUnder + stack + 8);
   // the app keeps room above the house for all of these all the time (and
   // lets clicks through it): opening one never moves the window (user: it flashed)
@@ -5400,22 +5460,40 @@ function showTapBackup(text) {
   const copy = pill("复制备份", { onClick: () => copyTapText(input, hint) });
   content.append(input, copy, hint);
 }
+// Manual saves alone get a receipt. It survives closing or rebuilding Settings.
+const saveReceipt = document.createElement("div");
+saveReceipt.className = "save-receipt";
+saveReceipt.setAttribute("role", "status");
+saveReceipt.setAttribute("aria-atomic", "true");
+saveReceipt.hidden = true;
+view.parentElement.append(saveReceipt);
+let manualSaving = false, receiptTimer;
+function showSaveReceipt(state, message) {
+  clearTimeout(receiptTimer);
+  saveReceipt.style.top = (view.offsetTop + 8) + "px";
+  saveReceipt.dataset.state = state;
+  saveReceipt.textContent = message;
+  saveReceipt.hidden = false;
+  if (state !== "writing") receiptTimer = setTimeout(() => {
+    saveReceipt.hidden = true;
+  }, state === "done" ? 2200 : 4500);
+}
 async function saveFromSettings(button) {
-  if (!tapSave) {
-    flashLabel("存档", (await saveGame()) ? "已保存" : "没存上");
-    return;
+  if (manualSaving) return;
+  if (tapSave?.readError) { location.reload(); return; }
+  manualSaving = button.disabled = true;
+  button.textContent = tapSave ? "同步中…" : "保存中…";
+  showSaveReceipt("writing", button.textContent);
+  try {
+    const saved = await saveGame();
+    const label = tapSave ? (saved ? "已同步" : "同步失败") : (saved ? "已保存" : "没存上");
+    flashLabel("存档", label);
+    const time = new Date().toTimeString().slice(0,5);
+    showSaveReceipt(saved ? "done" : "error", saved ? label + "  " + time : label + " · " + (saveWhy || "请重试"));
+  } finally {
+    manualSaving = button.disabled = false;
+    button.textContent = tapSave?.readError ? "重试读档" : "保存";
   }
-  if (tapSave.readError) {
-    location.reload();
-    return;
-  }
-  button.disabled = true;
-  button.textContent = "同步中…";
-  const saved = await saveGame();
-  button.disabled = false;
-  button.textContent = tapSave.readError ? "重试读档" : "保存";
-  flashLabel("存档", saved ? "已同步" : "同步失败");
-  if (!saved) showHint(saveWhy || "TapTap 云存档未同步");
 }
 async function saveGame() {
   if (!booted) { saveWhy = "游戏还没开好"; return false; }

@@ -159,12 +159,7 @@ function homeWorkshopPainter(assets,m) {
       return Math.round(start+(end-start)*t).toString(16).padStart(2,'0');
     }).join('');
     const tone=(a,b,c)=>mix(mix(a,b,evening),c,phase);
-    const sunset=dusk.mode==='rose'?['#7779a2','#aa8aaf','#e9aebb','#fbd1c2']:['#777b9c','#b88f9d','#eead9b','#ffdaae'];
-    const sky=['#86b5d6','#a2c9e2','#bcdbeb','#d5e7eb'].map((color,i)=>
-      tone(color,sunset[i],['#253452','#354d73','#49678c','#6c839c'][i]));
-    const gradient=ctx.createLinearGradient(0,horizon-220,0,horizon+2);
-    sky.forEach((color,i)=>gradient.addColorStop(i/3,color));
-    rect(0,0,W,horizon+4,gradient);
+    paintWindowSky(ctx,horizon,phase,evening,dusk.mode);
     function disc(x,y,r,color){
       for(let row=-r;row<=r;row++){
         const width=Math.floor(Math.sqrt(r*r-row*row));
@@ -182,20 +177,8 @@ function homeWorkshopPainter(assets,m) {
     ctx.globalAlpha=evening*(1-phase);
     disc(65,Math.round(horizon-14+(dusk.h-17)*5),5,'#ffe6b5');
     ctx.globalAlpha=1;
-    const cloudShade=tone('#acccdf','#c88fa3','#425877');
-    const cloudLight=tone('#e3edf1','#f4c2b7','#536a88');
-    // The same landscape is sampled by every pane. Each height has two lanes of
-    // clouds, wrapping beyond the edge before they drift back into view.
-    for(let floor=0;floor<plan.floors;floor++)for(let lane=0;lane<2;lane++)for(let i=0;i<6;i++){
-      const span=W+50,w=22+Math.floor(hash(i*7+floor+lane)*15);
-      const start=i*span/6+lane*29+floor*21+hash(i+49*floor)*12;
-      const x=Math.floor((start+tick*(lane?.65:1.05))%span)-40;
-      const y=horizon-floor*m.pitch-lane*17-5-Math.floor(hash(i*9+floor)*7)+Math.round(Math.sin(tick/40+i)*5);
-      rect(x+3,y+4,w-3,2,cloudShade);
-      rect(x,y+2,w-2,2,cloudLight);
-      rect(x+4,y+1,w-9,1,cloudLight);
-      rect(x+8,y,w-18,1,cloudLight);
-      rect(x+2,y+8,Math.floor(w/3),1,cloudShade);
+    for(let floor=0;floor<plan.floors;floor++){
+      paintWindowClouds(ctx,0,W,4+floor*m.pitch,34,phase,evening,tick/8);
     }
     const snowLevel=Math.max(0,Math.min(1,snow||0));
     const groundTone=(day,dusk,night,winter)=>mix(tone(day,dusk,night),mix(winter,'#70869b',phase*.65),snowLevel);
@@ -255,7 +238,7 @@ function homeWorkshopPainter(assets,m) {
     const a=m.spec(item),y=m.top(plan,item),state=item.state||'closed';
     const frames=IMG.win[a.role];
     const custom=a.panes;
-    if(state==='drawn'){
+    if(shadeDrawn(state)){
       const frame=custom?images[item.kind+'-drawn']:frames?.drawn;
       if(frame)ctx.drawImage(sprite(item,frame),item.x,y);
       return;
@@ -268,6 +251,24 @@ function homeWorkshopPainter(assets,m) {
     pane.width=a.w;pane.height=a.h;
     const local=pane.getContext('2d');
     local.drawImage(landscape,-item.x,-y);
+    if(custom){
+      // Open the casements toward the viewer. Paint inside the pane mask,
+      // leaving frames, curtains and decorative woodwork intact.
+      if(opened){
+        for(const right of [false,true]){
+          local.save();
+          if(right){local.translate(a.w,0);local.scale(-1,1);}
+          const inset=Math.floor(a.w*.24);
+          local.fillStyle='#72615c';local.fillRect(inset,1,1,a.h-2);
+          local.fillStyle='#fff0cd';local.fillRect(inset+1,1,1,a.h-2);
+          local.fillStyle='#fff7e355';local.fillRect(0,0,inset,a.h);
+          local.restore();
+        }
+      }else{
+        local.fillStyle='#dfedff33';local.fillRect(0,0,a.w,a.h);
+        local.fillStyle='#fff9';for(let j=0;j<4;j++)local.fillRect(Math.floor(a.w*.35)-j,Math.floor(a.h*.31)+j,1,1);
+      }
+    }
     local.globalCompositeOperation='destination-in';
     if(item.flip){local.translate(a.w,0);local.scale(-1,1);}
     local.drawImage(mask,0,0);

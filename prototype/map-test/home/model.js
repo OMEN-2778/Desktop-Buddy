@@ -39,7 +39,10 @@ function makeHomeModel(assets) {
   const within = (a,b,c,d) => a<d && b>c;
   const ranks = {wall:0,door:1,rug:2,floor:3,chair:4,front:5,top:6};
   function ordered(plan) {
-    return [...plan.items].sort((a,b)=>ranks[layer(a)]-ranks[layer(b)]);
+    // A pet bed stands in the foreground, unlike a flat rug. Hit testing
+    // and the editor use the same order as the living room renderer.
+    const depth=i=>spec(i).role==='mat'?7:ranks[layer(i)];
+    return [...plan.items].sort((a,b)=>depth(a)-depth(b));
   }
   function wallsOn(plan,floor) { return plan.walls.filter(w=>w.floor===floor); }
   function inRoom(plan,floor,x,item) {

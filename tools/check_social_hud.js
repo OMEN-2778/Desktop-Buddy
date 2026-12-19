@@ -16,7 +16,8 @@ const {chromium}=require('playwright');
  });await page.waitForTimeout(650);
  fs.mkdirSync('/workspace/artifacts/social-hud',{recursive:true});
  const house=await page.locator('#view').boundingBox(),need=await page.locator('#needs').boundingBox(),sky=await page.locator('#skybar').boundingBox();
- assert.ok(Math.abs(need.width-sky.width)<1);assert.ok(Math.abs(need.x-house.x)<1);assert.ok(Math.abs(sky.x+sky.width-house.x-house.width)<1);
+ assert.ok(Math.abs(need.width-sky.width)<1);const split=await page.evaluate(()=>devPx>=3&&view.getBoundingClientRect().width>=650);
+ assert.ok(Math.abs(need.x-house.x-(split?house.width/2+8:0))<1,'Needs start at the left edge of their column');assert.ok(Math.abs(sky.x+sky.width-house.x-house.width)<1);
  assert.ok(need.y<house.y&&Math.abs(need.y-sky.y)<1,'Shared horizontal track line');
  await page.screenshot({path:'/workspace/artifacts/social-hud/compact.png'});
  await page.locator('#needs').hover();await page.waitForTimeout(90);
@@ -37,7 +38,8 @@ const {chromium}=require('playwright');
  await page.mouse.move(20,20);await page.waitForTimeout(700);assert.equal(await page.locator('#needs').getAttribute('aria-expanded'),'false');
  await page.locator('#moodFace').hover();await page.waitForTimeout(500);await page.locator('#networkTrigger').hover();await page.waitForTimeout(500);
  assert.equal(await page.locator('#contactsPanel').getAttribute('aria-hidden'),'false');
- for(const [selector,pseudo]of [['.needs-summary',null],['.needs-panel','::before'],['.contacts-panel','::before'],['.contact-card','::before'],['.affinity',null]]){
+ const hearts=await page.evaluate(()=>!!window.loveBook);
+ for(const [selector,pseudo]of [['.needs-summary',null],['.needs-panel','::before'],['.contacts-panel','::before'],['.contact-card','::before'],[hearts?'.heart-stats-row i':'.affinity',null]]){
   const shape=await page.locator(selector).first().evaluate((el,pseudo)=>{const s=getComputedStyle(el,pseudo);return {clip:s.clipPath,radius:s.borderRadius};},pseudo);
   assert.ok(shape.clip.startsWith('polygon('),selector+' uses stepped pixel geometry');assert.equal(shape.radius,'0px');
  }
@@ -63,7 +65,7 @@ const {chromium}=require('playwright');
  await list.evaluate(el=>el.scrollTop=0);await page.waitForTimeout(100);
 
  await page.locator('.contact-card[data-id="abu"]').click();await page.waitForTimeout(450);
- assert.equal(await page.locator('#contactActions button').count(),7);
+ assert.equal(await page.locator('#contactActions button').count(),hearts?6:7);
  assert.equal(await page.locator('#contactActions [aria-disabled="true"]').count(),0);
  await page.screenshot({path:'/workspace/artifacts/social-hud/actions.png'});
  await page.mouse.move(listBox.x+listBox.width/2,listBox.y+listBox.height/2);
@@ -74,6 +76,7 @@ const {chromium}=require('playwright');
 
  await page.locator('.contact-card[data-id="abu"]').click();await page.waitForTimeout(400);
 
+ if(hearts)await page.locator('#contactActions [data-action="chat"]').click();
  await page.locator('#contactActions [data-action="text"]').click();
  assert.equal(await page.evaluate(()=>remoteSocial?.item?.contactId),'abu');
  assert.equal(await page.evaluate(()=>remoteSocial?.item?.talk?.name),'阿布');

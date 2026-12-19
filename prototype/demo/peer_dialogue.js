@@ -9,7 +9,13 @@ function showFriendshipGain(c,gain){
   plus.setAttribute('role','status');plus.setAttribute('aria-label',`与${contactName(c)}的友谊增加`);
   plus.textContent='+';peerHud.append(plus);setTimeout(()=>plus.remove(),1500);
 }
-function peerDiaryReserved(){return peerSpeech.phase!=='idle';}
+function peerDiaryReserved(){return peerSpeech.phase!=='idle'&&!moodrow.closest('.split-hud');}
+function syncPeerDiary(){
+  const reserved=peerDiaryReserved();
+  diaryEl.classList.toggle('peer-away',reserved);
+  diaryEl.inert=!!reserved||moodrow.classList.contains('contacts-open');
+  if(reserved){setDiaryOpen(false);diaryPeekUntil=0;}
+}
 function peerSpeaker(who,speaker){
   const label=String(who).replace(/[：:]\s*$/,'');
   if(speaker?.id)return speaker;
@@ -125,7 +131,7 @@ function showPeerSay(text,who,speaker=null,{swapPortrait=false,story=false,icon=
   }
   if(peerSpeech.phase==='preparing')return;
   const wasLeaving=peerSpeech.phase==='leaving';
-  peerSpeech.phase='preparing';setDiaryOpen(false);diaryEl.classList.add('peer-away');diaryEl.inert=true;diaryPeekUntil=0;syncDiaryFold();
+  peerSpeech.phase='preparing';syncPeerDiary();syncDiaryFold();
   peerHud.hidden=false;peerHud.classList.remove('leaving');
   clearTimeout(peerSpeech.entry);
   peerSpeech.entry=setTimeout(revealPeerLine,reduceMotionUI||wasLeaving?0:240);

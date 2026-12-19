@@ -19,7 +19,8 @@ function audioWindowExposure(){
  if(atFriendHome())return {gain:.26,cutoff:1200};
  if(sim.place!=='home')return {gain:1,cutoff:18000};
  const room=roomAt(here()),id={living:'win_living',bedroom:'win_bed',study:'win_study'}[room];
- const state=id?windowState[id]:'closed';
+ const state=workshop?.active()?workshop.windowSound(here()):id?windowState[id]:'closed';
+ if(state==='drawnOpen')return {gain:.46,cutoff:6200};
  return state==='open'?{gain:.65,cutoff:11000}:state==='drawn'?{gain:.12,cutoff:750}:{gain:.24,cutoff:1400};
 }
 // Fixed unity gains are deliberate: no automatic volume ducking.

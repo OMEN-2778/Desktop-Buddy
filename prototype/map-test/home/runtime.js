@@ -53,7 +53,7 @@ function makeHomeWorkshop(assets) {
     const sofa=couch();
     if(sofa)D.spots.sofa=[sofa.floor,m.center(sofa),'sit'];
     if(sofa)D.sleepover.sofa=[sofa.x,m.top(plan,sofa)-6];
-    if(bath)D.bathHead=[bath.x+3,m.top(plan,bath)-5];
+    if(bath)D.bathHead=[m.center(bath)-10,m.top(plan,bath)+(role(bath)==='shower'?3:4)];
   }
   function install(raw){
     plan=m.valid(raw) && !m.check(raw,false).length?structuredClone(raw):null;
@@ -260,7 +260,14 @@ function makeHomeWorkshop(assets) {
       return;
     }
     if(r==='feeder'){openPetFeeder();return;}
-    if(['win_bed','win_study','win_living'].includes(r)){i.state=WINDOW_NEXT[i.state||'closed'];cachedShell=null;gameAudio.sound('fabric',.5);autoSave();return;}
+    if(r.startsWith('win_')){
+      picked=null;
+      openWindowMenu(i.state,{x:where.x,y:m.top(plan,i)+m.spec(i).h/2},state=>{
+        const target=byId(i.id);
+        if(target){target.state=state;target.since=sim.t;cachedShell=null;}
+      });
+      return;
+    }
     if(lampRoles.includes(r)){i.on=!(i.on??automaticLamp(i,here(),nightness(hour())));cachedShell=null;gameAudio.sound('switch',.5);autoSave();return;}
     if(r==='mug'){command('sip_water');return;}
     if(r==='clock'){speak(fmt(sim.t),true);return;}
@@ -346,7 +353,7 @@ function makeHomeWorkshop(assets) {
     const moving=!reduceMotionUI && windows.some(i=>i.state==='open'&&!m.spec(i).panes);
     const sway=moving?[0,1,2,1][Math.floor(realClock*2.2)%4]:0;
     const kind=weather.kind,heavy=kind==='storm'||kind==='snow'&&weather.heavy;
-    const visible=windows.some(i=>i.state!=='drawn');
+    const visible=windows.some(i=>!shadeDrawn(i.state));
     const tick=reduceMotionUI||!visible?0:Math.floor(realClock*8);
     const targetWeather=paint.windowWeather(kind,heavy);
     const blend=1-Math.exp(-Math.max(0,realClock-skyClock)/1.1);
@@ -415,11 +422,11 @@ function makeHomeWorkshop(assets) {
         ctx.translate(1,1);ctx.scale((a.w-2)/15,(a.h-2)/43);ctx.translate(-278,-35);
         window.summerLodge.drawShower(ctx,realClock);ctx.restore();
       }else if(act==='bath' && i && role(i)==='bathtub'){
-        ctx.drawImage(dollCanvas(full,'stand',14),...D.bathHead);
+        ctx.drawImage(dollCanvas({...full,look:0,wave:null},'stand',14),...D.bathHead);
         const y=m.top(plan,i);
         ctx.save();ctx.beginPath();ctx.rect(i.x,y+21,m.spec(i).w,m.spec(i).h-21);ctx.clip();
         ctx.drawImage(paint.sprite(i),i.x,y);ctx.restore();
-        ctx.drawImage(IMG.ov.bubbles,i.x,y+17);
+        ctx.drawImage(IMG.ov.bubbles,i.x,y+18);
       }else{
         const stand=['tv','guest_seat'].includes(act)&&!seat;
         const p=stand?hero:buddyFeet(),pose=stand?'stand':fr.pose;
@@ -447,7 +454,7 @@ function makeHomeWorkshop(assets) {
       if(t){const food=pic?.complete&&pic.naturalWidth?pic:frameOf(IMG.fx.meal,4);ctx.drawImage(food,m.center(t)-(food.width>>1),m.top(plan,t)-food.height+2);}
     }
     shadeRooms(ctx,light,hero,act!=='sleep' && sim.mode!=='down');
-    if(fr.emote && sim.mode!=='down')ctx.drawImage(emoteCanvas(fr.emote),Math.round(hero.x+3),Math.round(hero.y-DH-13));
+    if(fr.emote && sim.mode!=='down')ctx.drawImage(emoteCanvas(fr.emote),Math.round(act==='bath'?D.bathHead[0]+13:hero.x+3),Math.round(act==='bath'?D.bathHead[1]-15:hero.y-DH-13));
     drawClickFx(ctx);drawMailBubble(ctx);
     vctx.imageSmoothingEnabled=false;vctx.clearRect(0,0,view.width,view.height);vctx.drawImage(actorLayer,0,0,view.width,view.height);
   }
@@ -500,6 +507,13 @@ function makeHomeWorkshop(assets) {
   const editor=makeWorkshopEditor(assets,m,paint);
   return {active,install,render,target,room,interact,resetActors,load:paint.load,
     frame:activities.frame,finish:activities.finish,select,plantMenu:(r,at)=>choices(null,r,at),
+    hasAir:()=>plan.items.some(i=>role(i).startsWith('win_')&&paneOpen(i.state)),
+    windowSound(p){
+      const floor=storeyOfY(p.y);
+      const panes=plan.items.filter(i=>role(i).startsWith('win_')&&m.inRoom(plan,floor,p.x,i));
+      return panes.find(i=>paneOpen(i.state))?.state || (panes.length&&panes.every(i=>shadeDrawn(i.state))?'drawn':'closed');
+    },
+    stuffy:()=>plan.items.some(i=>role(i).startsWith('win_')&&i.state==='drawn'&&sim.t-i.since>1440),
     listeningPlace,sleepLayer,
     instrument:()=>byId(acting)?.kind==='acoustic_guitar'?'guitar':'keys',
     hasCouch:()=>!!couch(),

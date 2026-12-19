@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-19 · Codex · 房顶界面、家具与主动存档
+- 节日栏移至时间条与房屋之间。大尺寸分列，主动联系优先于闲聊，调整进度条、像素描边和保存提示。
+- 窗帘和通风可独立操作，窗景接入公园云层。修复浴缸错位、宠物窝绘制和点击顺序。
+- 正式页 Chromium 覆盖四档缩放、存档成功与失败、窗户和浴缸、人脉与恋爱。未实测原生 Windows 或 macOS。
+
 ## Codex · 小屋指南
 - 重写教程文案和像素界面，按实际入口显示桌面 14 页、手机 10 页。新增插图位于 art/out/guide/*.png。
 - Chromium 检查四档桌面缩放、翻页、目录、首次进入亲友设置及横屏手机布局。未实测原生客户端。
