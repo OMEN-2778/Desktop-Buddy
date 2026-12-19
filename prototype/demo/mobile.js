@@ -230,16 +230,11 @@ let mobileFest = null;
 
 // the guide speaks touch on a phone
 {
-  const swap = [["← → 翻页，Esc 关闭。", "左右滑动翻页，点 ✕ 关闭。"], ["鼠标移上去展开。", "点一下展开。"], ["[1] 移上去看看", "[1] 点一下看看"],
-    ["鼠标移到表情，左边会出现人脉图标。", "点齿轮右边的人脉图标。"], ["[2] 界面大小", "[2] 界面大小（电脑版）"], ["[3] 置顶", "[3] 置顶（电脑版）"], ["[6] 更新", "[6] 更新（电脑版）"],
-    ["音乐和音效默认关闭，在这里打开。", "音效默认关闭，在这里打开。"]];
-  const fix = t => typeof t === "string" ? swap.reduce((s, [a, b]) => s.split(a).join(b), t) : t;
-  for (const g of GUIDE) for (const k of Object.keys(g)) g[k] = Array.isArray(g[k]) ? g[k].map(fix) : fix(g[k]);
   // swipe the guide's page left / right
   let sx = null, sy = 0;
   guideEl.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   guideEl.addEventListener("touchend", e => {
-    if (sx == null) return;
+    if (sx == null || guideEl.classList.contains("toc")) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) guideEl.querySelector(dx < 0 ? ".gd-next" : ".gd-prev")?.click();
   }, { passive: true });

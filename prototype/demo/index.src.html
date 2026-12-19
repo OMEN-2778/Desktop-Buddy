@@ -19,7 +19,7 @@
   <div class="widget" id="widget">
     <div class="house-col">
       <div class="studio-slot" id="studioSlot"><div class="studio-clip"><section id="studio" hidden></section></div></div>
-      <div class="studio-slot guide-slot" id="guideSlot"><div class="studio-clip"><section class="studio guide" id="guide" hidden role="dialog" aria-label="新手教程"></section></div></div>
+      <div class="studio-slot guide-slot" id="guideSlot"><div class="studio-clip"><section class="guide" id="guide" hidden role="dialog" aria-label="新手教程"></section></div></div>
       <div class="moodrow" id="moodrow">
         <div class="settings" id="settings">
           <button type="button" class="set-gear" id="setGear" aria-label="设置" aria-expanded="false" aria-controls="setPop"><img alt="" id="gearImg" width="26" height="26"></button>
@@ -5084,15 +5084,18 @@ function sizeGuide() {
   w.style.setProperty("--guide-w", gw + "px");
   w.style.setProperty("--guide-left", -dx + Math.max(0, (sw - gw) / 2) + "px");
   guideEl.classList.toggle("narrow", gw < 640);
+  if (gw >= 640 && guideEl.classList.contains("toc")) guideToc(false);
   // in the app the window grows upward only to the top of the screen: never taller than the room there
   const room = TAURI ? window.screenY + moodrow.getBoundingClientRect().top - (screen.availTop || 0) - 140 : Infinity;
-  const gh = Math.round(Math.max(340, Math.min(gw < 640 ? 500 : 540, room)));
+  const gh = Math.round(Math.max(340, Math.min(gw < 640 ? 568 : 584, room)));
   w.style.setProperty("--guide-h", gh + "px");
-  w.style.setProperty("--fig-h", Math.round(gh * (gw < 640 ? 0.34 : 0.42)) + "px");
+  w.style.setProperty("--fig-h", Math.round(gh * (gw < 640 ? 0.28 : 0.32)) + "px");
 }
 function buildGuide() {
-  guideEl.innerHTML = `<div class="st-title"><span class="st-name">新手教程<span class="gd-count"></span></span>
-    <span class="st-tools"><button type="button" class="gd-toc" aria-expanded="false">目录</button><button type="button" class="gd-x" aria-label="关闭教程">✕</button></span></div>
+  GUIDE = guidePages(document.documentElement.classList.contains("m"), !!workshop, !!window.peopleBook);
+  guideEl.classList.remove("toc");
+  guideEl.innerHTML = `<div class="gd-head"><span class="gd-name">小屋指南<span class="gd-count"></span></span>
+    <span class="gd-tools"><button type="button" class="gd-toc" aria-expanded="false">目录</button><button type="button" class="gd-x" aria-label="关闭教程">✕</button></span></div>
     <div class="gd-body"><nav class="gd-nav" aria-label="目录"><ol>${GUIDE.map((g, i) =>
       `<li><button type="button" data-p="${i}"><i>${i + 1}</i><span>${guideHtml(g.title)}</span></button></li>`).join("")}</ol></nav>
     <div class="gd-main"><article class="gd-page" tabindex="-1"></article>
@@ -5101,11 +5104,13 @@ function buildGuide() {
 function showGuidePage(i, dir = 0) {
   guidePage = Math.max(0, Math.min(GUIDE.length - 1, i));
   const g = GUIDE[guidePage], shot = g.shot && D.guide[g.shot], page = guideEl.querySelector(".gd-page");
-  let h = "";
-  if (shot) h += `<figure class="gd-fig"><div class="gd-pic"><img src="${shot.src}" width="${shot.w / 2}" height="${shot.h / 2}" alt="">${shot.marks.map(([x, y, w, ht], k) =>
+  // Number only the locations explained on this page, in reading order.
+  const refs = [...g.points.join("").matchAll(/\[(\d+)\]/g)].map(m => +m[1]);
+  const lines = g.points.map(t => t.replace(/\[(\d+)\]/g, (_, n) => "[" + (refs.indexOf(+n) + 1) + "]"));
+  let h = `<h3>${guideHtml(g.title)}</h3><p class="gd-lead">${guideHtml(g.lead)}</p>`;
+  if (shot) h += `<figure class="gd-fig"><div class="gd-pic"><img src="${shot.src}" width="${shot.w / 2}" height="${shot.h / 2}" alt="">${refs.map(n=>shot.marks[n-1]).map(([x, y, w, ht], k) =>
     `<i class="gd-mark" data-m="${k + 1}" style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${ht * 100}%;--k:${k}"><b class="gd-n">${k + 1}</b></i>`).join("")}</div></figure>`;
-  h += `<h3>${guideHtml(g.title)}</h3><p class="gd-lead">${guideHtml(g.lead)}</p>`;
-  if (g.points.length) h += `<ul class="gd-points">${g.points.map(p => {
+  if (g.points.length) h += `<ul class="gd-points">${lines.map(p => {
     const ms = [...p.matchAll(/\[(\d+)\]/g)].map(m => m[1]);
     return `<li${ms.length ? ` data-m="${ms.join(" ")}"` : ' class="plain"'}>${guideHtml(p)}</li>`;
   }).join("")}</ul>`;
@@ -5119,11 +5124,18 @@ function showGuidePage(i, dir = 0) {
   guideEl.querySelector(".gd-prev").disabled = guidePage === 0;
   guideEl.querySelector(".gd-next").textContent = guidePage === GUIDE.length - 1 ? "开始玩吧！" : "下一页 ›";
   const cur = guideEl.querySelector(".gd-nav [aria-current]");
-  if (cur) cur.scrollIntoView({ block: "nearest" });
+  if (cur) {
+    const nav = cur.closest("nav");
+    const offset = cur.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+    if (offset < 0 || offset + cur.offsetHeight > nav.clientHeight) nav.scrollTop += offset - 8;
+  }
 }
 function guideToc(on) {
   guideEl.classList.toggle("toc", on);
   guideEl.querySelector(".gd-toc").setAttribute("aria-expanded", String(on));
+  guideEl.querySelector(".gd-main").inert = on;
+  if (on) guideEl.querySelector(".gd-nav [aria-current]")?.focus();
+  else guideEl.querySelector(".gd-toc").focus({preventScroll:true});
 }
 // pointing at a line lights up its marks in the picture, and the other way round
 function guideHot(ms) {
@@ -5166,6 +5178,7 @@ guideEl.addEventListener("pointerleave", () => guideHot([]));
 document.addEventListener("keydown", e => {
   if (!guideOn || e.target.closest("input, textarea, select")) return;
   if (e.key === "Escape") { if (guideEl.classList.contains("toc")) guideToc(false); else closeGuide(); }
+  else if (guideEl.classList.contains("toc")) return;
   else if (e.key === "ArrowRight" && guidePage < GUIDE.length - 1) showGuidePage(guidePage + 1, 1);
   else if (e.key === "ArrowLeft" && guidePage > 0) showGuidePage(guidePage - 1, -1);
 });

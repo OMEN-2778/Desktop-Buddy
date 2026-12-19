@@ -62,10 +62,17 @@ MOBILE = ROOT / "prototype/demo/mobile.html"
 
 def guide_shots() -> dict:
     """The 新手教程's screenshots (tools/make_guide_shots.js): {id: {src, w, h, marks}}."""
+    from PIL import Image
     d = ROOT / "art/out/guide"
     meta = json.loads((d / "guide.json").read_text()) if (d / "guide.json").exists() else {}
-    return {k: {**v, "src": "data:image/webp;base64," + base64.b64encode((d / f"{k}.webp").read_bytes()).decode()}
+    shots = {k: {**v, "src": "data:image/webp;base64," + base64.b64encode((d / f"{k}.webp").read_bytes()).decode()}
             for k, v in meta.items() if (d / f"{k}.webp").exists()}
+    for name in ("family", "paint", "rooms", "heartMenu", "petBowl"):
+        asset = d / f"{name}.png"
+        with Image.open(asset) as picture:
+            shots[name] = dict(w=picture.width, h=picture.height, marks=[],
+                               src="data:image/png;base64," + base64.b64encode(asset.read_bytes()).decode())
+    return shots
 
 
 def png(s: Sprite) -> str:

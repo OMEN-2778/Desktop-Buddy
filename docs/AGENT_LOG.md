@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## Codex · 小屋指南
+- 重写教程文案和像素界面，按实际入口显示桌面 14 页、手机 10 页。新增插图位于 art/out/guide/*.png。
+- Chromium 检查四档桌面缩放、翻页、目录、首次进入亲友设置及横屏手机布局。未实测原生客户端。
+
 ## 2026-12-19 · Codex · 家具、生活互动与像素界面
 - 正式版保留旧冰箱和浴缸造型，重绘款独立上架。增加 75 款至 207 款，补乐器、盆栽、访客听歌、宠物和多人家具互动与机会卡。见 HOME_LAYOUT.md。
 - 人脉菜单、确认窗、平板统一像素边框，整理界面动效与中断处理，按模块加载样式。

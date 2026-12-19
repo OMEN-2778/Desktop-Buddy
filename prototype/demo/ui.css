@@ -47,80 +47,60 @@ body {
 }
 #studio { --sp: var(--u); width: var(--studio-w, 684px); }
 
-/* ---------- 新手教程: a picture book, opening upward like the 造型室 ----------
-   Contents on the left (a 目录 button on a narrow guide), the page on the
-   right: title, a screenshot with numbered marks, the text, a tip. Pointing
-   at a line lights up its marks. */
-.guide-slot { left: var(--guide-left, 0px); width: var(--guide-w, 684px); }
-.guide {
-  --sp: var(--u); width: var(--guide-w, 684px); height: var(--guide-h, 520px);
-  display: flex; flex-direction: column; font-size: calc(14px * var(--fs, 1)); line-height: 1.7;
+/* 小屋指南 */
+.guide-slot{left:var(--guide-left,0px);width:var(--guide-w,684px)}
+.guide{--plum:#684456;--tea:#fff4dd;--mint:#bce5c6;--cut:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px));
+ width:var(--guide-w,684px);height:var(--guide-h,520px);display:flex;flex-direction:column;font-size:calc(14px * var(--fs,1));line-height:1.5;color:#503949;background:var(--plum);padding:4px;clip-path:var(--cut);font-family:inherit}
+.guide[hidden],.guide .gd-toc,.guide.narrow .gd-nav{display:none}
+.gd-head,.gd-tools,.gd-foot,.gd-name{display:flex;align-items:center;gap:8px}
+.gd-head{padding:5px 8px 8px 12px;background:#805064;color:#fff6db;justify-content:space-between;clip-path:var(--cut)}
+.gd-name{font-size:16px;font-weight:bold;flex-wrap:wrap;gap:6px}
+.gd-name:before{content:"";width:6px;height:6px;margin:0 7px 0 3px;background:#fff5bc;box-shadow:0 -5px #ffcf79,0 5px #ffcf79,5px 0 #ffcf79,-5px 0 #ffcf79}
+.gd-count{font-size:12px;color:#ffe4c2;font-variant-numeric:tabular-nums}
+.guide button{font:inherit;font-weight:bold;color:inherit;cursor:pointer;background:none;border:0}
+.guide :is(.gd-head,.gd-foot) button{min-width:34px;min-height:34px;white-space:nowrap;background:#fff1cf;color:#634050;box-shadow:inset 0 3px #fffaf0,inset 0 -4px #dfb78b;clip-path:var(--cut);padding:4px 11px 6px}
+.guide .gd-foot .gd-next{background:var(--mint);color:#264e47;box-shadow:inset 0 3px #e7ffeb,inset 0 -4px #77b39c}
+.guide button:disabled{opacity:.48;cursor:default}
+.guide button:focus-visible{outline:2px dashed #965931;outline-offset:-6px}
+.guide button:active{transform:translateY(2px)}
+.guide button:enabled:hover{filter:brightness(1.06)}
+.guide.narrow .gd-toc{display:block}
+.gd-body{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:166px minmax(0,1fr);background:var(--tea);clip-path:var(--cut)}
+.guide.narrow .gd-body{grid-template-columns:minmax(0,1fr)}
+.guide.narrow.toc .gd-nav{display:block;position:absolute;inset:0;z-index:3}
+.gd-nav{padding:9px;background:#f3dfc1;border-right:2px solid #c99a79;overflow:auto;scrollbar-width:thin}
+.gd-nav ol,.gd-points{list-style:none;padding:0;margin:0}
+.gd-nav button{display:flex;box-shadow:none;align-items:center;width:100%;padding:5px;gap:7px;text-align:left;clip-path:var(--cut)}
+.gd-nav button i,.gd-n{display:inline-grid;place-items:center;min-width:21px;height:21px;background:#fff6e0;color:#835061;font:700 13px monospace;border-radius:6px}
+.gd-nav button:hover{background:#fff1d7}
+.gd-nav [aria-current]{background:var(--mint);box-shadow:inset 0 -3px #8bbc99}
+.gd-nav [aria-current] i,.gd-n{background:#86516a;color:#fff6dc}
+.gd-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.gd-page{flex:1;overflow:auto;padding:12px 16px;scrollbar-width:thin;scrollbar-color:#ba866f transparent;overflow-wrap:anywhere}
+.gd-page h3{font-size:1.4em;color:#784158;margin:0 0 4px}
+.gd-lead{margin:0 0 10px}
+.gd-fig{display:flex;justify-content:center;margin:0 0 10px;padding:9px 10px;background:#edd7bd;clip-path:var(--cut)}
+.gd-pic{position:relative;min-width:0}
+.gd-pic img{display:block;width:auto;height:auto;max-width:100%;max-height:var(--fig-h,190px);image-rendering:pixelated}
+.gd-mark{position:absolute;outline-offset:1px}
+.gd-mark .gd-n{position:absolute;left:-5px;top:-6px;background:#ffcf76;color:#56334b;box-shadow:0 2px #804857;font-style:normal}
+.gd-mark.hot{outline:2px solid #df814c;background:#ffd77945;z-index:2}
+.gd-points{display:grid;gap:4px;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr))}
+.gd-points li{padding:3px 7px;background:#fffaf0;border-bottom:2px solid #e8c7a5;clip-path:var(--cut)}
+.gd-points li:has(.gd-n):only-child,.gd-points li.plain,.gd-points:has(li:nth-child(3):last-child) li{grid-column:1/-1}
+.gd-points li.hot{background:#ffdf9a}
+.gd-tip{background:#deeddf;color:#345c52;padding:7px 10px;margin-top:9px;clip-path:var(--cut)}
+.gd-tip b{margin-right:8px}
+.gd-foot{justify-content:space-between;border-top:2px solid #dbb695;padding:7px 10px;background:#ecd4b4}
+.gd-dots{flex:1;display:flex;gap:3px;justify-content:center;align-items:center}
+.gd-dots i{height:6px;flex:1;max-width:8px;background:#c39e87}
+.gd-dots i.on{background:#80465d;height:10px;flex:2;max-width:16px}
+@media(prefers-reduced-motion:no-preference){
+ .gd-page.in-r,.gd-page.in-l,.guide.narrow.toc .gd-nav{animation:gdTurn .32s cubic-bezier(.2,1.18,.32,1)}
+ .gd-page.in-l{--shift:-16px}
+ .gd-dots i,.guide button{transition:transform .14s,background-color .16s,flex .2s}
+ @keyframes gdTurn{from{opacity:0;transform:translateX(var(--shift,16px))}}
 }
-.guide[hidden] { display: none; }
-.gd-count { font-weight: 400; font-size: calc(12px * var(--fs, 1)); letter-spacing: .06em; opacity: .7; margin-left: 10px; font-variant-numeric: tabular-nums; }
-.guide .gd-toc { display: none; }
-.guide.narrow .gd-toc { display: inline-block; }
-.gd-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 12em minmax(0, 1fr); }
-.guide.narrow .gd-body { grid-template-columns: minmax(0, 1fr); }
-.gd-nav { overflow-y: auto; background: var(--panel-2); box-shadow: inset calc(-1 * var(--sp)) 0 0 var(--edge); padding: 6px 0; scrollbar-width: thin; }
-.guide.narrow .gd-nav { display: none; position: absolute; inset: 0; z-index: 3; box-shadow: none; animation: gdToc .22s ease-out; }
-.guide.narrow.toc .gd-nav { display: block; }
-@keyframes gdToc { from { opacity: 0; transform: translateY(-8px); } }
-.gd-nav ol { list-style: none; margin: 0; padding: 0; }
-.guide .gd-nav button {
-  display: flex; gap: 6px; align-items: baseline; width: calc(100% - 10px); margin: 1px 4px 1px 6px; padding: 3px 8px;
-  text-align: left; font-size: calc(12.5px * var(--fs, 1)); line-height: 1.45; background: transparent; box-shadow: none;
-}
-.guide .gd-nav button:hover { background: var(--panel); }
-.guide .gd-nav button[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
-.gd-nav button i { font-style: normal; min-width: 1.5em; opacity: .55; font-variant-numeric: tabular-nums; }
-.gd-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.gd-page { flex: 1; overflow-y: auto; padding: 12px 18px 16px; scrollbar-width: thin; outline: none; }
-.gd-page.in-r { animation: gdInR .28s cubic-bezier(.2, .8, .3, 1); }
-.gd-page.in-l { animation: gdInL .28s cubic-bezier(.2, .8, .3, 1); }
-@keyframes gdInR { from { opacity: 0; transform: translateX(22px); } }
-@keyframes gdInL { from { opacity: 0; transform: translateX(-22px); } }
-.gd-page h3 { margin: 0 0 10px; font-size: calc(18px * var(--fs, 1)); letter-spacing: .04em; }
-/* the picture stays in view while the text scrolls under it, so a pointed-at line can show its marks */
-.gd-fig { position: sticky; top: -12px; z-index: 1; margin: -12px -18px 8px; display: flex; justify-content: center; padding: 18px 24px 12px; background: var(--panel); }
-.gd-pic { position: relative; display: inline-block; line-height: 0; box-shadow: 0 0 0 var(--sp) var(--edge), calc(var(--sp) * 2) calc(var(--sp) * 2) 0 var(--sp) var(--shadow); }
-.gd-pic img { display: block; max-width: 100%; width: auto; height: auto; max-height: var(--fig-h, 220px); }
-/* the marks: a number, and an outline that shows while its line is pointed at */
-.gd-mark { position: absolute; pointer-events: none; outline: 2px solid transparent; outline-offset: 1px; transition: outline-color .15s, background-color .15s; }
-.gd-mark.hot { outline-color: var(--focus); background: rgba(239, 196, 82, .22); box-shadow: 0 0 0 4px rgba(255, 255, 255, .5); }
-.gd-mark .gd-n {
-  position: absolute; left: -7px; top: -7px; pointer-events: auto; cursor: default;
-  animation: gdPop .4s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(.15s + var(--k) * 70ms);
-}
-.gd-mark.hot .gd-n { animation: gdBob .5s ease-in-out infinite alternate; }
-@keyframes gdPop { from { opacity: 0; transform: scale(.2); } }
-@keyframes gdBob { to { transform: translateY(-3px) scale(1.15); } }
-.gd-n {
-  display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px; margin: 0 2px;
-  border-radius: 10px; background: var(--focus); color: #22182a; font-size: calc(12px * var(--fs, 1)); font-weight: 700; line-height: 1;
-  font-style: normal; vertical-align: 1px; box-shadow: 0 0 0 2px #22182a, 0 0 0 3.5px #fff;
-}
-.gd-lead { margin: 0 0 8px; }
-.gd-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }   /* short points (user: concise) sit side by side */
-.gd-points li { padding: 2px 8px 2px 4px; transition: background-color .15s; }
-.gd-points li.plain { padding-left: 26px; position: relative; }
-.gd-points li.plain::before { content: ""; position: absolute; left: 11px; top: .75em; width: 6px; height: 6px; background: var(--muted); }
-.gd-points li.hot { background: var(--accent-soft); }
-.gd-tip {
-  margin: 12px 2px 4px; padding: 8px 12px; background: var(--accent-soft);
-  box-shadow: 0 calc(-1 * var(--sp)) 0 0 var(--edge), 0 var(--sp) 0 0 var(--edge), calc(-1 * var(--sp)) 0 0 0 var(--edge), var(--sp) 0 0 0 var(--edge);
-}
-.gd-tip > b:first-child { display: inline-block; margin-right: 8px; padding: 0 6px; background: var(--focus); color: #22182a; font-size: calc(12px * var(--fs, 1)); }
-.gd-foot { display: flex; align-items: center; gap: 8px; padding: 6px 12px 8px; box-shadow: inset 0 var(--sp) 0 0 var(--edge); }
-.guide .gd-foot button { padding: 3px 12px; font-weight: 700; white-space: nowrap; }
-.guide .gd-foot button:disabled { opacity: .4; cursor: default; transform: none; }
-.guide .gd-next { background: var(--accent); color: var(--accent-ink); }
-.guide .gd-next:hover { background: var(--accent-hi); }
-.gd-dots { flex: 1; display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
-.gd-dots i { width: 6px; height: 6px; background: var(--bevel-lo); transition: width .25s, background-color .25s; }
-.gd-dots i.on { width: 16px; background: var(--accent); }
-@media (prefers-reduced-motion: reduce) { .gd-page.in-r, .gd-page.in-l, .gd-mark .gd-n, .gd-mark.hot .gd-n, .guide.narrow .gd-nav { animation: none; } }
-
 /* ---------- sky bar: one day from 06:00 (left) to 06:00 (right) above the house,
    exactly as wide as it. The icon walks along it with the clock and turns
    into the moon at dusk, or a rain cloud / snowflake when the weather turns.
