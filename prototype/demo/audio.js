@@ -168,7 +168,7 @@ const gameAudio = (() => {
     }
     return sim.mode==='act'?sim.act||'':'';
   }
-  const ACTION_SOUND={pet:'cat-purr-meow-cc0',toilet:'seat',park_toilet:'seat',eat:'cutlery',park_eat:'cutlery',snack:'drawer',friend_snack:'drawer',tv:'switch',computer:'keyboard',pc_code:'keyboard',pc_forum:'keyboard',pc_video:'switch',read:'page',towel:'fabric',dress:'fabric',sleep:'fabric',nap:'fabric',bench:'seat',sit:'seat',drink:'drink',water:'watering',water_living:'watering',water_study:'watering',music:'music',laundry:'switch',art:'page',window:'fabric',inspect:'ui-click',fish:'splash',fishing:'splash',dance:'music',phone_game:'switch',phone_feed:'ui-message'};
+  const ACTION_SOUND={leaf_clean:'fabric',tidy_mat:'fabric',brew_coffee:'drink',brew_tea:'drink',shake_toy:'fabric',pet:'cat-purr-meow-cc0',toilet:'seat',park_toilet:'seat',eat:'cutlery',park_eat:'cutlery',snack:'drawer',friend_snack:'drawer',tv:'switch',computer:'keyboard',pc_code:'keyboard',pc_forum:'keyboard',pc_video:'switch',read:'page',towel:'fabric',dress:'fabric',sleep:'fabric',nap:'fabric',bench:'seat',sit:'seat',drink:'drink',water:'watering',water_living:'watering',water_study:'watering',music:'music',laundry:'switch',art:'page',window:'fabric',inspect:'ui-click',fish:'splash',fishing:'splash',dance:'music',phone_game:'switch',phone_feed:'ui-message'};
   const ACTION_LOOP={bath:['water',.24],wash:['water',.20],cook:['cook',.20],laundry:['washer',.35],tv:['tv',.25],pc_video:['tv',.2],dance:['music',.3],cinema:['cinema',.35]};
   const ACTION_REPEAT={computer:['keyboard',3],pc_code:['keyboard',2.3],pc_forum:['keyboard',4],read:['page',12],eat:['cutlery',6],park_eat:['cutlery',6],drink:['drink',9],water:['watering',5],water_living:['watering',5],water_study:['watering',5],music:['music',5]};
   function placeVoice(v,fade=.3){
@@ -196,6 +196,35 @@ const gameAudio = (() => {
       sound('emotion-'+key,key==='asleep'?.30:.45,{tag:'emotion',gap:0,valid:()=>!phoneHolds()&&(asleep()?'asleep':emotion().key)===key});
     }
   }
+  // Short decaying electric-piano, string and record samples use the same
+  // effects mixer and spatial placement as the rest of the house.
+  const scores={
+    play_instrument:[0,4,7,11,9,7,4,null,2,5,9,12,11,7,4,null],
+    improvise:[12,null,9,7,4,7,null,9,14,12,7,null,4,2,0,null],
+    play_guest:[4,7,9,12,11,7,4,null,2,5,9,7,4,2,0,null],
+    record_side:[-5,2,4,7,null,9,7,4,-3,0,4,9,null,7,4,2],
+    record_dance:[0,7,null,12,9,7,4,null,2,9,null,14,12,9,7,null]
+  };
+  const samples=new Map();
+  let beat=0,nextBeat=0;
+  function playNote(act,time){
+    if(time<nextBeat)return;
+    const score=scores[act],step=score[beat++%score.length];
+    nextBeat=time+(act==='record_dance'?.215:.285);
+    if(step==null)return;
+    const mode=workshop?.instrument?.()||'keys',key=mode+step;
+    if(!samples.has(key)){
+      const rate=ctx.sampleRate,b=ctx.createBuffer(1,Math.floor(rate*.74),rate);
+      const a=b.getChannelData(0),freq=2*Math.PI*261.626*2**(step/12);
+      for(let j=0;j<a.length;j++){
+        const t=j/rate,f=t*freq;
+        a[j]=Math.min(1,t*130)*Math.exp(-t*(mode==='guitar'?7:5))*
+          (.65*Math.sin(f)+.23*Math.sin(2*f+.3)+Math.exp(-t*9)*(mode==='guitar'?.32:.14)*Math.sin(f*3.002));
+      }
+      samples.set(key,b);
+    }
+    voice(samples.get(key),.23,false,1,{action:true,spatial:audioActionSource()});
+  }
   function tick(force=false){
     const time=now();if(!force&&time-lastTick<.10)return;lastTick=time;trackEmotion(time);
     if(!ready())return;updateMusic();updateSceneMix();if(!prefs.sfx)return;
@@ -211,9 +240,10 @@ const gameAudio = (() => {
       const old=actionKey.split(':').at(-1);
       if((old==='toilet'||old==='park_toilet')&&previousPlace===sim.place)sound('flush',.12,{gap:3});
       if(ACTION_SOUND[act])sound(ACTION_SOUND[act],.35,{vary:true,spatial:audioActionSource(),valid:()=>activity()===act});
-      actionKey=key;nextFoley=time+3;
+      actionKey=key;nextFoley=time+3;beat=nextBeat=0;
     }
     previousPlace=sim.place;
+    if(playing&&scores[act])playNote(act,time);
     if(playing&&time>=nextAccent){
       nextAccent=time+30+Math.random()*30;audioSceneAccent();
       if(sim.place==='front'&&weather.kind==='clear'&&hour()>=7&&hour()<20)sound('cat-meow-'+(1+Math.floor(Math.random()*7))+'-cc0',.15,{gap:30,tag:'street-cat'});

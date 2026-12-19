@@ -125,7 +125,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     await panel.getByText(text,{exact:true}).waitFor({timeout:3000});await click(panel,'关闭');await panel.waitFor({state:'hidden'});
   }
   await p.evaluate(()=>{withHeroHooks.pop();loveBook.open(loveBook.partner().id);});
-  await click(panel,'分手');await click(ask,'取消');
+  await click(panel,'更多');await click(panel,'分手');await click(ask,'取消');
   await click(panel,'分手');await click(ask,'确认分手');
   assert(await p.evaluate(()=>!loveBook.partner()));
   await click(panel,'关闭');await panel.waitFor({state:'hidden'});

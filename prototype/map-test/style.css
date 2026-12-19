@@ -10,11 +10,10 @@
 
 .season-cheats label{display:block;margin-top:7px}@keyframes season-panel{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.bay-wardrobe{animation:none}}
 /* Keep choices below the scene so streets and exits stay visible. */
-.autumn-panel{position:relative;box-sizing:border-box;width:100%;min-width:0;display:grid;gap:5px;padding:6px 8px;color:var(--ink);text-align:center}
+.autumn-panel{box-sizing:border-box;min-width:0;display:grid;gap:5px;color:var(--ink);text-align:center;position:absolute;z-index:1810;left:50%;bottom:calc(var(--house-h) / 2);translate:-50% 50%;width:min(318px,calc(100vw - 24px),max(188px,calc(100% - 12px)));max-height:calc(var(--house-h) - 8px);overflow:auto;padding:7px 9px 8px;background:var(--panel);border:2px solid var(--edge);box-shadow:2px 2px var(--shadow)}
 .autumn-panel .autumn-panel-body[hidden]{display:none}
 .autumn-panel[hidden]{display:none}.autumn-panel h2{flex:none;margin:0;font-size:max(16px,var(--ui-font-heading));line-height:1.35;padding-inline:27px}.autumn-panel-body{flex:1;min-height:0;overflow:auto;display:flex;align-items:safe center;justify-content:center;font-size:max(13px,var(--ui-font-body));line-height:1.65}.autumn-panel p{margin:0;max-width:42em;overflow-wrap:anywhere}.autumn-actions{display:flex;flex:none;gap:8px;justify-content:center;flex-wrap:wrap}.autumn-actions button{font:inherit;font-size:max(12px,var(--ui-font-control));padding:6px 14px;background:var(--panel-2);color:var(--ink);border:2px solid var(--edge);cursor:pointer;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),0 calc(100% - 2px),0 2px,4px 2px)}.autumn-actions button:hover{background:#cbd6bf}.autumn-actions button:focus-visible{outline:2px dashed var(--focus);outline-offset:-5px}@media(prefers-reduced-motion:reduce){.autumn-panel{animation:none}}
 
-.autumn-panel{position:absolute;z-index:1810;left:50%;bottom:calc(var(--house-h) / 2);translate:-50% 50%;width:min(318px,calc(100vw - 24px),max(188px,calc(100% - 12px)));max-height:calc(var(--house-h) - 8px);overflow:auto;padding:7px 9px 8px;background:var(--panel);border:2px solid var(--edge);box-shadow:2px 2px var(--shadow)}
 .autumn-panel[data-scene-confirm] .autumn-actions button{padding:4px 9px}
 .autumn-close{position:absolute;right:8px;top:8px;width:25px;height:25px;padding:0;font-size:18px;line-height:20px;color:var(--ink);background:var(--panel-2);border:2px solid var(--edge);cursor:pointer}
 .airport-flight-overlay{position:absolute;z-index:1900;image-rendering:pixelated;pointer-events:auto}.airport-flight-overlay[hidden],.airport-controls[hidden]{display:none}.airport-controls{display:flex;gap:8px;padding:8px}.airport-controls button{font:inherit;padding:6px 12px}.ring button:disabled{opacity:.55;cursor:default}
@@ -38,16 +37,16 @@
 .fu-stall .fu-stall-recipe .fu-btn{padding:3px 10px;font-size:12px}
 .fu-stall .fu-stall-recipe .fu-why{display:block;font-size:10px}
 /* 我的小摊, big picture panel (owner 2026-11-05): as big as the quest panel, pictures + words */
-.social-sheet.fu-big-sheet{overflow-y:auto;padding:14px 16px 12px}
-.fu-big-sheet .social-sheet-content{gap:10px}
+.social-sheet.fu-big-sheet{padding:14px 16px 12px;display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border-radius:10px}
+.fu-big-sheet .social-sheet-content{gap:10px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-right:14px}
 .fu-big-sheet h4{margin:4px 0 0;font-size:14px;letter-spacing:.05em;color:var(--ink)}
 .fu-big-sheet img.fu-big{image-rendering:pixelated}
 .st-banner{display:flex;align-items:center;gap:14px;padding:10px 14px;background:linear-gradient(180deg,#fdf3dc,#f6e2bb);border:2px solid #c99f5a;box-shadow:3px 3px 0 #0002,inset 0 2px 0 #fffbe9}
 .st-pic{height:72px;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #0003)}
 .st-info{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
-.st-name{font-size:18px;color:#5b3a1e;letter-spacing:.06em}
+.st-info .st-name{font-size:18px;color:#5b3a1e;letter-spacing:.06em}
 .st-where{font-size:12px;color:#8a6a46}
-.st-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.st-info .st-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .st-chip{font-size:12px;font-weight:700;padding:2px 9px;background:#fffaf0;border:2px solid #e2c48c;color:#6b4a2a}
 .st-chip.st-open{background:#d9f2df;border-color:#7cbf8e;color:#2f6b43}
 .st-chip.st-shut{background:#ece6f2;border-color:#b6aac6;color:#5e5470}
@@ -66,7 +65,7 @@
 .st-card-name{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .st-card-name b{font-size:14px}
 .st-tags{display:flex;gap:4px;flex-wrap:wrap}
-.st-t{font-size:10px;font-weight:700;padding:0 5px;background:#ece6f2;color:#5e5470}
+.st-t{font-size:12px;font-weight:700;padding:0 5px;background:#ece6f2;color:#5e5470}
 .st-t.st-cold{background:#d8eefa;color:#2e6a8e}.st-t.st-hot{background:#fde1d4;color:#9a4526}.st-t.st-keep{background:#f6e6fb;color:#7b3c8e}
 .st-price{font-size:13px;font-weight:700;padding:1px 8px;background:#ffd36e;border:2px solid #b8872a;color:#5b3a1e;white-space:nowrap}
 .st-need{display:flex;flex-wrap:wrap;gap:4px}
@@ -75,16 +74,11 @@
 .st-ing.st-miss{border-color:#f1c9c1;color:#a0473a}
 .st-card .fu-actions{margin:0;justify-content:flex-end}
 .st-card .fu-btn{padding:3px 12px;font-size:12px}
-.social-sheet.fu-big-sheet{display:flex;flex-direction:column;overflow:hidden}
-.fu-big-sheet .social-sheet-content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
-.social-sheet.fu-big-sheet{background:var(--panel)}
 /* owner 2026-11-05: a visible scrollbar on the right when the panel scrolls; small round corners everywhere */
-.fu-big-sheet .social-sheet-content{scrollbar-width:none;padding-right:14px}
 .fu-big-sheet .social-sheet-content::-webkit-scrollbar{display:none}
 .st-scroll{position:absolute;right:6px;width:6px;border-radius:3px;background:#e9e1d0;pointer-events:none}
 .st-scroll[hidden]{display:none}
 .st-scroll i{position:absolute;left:0;right:0;border-radius:3px;background:#b39b6b;box-shadow:inset 0 1px 0 #d6c39b}
-.social-sheet.fu-big-sheet{border-radius:10px}
 .st-banner,.st-counter,.st-card{border-radius:8px}
 .st-slot,.st-card-top img.fu-big{border-radius:6px}
 .st-chip,.st-tag,.st-price,.st-ing,.st-t{border-radius:5px}
@@ -92,7 +86,7 @@ body:has(.social-sheet.fu-big-sheet:not([hidden])) #diaryBox{visibility:hidden} 
 /* 草帽湾 camera + 图鉴 (summer_more.js) */
 .bay-flash{position:absolute;z-index:60;pointer-events:none;background:#fff;animation:bayFlash .5s ease-out forwards}
 @keyframes bayFlash{0%{opacity:.9}100%{opacity:0}}
-.bay-photo{position:absolute;z-index:61;width:188px;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;padding:6px 8px;background:#fffaf0;border:2px solid #c99f5a;border-radius:8px;box-shadow:3px 3px 0 #0003;text-align:left;cursor:pointer;animation:bayPhoto .4s cubic-bezier(.2,.9,.3,1.3)}
+.bay-photo{position:absolute;z-index:61;width:188px;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;padding:6px 8px;background:#fffaf0;border:2px solid #c99f5a;border-radius:8px;box-shadow:3px 3px 0 #0003;text-align:left;cursor:pointer;animation:iosIn .5s var(--ios) both}
 .bay-photo img{grid-row:span 2;width:84px;height:59px;image-rendering:pixelated;border:2px solid #fff;box-shadow:0 0 0 1px #c99f5a;border-radius:3px;transform:rotate(-3deg)}
 .bay-photo b{font-size:12px;color:#5b3a1e}.bay-photo small{font-size:10px;color:#7a6a5c;line-height:1.3;max-height:3.9em;overflow:hidden}
 @keyframes bayPhoto{0%{opacity:0;transform:translateY(16px) scale(.8)}100%{opacity:1;transform:none}}
@@ -138,9 +132,8 @@ body:has(.social-sheet.fu-big-sheet:not([hidden])) #diaryBox{visibility:hidden} 
 .picker.infei-ui .pk-head .x{color:#5b3a1e}
 .picker.infei-ui .pk-item{border-radius:8px;background:var(--panel-2,#f4f1f8);border:2px solid var(--edge,#cfc6dc);box-shadow:2px 2px 0 #0002}
 .picker.infei-ui .pk-item:hover{border-color:#c99f5a;background:#fffaf0}
-.picker.infei-ui .pk-item img{padding:2px;background:#fff;border:2px solid #e6dff0;border-radius:6px}
+.picker.infei-ui .pk-item img{padding:2px;background:#fff;border:2px solid #e6dff0;border-radius:6px;width:32px!important;height:32px!important;image-rendering:pixelated}
 .picker.infei-ui .fu-why{border-radius:5px}
-.picker.infei-ui .pk-item img{width:32px!important;height:32px!important;image-rendering:pixelated}
 /* ---- iOS motion (season_motion.js; owner 2026-11-06: 所有 UI 动效对标 iOS) ----
    One curve everywhere (iOS sheets/springs): fast start, long soft settle, no bounce past the edge. */
 :root{--ios:cubic-bezier(.32,.72,0,1);--ios-out:cubic-bezier(.4,0,.9,.4)}
@@ -161,11 +154,10 @@ body:has(.social-sheet.fu-big-sheet:not([hidden])) #diaryBox{visibility:hidden} 
 @media(hover:hover){.st-card:hover,.dex-tile:hover{transform:translateY(-2px)}.dex-tile{transition:transform .38s var(--ios)}}
 .social-sheet-content,.qb-list{scroll-behavior:smooth}
 .bay-wardrobe:not([hidden]),.autumn-panel:not([hidden]){animation:iosIn .46s var(--ios) both}
-.bay-photo{animation:iosIn .5s var(--ios) both}
 @media(prefers-reduced-motion:reduce){.social-sheet.fu-sheet,.social-sheet.fu-big-sheet,.ios-swap,.social-sheet :is(.st-card,.st-slot,.dex-tile,.fu-stats>div,.fu-ledger li,.fu-stages li,.fu-cell,.st-banner,.fu-plant-top,.fu-ranch-body,.fu-balance),.bay-wardrobe,.autumn-panel,.bay-photo{animation:none!important}}
 /* ---- 丢丢平板电脑 (owner 2026-11-06: 要看得出是平板，又不能太仿真，好读第一): graphite bezel, camera, status bar, app tiles ---- */
 .social-sheet.fu-pc.fu-pc{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;padding:12px 14px 12px 26px;background:linear-gradient(160deg,#3a3844,#26252d)!important;
- border:0;border-radius:24px;box-shadow:0 0 0 2px #17161c,inset 0 0 0 2px #55525f,inset 0 2px 0 3px #6a6676,5px 7px 0 #0003;overflow:hidden;clip-path:none}
+ border:0;border-radius:24px;box-shadow:0 0 0 2px #17161c,inset 0 0 0 2px #55525f,inset 0 2px 0 3px #6a6676,5px 7px 0 #0003;overflow:hidden;clip-path:none;animation:pcPop .56s cubic-bezier(.34,1.36,.5,1) both}
 .social-sheet.fu-pc>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fu-pc .pc-cam{position:absolute;left:10px;top:50%;width:7px;height:7px;margin-top:-3px;border-radius:50%;background:#121116;box-shadow:inset 0 0 0 1.5px #4a4756,inset 1px 1px 0 2px #2a3550}
 .fu-pc .pc-screen{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:linear-gradient(170deg,#f3f8f2 0%,#eaf2f7 55%,#f6efe6 100%);box-shadow:inset 0 0 0 1px #0002}
@@ -194,7 +186,6 @@ body:has(.social-sheet.fu-big-sheet:not([hidden])) #diaryBox{visibility:hidden} 
 .social-sheet.fu-pc.fu-pc .fu-main button::before,.social-sheet.fu-pc.fu-pc .fu-main button::after{display:none}
 .social-sheet.fu-pc.fu-pc .fu-main .fu-cell.on{background:#eaf6ee;border-color:#6fc28e}
 /* 丢丢平板 pops out of Buddy (transform-origin = her, set by season_motion.js) with a small spring past full size, and goes back into her */
-.social-sheet.fu-pc.fu-pc{animation:pcPop .56s cubic-bezier(.34,1.36,.5,1) both}
 .social-sheet.fu-pc.ios-keep{animation:none}
 .social-sheet.fu-pc.ios-out{animation:pcBack .28s cubic-bezier(.5,0,.9,.5) forwards!important}
 @keyframes pcPop{0%{opacity:0;transform:scale(.04)}35%{opacity:1}100%{opacity:1;transform:none}}

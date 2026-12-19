@@ -2,9 +2,8 @@
    Needs and time share a compact horizontal row; detail opens on demand. */
 :root { --bg: #e6e3ee; --dither: #dcd8e6; --panel: #f7f6fb; --panel-2: #eceaf2; --ink: #22182a; --muted: #5e5b71; --edge: #22182a; --bevel-hi: #ffffff; --bevel-lo: #bab7c9; --shadow: #8f8ba2; --accent: #46619e; --accent-hi: #6c90c8; --accent-lo: #2f3c6d; --accent-ink: #f7f6fb; --accent-soft: #cfdcf2; --focus: #d29b30; /* needs: track ring + three states (from the sketch) */
   --ring: #ffffff; --need-ok: #b2d683; --need-warn: #f5b675; --need-low: #e87272; --need-label: rgba(34, 24, 42, 0.62); --u: 2px; /* one UI pixel = one house pixel on screen (set by fit) */
-  --font: "Source Han Sans SC", "Noto Sans SC", "思源黑体", "PingFang SC", "Microsoft YaHei", sans-serif; --hud-spring:cubic-bezier(.2,1.3,.32,1); --hud-settle:cubic-bezier(.2,.8,.25,1); --ui-font-caption:12px; --ui-font-label:12px; --ui-font-body:13px; --ui-font-control:12px; --ui-font-heading:16px; --ui-font-card-title:20px; --ui-font-card-body:13px; --ui-font-name:12px; --ui-font-pill:13px; --ui-gap:4px; --ui-padding:6px; }
+  --font: "Source Han Sans SC", "Noto Sans SC", "思源黑体", "PingFang SC", "Microsoft YaHei", sans-serif; --hud-spring:cubic-bezier(.2,1.3,.32,1); --hud-settle:cubic-bezier(.2,.8,.25,1); --ui-font-caption:12px; --ui-font-label:12px; --ui-font-body:13px; --ui-font-control:12px; --ui-font-heading:16px; --ui-font-card-title:20px; --ui-font-card-body:13px; --ui-font-name:12px; --ui-font-pill:13px; --ui-gap:4px; --ui-padding:6px; color-scheme: light;}
 /* Always the light scheme (user): a dark OS theme left light text on light panels. */
-:root { color-scheme: light; }
 * { box-sizing: border-box; border-radius: 0; }
 /* Component layout states must never resurrect an explicitly hidden surface. */
 [hidden] { display:none !important; }
@@ -334,10 +333,10 @@ body {
 /* ---------- settings: a round gear right above the mood emoji (user); its
    options pop out to its RIGHT and grow UPWARD (user: the game often sits in
    the screen's bottom right, so nothing may open below the house) ---------- */
-.settings { translate:0 calc(-1 * var(--settings-lift,0px)); transition:translate .35s var(--hud-settle); position: absolute; z-index: 20; display: flex; align-items: flex-end; gap: 10px; /* the gear sits right over the emoji, centred in the diary's row (--row-h); anchored by its
+.settings { translate:0 calc(-1 * var(--settings-lift,0px));  position: absolute; z-index: 20; display: flex; align-items: flex-end; gap: 10px; /* the gear sits right over the emoji, centred in the diary's row (--row-h); anchored by its
      bottom edge, so the rows grow up from it */
   left: calc(var(--mood-d, 52px) / 2 - 24px); bottom: calc(100% + 8px + var(--row-h, 52px) - (var(--row-h, 52px) - 48px) / 2 - 48px);
-  --pill-fs: 14px; cursor: default;; --pill-fs:var(--ui-font-control); }
+  --pill-fs: 14px; cursor: default;; --pill-fs:var(--ui-font-control); opacity: 0; pointer-events: none; scale: .6; transform-origin: 50% 100%; transition: translate .35s var(--hud-settle), opacity .12s, scale .16s cubic-bezier(.3, 1.6, .5, 1);}
 .settings button, .set-label {
   position: relative; margin: 0; isolation: isolate; white-space: nowrap; border: 0;
   background: none; box-shadow: none; color: var(--ink);
@@ -399,10 +398,9 @@ body {
 .set-labels > button { min-width:0; width:100%; }
 .set-row > .set-label, .set-labels > *, .set-items > * {
   transform: translateX(calc(var(--k) * -26px - 40px)) scale(.3); opacity: 0;
-  transition: transform .38s cubic-bezier(.3, 1.6, .5, 1), opacity .2s;
-  transition-delay: calc(var(--k) * 40ms);
+  transition: transform var(--ui-leave,190ms) ease-in, opacity var(--ui-leave,190ms);
 }
-.set-pop.on .set-row > .set-label, .set-pop.on .set-labels > *, .set-pop.on .set-items > * { transform: none; opacity: 1; }
+.set-pop.on .set-row > .set-label, .set-pop.on .set-labels > *, .set-pop.on .set-items > * { transform: none; opacity: 1; transition-duration:var(--ui-arrive,340ms),180ms; transition-timing-function:var(--ui-spring,cubic-bezier(.2,1.22,.36,1)),ease; transition-delay:calc(var(--k)*24ms); }
 .settings button:focus-visible { outline: 2px dashed var(--focus); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) { .set-row > .set-label, .set-labels > *, .set-items > *, .set-gear img { transition: none; } }
@@ -421,7 +419,7 @@ body {
 .diary.open { width: calc(100% - var(--mood-d, 78px) / 2 + var(--say-h, 48px) / 2); }
 .diary.measure { transition: none !important; }
 .diary.listing { z-index: 60; }
-.diary-box span { opacity: 0; transition: opacity .08s; }
+.diary-box span { opacity: 0; transition: opacity .08s; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 .diary.open .diary-box span { opacity: 1; transition-delay: .06s; }
 .diary-ico { flex: none; width: 28px; height: 28px; display: block; }
 .diary-ico img { display: block; width: 28px; height: 28px; image-rendering: pixelated; }
@@ -434,7 +432,6 @@ body {
 .diary:not(.open) .diary-box { padding-right: 0; }
 .diary:not(.open) { transition-timing-function: ease, cubic-bezier(.3, 1.4, .5, 1), cubic-bezier(.3, 1.3, .5, 1), cubic-bezier(.3, 1.3, .5, 1); transition-duration: .2s, .35s, .26s, .26s; }
 /* the gear: a row above the diary, out only while the diary is pointed at (or its rows are open) */
-.settings { opacity: 0; pointer-events: none; scale: .6; transform-origin: 50% 100%; transition: translate .35s var(--hud-settle), opacity .12s, scale .16s cubic-bezier(.3, 1.6, .5, 1); }
 .moodrow.diary-hover .settings, .moodrow.setting .settings, .settings:focus-within { opacity: 1; pointer-events: auto; scale: 1; }
 .diary.away { opacity: 0; translate: 12px var(--lift, 0px); pointer-events: none; }   /* while the settings rows are out */
 .diary-box {
@@ -456,7 +453,6 @@ body {
 .diary-box:hover::after, .diary-box[aria-expanded="true"]::after { background: #f4f3f8; }
 .diary-box:active { transform: translateY(2px); }
 .diary-pop time { flex: none; color: var(--muted, #7d7889); font-size: calc(13px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
-.diary-box span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .diary-box:focus-visible { outline: 2px dashed var(--focus); outline-offset: 3px; }
 /* the list: grows up out of the box, newest line at the bottom (nearest the box) */
 .diary-pop {
@@ -889,10 +885,9 @@ button.fb-pill:focus-visible { outline: 2px dashed var(--fb-deep); outline-offse
 .story-choices button:nth-child(2) { animation-delay: .06s; } .story-choices button:nth-child(3) { animation-delay: .12s; }
 .story-choices button span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .story-choices button .bg, .story-choices button .bg::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--pe); clip-path: var(--choice-clip); }
-.story-choices button .bg::after { background: var(--pf); clip-path: var(--choice-in); }
+.story-choices button .bg::after {  clip-path: var(--choice-in); background: #fff4c4;}
 /* choices are pale yellow (owner), quest or not */
 .story-choices button, .story-choices.quest button { --pe: #b8946a; color: #5c3b1f; }
-.story-choices button .bg::after { background: #fff4c4; }
 .story-choices button:hover .bg::after { filter: brightness(1.05); }
 .story-choices button:hover { translate: 0 -1px; }
 .story-choices button:active { translate: 1px 1px; filter: drop-shadow(2px 2px 0 var(--shadow)); }

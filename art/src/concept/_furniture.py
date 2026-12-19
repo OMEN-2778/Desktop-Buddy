@@ -290,6 +290,9 @@ def bathtub():
     s.vline(4, 2, ty - 1, ST[2]).vline(5, 2, ty - 1, ST[4])
     s.hline(4, 9, 2, ST[2]).rect(8, 2, 5, 2, ST[1]).hline(8, 12, 4, ST[3])
     s.rect(3, 13, 4, 2, ST[1])                        # mixer
+    # Keep the straight white enamel front and original shower outline.
+    s.hline(2, 10, ty+4, POR[3]).vline(1, ty+5, ty+8, POR[3]).hline(2,27,ty+9,POR[1])
+    s.set(4,13,P.sky_soft[1]).set(5,13,CLAY[3]).hline(8,10,2,ST[4])
     return s
 
 
@@ -542,6 +545,8 @@ def fridge():
     s.hline(1, 13, 11, POR[0]).hline(1, 13, 12, POR[3])
     s.vline(12, 4, 9, ST[2]).vline(12, 14, 20, ST[2])
     s.rect(4, 16, 3, 3, CLAY[2]).set(4, 16, CLAY[3])   # one magnet
+    s.vline(11,4,9,POR[3]).vline(11,14,20,POR[3]).hline(2,7,2,POR[3])
+    s.hline(4,6,19,POR[1]).set(6,18,CLAY[1]).hline(1,13,29,POR[1])
     return s
 
 

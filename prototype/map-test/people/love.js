@@ -259,9 +259,14 @@ window.loveBook=(()=>{
          });
        }
      }
-     button('分手',async()=>{
+     button('更多',()=>{
+       $('nav').replaceChildren();
+       button('返回',()=>render());
+       button('分手',async()=>{
        if(!await kinAsk('结束这段关系？','相处过的日子仍会留在经历里。','确认分手',true))return;
        set(c,'ex',r.style);remember('分开了','各自回到了自己的生活里。');
+       });
+       $('nav').firstElementChild.focus();
      });
    }
    const list=$('article');

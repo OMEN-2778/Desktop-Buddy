@@ -10,7 +10,7 @@ const { chromium } = require("playwright");
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.route("http://plants.test/", route => route.fulfill({
-      path: path.resolve("prototype/demo/index.html"), contentType: "text/html; charset=utf-8"
+      path: path.resolve(process.argv[2] || "prototype/demo/index.html"), contentType: "text/html; charset=utf-8"
     }));
     await page.goto("http://plants.test/");
     await page.waitForFunction(() => typeof booted !== "undefined" && booted);

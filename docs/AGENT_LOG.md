@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-19 · Codex · 家具、生活互动与像素界面
+- 正式版保留旧冰箱和浴缸造型，重绘款独立上架。增加 75 款至 207 款，补乐器、盆栽、访客听歌、宠物和多人家具互动与机会卡。见 HOME_LAYOUT.md。
+- 人脉菜单、确认窗、平板统一像素边框，整理界面动效与中断处理，按模块加载样式。
+- 正式页 Chromium 验证家具互动、宠物、过夜、旧档和 208 组布局。未在 Windows、macOS 实机体验或试听。
+
 ## Codex · 桌面窗口尺寸
 - 修复原生窗口调整失败后跳过同尺寸请求，以及连续调整时旧请求提前锁定窗口。按物理像素缓存尺寸。
 - 正式页 Chromium 验证 25% 至 100% 双向切换，覆盖 100%–200% 系统缩放。窗口重试和防拖动回归通过，待 Windows 实机确认玩家个案。

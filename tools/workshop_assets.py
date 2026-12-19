@@ -141,6 +141,8 @@ def catalogue():
         return ['#'+bytes(round(c+(target-c)*mix) for c in rgb).hex()
                 for target,mix in ((0,.56),(0,.23),(0,0),(255,.30),(255,.60))]
     sprites['stove'].update(ramp=P.steel,cabinetFinishes={k:cabinet_finish(c) for k,c in companions.items()})
+    import workshop_atelier
+    workshop_atelier.extend(sprites)
     stairs=Sprite(house.W,house.H);house.stairs(stairs)
     rail=Sprite(house.W,house.H);house.stair_railing(rail)
     return dict(catalog=sprites, initial=initial, stairs=uri(stairs.crop(205,56,22,53)), rail=uri(rail.crop(205,37,22,15)),

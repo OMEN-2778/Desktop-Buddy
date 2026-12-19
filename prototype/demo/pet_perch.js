@@ -4,6 +4,7 @@
 // dining table, and a cat burrowed into a potted plant with only its head showing. Dogs
 // only get onto the sofa. It hops down when it's hungry, tired of it, or someone wants it.
 const PERCH = {   // base: where it stands to jump (x, storey); at: where it sits (feet); acts: what it does up there
+  tree:      { acts:['rest','look','groom'],line:'跳上猫爬架，伸爪拨了两下绒球。' },
   sofa:      { base: [70, 0], at: [70, 100], acts: ["rest", "sleep", "groom", "content"], dog: true, line: "跳上沙发，挑了个最软的角落窝下了。" },
   fridge:    { base: [282, 0], at: [294, 77], acts: ["rest", "sleep", "look"], line: "一跃跳上冰箱顶，居高临下地打量着屋里。" },
   table:     { base: [304, 0], at: [318, 97], acts: ["sit", "groom", "look"], line: "跳上了餐桌，蹲在正中间，一副“我就在这儿”的样子。" },
@@ -15,7 +16,11 @@ const perchRooms = {sofa:"living", fridge:"kitchen", table:"kitchen", bookshelf:
 function perchLocation(id,itemId) {
   const data = PERCH[id], room = perchRooms[id];
   if(workshop?.active()){
-    const plant=id==='plant',i=plant?workshop.petPlant(itemId):workshop.petItem(id);
+    if(id!=='plant'){
+      const place=workshop.perch(id,itemId);
+      return place?{...data,...place}:null;
+    }
+    const plant=true,i=workshop.petPlant(itemId);
     if(!i)return null;
     const p=workshop.itemPoint(i);
     if(plant && i.kind==='potted_lavender'){
@@ -25,6 +30,7 @@ function perchLocation(id,itemId) {
     }
     return {...data,itemId:i.id,base:[p.x,i.floor],at:[p.x,workshop.top(i)+(plant?10:2)]};
   }
+  if(id==='tree')return null;
   const base = homeLayout.point(room,data.base[0],FLOOR_Y[data.base[1]]);
   const at = homeLayout.point(room,...data.at);
   return {...data,base:[base.x,storeyOfY(base.y)],at:[at.x,at.y]};
@@ -32,7 +38,7 @@ function perchLocation(id,itemId) {
 const PERCH_JUMP = 1.4;   // game minutes in the air
 function perchFree(p) { return p && p.status === "home" && !p.carried && !p.walk && !p.interaction && !p.motion && !(p.reservedUntil > sim.t); }
 function perchPick(p) {
-  const dog = petBreed(p.breed).species === "dog", ids = Object.keys(PERCH).filter(id => (!dog || PERCH[id].dog) && (!workshop?.active() || (id==="plant"?workshop.petPlant():workshop.petItem(id))));
+  const dog = petBreed(p.breed).species === "dog", ids = Object.keys(PERCH).filter(id => (!dog || PERCH[id].dog) && (workshop?.active() ? (id==="plant"?workshop.petPlant():workshop.perch(id)) : id!=='tree'));
   return ids[Math.floor(Math.random() * ids.length)];
 }
 function perchLeave(p, jump = true) {
@@ -52,6 +58,7 @@ function perchTick(from, to) {
     const P = perchLocation(st.id,st.itemId);
     if(!P){perchLeave(p,false);return;}
     if(P.itemId && !st.itemId)st.itemId=P.itemId;
+    if(P.slot&&!st.slot)st.slot=P.slot;
     if (st.phase === "plan") {                        // walking to the foot of it
       if (p.motion) return;
       const b = petPoint();
@@ -84,7 +91,7 @@ function perchTick(from, to) {
   if (to - (p.perchAt ?? -1e9) < 150) return;
   const id = perchPick(p);if(!id)return;const P=perchLocation(id);
   if(!P)return;
-  p.perchAt = to; p.perch = { id, itemId:P.itemId, phase: "plan" };
+  p.perchAt = to; p.perch = { id, itemId:P.itemId, slot:P.slot, phase: "plan" };
   petWalkTo(P.base[0], FLOOR_Y[P.base[1]], "look", 4);
 }
 const tickPetsPlain = tickPets;

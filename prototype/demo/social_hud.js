@@ -113,7 +113,7 @@ contactsList.addEventListener('click',e=>{const card=e.target.closest('.contact-
 function closeContactActions(){selectedContact=null;contactActions.classList.remove('on');contactActions.inert=true;contactActions.setAttribute('aria-hidden','true');contactsList.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded','false'));}
 function openContactActions(id,page="root"){
   if(selectedContact===id){closeContactActions();return;}
-  const c=socialState.contacts.find(c=>c.id===id);if(!c)return;closeRing();selectedContact=id;contactActions.replaceChildren();contactActions.classList.toggle('court-menu',page==='love'||page==='moreLove');
+  const c=socialState.contacts.find(c=>c.id===id);if(!c)return;closeRing();selectedContact=id;contactActions.replaceChildren();contactActions.classList.toggle('court-menu',!!window.loveBook);
   const visitLabel=socialState.guest?.id===id?(socialState.guest.phase==='scheduled'?'取消邀请':'送客'):'来我家';
   const actions=[['text','发消息'],['video','打视频'],['outing',friendOutingState?.id===id?'结束同行':'出门玩'],['visit','拜访'],['invite',visitLabel],['memories','经历'],['cancel','算了']];
   if(window.loveBook){
@@ -153,6 +153,7 @@ function placeContactActions(){
   const r=card.getBoundingClientRect(),viewportWidth=document.documentElement.clientWidth,x=Math.max(edgeX,Math.min(viewportWidth-edgeX,r.x+r.width/2)),y=Math.max(100,Math.min(innerHeight-100,r.y+r.height/2));
   if(contactActions.classList.contains('court-menu')){
     const bounds=view.getBoundingClientRect();
+    contactActions.style.width=Math.min(408,Math.max(1,bounds.width-16),viewportWidth-16)+'px';
     const dx=contactActions.offsetWidth/2,dy=contactActions.offsetHeight/2+8;
     contactActions.style.left=Math.max(Math.max(8,bounds.left)+dx,Math.min(Math.min(viewportWidth-8,bounds.right)-dx,r.x+r.width/2))+'px';
     contactActions.style.top=Math.max(dy,Math.min(innerHeight-dy,r.y+r.height/2))+'px';
@@ -160,9 +161,10 @@ function placeContactActions(){
   }
   contactActions.style.left=x+'px';contactActions.style.top=y+'px';
 }
-new ResizeObserver(()=>{
+const contactResize=new ResizeObserver(()=>{
   if(contactActions.matches('.court-menu.on'))placeContactActions();
-}).observe(contactActions);
+});
+contactResize.observe(contactActions);contactResize.observe(view);
 contactActions.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.getAttribute('aria-disabled')==='true')return;
   const id=selectedContact;closeContactActions();if(b.dataset.action==='cancel')return;

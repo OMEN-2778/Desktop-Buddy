@@ -146,18 +146,21 @@ def main():
     src=ROOT/('prototype/demo/mobile.html' if MOBILE else 'prototype/demo/index.html')   # --mobile: the 手机版 page gets 茵菲谷 too
     page=src.read_text()
     assert 'seasonalTest' not in page,'run tools/make_demo.py first'
+    styles = []
+    def add_style(name, css):
+        styles.append(f'<style id="{name}">\n{css}\n</style>')
     layout_flag = 'const HOME_LAYOUT_ENABLED = false;'
     assert page.count(layout_flag) == 1, 'expected the default-off house layout flag'
     if not MOBILE:
         from workshop_assets import catalogue, ui_skin, tool_icons
         workshop_dir = ROOT / 'prototype/map-test/home'
-        workshop_src = '\n'.join((workshop_dir / (name + '.js')).read_text() for name in ('model','paint','editor','runtime'))
+        workshop_src = '\n'.join((workshop_dir / (name + '.js')).read_text() for name in ('model','paint','editor','activities','runtime'))
         # Instantiate after the base game has declared its DOM and geometry, before boot loads art.
         page = page.replace('/*__FREE_HOME__*/', workshop_src)
         page = page.replace('const homeLayout = (() => {', 'workshop = makeHomeWorkshop(' + json.dumps(dict(catalogue(),icons=tool_icons()), ensure_ascii=False, separators=(',', ':')) + ');\nconst homeLayout = (() => {')
         css=(workshop_dir/'workshop.css').read_text()
         for k,url in ui_skin().items(): css=css.replace('@'+k+'@',url)
-        page = page.replace('</style>', css+'\n</style>',1)
+        add_style('workshop-ui', css)
         page = page.replace(layout_flag, 'const HOME_LAYOUT_ENABLED = true;')
     page=page.replace('const cardHolds =','let cardHolds =')
     page=page.replace("bar:'酒吧'}","bar:'酒吧',spring_test:'茵菲谷',summer_test:'草帽湾',autumn_test:'栗尾市'}")
@@ -200,7 +203,7 @@ def main():
         arcade = {key:SP.uri(ROOT/f'art/out/concept/liwei_arcade_{key}.png') for key in ('gear','turret','drone','heavy')}
         source += '\nconst LIWEI_ARCADE_ART=' + json.dumps(arcade) + ';'
         source += '\n' + '\n'.join((v4/name).read_text() for name in ('neighborhood-data.js','repair-defense.js','repair-board-games.js','repair-questions.js','repair-arcade.js','repair-games.js','neighborhood.js'))
-        page = page.replace('</style>', (v4/'repair.css').read_text() + '\n</style>', 1)
+        add_style('repair-ui', (v4/'repair.css').read_text())
         if not RELEASE:
             testing = 'new URLSearchParams(location.search).get("repair-test")==="1"'
             page = page.replace('"season-test-buddy-save"',
@@ -219,13 +222,22 @@ def main():
     if not MOBILE:
         people = ROOT / 'prototype/map-test/people'
         source += '\n' + '\n'.join((people / file).read_text() for file in ('stories.js', 'editor.js', 'paint.js', 'letters.js', 'days.js', 'court.js', 'more.js', 'threads.js', 'moments.js', 'love.js'))
-        page = page.replace('</style>', (people / 'people.css').read_text() + '</style>', 1)
+        add_style('people-ui', (people / 'people.css').read_text())
     mark='(async function boot() {'
     assert page.count(mark)==1
     page=page.replace(mark,source+'\n'+mark)
-    page=page.replace('</style>',(ROOT/'prototype/map-test/style.css').read_text()+(ROOT/'prototype/demo/farm_ui.css').read_text()+'\n</style>',1)
+    season_css = (ROOT/'prototype/map-test/style.css').read_text()
     if RELEASE:
-        page=page.replace('</style>','#seasonGameTest{display:none!important}\n</style>',1)
+        season_css = season_css.replace('#seasonGameTest{', '#seasonGameTest{display:none!important;', 1)
+    add_style('season-ui', season_css)
+    add_style('farm-ui', (ROOT/'prototype/demo/farm_ui.css').read_text())
+    if not MOBILE:
+        from pixel_frames import frames
+        skin = (ROOT/'prototype/map-test/pixel_finish.css').read_text()
+        add_style('desktop-skin', skin.replace('/*__PIXEL_FRAMES__*/', frames()))
+    assert page.count('<!--__SEASON_STYLES__-->') == 1
+    page = page.replace('<!--__SEASON_STYLES__-->', '\n'.join(styles))
+    if RELEASE:
         src.write_text(page);print(('mobile' if MOBILE else 'release')+' season-map page',round(len(page)/1024),'KiB');return
     page=page.replace('<title>Buddy 小屋</title>','<title>Desktop Buddy · 季节地图测试</title>')
     start=page.index('<script>')+8;end=page.index('</script>',start)

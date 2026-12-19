@@ -17,11 +17,12 @@ function makeHomeWorkshop(assets) {
     sip_water:['mug'],play_instrument:['music'],laundry:['washer'],tidy_shelf:['stand','cupboard'],tidy_rug:['rug'],go_out:['front_door']
   };
   for(const [id,label,emote,dur,logText] of [
-    ['sip_water','喝口水',null,2,'端起杯子喝了口水。'],['play_instrument','练一段曲子','note',15,'在家弹了一小段曲子。'],['laundry','洗衣服','soap',12,'把攒下来的衣服洗了。'],
+    ['sip_water','喝口水',null,2,'端起杯子喝了口水。'],['laundry','洗衣服','soap',12,'把攒下来的衣服洗了。'],
     ['tidy_shelf','整理柜子','star',6,'把柜子收拾整齐了。'],['tidy_rug','整理地毯','star',4,'把地毯的边角铺平了。']]){
     ACTS[id]={spot:null,label,emote,dur,log:logText};
   }
-  EFFECT.play_instrument={fun:.5};EFFECT.laundry={hygiene:.2};
+  const activities=homeActivities(roles);
+  EFFECT.laundry={hygiene:.2};
   const byRole=(...rs)=>plan.items.filter(i=>rs.includes(role(i)));
   const pos=i=>({x:m.center(i),y:m.feet(plan,i.floor)});
   const distance=(a,b)=>routeLength(m.route(plan,a.x,a.y,b.x,b.y));
@@ -30,16 +31,18 @@ function makeHomeWorkshop(assets) {
     const count=m.spec(i).seats;
     return Array.from({length:count},(_,n)=>({x:Math.round(i.x+(n+.5)*m.spec(i).w/count),y:m.feet(plan,i.floor)}));
   }
-  function occupied(p,hero=false){
+  function occupied(p,hero=false,includeGuest=true){
     const g=socialState.guest, nearby=q=>q && Math.abs(q.y-p.y)<4 && Math.abs(q.x-p.x)<7;
-    if(g?.phase==='visiting' && nearby(homeGuestPoint(g)))return true;
+    if(includeGuest && g?.phase==='visiting' && (nearby(homeGuestPoint(g))||nearby(g.destination)))return true;
+    if(petState.pets.some(q=>q.status==='home'&&q.perch?.id==='sofa'&&nearby(q.perch.slot)))return true;
     if(cnyPresent() && Object.values(cnyActors()).some(a=>a.pose==='sit'&&nearby({x:a.tx,y:a.homeY??FLOOR_Y[0]})))return true;
     return hero && seat && nearby(seat) && ['walk','act'].includes(sim.mode);
   }
-  function freeSeat(origin,only=null,reserveHero=false){
+  function freeSeat(origin,only=null,reserveHero=false,includeGuest=true){
     return (only?[only]:plan.items.filter(i=>m.spec(i).seats && m.sameRoom(plan,origin,i)))
-      .flatMap(i=>slots(i)).filter(p=>!occupied(p,reserveHero)).sort((a,b)=>distance(pos(origin),a)-distance(pos(origin),b))[0];
+      .flatMap(i=>slots(i)).filter(p=>!occupied(p,reserveHero,includeGuest)).sort((a,b)=>distance(pos(origin),a)-distance(pos(origin),b))[0];
   }
+  const couch=()=>byRole('sofa').find(i=>m.spec(i).seats>=2&&m.spec(i).w>=38);
   function anchors(){
     const bed=byRole('bed').find(i=>i.id===acting)||byRole('bed')[0], bath=byRole('bathtub','shower').find(i=>i.id===acting)||byRole('bathtub','shower')[0];
     if(bed){
@@ -47,13 +50,14 @@ function makeHomeWorkshop(assets) {
       D.sleepLying=[bed.x+(bed.flip?w-18:3),y-7];
       D.sleepover.bed=[bed.x,y-14];
     }
-    const sofa=byRole('sofa')[0];
+    const sofa=couch();
+    if(sofa)D.spots.sofa=[sofa.floor,m.center(sofa),'sit'];
     if(sofa)D.sleepover.sofa=[sofa.x,m.top(plan,sofa)-6];
     if(bath)D.bathHead=[bath.x+3,m.top(plan,bath)-5];
   }
   function install(raw){
     plan=m.valid(raw) && !m.check(raw,false).length?structuredClone(raw):null;
-    picked=acting=seat=table=tv=null;cachedShell=null;
+    menuItem=picked=acting=seat=table=tv=null;cachedShell=null;
     roomLights.clear();chairPoint=temporarySetup=null;pcOrigin=null;skyWeather=null;
     if(!plan)return;
     m.upgrade(plan);
@@ -154,7 +158,7 @@ function makeHomeWorkshop(assets) {
     }
     if(act==='eat' && homeMeal() && role(preferred||byId(table))!=='table')preferred=byId(table);
     let i=preferred && wanted.includes(role(preferred))?preferred:nearest(byRole(...wanted),source);
-    if(act==='sleep' && heroSleepingOnSofa())i=byRole('sofa')[0]||i;
+    if(act==='sleep' && heroSleepingOnSofa())i=couch()||i;
     if(!i)return [storeyOfY(source.y),source.x];
     acting=i.id;seat=null;
     if(act==='cook') {table=nearest(byRole('table'),pos(i))?.id;}
@@ -166,6 +170,7 @@ function makeHomeWorkshop(assets) {
       if(seat)return [storeyOfY(seat.y),seat.x];
       return [i.floor,Math.max(16,i.x-6)];
     }
+    if(activities.music.includes(act)&&m.spec(i).w>=30)return [i.floor,i.x+9];
     const x=act==='eat'?i.x+3:act==='cook'?i.x+m.spec(i).w-4:m.center(i);
     return [i.floor,x];
   }
@@ -175,9 +180,67 @@ function makeHomeWorkshop(assets) {
     const i=nearest(candidates.filter(i=>['bed','tv','stove','bathtub','computer','shower','sofa','toilet'].includes(role(i))),p);
     return i?({bed:'bedroom',tv:'living',sofa:'living',stove:'kitchen',bathtub:'bath',shower:'bath',toilet:'bath',computer:'study'}[role(i)]):'stairs';
   }
+  const canListen=()=>homeVisitActive()&&!socialState.guest.sleeping&&!socialState.guest.petVisit;
+  function listeningPlace(){
+    const i=byId(acting);
+    if(!i||sim.act!=='play_guest'||!['walk','act'].includes(sim.mode)||!canListen())return null;
+    const point=freeSeat(i,null,true,false);
+    if(point&&Math.abs(here().x-point.x)>=9)return point;
+    const x=m.center(i),right=x+16;
+    return {x:right<=m.right&&m.inRoom(plan,i.floor,right,i)?right:Math.max(17,x-16),y:pos(i).y};
+  }
+  let menuItem=null;
+  function choices(i,r,where){
+    const opts=activities.options(i?.kind,r).map(act=>[act,act.startsWith('water_')?'浇水':ACTS[act].label]);
+    if(!opts.length)return false;
+    if(i?.kind==='set_vanity'){
+      opts.push(['pc','使用电脑']);
+      if(homeMeal())opts.push(['eat','吃饭']);
+    }
+    if(r==='music'&&canListen())opts.push(['play_guest','放给朋友听']);
+    if(r==='mat'||i?.kind==='set_tree'){
+      const homes=petsHome();
+      for(const p of homes){
+        if(i.kind==='set_tree'&&petSpecies(p)!=='cat')continue;
+        opts.push(['call'+petState.pets.indexOf(p),'叫'+p.name+(r==='mat'?'来睡':'来玩')]);
+      }
+      if(r==='mat'&&homes.length)opts.push(['dye','换颜色']);
+    }
+    menuItem={id:i?.id,r,opts};
+    RINGS.furniture=opts.map(([key,label])=>['furn:'+key,label]);
+    openRing('furniture',where);
+    return true;
+  }
+  function select(key){
+    const choice=menuItem;menuItem=null;
+    if(!choice?.opts.some(([id])=>id===key)||sim.place!=='home'||atFriendHome())return;
+    const i=byId(choice.id);
+    if(choice.id&&(!i||!active()))return;
+    if(key==='pc'){picked=i.id;openRing('computer',{x:m.center(i),y:m.top(plan,i)});return;}
+    if(key==='dye'){openMatId=i.id;openPetMatColors();return;}
+    if(key.startsWith('call')){
+      const p=petState.pets[Number(key.slice(4))];
+      if(!p||p.status!=='home'||p.walk||p.carried||p.interaction||p.motion||p.reservedUntil>sim.t){
+        speak('它正忙着呢，等会儿再叫吧。',true);return;
+      }
+      const {x,y}=pos(i),tree=i.kind==='set_tree';
+      if(petReserved(i,p)){speak('已经有一只占好位置啦。',true);return;}
+      withPet(p,()=>{
+        if(tree)p.perch={id:'tree',itemId:i.id,phase:'plan'};
+        petWalkTo(x,y,tree?'look':'sleep',tree?4:180);
+        speak(p.name+'，过来呀。',true);
+      });
+      return;
+    }
+    if(key==='play_guest'&&!canListen()){speak('等人有空了再听吧。',true);return;}
+    picked=i?.id;
+    if(!i)ACTS[key].spot=ACTS[CLICK_ACT[choice.r]].spot;
+    command(key);
+  }
   function interact(i){
     picked=i.id;
     const r=role(i), where=pos(i);
+    if(choices(i,r,{x:where.x,y:m.top(plan,i)+m.spec(i).h/2}))return;
     if(m.spec(i).seats){
       if(!freeSeat(i,i)){speak(r==='sofa'?'沙发已经坐满了。':'这把椅子有人坐啦。',true);return;}
       command('guest_seat');return;
@@ -196,13 +259,11 @@ function makeHomeWorkshop(assets) {
       else openPicker('cook',where);
       return;
     }
-    if(r==='mat'){openMatId=i.id;openPetMatColors();return;}
     if(r==='feeder'){openPetFeeder();return;}
     if(['win_bed','win_study','win_living'].includes(r)){i.state=WINDOW_NEXT[i.state||'closed'];cachedShell=null;gameAudio.sound('fabric',.5);autoSave();return;}
     if(lampRoles.includes(r)){i.on=!(i.on??automaticLamp(i,here(),nightness(hour())));cachedShell=null;gameAudio.sound('switch',.5);autoSave();return;}
     if(r==='mug'){command('sip_water');return;}
     if(r==='clock'){speak(fmt(sim.t),true);return;}
-    if(r==='music'){command('play_instrument');return;}
     if(r==='washer'){command('laundry');return;}
     if(r==='stand'||r==='cupboard'){command('tidy_shelf');return;}
     if(r==='rug'){command('tidy_rug');return;}
@@ -254,6 +315,21 @@ function makeHomeWorkshop(assets) {
     if(setup.desk)ctx.drawImage(paint.images.desk,setup.desk.x,setup.desk.y);
     ctx.drawImage(paint.images.computer,setup.x,setup.y);
     ctx.drawImage(paint.images.keyboard,setup.x+2,setup.y+paint.images.computer.height-1);
+    ctx.restore();
+  }
+  function sleepLayer(ctx,layer,guest=null,hero=null){
+    const bed=byRole('bed').find(i=>i.id===acting)||byRole('bed')[0];
+    if(!bed)return;
+    const w=m.spec(bed).w,shared=layer!=='single',top=m.top(plan,bed);
+    ctx.save();
+    ctx.translate(bed.x+(bed.flip?w:0),shared?m.feet(plan,bed.floor)-37:top);
+    if(bed.flip)ctx.scale(-1,1);
+    if(shared)ctx.translate(Math.floor((w-42)/2),0);
+    if(layer==='base')ctx.drawImage(IMG.fx.shared_bed[0],0,0);
+    if(guest)ctx.drawImage(guest,shared?1:3,shared?9:-7);
+    if(hero)ctx.drawImage(hero,shared?4:3,shared?9:-7);
+    const cover=shared?IMG.fx.shared_cover[0]:IMG.ov.sleep_cover;
+    ctx.drawImage(paint.sprite({...bed,flip:false},cover),shared?0:18,shared?0:-12);
     ctx.restore();
   }
   function render(){
@@ -330,13 +406,7 @@ function makeHomeWorkshop(assets) {
     drawSleepoverBedding(ctx);drawHomeGuest(ctx);drawOutingFriend(ctx);drawPetActor(ctx);
     if(sim.mode==='down'){ctx.drawImage(lyingBody({...full,expr:'sleepy'}),Math.round(hero.x)-14,Math.round(hero.y)-17);drawRevive(ctx);}
     else if(act==='sleep' && !drawHeroSleepover(ctx,full)){
-      const bed=i&&role(i)==='bed'?i:byRole('bed')[0];
-      if(bed){
-        ctx.save();ctx.translate(bed.x,m.top(plan,bed));
-        if(bed.flip){ctx.translate(m.spec(bed).w,0);ctx.scale(-1,1);}
-        ctx.drawImage(lyingHead({...full,expr:'sleepy'}),3,-7);
-        ctx.drawImage(paint.sprite({...bed,flip:false},IMG.ov.sleep_cover),18,-12);ctx.restore();
-      }
+      sleepLayer(ctx,'single',null,lyingHead({...full,expr:'sleepy'}));
     }else if(act!=='sleep'){
       if(act==='bath' && i && role(i)==='shower'){
         const a=m.spec(i);ctx.save();ctx.translate(i.x,m.top(plan,i));
@@ -346,7 +416,10 @@ function makeHomeWorkshop(assets) {
         window.summerLodge.drawShower(ctx,realClock);ctx.restore();
       }else if(act==='bath' && i && role(i)==='bathtub'){
         ctx.drawImage(dollCanvas(full,'stand',14),...D.bathHead);
-        ctx.drawImage(IMG.ov.tub_front,i.x,m.top(plan,i)+21);ctx.drawImage(IMG.ov.bubbles,i.x,m.top(plan,i)+17);
+        const y=m.top(plan,i);
+        ctx.save();ctx.beginPath();ctx.rect(i.x,y+21,m.spec(i).w,m.spec(i).h-21);ctx.clip();
+        ctx.drawImage(paint.sprite(i),i.x,y);ctx.restore();
+        ctx.drawImage(IMG.ov.bubbles,i.x,y+17);
       }else{
         const stand=['tv','guest_seat'].includes(act)&&!seat;
         const p=stand?hero:buddyFeet(),pose=stand?'stand':fr.pose;
@@ -356,6 +429,16 @@ function makeHomeWorkshop(assets) {
     }
     if(hoverId){const hovered=byId(hoverId);if(hovered)drawObjectHover(ctx,paint.sprite(hovered),hovered.x,m.top(plan,hovered));}
     drawPetActor(ctx,true);
+    if(i&&activities.music.includes(act)&&!reduceMotionUI){
+      const t=Math.floor(realClock*5),x=m.center(i),y=m.top(plan,i);
+      if(/keyboard|piano/.test(i.kind)){
+        ctx.fillStyle='#f9ce76';
+        ctx.fillRect(x+(t%6)*2-3,y+(i.kind==='set_piano'?13:5),2,1);
+      }
+      ctx.fillStyle='#84485b';
+      const u=x+6+(t%3),v=y-2-(t%7);
+      ctx.fillRect(u,v,3,2);ctx.fillRect(u+2,v-4,1,5);ctx.fillRect(u+3,v-4,2,2);
+    }
     if(act==='cook'&&i)ctx.drawImage(frameOf(IMG.fx.cook,8),i.x+18,m.top(plan,i)-9);
     if(i&&(act==='water_living'||act==='water_study'))ctx.drawImage(frameOf(IMG.fx[act],6),i.x,m.top(plan,i)-6);
     if(act==='sleep'&&!sleepoverChatAwake())ctx.drawImage(frameOf(IMG.fx.sleep_z,4),D.sleepLying[0]+8,D.sleepLying[1]-12);
@@ -369,6 +452,7 @@ function makeHomeWorkshop(assets) {
     vctx.imageSmoothingEnabled=false;vctx.clearRect(0,0,view.width,view.height);vctx.drawImage(actorLayer,0,0,view.width,view.height);
   }
   function resetActors(){
+    menuItem=picked=acting=seat=tv=null;
     const [f,x]=D.spots.front_door,y=FLOOR_Y[f];
     Object.assign(sim,{route:[[x,y]],s:0,target:0,crossing:[],mode:'idle',act:null,idleUntil:sim.t+1,queue:[],chosen:null,windup:null,player:false,pendingLog:null,talk:null,item:null,sleepPlace:null});
     for(const p of petState.pets)if(p.status==='home')Object.assign(p,{position:{x,y},motion:null,perch:null,interaction:null,carried:false,reservedUntil:0});
@@ -377,6 +461,14 @@ function makeHomeWorkshop(assets) {
   function petPlant(id=null){
     const candidates=plan.items.filter(i=>m.spec(i).petPlant && m.layer(i)!=='top');
     return id?candidates.find(i=>i.id===id):candidates[Math.floor(Math.random()*candidates.length)];
+  }
+  function petReserved(i,p){
+    const {x,y}=pos(i);
+    return petState.pets.some(q=>{
+      if(q===p||q.status!=='home')return false;
+      const dest=q.motion?.route?.at(-1),pt=q.position;
+      return q.perch?.itemId===i.id||Math.hypot(x-dest?.[0],y-dest?.[1])<8||Math.hypot(x-pt?.x,y-pt?.y)<8;
+    });
   }
   function petFurniture(r,pet=petState.pet){
     if(!plan)return null;
@@ -407,6 +499,10 @@ function makeHomeWorkshop(assets) {
   }
   const editor=makeWorkshopEditor(assets,m,paint);
   return {active,install,render,target,room,interact,resetActors,load:paint.load,
+    frame:activities.frame,finish:activities.finish,select,plantMenu:(r,at)=>choices(null,r,at),
+    listeningPlace,sleepLayer,
+    instrument:()=>byId(acting)?.kind==='acoustic_guitar'?'guitar':'keys',
+    hasCouch:()=>!!couch(),
     get retarget(){return picked && picked!==acting;},get hasPlan(){return !!plan;},get editing(){return editor.opened;},get height(){return plan?m.height(plan):H;},
     saved:()=>plan?{...structuredClone(plan),activity:{item:acting,table,tv,seat,pcOrigin}}:null,
     available:act=>PC_ACTS.includes(act)||!roles[act]||!!byRole(...roles[act]).length,
@@ -430,6 +526,26 @@ function makeHomeWorkshop(assets) {
       return {x,y:m.feet(plan,floor)};
     },
     petItem:r=>petFurniture(r),petPlant,
+    freeMat(p){
+      const preferred=petFurniture('mat',p);
+      const i=preferred&&!petReserved(preferred,p)?preferred:byRole('mat').find(i=>!petReserved(i,p));
+      return i?pos(i):null;
+    },
+    perch(id,itemId){
+      const p=petState.pet;
+      const candidates=id==='tree'?plan.items.filter(i=>i.kind==='set_tree'):byRole(id);
+      for(const i of candidates){
+        if(itemId&&i.id!==itemId)continue;
+        const held=p?.perch?.itemId===i.id;
+        if(id!=='sofa'&&!held&&petState.pets.some(q=>q!==p&&q.perch?.itemId===i.id))continue;
+        if(id==='table'&&!held&&(homeMeal()||plan.items.some(q=>q.support===i.id)))continue;
+        const slot=id==='sofa'?(held&&p.perch.slot||freeSeat(i,i,true)):pos(i);
+        if(!slot)continue;
+        const x=id==='tree'?i.x+(i.flip?21:9):slot.x;
+        const y=id==='sofa'?slot.y-8:m.top(plan,i)+2;
+        return {itemId:i.id,slot,base:[slot.x,i.floor],at:[x,y]};
+      }
+    },
     petPoint:(r,p)=>{const i=petFurniture(r,p);return i?pos(i):null;},
     releasePetKit(){if(!plan)return;const remaining=PetRules.activeCount(petState);
       for(const r of ['mat','feeder']){const items=byRole(r);const keep=r==='mat'?remaining:Math.min(1,remaining);
@@ -441,9 +557,8 @@ function makeHomeWorkshop(assets) {
       return {x:p?.x??Math.max(16,anchor.x-6-(a.c.id==='mom'?10:0)),y:p?.y??pos(anchor).y,sit:!!p};
     },
     seatAt:p=>plan.items.some(i=>slots(i).some(q=>Math.abs(q.x-p.x)<3&&Math.abs(q.y-p.y)<3)),
-    guestSeat(){const anchor=byRole('tv','sofa')[0];if(!anchor)return null;
-      const seats=plan.items.filter(i=>m.sameRoom(plan,anchor,i)).flatMap(slots);
-      return seats.find(p=>!seat||p.x!==seat.x||p.y!==seat.y)||{x:anchor.x-6,y:pos(anchor).y};},
+    guestSeat(){const anchor=byRole('tv')[0]||byRole('sofa','guest_chair')[0];if(!anchor)return null;
+      return freeSeat(anchor,null,true,false)||{x:Math.max(16,anchor.x-6),y:pos(anchor).y};},
     open(legacy,base,map,save){
       if(sim.place!=='home'||atFriendHome()||sim.mode==='down'||wiping)return;
       if(homeGuestPresent()||friendOutingActive()||cnyPresent()||cardHolds()||remoteSocial){

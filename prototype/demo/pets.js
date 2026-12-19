@@ -168,7 +168,10 @@ function tickPets(from,to){if(!(to>from)||friendHousePreview||visitSleepPreview)
  else if(p.activityNow==='eat'){p.actionUntil=to+10;}
  else if(p.activityNow==='sleep'&&p.needs.energy<90){p.actionUntil=to+10;}
  else if(p.needs.hunger<60&&petState.feeder>0&&!petFeederTaken(p))petWalkTo(petLivingX(119),petLivingY('feeder'),'eat',30);
- else if(p.needs.energy<25&&!['sleep','rest'].includes(p.activityNow))petWalkTo(petBedX(p),petLivingY(),'sleep',300);
+ else if(p.needs.energy<25&&!['sleep','rest'].includes(p.activityNow)){
+   const mat=workshop?.active()?workshop.freeMat(p):{x:petBedX(p),y:petLivingY()};
+   if(mat)petWalkTo(mat.x,mat.y,'sleep',300);else petStartAction('rest',15);
+ }
  else if(!p.motion&&(!p.actionUntil||to>=p.actionUntil)){
   if(p.attachment==='clingy'&&near&&PetRules.random(petState)<.45){const h=here();petWalkTo(Math.max(20,Math.min(325,h.x-17)),h.y,'sit',25);}
   else if(p.attachment==='clingy'&&petIsHome()&&!['bath','toilet'].includes(sim.act)&&PetRules.random(petState)<.35){const h=here();petWalkTo(Math.max(20,Math.min(325,h.x-17)),h.y,'nuzzle',20);}

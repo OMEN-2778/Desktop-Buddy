@@ -71,6 +71,8 @@ function homeGuestDestination(g){
   if(o?.accepted&&o.berth&&!o.morning&&(hour()>=21||hour()<6||sim.act==='sleep')){
     return o.berth==='guest-sofa'?{x:D.spots.sofa[1]+9,y:FLOOR_Y[D.spots.sofa[0]]}:{x:D.spots.bed[1]+10,y:FLOOR_Y[D.spots.bed[0]]};
   }
+  const listening=workshop?.active()&&workshop.listeningPlace();
+  if(listening)return listening;
   const heroRoom=roomAt(here()),room=heroRoom==='stairs'?(g.lastHeroRoom||'living'):['living','kitchen','study','bedroom'].includes(heroRoom)&&!asleep()?heroRoom:'living';
   if(g.lastHeroRoom!==room){g.lastHeroRoom=room;g.roamRoom=null;g.roamStage=null;g.roamUntil=0;g.roamAt=sim.t+12+Math.random()*14;}
   if(g.roamRoom&&(g.roamStage==='walking'||sim.t<g.roamUntil))return visitRoomTarget(g.roamRoom);
@@ -90,6 +92,7 @@ function showOvernightChoice(g,c,kind){
   const badge=document.createElement('span');badge.className='overnight-badge';badge.textContent=kind==='invite'?'留宿邀请':'今晚的安排';
   sheet.prepend(avatar,badge);const actions=document.createElement('div');actions.className='overnight-actions';
   const choices=kind==='invite'?[['接受','accept'],['拒绝','decline']]:[['你睡沙发','guest-sofa'],['我睡沙发','hero-sofa'],['一起睡吧','shared']];
+  if(kind!=='invite'&&workshop?.active()&&!workshop.hasCouch())choices.splice(0,2);
   actions.style.setProperty('--night-choices',choices.length);
   for(const [label,value]of choices){const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.choice=value;button.onclick=()=>resolveOvernightChoice(g.id,kind,value);actions.append(button);}
   sheet.append(actions);actions.firstElementChild.focus({preventScroll:true});
@@ -102,6 +105,7 @@ function resolveOvernightChoice(id,kind,value){
     o.accepted=true;o.until=(Math.floor(sim.t/1440)+1)*1440+10*60;g.until=o.until;g.talk=null;
     showSay(pick(HOME_VISIT_TEXT.stayAccept),contactName(c)+'：',c);addSocialMemory(c,'答应留宿',`答应让${contactName(c)}在家留宿一晚。`);log(`${contactName(c)}今晚留宿，先把洗漱和睡觉的位置慢慢安排好。`);
   }else if(['guest-sofa','hero-sofa','shared'].includes(value)){
+    if(value!=='shared'&&workshop?.active()&&!workshop.hasCouch())return;
     o.berth=value;g.talk=null;g.sleeping=false;g.destination=null;
     const label={'guest-sofa':'朋友睡沙发，主角睡床','hero-sofa':'把床让给朋友，主角睡沙发',shared:'两个人一起睡床，各盖各的被子'}[value];
     log(`今晚的安排：${label}。`);addSocialMemory(c,'今晚睡哪里',label);showSay(pick(HOME_VISIT_TEXT.berth[value]),contactName(c)+'：',c);
@@ -187,6 +191,7 @@ function guestLyingCanvas(g,c,expr,headOnly=false){
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.translate(0,DW);ctx.rotate(-Math.PI/2);ctx.drawImage(src,0,0,DW,height,0,0,DW,height);cache.set(key,canvas);return canvas;
 }
 function drawSleepoverBedding(ctx){
+  if(sleepoverSharedBed()&&workshop?.active())return workshop.sleepLayer(ctx,'base');
   if(sleepoverSharedBed()){const [x,y]=D.sleepover.bed;ctx.drawImage(IMG.fx.shared_bed[0],x,y);ctx.drawImage(IMG.fx.shared_cover[0],x,y);}
 }
 function drawSofaSleeper(ctx,canvas){
@@ -196,6 +201,7 @@ function drawSleepingGuest(ctx,g,c){
   if(!g.sleeping||!c)return false;
   if(g.overnight.berth==='shared'&&sim.mode==='act'&&sim.act==='sleep')return true;
   if(g.overnight.berth==='guest-sofa')drawSofaSleeper(ctx,guestLyingCanvas(g,c,'sleepy'));
+  else if(workshop?.active())workshop.sleepLayer(ctx,g.overnight.berth==='shared'?'shared':'single',guestLyingCanvas(g,c,'sleepy',true));
   else if(g.overnight.berth==='shared'){const [x,y]=D.sleepover.bed;ctx.drawImage(guestLyingCanvas(g,c,'sleepy',true),x+1,y+9);ctx.drawImage(IMG.fx.shared_cover[0],x,y);}
   else{ctx.drawImage(guestLyingCanvas(g,c,'sleepy',true),...D.sleepLying);drawOverlay(ctx,'sleep_cover');}
   return true;
@@ -205,6 +211,10 @@ function drawHeroSleepover(ctx,full){
   const g=socialState.guest,c=cForGuest(g);
   if(!sleepoverSharedBed()||!c)return false;
   const [x,y]=D.sleepover.bed,expr=sleepoverChatAwake()?'neutral':'sleepy';
+  if(workshop?.active()){
+    workshop.sleepLayer(ctx,'shared',g.sleeping?guestLyingCanvas(g,c,expr,true):null,lyingHead({...full,expr,look:0,bob:0,sway:0,wave:null}));
+    return true;
+  }
   // Same vertical position; the rear head is only 3px left, drawn first.
   if(g.sleeping)ctx.drawImage(guestLyingCanvas(g,c,expr,true),x+1,y+9);
   ctx.drawImage(lyingHead({...full,expr,look:0,bob:0,sway:0,wave:null}),x+4,y+9);

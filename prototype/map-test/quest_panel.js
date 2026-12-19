@@ -48,7 +48,7 @@ const questBoard=(function(){
 .qb-group summary:active{background:#ece0d0}
 .qb-group summary:focus-visible{outline:2px solid #886743;outline-offset:-2px}
 .qb-group-body{display:grid;gap:6px;padding:2px 8px 4px 24px}
-.qb-card{position:relative;isolation:isolate;display:grid;grid-template-columns:var(--qb-ico,32px) minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;align-items:center;gap:1px 10px;height:var(--qb-h,54px);padding:0 calc(var(--qb-h,54px) / 2 - 4px) 0 calc(var(--qb-h,54px) / 2 - 8px);flex:none;
+.qb-card{cursor:pointer;position:relative;isolation:isolate;display:grid;grid-template-columns:var(--qb-ico,32px) minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;align-items:center;gap:1px 10px;height:var(--qb-h,54px);padding:0 calc(var(--qb-h,54px) / 2 - 4px) 0 calc(var(--qb-h,54px) / 2 - 8px);flex:none;
  opacity:0;translate:0 8px;transition:translate .25s var(--hud-settle),filter .2s}
 .qb-card::before,.qb-card::after{content:"";position:absolute;pointer-events:none}
 .qb-card::before{inset:0;z-index:-2;background:var(--qb-edge,var(--bevel-lo));clip-path:var(--qb-clip)}
@@ -74,9 +74,8 @@ const questBoard=(function(){
 .qb-card.done .qb-tags span{background:#a9a6b8}
 .quest-panel.compact{padding:10px 10px 8px;gap:6px;--qb-h:40px;--qb-ico:16px;--qb-t:14px;--qb-s:11px}
 .quest-panel.compact .qb-head{padding-bottom:5px}.quest-panel.compact .qb-head img{width:16px;height:16px}.quest-panel.compact .qb-head h3{font-size:calc(16px * var(--fs,1))}
-.quest-panel.compact .qb-list{gap:5px}.quest-panel.compact .qb-tags span{height:16px;line-height:16px;padding:0 7px;font-size:calc(11px * var(--fs,1))}.quest-panel.compact .qb-tags em{font-size:11px;line-height:14px}
+.quest-panel.compact .qb-list{gap:5px}.quest-panel.compact .qb-tags span{height:16px;line-height:16px;padding:0 6px;font-size:calc(12px * var(--fs,1))}.quest-panel.compact .qb-tags em{font-size:11px;line-height:14px}
 .qb-empty{margin:auto;text-align:center;color:var(--muted);font-size:calc(14px * var(--fs,1));line-height:1.8}
-.qb-card{cursor:pointer}
 .qb-log{height:20px;margin:0;padding:0 9px;border:0;box-shadow:none;background:var(--bevel-lo);color:var(--ink);font:700 calc(11px * var(--fs,1))/20px var(--font);clip-path:var(--qb-pill);cursor:pointer}
 .qb-log:hover{background:#d8d5e4}
 .qb-tip{position:absolute;z-index:5;max-width:80%;padding:6px 12px;font-size:calc(13px * var(--fs,1));line-height:1.4;color:#fff;background:linear-gradient(#6f9ed8,#4f7fc0);border:2px solid #34588d;

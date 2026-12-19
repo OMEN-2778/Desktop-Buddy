@@ -8,8 +8,11 @@
 /*__PETS_CSS__*/
 /*__HOME_LAYOUT_CSS__*/
 /*__PET_HUD_CSS__*/
+</style>
+<style id="pixel-controls">
 /*__PIXEL_UI_CSS__*/
 </style>
+<!--__SEASON_STYLES__-->
 
 <input type="file" id="importSave" accept=".json,application/json" hidden>
 <main class="desk">
@@ -639,6 +642,7 @@ function finishAct() {
   const resumedMeal=sim.act==='eat'&&!!sim.meal?.resumed;
   sim.player = false;
   lifeFinish(sim.act);
+  workshop?.finish(sim.act);
   if (sim.act === "sleep" && !sim.upAtNight) log(sim.nap ? "睡了个午觉，精神多了。" : "醒了，伸了个大大的懒腰。");
   sim.upAtNight = false;
   if(sim.act==="sleep")sim.sleepPlace=null;
@@ -656,7 +660,7 @@ function finishAct() {
 // The player clicked a piece of furniture: drop what she's doing and go.
 function command(act, item = null) {
   if(atFriendHome()){friendVisitCommand(act,item);return;}
-  if(act==='guest_seat'&&socialState.guest?.phase==='visiting'&&roomAt(homeGuestPoint(socialState.guest))==='study'&&Math.abs(homeGuestPoint(socialState.guest).x-D.spots.guest_study[1])<2){showHint('朋友正坐着呢，先给对方留个座。');return;}
+  if(!workshop?.active()&&act==='guest_seat'&&socialState.guest?.phase==='visiting'&&roomAt(homeGuestPoint(socialState.guest))==='study'&&Math.abs(homeGuestPoint(socialState.guest).x-D.spots.guest_study[1])<2){showHint('朋友正坐着呢，先给对方留个座。');return;}
   if(act==='sleep'&&sleepoverChatAwake()){finishBedConversation(socialState.guest,true);return;}
   stopNpcTalk("先忙眼前的事");
   if (act === "mall_food" || act === "mall_film") { mallPlanVisit(act === "mall_food" ? "restaurant" : "cinema", item); return; }
@@ -1159,6 +1163,8 @@ function baseActivityFrame(ms) {
     return { f: { look: dy ? 0 : sim.facing, bob: i % 2 ? 0 : 1, sway: i % 2 }, pose: ["walkL", "stand", "walkR", "stand"][i], emote: null, back: dy < 0 };
   }
   if (sim.mode === "act") {
+    const homeFrame=workshop?.frame(a,ms);
+    if(homeFrame)return homeFrame;
     const em = ACTS[a].emote;
     const showEm = em && Math.floor(ms / 2400) % 2 === 0;
     switch (a) {
@@ -2824,9 +2830,16 @@ function applySettings(st) {
   }
   gameAudio.sync();
 }
-let settingsHideTimer;
+// Tie teardown to the running exit, including reduced motion and interruptions.
+function afterPanelMotion(panel,subtree,done){
+  const animations=panel.getAnimations({subtree}).filter(a=>a.effect.getComputedTiming().endTime<Infinity);
+  if(!animations.length){done();return;}
+  Promise.allSettled(animations.map(a=>a.finished)).then(done);
+}
+let settingsEpoch=0;
 function setSettingsOpen(open) {
-  clearTimeout(settingsHideTimer);
+  const epoch=++settingsEpoch;
+  setPop.inert=!open;
   setGear.setAttribute("aria-expanded", String(open));
   diaryEl.classList.toggle("away", open);          // its rows run where the diary box sits
   moodrow.classList.toggle("setting", open);
@@ -2836,10 +2849,10 @@ function setSettingsOpen(open) {
     buildSettings();
     setPop.classList.remove("on"); void setPop.offsetWidth; setPop.classList.add("on");
     makeRoom();
-    setTimeout(() => { if (!setPop.hidden) makeRoom(); }, reduceMotionUI ? 0 : 320);   // measured again once it has popped out to full size
+    afterPanelMotion(setPop,true,()=>{if(epoch===settingsEpoch)makeRoom();});
   } else {
     setPop.classList.remove("on");
-    settingsHideTimer = setTimeout(() => { if (setGear.getAttribute("aria-expanded") === "false") { setPop.hidden = true; makeRoom(); } }, reduceMotionUI ? 0 : 260);
+    afterPanelMotion(setPop,true,()=>{if(epoch===settingsEpoch){setPop.hidden=true;makeRoom();}});
   }
 }
 setGear.addEventListener("click", () => setSettingsOpen(setGear.getAttribute("aria-expanded") !== "true"));
@@ -2930,6 +2943,9 @@ view.addEventListener("click", e => {
   if (id === "computer") { useFurniture(id, true); openRing("computer"); return; }
   if (id === "front_door") { useFurniture(id, true); openRing("door", "door"); return; }
   if (sim.place !== "home") { outsideClick(id, x, y); return; }
+  if(workshop && !atFriendHome() && ['plant_living','plant_study'].includes(id)){
+    workshop.plantMenu(id,pickFrom(id));return;
+  }
   if (id) useFurniture(id);
 });
 
@@ -3098,6 +3114,7 @@ document.addEventListener("pointerdown", e => { if (ringOf && !ringEl.contains(e
 document.addEventListener("keydown", e => { if (e.key === "Escape" && ringOf) closeRing(); });
 let lastChat = -1e9;
 function ringPick(id) {
+  if(id.startsWith('furn:')){closeRing();workshop?.select(id.slice(5));return;}
   if(id==='fate'){closeRing();peopleBook.open();return;}
   if(id==="renovate"){closeRing();homeLayout.open();return;}
   if (id.startsWith("pet:")) { petRingPick(id.slice(4)); return; }
