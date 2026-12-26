@@ -49,26 +49,26 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
  add('rock','采石坡',1053,222,'rock',45,23,13);
  add('sled','小鹿驿站',281,148,'deer',42,38,14);
  add('camp','篝火营地',439,304,'fire',45,38,12);
- add('view','极光台',1181,308,'scope',35,36,8);
+ add('view','极光台',1220,308,'scope',35,36,8);
  for(const [i,[id,x,y]] of [['pine',190,224],['deer',250,174],['ella',506,159],['tom',366,151],
   ['noa',661,157],['ing',797,231],['lin',728,299],['bo',939,234],['leif',1116,188],['jo',411,325],
   ['sia',299,315],['kai',1220,325]].entries())add(id,people[i].name,x,y,'npc',20,29,7);
  let n=0;
  // Watch for clearings on both sides of the main road.
  for(const [x,y] of [[17,129],[47,154],[79,130],[121,135],[185,119],[235,114],[320,134],[352,126],[865,128],[902,141],[996,136],[1242,141],[1270,159],
-  [18,241],[59,213],[104,245],[233,252],[274,240],[349,237],[378,250],[965,200],[1035,311],[1088,323],[1272,276],
-  [31,358],[67,373],[183,354],[211,372],[257,375],[366,370],[540,338],[575,352],[642,343],[696,371],[786,374],[1001,367],[1144,371],[1260,366]]){
+  [18,241],[59,213],[104,245],[233,252],[274,240],[349,237],[378,250],[965,200],[1035,311],[1058,332],[1272,276],
+  [31,358],[67,373],[183,354],[211,372],[257,375],[366,370],[540,338],[575,352],[642,343],[696,371],[786,374],[1001,367],[1051,371],[1260,366]]){
   const k=(n*7+1)%4;
   add('fir'+n++,'',x,y,'fir'+k,[29,43,55,65][k],[48,65,82,94][k],8);
  }
- for(const [x,y] of [[329,183],[436,163],[533,151],[703,159],[859,176],[476,248],[633,263],[813,243],[986,265],[1121,299],[131,321],[388,351]])
+ for(const [x,y] of [[329,183],[436,163],[533,151],[703,159],[859,176],[476,248],[633,263],[813,243],[986,265],[1062,299],[131,321],[388,351]])
   add('lamp'+n++,'',x,y,'lamp',12,34,4);
  let seed=7451;
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(const [x,y] of [[122,200],[220,290],[50,315],[302,204],[378,282],[489,318],[593,280],[666,305],[923,186],[1010,248],[1124,238],[1206,213],[1201,342],[153,326],[844,352],[72,164],[228,156],[954,345]])
+ for(const [x,y] of [[122,200],[220,290],[50,315],[302,204],[378,282],[489,318],[593,280],[666,305],[923,186],[1010,248],[1094,238],[1219,213],[1226,342],[153,326],[844,352],[72,164],[228,156],[954,345]])
   add('wild'+n++,'野外采集',x,y,'wild',24,17);
  const sites=Object.fromEntries(objects.map(o=>[o.id,o]));
- const fences=[[11,265,76],[146,278,80],[382,202,62],[490,270,68],[692,341,72],[835,211,65],[995,166,86],[1050,270,60],[1196,284,76]];
+ const fences=[[11,265,76],[146,278,80],[382,202,62],[490,270,68],[692,341,72],[835,211,65],[995,166,86],[1024,270,42],[1225,284,47]];
  const fence=(x,y)=>fences.some(([l,t,w])=>Math.abs(y-t)<=4&&x>=l-5&&x<=l+w+5);
  const lake=(x,y)=>((x-887)/98)**2+((y-291)/42)**2<1;
  function sky(mode){
@@ -130,8 +130,8 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
    if(lake(x,y)&&lake(x+16,y))line(g,x,y,x+14,y-(green?0:6),'#ffffff69');
   }
   // The upper run stays open even when the lower meadows thaw.
-  for(let j=0;j<168;j++){
-   const x=1140+sin(j*.042)*16,w=round(38+j*.22+4*sin(j*.17));
+  for(let j=0;j<high-96;j++){
+   const x=1136+sin(j*.043)*16,w=round(30+Math.min(30,j*.24)+3*sin(j*.14));
    box(g,x-w,96+j,w*2,1,'#c7dcef');
    box(g,x-w+5,96+j,w*2-10,1,'#f2f7ff');
    for(const u of [-22,-19,18,21])box(g,x+u+sin(j*.075)*10,96+j,1,1,'#c6def4');
@@ -140,8 +140,8 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
    box(g,x,45-(x-1060)/6,4,73,ink);box(g,x-6,44-(x-1060)/6,17,3,ink);
   }
   line(g,1016,54,1284,9,ink);
-  for(let i=0;i<6;i++)for(const x of [1080,1194]){
-   const X=x+sin(i*1.45)*20,Y=101+i*26;
+  for(let i=0;i<11;i++)for(const x of [-1,1]){
+   const X=1136+sin(i*26*.043)*16+x*(31+Math.min(30,i*6)),Y=101+i*26;
    box(g,X,Y-15,2,16,ink);box(g,X,Y-15,10,6,fest?red:i%2?'#de5457':'#4373a5');box(g,X+1,Y-14,6,1,light);
   }
   if(fest)for(let x=0;x<wide;x+=25){
@@ -260,10 +260,10 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
   const nodes=objects.filter(near);
   for(let i=0;i<9;i++){
    const skiing=i<2,skating=i===2,travel=sin(t*.24+i*7);
-   if(skiing&&((t+i*9)%19)>8||skating&&(green||t%26>19))continue;
+   if(skiing&&((t+i*9)%19)>13||skating&&(green||t%26>19))continue;
    const k=(t+i*9)%19;
-   const x=round(skiing?1140+sin(k*1.8)*34:skating?887+70*sin(t*.85):[305,463,572,715,833,1037][i-3]+travel*46);
-   let y=round(skiing?113+k*18:skating?290+24*sin(t*1.7):182+7*sin(i*2));
+   const x=round(skiing?1136+sin((k*21+16)*.043)*16+sin(k*1.8)*21:skating?887+70*sin(t*.85):[305,463,572,715,833,1037][i-3]+travel*46);
+   let y=round(skiing?113+k*21:skating?290+24*sin(t*1.7):182+7*sin(i*2));
    const dir=(skiing?cos(k*1.8):skating?cos(t*.85):cos(t*.24+i*7))>0?1:-1;
    const gap=Math.hypot(x-s.x,y-s.y);
    if(gap<32)y+=round((1-gap/32)*24);
@@ -388,15 +388,14 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
   if(hovered()?.name){const o=hovered();label(o.x,Math.max(20,o.y-o.h-17),o.name,true);}
   label(170,168,'红莓旅店  ·  点家具使用，点门外出');
  }
- const tabs=[[2,42,'地图'],[44,44,'背包'],[90,44,'委托']];
  function render(){
   const d=date();labels.length=0;targets.length=0;
   if(s.inside)interior(d.mode);else outside(d);
-  for(const [x,w,text] of tabs)label(x+w/2,4,text);
-  if(!s.inside)label(284,4,d.title,!!d.fest);
   hud.drawImage(canvas,0,0);
   for(const args of labels)paintLabel(...args);
  }
- return {output,setResolution,sites,objects,render,wide,high,lake,fence,hit:(x,y)=>sceneTargetAt(targets,x,y)?.o,setWeather:k=>weatherKind=k,
-  tab:(x,y)=>y>=0&&y<=24?(x>=230&&!s.inside?3:tabs.findIndex(([a,w])=>x>=a&&x<a+w)):-1};
+ return {output,setResolution,sites,objects,render,wide,high,lake,fence,hit:(x,y)=>sceneTargetAt(targets,x,y)?.o,setWeather:k=>weatherKind=k,overview(g,mode){
+   if(cacheKey!==mode)sky(mode);
+   g.drawImage(ground,0,0,g.canvas.width,g.canvas.height);
+  }};
 }

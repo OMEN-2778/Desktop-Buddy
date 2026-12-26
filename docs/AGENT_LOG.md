@@ -5,6 +5,12 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-26 · Codex · 雪松镇的仓库、任务、节日条与横版滑雪
+- 仅网页内测源码。取消画面上沿的独立按钮，42 件藏品用同一套图标和仓库，12 项委托接入任务页与剧情气泡，10 个活动走节日条。
+- 北坡雪道延伸到地图底边。旗门赛向右滑行，支持上下选道和点按、拖动。保留旧存档编号和成绩。
+- 场景重绘待作者确认，尚未替换游戏图集。十景图、审图脚本及接入步骤见 docs/SEASON_MAPS.md。
+- Chromium 检查普通屏、高分屏四档缩放、交易限额、活动、小游戏、需求和重载，另跑正式页存档和季节回归。未测原生客户端，跳过自动发布。
+
 ## 2026-12-26 · Codex · 雪松镇高分屏
 - 25% 缩放且设备像素比为 2 时，独立设置面板最小尺寸，适配触控。用 Chromium 触摸模拟实测导航、滑雪启停、旅店自动如厕。
 - `CEDAR_DPR=2 node tools/check_cedar.js` 可回归高分屏，等待第一帧状态文字绘制后再测按钮边界。

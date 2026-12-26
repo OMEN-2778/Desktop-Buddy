@@ -161,7 +161,7 @@ const questBoard=(function(){
  const pill=h=>[roundClip(Math.max(1,Math.round(h/4)),2),roundClip(Math.max(1,Math.round((h-4)/4)),2)];   // capsule: radius = half the height, 2px pixel steps
  const all=()=>sources.flatMap(f=>{try{return f()||[];}catch(e){console.error(e);return [];}});
  const expanded=new Map();
- function fill(){panel.classList.remove('detail');const qs=all(),live=qs.filter(q=>!q.done),done=qs.filter(q=>q.done);
+ function fill(){panel.classList.remove('detail');const qs=all(),live=qs.filter(q=>!q.done&&!q.offer),done=qs.filter(q=>q.done);
   for(const group of list.querySelectorAll('details'))expanded.set(group.dataset.group,group.open);
   count.innerHTML=qs.length?`进行中 <i>${live.length}</i> · 已完成 ${done.length}`:'';list.replaceChildren();let i=0;
   const card=q=>{const c=document.createElement('div');c.className='qb-card '+(q.done?'done':'live')+(q.isNew?' new':'');c.setAttribute('role','listitem');c.style.setProperty('--i',i++);
@@ -185,7 +185,7 @@ const questBoard=(function(){
     c.append(fx);
    }
    return c;};
-  for(const [key,title] of [['liwei-special','特殊任务'],['liwei','栗尾市故事'],['side','支线任务']]){
+  for(const [key,title] of [['liwei-special','特殊任务'],['liwei','栗尾市故事'],['side','支线任务'],['cedar-offer','雪松镇 · 可接委托']]){
    const members=qs.filter(q=>(q.group||'side')===key);
    if(key!=='side'&&!members.length)continue;
    const group=document.createElement('details');

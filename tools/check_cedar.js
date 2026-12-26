@@ -3,11 +3,12 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 (async()=>{
- const browser=await chromium.launch();
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:Number(process.env.CEDAR_DPR||1),reducedMotion:'reduce'});
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+  page.on('console',m=>{if(m.type()==='error'&&m.text().includes('<path>'))errors.push(m.text());});
   const ev=(fn,...args)=>page.evaluate(fn,...args);
   const wait=fn=>page.waitForFunction(fn,null,{timeout:30000});
   const ready=()=>wait(()=>typeof booted!=='undefined'&&booted&&window.cedarTown?.state.loaded);
@@ -29,12 +30,12 @@ const {chromium}=require('playwright');
   await wait(()=>sim.place==='winter_test'&&!wiping);
   await ev(()=>{speed=0;});
   const close=()=>ev(()=>closeSocialSheet());
-  const click=async(x,y)=>{
-   const v=await page.locator('#view').boundingBox();
-   await page.mouse.click(v.x+v.width*x/342,v.y+v.height*y/196);
-  };
-  const press=async txt=>page.locator('.cedar-sheet .social-sheet-content button').filter({hasText:txt}).first().click({timeout:4000});
-  await click(21,12);await press('北坡');
+  const press=async txt=>page.locator('.cedar-sheet .social-sheet-content button:visible,.story-choices button:visible,.pk-item:visible').filter({hasText:txt}).first().click({timeout:4000});
+  const ring=id=>ev(id=>{openRing('away');ringPick('cedar:'+id);},id);
+  await ring('tasks');
+  assert.equal(await page.locator('[data-group="cedar-offer"] .qb-card').count(),12);
+  await ev(()=>questBoard.close());
+  await ring('map');await press('北坡');
   const walk=()=>ev(()=>{const c=cedarTown;for(let i=0;i<10&&c.state.target;i++)c.tick(9,.01);});
   await walk();
   assert(await page.locator('.cedar-game').isVisible());
@@ -52,12 +53,31 @@ const {chromium}=require('playwright');
   const go=async id=>{await close();await ev(id=>cedarTown.visit(id),id);await walk();};
   const save=()=>ev(()=>JSON.parse(JSON.stringify(snapshot())));
   await go('wood');await go('wood');assert.equal(await ev(()=>springFarm.X.F.inv.cedar_0),2);
-  await go('pine');await press('换个地方');await wait(()=>storySpeechOpen());await page.keyboard.press('Escape');
+  await ev(()=>{springFarm.state.unlocked=false;});
+  await ring('storage');
+  assert(await page.locator('.fu-cell[title="松果"]').isVisible());
+  assert.equal(await page.locator('.fu-nav button').count(),1);
+  assert.equal(await ev(()=>new Set(Object.keys(FARM_UI_ART.icons).filter(k=>k.startsWith('cedar_')).map(k=>FARM_UI_ART.icons[k])).size),42);
+  await close();await ev(()=>{springFarm.state.unlocked=true;openRing('away');});
+  const tablet=page.getByRole('menuitem',{name:'丢丢平板电脑'});
+  assert.equal(await tablet.count(),1);
+  await tablet.click();assert(await page.locator('.fu-cell[title="松果"]').isVisible());
+  assert.equal(await page.locator('.fu-nav button').count(),4);
+  await close();await ring('tasks');
+  await page.locator('[data-group="cedar-offer"] .qb-card').first().click();
+  await walk();await press('换个地方');await wait(()=>storySpeechOpen());await page.keyboard.press('Escape');
   await go('pine');await press('交付');await wait(()=>storySpeechOpen());await page.keyboard.press('Escape');
   assert.equal((await save()).flags.cedar.quests.pine.done,true);
   await go('rock');await go('work');await press('蓝晶吊坠');
   const balance=await ev(()=>springFarm.X.F.coins);await go('market');await press('蓝晶吊坠');
   assert.equal(await ev(()=>springFarm.X.F.coins),balance+8);
+  await close();await go('post');await press('风景邮票');
+  assert.equal(await ev(()=>springFarm.X.F.inv.cedar_18),1);
+  await ev(()=>{springFarm.X.addItem('cedar_18',6);});
+  await go('market');await press('风景邮票');await press('打开仓库');
+  await page.locator('.fu-cell[title="风景邮票"]').click();await page.getByRole('button',{name:'卖 4 份'}).click();
+  assert.equal(await ev(()=>springFarm.X.F.inv.cedar_18),2);
+  await go('market');assert(await page.locator('.cedar-grid button').filter({hasText:'风景邮票'}).isDisabled());
   await close();console.log('PASS flight, map, daily limit, commission, workshop, sale');
   for(const [day,key] of [[2,'spring'],[16,'summer'],[30,'autumn'],[44,'winter']]){
    const music=await ev(day=>{sim.t=day*1440+720;cedarTown.tick(0);return gameAudio.chooseMusic();},day);
@@ -66,8 +86,14 @@ const {chromium}=require('playwright');
    assert.equal(res.status(),200);
   }
   for(const day of [48,49,50,51]){
+   await close();
    await ev(day=>{sim.t=day*1440+720;cedarTown.tick(0);},day);
-   await go('fair');
+   assert.equal(await ev(()=>festToday()?.name||''),({49:'平安夜市集',50:'圣诞节市集'})[day]||'');
+   if(day===49){
+    await ev(()=>fbTick());await page.locator('#festBanner [aria-label="去市集"]').click();
+    await walk();
+   }
+   else await go('fair');
    const festive=day===49||day===50;
    assert.equal(await page.getByText('帮忙包礼物',{exact:true}).isVisible(),festive);
    if(festive){
@@ -111,6 +137,17 @@ const {chromium}=require('playwright');
   await ev(()=>{sim.t=720;});
   for(const id of ['ski','ice']){
    await go(id);await press('开始');
+   if(id==='ski'){
+    await page.keyboard.press('ArrowUp');
+    await page.waitForTimeout(220);
+    // The active strip is brighter and occupies the upper lane now.
+    assert(await ev(()=>{
+     const g=socialSheet.querySelector('canvas').getContext('2d');
+     const sum=y=>g.getImageData(16,y,14,12).data.reduce((a,b,i)=>a+(i%4===0?b:0),0);
+     return sum(43)>sum(69);
+    }));
+    await page.keyboard.press('ArrowDown');
+   }
    // Read the rendered flag / star from the same game canvas the player sees.
    await ev(id=>new Promise((resolve,reject)=>{
     const c=socialSheet.querySelector('canvas'),g=c.getContext('2d');
@@ -119,8 +156,8 @@ const {chromium}=require('playwright');
      if(!c.isConnected||socialSheet.hidden)return resolve();
      if(performance.now()>deadline)return reject(Error('round did not end'));
      const a=g.getImageData(0,0,280,124).data;
-     for(let y=id==='ski'?54:12;y<(id==='ski'?80:117);y++){
-      for(let x=16;x<265;x++){
+     for(let y=id==='ski'?37:12;y<117;y++){
+      for(let x=id==='ski'?74:16;x<(id==='ski'?109:265);x++){
        const i=(y*280+x)*4;
        if(a[i]===255&&a[i+1]===179&&a[i+2]===71){
         const r=c.getBoundingClientRect();
@@ -134,7 +171,7 @@ const {chromium}=require('playwright');
     requestAnimationFrame(frame);
    }),id);
    console.log('score',id,await ev(id=>lifeFlags.cedar.best[id],id));
-   assert(await ev(id=>lifeFlags.cedar.best[id]>=3,id));
+   assert(await ev(id=>lifeFlags.cedar.best[id]>=(id==='ski'?10:3),id));
   }
   await go('inn');await wait(()=>cedarTown.state.inside&&!wiping);
   for(const [id,act] of [['bath','bath'],['toilet','toilet'],['sofa','read'],['bed','sleep'],['stove','cook']]){

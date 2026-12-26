@@ -200,7 +200,6 @@ const seasonalTest=(function(){
   if(!projection.onCanvas(point))return;
   const {x,y,worldX,worldY}=point;
   if(sim.place==='autumn_test'&&s.mapOpen){c.pick(x,y);sync();return;}
-  if(sim.place==='winter_test'&&c.hud(x,y))return;
   const nearHero=Math.abs(x-sx)<10&&y<sy&&y>sy-28;
   const taskNpc=nearHero&&sim.place==='autumn_test'&&c.hit(worldX,worldY);
   if(nearHero&&!(taskNpc?.npc&&(taskNpc.mark||taskNpc.local!=null))){openRing('away','buddy');return;}

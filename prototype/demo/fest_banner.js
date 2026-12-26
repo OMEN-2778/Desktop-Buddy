@@ -78,7 +78,7 @@ Object.assign(FB_SHAPES, {
 function fbActIcon(label, kind, what) {
   if (kind === "place") return { park: "tree", beach: "boat", mall: "bag", disco: "ball", front: "house" }[what] || "star";
   if (kind === "act") return { cook: "pot", sleep: "zz", read: "book", dance: "note" }[what] || "star";
-  return /信/.test(label) ? "mail" : /彩票/.test(label) ? "ticket" : /面具/.test(label) ? "pumpkin" : "star";
+  return /市集|礼物/.test(label) ? "bag" : /节日历/.test(label) ? "book" : /信/.test(label) ? "mail" : /彩票/.test(label) ? "ticket" : /面具/.test(label) ? "pumpkin" : "star";
 }
 const FB_MOTIFS = {
   元宵节: ["lantern", "moon", "star"], 赖床节: ["zz", "moon", "star"], 春分: ["flower", "star"], 写信日: ["mail", "heart", "star"],

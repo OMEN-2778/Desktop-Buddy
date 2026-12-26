@@ -229,12 +229,13 @@ def main():
         from io import BytesIO
         from PIL import Image
         sys.path.insert(0,str(ROOT/'art/src/concept'))
-        import _cedar
+        import _cedar, cedar_icons
         def sprite_uri(sprite):
             png=BytesIO()
             Image.fromarray(sprite.px).save(png, 'PNG')
             return 'data:image/png;base64,'+b64encode(png.getvalue()).decode()
         atlas={k:sprite_uri(v) for k,v in _cedar.build().items()}
+        atlas.update({k:sprite_uri(v) for k,v in cedar_icons.build().items()})
         cedar=ROOT/'prototype/map-test/cedar'
         source='const CEDAR_ART='+json.dumps(atlas)+';\n'+source
         source+='\n'+'\n'.join((cedar/(name+'.js')).read_text() for name in ('landscape','games','town'))

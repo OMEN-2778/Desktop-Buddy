@@ -202,7 +202,7 @@ const infeiFarm=(()=>{
   const name=contactName(c),liked=c.family||hash(id+k)%3===0,gain=c.family?3:liked?4:2;
   const group=c.family||(c.affinity>=60?'close':'friend');
   const before=contactRelation(c);c.affinity=Math.min(100,(c.affinity||0)+gain);c.lastContact=sim.t;contactsSig='';
-  log(`把${it.name}送给了${name}。`);if(typeof addSocialMemory==='function')addSocialMemory(c,'收到茵菲谷的礼物',`收到了${it.name}`);
+  log(`把${it.name}送给了${name}。`);if(typeof addSocialMemory==='function')addSocialMemory(c,k.startsWith('cedar_')?'收到雪松镇的礼物':'收到茵菲谷的礼物',`收到了${it.name}`);
   if(contactRelation(c)!==before)log(`和${name}从${before}成为了${contactRelation(c)}。`);queueGiftThanks(id, giftThanksLines(group,it.name,S()));}
  // ================================================================ 丢丢平板电脑
  function pcState(){const f=S(),left=fundLeft(),fund=f.fund;if(!fund.history.length||fund.history.length>=14&&fund.history.every(v=>v===fund.history[0])){let v=10;fund.history=Array.from({length:14},()=>v=Math.round(v*(1+((Math.random()-.5)*8)/100)*100)/100);}   // no flat line before the first real day
@@ -218,8 +218,16 @@ const infeiFarm=(()=>{
    onStep:d=>{fund.amount=Math.max(1,Math.min(10,fund.amount+d));refresh('fund')();},
    onIn:()=>{const a=fund.amount;if(fundLeft().inLeft<a)return;fund.held+=a;fund.locked+=a;fund.inToday+=a;X.record('chart','投入每日操盘',-a);refresh('fund')();},
    onOut:()=>{const a=fund.amount;if(fundLeft().outLeft<a)return;fund.held-=a;fund.outToday+=a;X.record('chart','赎回每日操盘',a);refresh('fund')();}};
-  base.gifts={tab:'gift',sel:0,tabs:[['gift','仓库'],['keep','藏品']],empty:'仓库是空的，去地里、果园、牧场收点什么吧。',
-   items:inv.map(([k,n])=>{const it=X.ITEMS[k];return {icon:it.icon,name:it.name,n,line:`${it.line} 每份约 ${it.price} 币。`,actions:[{label:'送人',primary:true,on:()=>giveTo(k)},{label:'卖一份',on:()=>{sell(k,1);refresh('gift')();}},...(n>1?[{label:`全卖 ${r2(it.price*n)}`,on:()=>{sell(k,n);refresh('gift')();}}]:[])]};}),
+  base.warehouseOnly=!f.unlocked&&sim.place==='winter_test';
+  base.gifts={tab:'gift',sel:0,tabs:[['gift','仓库'],['keep','藏品']],empty:sim.place==='winter_test'?'去捡点松果吧，采到的东西都会放在这里。':'仓库是空的，去地里、果园、牧场收点什么吧。',
+   items:inv.map(([k,n])=>{const it=X.ITEMS[k];
+    if(k.startsWith('cedar_')&&window.cedarTown){
+     const {price,limit}=cedarTown.sale(k);
+     const offer=(amount,label)=>({label,off:!limit?'今日已满':'',on:()=>{cedarTown.sale(k,amount);refresh('gift')();}});
+     return {icon:it.icon,name:it.name,n,line:it.line+' · 今天每份 '+price+' 币，每天限卖 5 份。',actions:[
+      {label:'送人',primary:true,on:()=>giveTo(k)},offer(1,'卖一份'),...(limit>1?[offer(limit,'卖 '+limit+' 份')]:[])]};
+    }
+    return {icon:it.icon,name:it.name,n,line:`${it.line} 每份约 ${it.price} 币。`,actions:[{label:'送人',primary:true,on:()=>giveTo(k)},{label:'卖一份',on:()=>{sell(k,1);refresh('gift')();}},...(n>1?[{label:`全卖 ${r2(it.price*n)}`,on:()=>{sell(k,n);refresh('gift')();}}]:[])]};}),
    keep:Object.entries(X.ITEMS).map(([k,it])=>f.seen[k]!=null?{icon:it.icon,name:it.name,line:`第 ${f.seen[k]+1} 天第一次得到。${it.line}`,actions:[]}:{locked:1})};
   for(const k of new Set(f.bay?.stock||[])){
    const dish=giftItem(k,true);

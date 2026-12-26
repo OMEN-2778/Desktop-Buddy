@@ -22,3 +22,24 @@
   left: calc(var(--pick-left) + (var(--pick-w) - var(--town-w)) / 2);
   top: calc(var(--pick-top) + (var(--pick-h) - var(--town-h)) / 2);
 }
+/* Keep the shared sheet skin and controls. Leave all spare space to the game. */
+.cedar-sheet .social-sheet-content > * { flex-shrink:0; }
+.cedar-sheet .social-sheet-content.cedar-round { gap:0; }
+.cedar-sheet .cedar-map { border:2px solid #756078;box-sizing:border-box; }
+.cedar-sheet .cedar-grid .fu-btn { justify-content:flex-start;text-align:left; }
+.cedar-sheet .cedar-round .fu-btn { margin-inline:auto;max-width:14em; }
+/* Use the same pixel frames, focus treatment and motion as the other town
+   sheets. No viewport overlay or absolute-positioned controls on the map. */
+.social-sheet.cedar-sheet { --frame:var(--px-panel);padding:8px;color:#614453; }
+.cedar-sheet .fu-btn,.cedar-sheet .social-sheet-close { --frame:var(--px-cream);color:#694557; }
+.cedar-sheet .cedar-grid .fu-btn:not(:disabled):hover,.cedar-sheet .cedar-round .fu-btn { --frame:var(--px-mint);color:#365654; }
+.social-sheet.cedar-sheet,.cedar-sheet .fu-btn,.cedar-sheet .social-sheet-close {
+ background:none!important;border-color:transparent!important;border-radius:0!important;
+ border-image:var(--frame)!important;box-shadow:none!important;clip-path:none!important;image-rendering:pixelated;
+}
+.social-sheet.cedar-sheet h3 { color:#764751;margin:0 44px 4px 6px; }
+.cedar-sheet .cedar-recipes { grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr)); }
+.cedar-sheet .social-sheet-content > p { margin:0 0 4px;line-height:1.4; }
+.cedar-sheet .social-sheet-content .fu-btn img { width:28px!important;height:28px!important;object-fit:contain; }
+.cedar-sheet button:focus-visible { outline:2px dashed #95504b;outline-offset:-4px; }
+.cedar-sheet .cedar-game { max-width:none; }

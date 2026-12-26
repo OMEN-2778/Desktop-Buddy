@@ -153,6 +153,7 @@ const FarmUI = (() => {
     const s = sheet("丢丢平板电脑", "fu-pc"), c = socialContent(s);
     const nav = el("nav", "fu-nav"); nav.setAttribute("role", "tablist");
     for (const [id, name, ic] of PC_TABS) {
+      if (st.warehouseOnly && id !== "gift") continue;
       const b = el("button", id === tab ? "on" : ""); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", id === tab);
       b.append(icon(ic), el("span", null, name)); b.onclick = () => computer(id, st); nav.append(b);
     }
