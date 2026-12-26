@@ -150,6 +150,7 @@ const FarmUI = (() => {
   // ---------------------------------------------------------------- 丢丢平板电脑
   const PC_TABS = [["farm", "农庄", "farm"], ["coin", "丢丢币", "coin"], ["fund", "每日操盘", "chart"], ["gift", "仓库与礼物", "gift"]];
   function computer(tab, st) {
+    if (st.warehouseOnly) tab = "gift";
     const s = sheet("丢丢平板电脑", "fu-pc"), c = socialContent(s);
     const nav = el("nav", "fu-nav"); nav.setAttribute("role", "tablist");
     for (const [id, name, ic] of PC_TABS) {
@@ -224,22 +225,38 @@ const FarmUI = (() => {
   }
   function pcGift(m, st) {
     const g = st.gifts, tabs = el("div", "fu-tabs"); tabs.setAttribute("role", "tablist");
+    const body = el("div", "fu-gifts"), grid = el("div", "fu-grid"), side = el("div", "fu-detail");
+    side.setAttribute("aria-live", "polite");
+    const list = g.tab === "keep" ? g.keep : g.tab === "designs" ? g.designs : g.items;
     for (const [id, name] of g.tabs || [["gift", "礼物"], ["keep", "藏品"]]) {
       const b = el("button", id === g.tab ? "on" : "", name); b.type = "button"; b.setAttribute("role", "tab");
-      b.onclick = () => computer("gift", { ...st, gifts: { ...g, tab: id } }); tabs.append(b);
+      b.setAttribute("aria-selected", id === g.tab);
+      b.onclick = () => { if(id !== g.tab) computer("gift", { ...st, gifts: { ...g, tab: id, sel: 0 } }); };
+      tabs.append(b);
     }
-    const body = el("div", "fu-gifts"), grid = el("div", "fu-grid"), list = g.tab === "keep" ? g.keep : g.items;
-    list.forEach((it, i) => {
-      const b = el("button", "fu-cell" + (i === g.sel ? " on" : "") + (it.locked ? " fu-locked" : "")); b.type = "button";
-      b.append(it.locked ? el("span", "fu-q", "？") : icon(it.icon)); if (it.n > 1) b.append(el("small", null, "×" + it.n));
-      b.title = it.locked ? "还没得到" : it.name; b.onclick = () => computer("gift", { ...st, gifts: { ...g, sel: i } }); grid.append(b);
+    // Keep the selected tile, scroll position and keyboard focus when browsing a long collection.
+    const picture = it => it.picture ? it.picture() : icon(it.icon);
+    function select(i) {
+      const it = list[i];
+      for (const b of [grid.children[g.sel],grid.children[i]]) if(b){
+        const active=b===grid.children[i];
+        b.classList.toggle("on",active); b.setAttribute("aria-pressed",active);
+      }
+      g.sel=i; side.replaceChildren(); side.scrollTop=0;
+      if (it && !it.locked) side.append(picture(it), el("h4", null, it.name), el("p", null, it.line),
+        actions(it.actions || [{ label: g.tab === "keep" ? "摆到家里" : "送给…", primary: true }]));
+      else side.append(el("p", null, it ? "还没得到" : g.empty));
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        side.animate([{opacity:.65,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:185,easing:'ease-out'});
+    }
+    list.forEach((it,i)=>{
+      const b=el("button","fu-cell"+(it.locked?" fu-locked":"")); b.type="button";
+      b.append(it.locked?el("span","fu-q","？"):picture(it)); if(it.n>1)b.append(el("small",null,"×"+it.n));
+      b.title=it.locked?"还没得到":it.name;b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed","false");
+      b.onclick=()=>select(i);grid.append(b);
     });
-    const it = list[g.sel] || list[0], side = el("div", "fu-detail");
-    if (it && !it.locked) side.append(icon(it.icon), el("h4", null, it.name), el("p", null, it.line),
-      actions(it.actions || [{ label: g.tab === "keep" ? "摆到家里" : "送给…", primary: true }]));
-    else if (!list.length && g.empty) side.append(el("p", null, g.empty));
-    body.append(grid, side);
-    m.append(tabs, body);
+    select(list[g.sel]?g.sel:0);
+    body.append(grid,side);m.append(tabs,body);
   }
 
   return { ring, shop, plant, ranch, computer, icon, coinPill, sheet, meter, actions, bar, img, el };

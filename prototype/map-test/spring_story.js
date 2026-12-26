@@ -209,7 +209,7 @@ const springFarm=(()=>{
  const oldRead=readMail;readMail=function(){const l=lifeFlags.mail?.box?.[0],r=oldRead();if(l?.springFarm&&!F.unlocked){F.unlocked=true;setTimeout(()=>showHint('机场的「茵菲谷」航班开通了'),1200);}return r;};
  const oldOpen=openRing;openRing=function(which,at){
   // the pad wherever she is once 茵菲谷 is open: at home, out, on the farm, in 草帽湾 (owner 2026-11-11)
-  if(['away','buddy','bar','park_seated','mall_room'].includes(which)&&RINGS[which]&&F.unlocked){const keep=RINGS[which];RINGS[which]=[keep[0],['sf:pc','丢丢平板电脑'],...keep.slice(1)];try{return oldOpen(which,at);}finally{RINGS[which]=keep;}}
+  if(['away','buddy','bar','park_seated','mall_room'].includes(which)&&RINGS[which]&&(F.unlocked||(sim.place!=='winter_test'&&window.townMarket?.hasGoods()))){const keep=RINGS[which];RINGS[which]=[keep[0],['sf:pc','丢丢平板电脑'],...keep.slice(1)];try{return oldOpen(which,at);}finally{RINGS[which]=keep;}}
   const r=oldOpen(which,at);
   if(which==='airportFlights'){const b=ringEl.querySelector('button');if(b){b.textContent='茵菲谷';if(!F.unlocked){b.classList.add('sf-wait');b.title=orchard()?'等桑禾来信':'等家里的消息';b.append(Object.assign(document.createElement('small'),{className:'fu-why',textContent:orchard()?'等桑禾来信':'等家里的消息'}));}}}
   return r;
@@ -217,7 +217,7 @@ const springFarm=(()=>{
  // ---------------------------------------------------------------- arrival
  const oldArrive=arriveAt;arriveAt=function(place){const r=oldArrive(place);
   if(place==='spring_test'&&!F.unlocked){F.unlocked=true;F.letter=Math.max(1,F.letter||0);}
-  if(place==='spring_test'&&F.phase!=='done'&&(Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).filter(r=>r.place!=='winter_test').length>1||F.work>1))F.phase='done';   // the farm was run before (owner 2026-11-10: the welcome replayed on a farm she had)   // here without the letter on record (a player 2026-11-10: no 妈妈的农庄, beds dead): she is here, so it is unlocked
+  if(place==='spring_test'&&F.phase!=='done'&&(Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).filter(r=>!['winter_test','mall','park'].includes(r.place)).length>1||F.work>1))F.phase='done';   // the farm was run before (owner 2026-11-10: the welcome replayed on a farm she had)   // here without the letter on record (a player 2026-11-10: no 妈妈的农庄, beds dead): she is here, so it is unlocked
   if(place==='spring_test'&&F.unlocked&&F.phase!=='done'){
    if(['sow','water','talk'].includes(F.phase)){C().go(4,90);Object.assign(mom,{on:true,scene:4,inside:false,x:150,y:103,tx:null,facing:-1});quiet();afterWater();}   // an old save mid-tutorial: she is at the field, that is enough
    else setTimeout(arrive,700);
@@ -374,7 +374,7 @@ const springFarm=(()=>{
  // an unfinished welcome replays on the next landing; a farm that already has crops / takings is past it (a player after an
  // update: the save said 'field' with beds planted, so the beds and her own life in 茵菲谷 never switched on, 2026-11-10)
  if(inSpring()&&!F.unlocked){F.unlocked=true;F.letter=Math.max(1,F.letter||0);}
- const worked=Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).filter(r=>r.place!=='winter_test').length||F.work>0;
+ const worked=Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).filter(r=>!['winter_test','mall','park'].includes(r.place)).length||F.work>0;
  if(F.phase!=='done'&&F.unlocked&&(worked||F.welcomed))F.phase='done';
  if(window.peopleBook&&['room','field'].includes(F.phase))F.resumeAt=F.phase;
  if(['arrive','room','field'].includes(F.phase))F.phase='none';

@@ -63,13 +63,13 @@ function makeWorkshopEditor(assets,m,paint) {
   function thumb(kind,host){
     const img=document.createElement('img');img.alt='';img.src=assets.catalog[kind].src;img.draggable=false;host.prepend(img);
   }
-  const unlocked=k=>!assets.seasonPatterns||!k.startsWith('yule_')||!!lifeFlags.cedar?.decor?.[k];
+  const unlocked=k=>k.startsWith('town_')?window.townMarket?.owned(k):!k.startsWith('yule_')||!!lifeFlags.cedar?.decor?.[k];
   function stock(){
     nav.replaceChildren();cards.replaceChildren();
     const visible=Object.keys(assets.catalog).filter(unlocked);
-    const festive=visible.some(k=>assets.catalog[k].group==='圣诞');
-    for(const group of festive?['圣诞',...groups]:groups){
+    for(const group of ['市集','圣诞',...groups]){
       const key=visible.find(k=>assets.catalog[k].group===group);
+      if(!key)continue;
       const b=button(group,nav,()=>{category=group;clear();stock();toolbar();draw();});
       thumb(key,b);b.setAttribute('aria-pressed',String(group===category));
     }

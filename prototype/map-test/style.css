@@ -145,12 +145,12 @@ body:has(.social-sheet.fu-big-sheet:not([hidden])) #diaryBox{visibility:hidden} 
 .ios-swap{animation:iosSwap .34s var(--ios) both}
 @keyframes iosSwap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .social-sheet:not(.ios-keep) :is(.st-card,.st-slot,.dex-tile,.fu-stats>div,.fu-ledger li,.fu-stages li,.fu-cell,.st-banner,.fu-plant-top,.fu-ranch-body,.fu-balance),
-.ios-swap :is(.st-card,.st-slot,.dex-tile,.fu-stats>div,.fu-ledger li,.fu-cell,.fu-balance){animation:iosItem .5s var(--ios) both;animation-delay:calc(.05s + var(--k,0) * 28ms)}
+.ios-swap :is(.st-card,.st-slot,.dex-tile,.fu-stats>div,.fu-ledger li,.fu-cell,.fu-balance){animation:iosItem 310ms var(--ui-spring,var(--ios)) both;animation-delay:calc(20ms + min(var(--k,0),7) * 18ms)}
 @keyframes iosItem{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 /* press: sink a little, spring back */
 .social-sheet button,.picker .pk-item,.picker button,.dex-tab,.st-card,.bay-wardrobe button,.autumn-panel button,.airport-controls button,.qb-card{
  transition:transform .38s var(--ios),background-color .22s,border-color .22s,color .22s,box-shadow .22s,opacity .22s}
-:is(.social-sheet button,.picker .pk-item,.picker button,.dex-tab,.bay-wardrobe button,.autumn-panel button,.airport-controls button):not([disabled]):not([aria-disabled=true]):active{transform:scale(.95);transition-duration:.09s}
+:is(.social-sheet button,.picker .pk-item,.picker button,.dex-tab,.bay-wardrobe button,.autumn-panel button,.airport-controls button):not([disabled]):not([aria-disabled=true]):active{transition-duration:.09s}
 @media(hover:hover){.st-card:hover,.dex-tile:hover{transform:translateY(-2px)}.dex-tile{transition:transform .38s var(--ios)}}
 .social-sheet-content,.qb-list{scroll-behavior:smooth}
 .bay-wardrobe:not([hidden]),.autumn-panel:not([hidden]){animation:iosIn .46s var(--ios) both}

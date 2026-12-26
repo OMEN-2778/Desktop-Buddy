@@ -158,9 +158,12 @@ def main():
         # Instantiate after the base game has declared its DOM and geometry, before boot loads art.
         page = page.replace('/*__FREE_HOME__*/', workshop_src)
         home_assets=dict(catalogue(),icons=tool_icons())
+        sys.path.insert(0,str(ROOT/'art/src/concept'))
         if not RELEASE:
             import _cedar_home
             _cedar_home.extend(home_assets, SP.uri)
+        import _town_goods
+        goods = _town_goods.extend(home_assets, SP.uri)
         page = page.replace('const homeLayout = (() => {', 'workshop = makeHomeWorkshop(' + json.dumps(home_assets, ensure_ascii=False, separators=(',', ':')) + ');\nconst homeLayout = (() => {')
         css=(workshop_dir/'workshop.css').read_text()
         for k,url in ui_skin().items(): css=css.replace('@'+k+'@',url)
@@ -224,6 +227,9 @@ def main():
         for key in ('save','settings','look-v2','look-at'):
             page = page.replace(f'"season-test-buddy-{key}"', f'(new URLSearchParams(location.search).has("fate")?"fate-preview-{key}":"season-test-buddy-{key}")')
     if not MOBILE:
+        town = ROOT / 'prototype/map-test'
+        source += '\nconst TOWN_GOODS=' + json.dumps(goods,ensure_ascii=False,separators=(',',':')) + ';\n' + (town/'market.js').read_text()
+        add_style('town-market', (town/'market.css').read_text())
         people = ROOT / 'prototype/map-test/people'
         source += '\n' + '\n'.join((people / file).read_text() for file in ('stories.js', 'editor.js', 'paint.js', 'letters.js', 'days.js', 'court.js', 'more.js', 'threads.js', 'moments.js', 'love.js'))
         add_style('people-ui', (people / 'people.css').read_text())

@@ -10,7 +10,7 @@ const {chromium} = require(process.env.PW || 'playwright');
     await page.waitForFunction(()=>typeof booted!=='undefined' && booted);
     await page.waitForTimeout(1300);
     await page.evaluate(()=>{
-      closeGuide(); speed=0;
+      lifeFlags.peoplePending=false;closeGuide(); speed=0;
       window.atShop=(id='arcade', need=null, phase='inside')=>{
         sim.place='mall'; sim.t=720; sim.mode='act'; sim.act='mall'; sim.actEnd=Infinity;
         sim.windup=null; sim.queue=[]; sim.player=true; sim.down=null; sim.graceUntil=0;

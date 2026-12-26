@@ -2,10 +2,10 @@
 // Closing, changing maps or starting another round cancels the input and animation loop.
 function cedarRound(kind,{coast,best,panel,button,art,mode,sfx,finish}){
  const [title,tip,icon,play]={
-  ski:['北坡旗门赛','点雪道或按 ↑ ↓ 换道，滑过两面红旗。',20,'开始滑雪'],
-  ice:['月牙湖的星星','拖动小人或按方向键，捡起冰上的星星。',21,'开始滑冰'],
-  fish:[coast?'老栈桥上的鱼竿':'湖边小屋的鱼竿','浮漂滑到绿格时，点画面或按空格收线。',12,'开始钓鱼'],
-  gift:['邮车开走以前','记住亮起的顺序，再依次点礼盒或按 1 2 3。',30,'开始打包']
+  ski:['极速滑雪','点雪道或按 ↑ ↓ 换道，从两面红旗中间穿过。',20,'开始滑雪'],
+  ice:['滑冰摘星','拖动小人或按方向键，捡起冰上的星星。',21,'开始滑冰'],
+  fish:[coast?'海钓达人':'湖钓达人','浮漂滑到绿格时，点画面或按空格收线。',12,'开始钓鱼'],
+  gift:['礼盒记忆赛','记住亮起的顺序，再依次点礼盒或按 1 2 3。',30,'开始打包']
  }[kind];
  const body=panel(title,tip),cn=document.createElement('canvas'),g=cn.getContext('2d');
  const header=socialSheet.querySelector('h3');

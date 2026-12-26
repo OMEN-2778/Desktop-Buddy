@@ -35,7 +35,7 @@ const {chromium}=require('playwright');
   assert(await ev(()=>springFarm.X.F.inv.cedar_18===1));
   const quay=await go('quay');
   assert(Math.hypot(quay[0]+412,quay[1]-271)<5);
-  assert.match(await p.locator('#socialSheetTitle').textContent(),/栈桥/);
+  assert.match(await p.locator('#socialSheetTitle').textContent(),/海钓达人/);
   await ev(async()=>{closeSocialSheet();await store.save(snapshot());});
   await p.reload();await ready();
   assert.deepEqual(await ev(()=>[cedarTown.state.x,cedarTown.state.y]),quay);

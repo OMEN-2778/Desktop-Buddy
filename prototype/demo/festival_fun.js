@@ -96,6 +96,11 @@ function openFestStall(s) {
   PICK.fest_stall = { title: `${s.menu.name} · ${festName()}限定`,
     groups: () => [{ name: s.menu.name, items: s.menu.items.map((it, i) => ({ title: it.name, line: it.line,
       icon: it.icon || kindLook(it)[i % 3], info: it.mood.name + " · " + MOOD[it.mood.emo].name + " +2", item: { k: s.k, i } })) }] };
+  const goods = window.townMarket?.stall(s);
+  if (goods) {
+    const regular = PICK.fest_stall.groups;
+    PICK.fest_stall.groups = () => [goods, ...regular()];
+  }
   const v = festVendors[festStallsHere().indexOf(s)];
   if (v) npcSay(v, pick(s.menu.hello));
   openPicker("fest_stall", { x: s.x, y: FEST_STALL_TOP + 20 });
@@ -104,6 +109,7 @@ function openFestStall(s) {
 function festBuy(item) {
   const s = festStallsHere().find(x => x.k === item.k);
   if (!s || sim.place !== "park") return;
+  if (item.goods) return window.townMarket?.park(s, item.goods);
   sim.park.goal = null;
   sim.festBuy = { zone: s.zone, x: s.x, k: s.k, i: item.i };
   sim.strollX = s.x; sim.strollY = parkLayout().feet;

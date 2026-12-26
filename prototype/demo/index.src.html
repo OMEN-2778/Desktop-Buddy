@@ -2770,7 +2770,13 @@ const SETTINGS = [
     const show=()=>{value.textContent=slider.value+'%';slider.style.setProperty('--volume',slider.value+'%');track.style.setProperty('--volume',slider.value+'%');slider.setAttribute('aria-valuetext',slider.value==='0'?'关闭':slider.value+'%');};
     slider.addEventListener('input',()=>{gameAudio.setVolume(channel,Number(slider.value));show();});
     slider.addEventListener('change',()=>{if(channel==='sfx')gameAudio.sound('ui-click',.65);});
-    show();track.append(fill,slider);box.append(track,value);return [box];
+    // Keep the range native (its thumb sets the exact travel), animate the pixel art separately.
+    const knob=document.createElement('i');knob.className='audio-knob';knob.setAttribute('aria-hidden','true');
+    const press=()=>box.classList.add('adjusting'),release=()=>box.classList.remove('adjusting');
+    slider.addEventListener('pointerdown',e=>{if(e.button===0){slider.setPointerCapture(e.pointerId);press();}});
+    slider.addEventListener('keydown',e=>{if(/^(Arrow|Page|Home|End)/.test(e.key))press();});
+    for(const evt of ['keyup','blur','pointercancel','pointerup','lostpointercapture'])slider.addEventListener(evt,release);
+    show();track.append(fill,knob,slider);box.append(track,value);return [box];
   }})),
   { label: "置顶游戏", role: "radiogroup", items: () => [[true, "开"], [false, "关"]].map(([v, name]) =>
       pill(name, { pressed: prefs.onTop === v, disabled: !TAURI, title: TAURI ? "" : "桌面版里才能用",
@@ -3364,7 +3370,7 @@ function closePicker() {
 }
 pickerEl.querySelector(".x").addEventListener("click", closePicker);
 pickerEl.querySelector(".rand").addEventListener("click", () => {
-  const a = pickOn, items = (a?.startsWith("fest_") || a === "sf_give") ? PICK[a].groups().flatMap(g => g.items).filter(it => !it.disabled) : null;   // festival pickers need a real choice
+  const a = pickOn, items = (a?.startsWith("fest_") || a === "sf_give") ? PICK[a].groups().flatMap(g => g.items).filter(it => !it.disabled && !it.item?.goods) : null;   // festival pickers need a real choice
   closePicker();
   if (items) { if (items.length) command(a, pick(items).item); }
   else command(a);
@@ -4175,10 +4181,12 @@ function stopAt(it) {                            // shops: a look, in she goes, 
   if (it.id === "cinema" || MALL_RESTAURANTS[it.id]) { mallChoose(it.id === "cinema" ? "cinema" : "restaurant",it);return; }
   if (it.id === "restroom") { mallEnterToilet(it); return; }
   if(it.kind==="shop")gameAudio.sound("real-auto-door-cc0",.15,{spatial:{x:171,y:100}});
+  const browsing = mallS.goal?.it === it;
   const shop = it.kind === "shop", inside = shop ? STALL[it.id].inside : 0;
   mallS.goal = null;
   mallS.stop = { it, inAt: shop ? sim.t + 3 : null, outAt: sim.t + (shop ? 3 + inside : 9), until: sim.t + (shop ? 9 + inside : 16), turned: false };
   mallS.seen[it.id] = sim.t;
+  if (browsing) window.townMarket?.mall(mallStallAs(it.id));
   if (it.kind !== "shop") mallStallTalk(it);
   else { const c = (life.npcs || []).find(m => m.item === it.id && m.role === "clerk"); if (c) npcLine(c); }
 }
