@@ -4,7 +4,7 @@
 // break for the toilet, and so on. The houses (infei_home.js, summer_lodge.js) only walk her to the spot and draw the
 // home's effects at their own furniture. Standard: docs/SEASON_MAP_STANDARD.md.
 const seasonHouse=(function(){
- const PLACES=['spring_test','summer_test','autumn_test'],inSeason=()=>PLACES.includes(sim.place);
+ const PLACES=['spring_test','summer_test','autumn_test','winter_test'],inSeason=()=>PLACES.includes(sim.place);
  // acts the home has no twin for, built like the home's own (durations take PACE like the rest)
  const own=(id,a,eff)=>{ACTS[id]={spot:'season',...a,dur:a.dur*PACE};EFFECT[id]={...eff};};
  own('season_sofa',{label:'坐着歇会儿',emote:'star',dur:40,log:null},EFFECT.tv);
@@ -65,8 +65,8 @@ const seasonHouse=(function(){
  PICK.cook_bay={title:'旅舍厨房 · 做什么菜',groups:()=>[{name:BAY.name,note:'',items:menuItems(BAY)}]};
  PICK.cook_farm={title:'农舍灶台 · 做什么菜',groups:PICK.cook.groups};
  PICK.cook_city={title:'厨房 · 做什么菜',groups:PICK.cook.groups};
- function house(){return sim.place==='spring_test'?window.infeiHome:sim.place==='summer_test'?window.summerLodge:window.autumnHome;}
- const kitchen={spring_test:'cook_farm',summer_test:'cook_bay',autumn_test:'cook_city'};
+ function house(){return sim.place==='winter_test'?window.cedarTown:sim.place==='spring_test'?window.infeiHome:sim.place==='summer_test'?window.summerLodge:window.autumnHome;}
+ const kitchen={winter_test:'cook_city',spring_test:'cook_farm',summer_test:'cook_bay',autumn_test:'cook_city'};
  function furnitureMenu(id,rect){
   const [x,y,w,h]=rect,from={x:x+w/2,y:y+h/2};
   if(['tv','sofa','settee'].includes(id)){openPicker('tv',from);return true;}

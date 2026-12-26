@@ -42,8 +42,18 @@ spot for each of the six needs. Only the player or the story takes her out. (`AG
   (阿简 程青 程铁山 老郑 苏医生; 老郑 was 老周, renamed so 茵菲谷 keeps 老周).
 - Ending: the grey city turns sunny with falling maple leaves; Buddy gets an office job there.
 
-## 冬
-- Not decided yet.
+## 冬 · 雪松镇（网页内测）
+
+本轮只做雪松镇。镇中心、雪松林、雪原、月牙湖与高山雪道在一张连续地图上，第二套地图另定。用户要求北欧风格、常年积雪、夏季花海、两天圣诞、四季同旋律配乐、只有支线。机场全年直达，测试页也可以点「去雪松镇」。正式版、手机包和公开试玩首页不开放此地。
+
+- 画面为 342 × 196 逻辑像素，场景为 1284 × 374。按方向键或点地面走动，点小人回家。地图菜单提供地点导航。点右上角看日历。天数从 1 起算，每季 14 天。夏天湖水解冻，冰上追星暂停，北坡保留雪道。
+- 活动日暂定春 4、11，夏 3、10，秋 5、12，冬 5、8、9、13。冬 8 平安夜、冬 9 圣诞节，避开原有的冬至和雪人日。市集两天分别可赢铃铛和水晶球。树下礼物每天一次，市集按件加价。节日项目要求单轮达标。
+- 12 位委托人的支线互相独立。手作、垂钓、旗门、冰上追星、篝火、小鹿驿站和极光台等都能直接游玩。普通委托中的活动次数可累计，交实物会扣材料。奖励、制作、售价和活动日期都是本轮的初始平衡值。
+- 红莓旅店的洗澡、如厕、做饭、吃饭、读书、睡觉沿用原有生活动作，前台电话可以补社交。需求低时先去镇内解决。切换地图只接受玩家指令。单局小游戏关闭或重载会放弃本轮，结算后才入账。
+- `prototype/map-test/cedar/town.js` 管理地点交互、行走、委托、物品和节日，`landscape.js` 管理分层场景与角色，`games.js` 管理四种小游戏，`town.css` 复用社交面板。图集由 `art/src/concept/_cedar.py` 构建。地图只在 `tools/make_season_game_test.py` 的非正式构建注入。
+- 进度写入 `lifeFlags.cedar`，背包和账目复用 `springFarm.X.F`，地点和坐标随 `seasonMapTest` 保存。物品编号按当前图鉴顺序固定为 `cedar_0` 到 `cedar_41`，下次加物品保留原编号。雪松镇账目带有地点标记，不能使新玩家跳过农庄序章。
+- 原创主题《沿着蓝色屋檐》为 24 小节 6/8 拍，四版速度、配器和声部不同。用 `python3 AUDIO_LIBRARY/tools/compose_cedar.py` 可重生成 4 首循环曲和 9 个音效，需要 numpy、scipy 和 ffmpeg。常规构建直接复制已提交的 MP3。
+- 运行 `PYTHONPATH=tools python3 tools/make_demo.py` 和 `PYTHONPATH=tools python3 tools/make_season_game_test.py`。用 `python3 -m http.server 8799 -d desktop/dist` 提供页面后执行 `node tools/check_cedar.js`，检查航班、缩放、委托、买卖、节日边界、小游戏、六项需求和存档。
 
 ## Owner answers (2026-11-02)
 - 农庄解锁后**全年开放**（不再只限春季，也没有“春末前必须到达”的截止）。

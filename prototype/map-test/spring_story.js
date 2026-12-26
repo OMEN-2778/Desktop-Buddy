@@ -217,7 +217,7 @@ const springFarm=(()=>{
  // ---------------------------------------------------------------- arrival
  const oldArrive=arriveAt;arriveAt=function(place){const r=oldArrive(place);
   if(place==='spring_test'&&!F.unlocked){F.unlocked=true;F.letter=Math.max(1,F.letter||0);}
-  if(place==='spring_test'&&F.phase!=='done'&&(Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).length>1||F.work>1))F.phase='done';   // the farm was run before (owner 2026-11-10: the welcome replayed on a farm she had)   // here without the letter on record (a player 2026-11-10: no 妈妈的农庄, beds dead): she is here, so it is unlocked
+  if(place==='spring_test'&&F.phase!=='done'&&(Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).filter(r=>r.place!=='winter_test').length>1||F.work>1))F.phase='done';   // the farm was run before (owner 2026-11-10: the welcome replayed on a farm she had)   // here without the letter on record (a player 2026-11-10: no 妈妈的农庄, beds dead): she is here, so it is unlocked
   if(place==='spring_test'&&F.unlocked&&F.phase!=='done'){
    if(['sow','water','talk'].includes(F.phase)){C().go(4,90);Object.assign(mom,{on:true,scene:4,inside:false,x:150,y:103,tx:null,facing:-1});quiet();afterWater();}   // an old save mid-tutorial: she is at the field, that is enough
    else setTimeout(arrive,700);
@@ -269,7 +269,7 @@ const springFarm=(()=>{
   const stand=Math.min(x+w+4,c.current().width-15);
   closeRing();T.state.autoAt=sim.t+60;c.target(stand,103,then);
  }
- function record(icon,text,v){F.ledger.unshift({icon,text,when:clock(sim.t),v,t:sim.t});F.ledger.length=Math.min(F.ledger.length,30);F.coins=Math.round((F.coins+v)*10)/10;}
+ function record(icon,text,v,place){F.ledger.unshift({icon,text,when:clock(sim.t),v,t:sim.t,...(place?{place}:{})});F.ledger.length=Math.min(F.ledger.length,30);F.coins=Math.round((F.coins+v)*10)/10;}
  function seedShop(i){
   const story=F.phase==='sow';
   const se=seasonAt(today());
@@ -374,7 +374,7 @@ const springFarm=(()=>{
  // an unfinished welcome replays on the next landing; a farm that already has crops / takings is past it (a player after an
  // update: the save said 'field' with beds planted, so the beds and her own life in 茵菲谷 never switched on, 2026-11-10)
  if(inSpring()&&!F.unlocked){F.unlocked=true;F.letter=Math.max(1,F.letter||0);}
- const worked=Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).length||F.work>0;
+ const worked=Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).filter(r=>r.place!=='winter_test').length||F.work>0;
  if(F.phase!=='done'&&F.unlocked&&(worked||F.welcomed))F.phase='done';
  if(window.peopleBook&&['room','field'].includes(F.phase))F.resumeAt=F.phase;
  if(['arrive','room','field'].includes(F.phase))F.phase='none';

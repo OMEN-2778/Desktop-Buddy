@@ -1,0 +1,14 @@
+.cedar-sheet .cedar-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(141px,100%),1fr));gap:6px }
+.cedar-sheet .social-sheet-content { padding:2px 4px 6px;touch-action:pan-y; }
+.cedar-sheet .social-sheet-content button { display:flex;justify-content:center;align-items:center;gap:6px;width:100%;min-height:34px;height:auto;white-space:pre-line;line-height:1.32;padding:6px; }
+.cedar-sheet .social-sheet-content button:disabled { opacity:.64;cursor:default; }
+.cedar-sheet .social-sheet-content button img { width:32px;height:30px;object-fit:contain;image-rendering:pixelated; }
+.cedar-sheet .cedar-grid p { margin:0;padding:6px 8px;white-space:pre-line;background:var(--panel-2);border-left:3px solid #6d9088; }
+.cedar-sheet canvas { display:block;width:100%;max-width:600px;height:auto;image-rendering:pixelated;margin-inline:auto; }
+.cedar-sheet .cedar-game { touch-action:none;cursor:crosshair; }
+.cedar-sheet strong { display:block;text-align:center; }
+
+.cedar-sheet .cedar-round > p { margin:0;line-height:1.3; }
+.cedar-sheet .cedar-round > canvas { margin-top:4px; }
+.cedar-sheet .cedar-round > strong { margin-top:2px;font-size:var(--ui-font-caption); }
+.cedar-sheet .cedar-round > button { margin-top:3px; }

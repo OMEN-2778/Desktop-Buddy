@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-26 · Codex · 雪松镇网页内测
+- 按用户确认只做雪松镇，其他新地图另定。全年可从机场抵达，镇、林、雪原、湖与雪场连续探索，只有支线。
+- 新增四季配乐和音效、两天圣诞市集、12 条委托、4 个小游戏、采集和手作。文件及玩法见 docs/SEASON_MAPS.md。
+- Chromium 覆盖四档控件、航班、节日、交易、任务、旅店和存读档，另跑正式页存档与季节回归。未发桌面或手机包，未实测原生系统。
+
 ## 2026-12-19 · Codex · 房顶界面、家具与主动存档
 - 节日栏移至时间条与房屋之间。大尺寸分列，主动联系优先于闲聊，调整进度条、像素描边和保存提示。
 - 窗帘和通风可独立操作，窗景接入公园云层。修复浴缸错位、宠物窝绘制和点击顺序。

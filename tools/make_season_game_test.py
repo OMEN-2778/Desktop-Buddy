@@ -223,6 +223,30 @@ def main():
         people = ROOT / 'prototype/map-test/people'
         source += '\n' + '\n'.join((people / file).read_text() for file in ('stories.js', 'editor.js', 'paint.js', 'letters.js', 'days.js', 'court.js', 'more.js', 'threads.js', 'moments.js', 'love.js'))
         add_style('people-ui', (people / 'people.css').read_text())
+    if not RELEASE:
+        # Test-only destination. Keep the bitmaps and composition masters out of desktop and mobile.
+        from base64 import b64encode
+        from io import BytesIO
+        from PIL import Image
+        sys.path.insert(0,str(ROOT/'art/src/concept'))
+        import _cedar
+        def sprite_uri(sprite):
+            png=BytesIO()
+            Image.fromarray(sprite.px).save(png, 'PNG')
+            return 'data:image/png;base64,'+b64encode(png.getvalue()).decode()
+        atlas={k:sprite_uri(v) for k,v in _cedar.build().items()}
+        cedar=ROOT/'prototype/map-test/cedar'
+        source='const CEDAR_ART='+json.dumps(atlas)+';\n'+source
+        source+='\n'+'\n'.join((cedar/(name+'.js')).read_text() for name in ('landscape','games','town'))
+        add_style('cedar-ui',(cedar/'town.css').read_text())
+        tracks=[('BGM/cedar' if d=='BGM' else 'SFX/game',f)
+                for d in ('BGM','SFX') for f in sorted((ROOT/'AUDIO_LIBRARY/CEDAR'/d).glob('*.mp3'))]
+        k=page.index('const GAME_AUDIO_FILES = [')+len('const GAME_AUDIO_FILES = [')
+        page=page[:k]+''.join(json.dumps(d+'/'+f.name)+',' for d,f in tracks)+page[k:]
+        page=page.replace('"spring_test", "summer_test", "autumn_test"','"spring_test", "summer_test", "autumn_test", "winter_test"')
+        cue="if(place==='park')return festival"
+        assert page.count(cue)==1
+        page=page.replace(cue,"if(place==='winter_test')return 'BGM/cedar/'+season+'.mp3';"+cue)
     mark='(async function boot() {'
     assert page.count(mark)==1
     page=page.replace(mark,source+'\n'+mark)
@@ -259,6 +283,10 @@ def main():
     for f in (ROOT/'AUDIO_LIBRARY/LIWEI').glob('liwei-repair-*.mp3'):
         shutil.copy2(f,out.parent/'audio/SFX/game'/f.name)
     shutil.copy2(ROOT/'prototype/map-test/bgm.html',out.parent/'bgm.html')   # 茵菲谷 music listening page (/map-test/bgm.html)
+    if not RELEASE:
+        for d,f in tracks:
+            (out.parent/'audio'/d).mkdir(parents=True,exist_ok=True)
+            shutil.copy2(f,out.parent/'audio'/d/f.name)
     for f in (ROOT/'AUDIO_LIBRARY/INFEI/SFX').glob('*.mp3'):shutil.copy2(f,out.parent/'audio/SFX/game'/f.name)
     print(out,round(len(page)/1024),'KiB')
 if __name__=='__main__':main()
