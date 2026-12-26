@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-26 · Codex · 红莓旅店屋顶正投影
+- 重绘正面屋顶和三扇老虎窗，挪动烟囱及烟雾，积雪和窗灯沿用镇上的昼夜明暗。主屋、家具摆放与存档不变。
+- 重新生成网页内测预览和视频，日夜图与视频在 docs/design 下可直接查看。未发布桌面版，未做手机真机验证。
+
 ## 2026-12-26 · Codex · 雪松镇西岸、圣诞家饰、天气和配乐
 - 网页内测接入重绘稿，西扩至灯塔和栈桥。更新树形、动物、河岸、三档雪景和圣诞当天的雪橇彩蛋。重写委托和闲聊，改四种小游戏与结算。
 - 红莓旅店复用主屋装修模型。18 件圣诞陈设和 4 款花纹从委托、购买、彩蛋解锁。详情见 SEASON_MAPS.md。重做四季配乐《邮船靠岸以前》。

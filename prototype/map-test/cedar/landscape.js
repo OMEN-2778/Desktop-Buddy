@@ -451,7 +451,7 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
  }
  function render(){
   const d=date();labels.length=0;targets.length=0;
-  if(s.inside)inn.draw(ctx,d,forecast(),snowfall,hovered(),label);else outside(d);
+  if(s.inside)inn.draw(ctx,d,forecast(),snowfall,hovered(),label,nightImage);else outside(d);
   hud.drawImage(canvas,0,0);
   for(const args of labels)paintLabel(...args);
  }

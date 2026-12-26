@@ -24,7 +24,7 @@ function cedarLodge(s,art,drawHero){
  const door=room.find(o=>o.id==='door').x;
  const windowItem=plan.items.find(i=>i.kind==='win_living');
  const windowSky=paint.canvas(342,m.height(plan));
- function draw(g,d,kind,snowfall,hover,label){
+ function draw(g,d,kind,snowfall,hover,label,nightImage){
   const t=reduceMotionUI?0:s.time,night=outdoorNightness(hour());
   const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
   g.drawImage(art[d.mode==='bloom'?'summerGround':'winterGround'],770,0,342,196,0,0,342,196);
@@ -36,10 +36,12 @@ function cedarLodge(s,art,drawHero){
   for(let i=0;i<5;i++){
    const age=(t*.28+i/5)%1;
    g.globalAlpha=(1-age)*.67;
-   r(261+age*15+Math.sin(t+age*7)*4,72-42*age,5+i,4,'#fff9ea');
+   r(222+age*15+Math.sin(t+age*7)*4,72-42*age,5+i,4,'#fff9ea');
   }
   g.globalAlpha=1;
-  g.drawImage(art[d.mode+'roof'],0,offset-64);
+  const roof=art[d.mode+'roof'];
+  g.drawImage(roof,0,offset-64);
+  if(night){g.save();g.globalAlpha=night;g.drawImage(nightImage(roof),0,offset-64);g.restore();}
   snowfall(g,kind,t);
   const pane=windowSky.getContext('2d');
   pane.drawImage(g.canvas,0,32,342,62,0,0,342,62);

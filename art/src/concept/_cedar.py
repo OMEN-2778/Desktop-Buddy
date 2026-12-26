@@ -796,36 +796,58 @@ def terrain(green):
     return Sprite(W+WEST,H,px=np.array(westFull))
 
 def lodge_roof(snow):
-    # The roof sits above the workshop shell. Its windows face the same
-    # direction as the roofs on the street, without covering the walking line.
+    # Orthographic elevation, matching the workshop cutaway. A continuous
+    # gable roof with three inset dormers, never the street's 2:1 side plane.
     s=Sprite(342,65)
     rng=random.Random(512)
-    frame(s,254,4,20,47,TIMBER)
-    for y in range(10,40,4):
-        s.hline(255,271,y,TIMBER[1]).vline(260+y%8,y,y+3,TIMBER[1])
-    frame(s,251,2,26,8,BIRCH)
-    if snow:s.rect(252,1,24,3,WHITE)
-    for y in range(20,60):
-        x=23-(y-20)//2
-        s.hline(x,341-x,y,SLATE[0])
-        for a in range(0,345,13):
-            if a<x or a>329-x:continue
-            c=rng.choice([SLATE[1],SLATE[2]]) if not snow else FROST[2 if y%6==4 else 3]
-            s.hline(a,a+11,y,c)
-        if snow:
-            s.hline(x+1,340-x,y,FROST[3] if y>52 else WHITE)
-            for j in range(10):
-                u=rng.randint(x+2,317-x);s.hline(u,u+rng.randint(1,12),y,FROST[3 if y<52 else 2])
-    for x in [32,135,238]:
-        frame(s,x,32,72,28,TIMBER)
-        for y in range(36,57,4):s.hline(x+2,x+68,y,TIMBER[1])
-        roof(s,x-6,37,82,25,9,snow,rng,TIMBER)
-        window(s,x+20,36,32,20)
-        bow(s,x+36,32)
-    frame(s,1,56,340,8,TIMBER)
+    frame(s,216,5,16,24,TIMBER)
+    for y in range(9,26,4):
+        s.hline(217,230,y,TIMBER[1]).vline(221+y%8,y,y+3,TIMBER[1])
+    frame(s,213,3,22,6,SLATE)
+    if snow:s.rect(214,2,20,3,WHITE).hline(215,232,1,FROST[2])
+    # Tile courses are staggered horizontally. No taper toward the ridge.
+    s.rect(1,17,340,43,SLATE[0])
+    for j in range(7):
+        y=18+j*6
+        for x in range(2-6*(j%2),340,12):
+            a,b=max(2,x),min(339,x+10)
+            s.rect(a,y,b-a+1,5,rng.choice(SLATE[1:3])).hline(a,b,y,SLATE[3])
+    s.rect(1,15,340,4,SLATE[0]).rect(2,16,338,2,SLATE[3])
     if snow:
-        for x in range(3,340,3):s.vline(x,57,58+rng.randint(0,3),FROST[3])
-        s.rect(2,55,338,3,WHITE)
+        for x in range(2,340):
+            edge=int(1.6*math.sin(x*.127)+1.8*math.sin(x*.066)+.8*math.cos(x*.44))
+            s.vline(x,15,53+edge,FROST[2]).vline(x,15,51+edge,FROST[3])
+            s.vline(x,15,39+edge,WHITE).set(x,15,FROST[2])
+        for j in range(87):
+            x=rng.randrange(5,327);y=rng.randrange(21,50)
+            s.hline(x,x+rng.randrange(1,10),y,FROST[3] if y<38 else WHITE)
+    for cx in (65,171,277):
+        # Cast shadow on the pitch. Keep a strip of roof below every sill.
+        poly(s,FROST[2] if snow else SLATE[0],(cx-23,34),(cx+21,24),(cx+36,37),(cx+25,51),(cx-20,51))
+        s.rect(cx-21,30,43,20,INK)
+        for dx in range(-19,20):
+            y=15+abs(dx)*3//4
+            s.vline(cx+dx,y,47,TIMBER[1])
+            s.vline(cx+dx,y+2,46,TIMBER[2 if dx%5 else 1])
+            if dx%5==1:s.vline(cx+dx,y+3,46,TIMBER[3])
+        for dx in range(-26,27):
+            y=7+abs(dx)*3//4
+            s.vline(cx+dx,y,y+8,SLATE[0]).vline(cx+dx,y+4,y+6,TIMBER[3])
+            s.set(cx+dx,y+6,TIMBER[1])
+            s.vline(cx+dx,y+1,y+3,WHITE if snow else SLATE[2])
+            s.set(cx+dx,y+3,FROST[2] if snow else SLATE[1])
+        window(s,cx-11,28,23,17)
+        for side in [-1,1]:
+            x=cx-18 if side<0 else cx+14
+            s.rect(x,28,5,18,LARCH[0]).rect(x+1,29,3,16,LARCH[2])
+            for y in range(31,44,3):s.hline(x+1,x+3,y,LARCH[1])
+        bow(s,cx,24)
+        s.rect(cx-22,47,45,3,TIMBER[0]).hline(cx-21,cx+21,48,TIMBER[3])
+        if snow:s.rect(cx-22,46,45,2,WHITE).hline(cx-21,cx+21,48,FROST[2])
+    frame(s,0,57,342,8,TIMBER)
+    if snow:
+        for x in range(2,339,3):s.vline(x,57,58+rng.randint(0,3),FROST[3])
+        s.rect(1,56,340,3,WHITE)
     garland(s,4,337,58,3)
     return s
 
