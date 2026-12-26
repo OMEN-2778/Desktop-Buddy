@@ -29,8 +29,14 @@ async function film(p){
     const t=j/frames,f=j/count*tour.length,n=Math.floor(f),what=tour[n];
     let [x,y,d,h,weather,inside]=scenes[what];
     // Run at native animation speed; only the location and game clock are staged.
-    if(what===2)x=-221;
-    arr.push(window.cedarShot([x,y,d,h,weather,inside],t+3.4,what===5?(f-7)*5.3:null));
+    // Track a walk in world pixels so the camera, foliage and ridge parallax
+    // are identical to normal play. Stop beside the tree for the sleigh.
+    const span=what===5?f-7:f-n;
+    let walk=false;
+    if(what===2){x=-229+span*120;y=187;walk=true;}
+    if(what===4){x=405+span*130;y=176;walk=true;}
+    if(what===5){x=420+Math.min(span,1.28)*118;y=168;walk=span<1.28;}
+    arr.push(window.cedarShot([x,y,d,h,weather,inside],t+3.4,what===5?(f-7)*5.3:null,walk));
    }
    return arr;
   },{i,frames,count,scenes,tour});
@@ -49,12 +55,12 @@ async function film(p){
   await p.waitForFunction(()=>window.cedarTown?.state.loaded&&booted);
   fs.mkdirSync(out,{recursive:true});
   await p.evaluate(()=>{
-   closeGuide();lifeFlags.peoplePending=false;prefs.guided=true;prefs.autosave=false;speed=0;sim.t=720;
+   lifeFlags.peoplePending=false;closeGuide();prefs.guided=true;prefs.autosave=false;speed=0;sim.t=720;
    sim.place='winter_test';cedarTown.reset();prefs.scale=50;fit();seasonHouse.explore();
    cardMoment=rollCard=rollEvents=()=>false;
-   window.cedarShot=([x,y,d,h,weather,inside],time=7.3,flight=5.6)=>{
+   window.cedarShot=([x,y,d,h,weather,inside],time=7.3,flight=5.6,walk=false)=>{
     const c=cedarTown;sim.t=d*1440+h*60;
-    Object.assign(c.state,{x,y,inside:!!inside,time,sleigh:{day:d,flight}});
+    Object.assign(c.state,{x,y,walk,facing:1,inside:!!inside,time,sleigh:{day:d,flight}});
     c.setWeather(weather);c.tick(0);
     return c.canvas.toDataURL().split(',')[1];
    };

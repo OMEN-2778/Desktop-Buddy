@@ -523,10 +523,19 @@ def sleigh(phase):
     return s.outline(SLATE[0]).crop(1,1,s.w,s.h)
 
 
-def terrain(green):
+def terrain(green,layers=None):
     from math import sin,cos
     W,H=1284+WEST,374
-    img=Image.new('RGB',(W,H));d=ImageDraw.Draw(img)
+    # Keep the unoccluded sky, two ridgelines and two forest belts. Drawing them
+    # separately also gives the scrolling camera real pixels behind each silhouette.
+    img=Image.new('RGBA',(W,H));d=ImageDraw.Draw(img)
+    horizon=Image.new('RGBA',(W,128))
+    def lift(name):
+        nonlocal img,d
+        band=img.crop((0,0,W,128))
+        if layers is not None:layers[name]=band
+        horizon.alpha_composite(band)
+        img=Image.new('RGBA',(W,H));d=ImageDraw.Draw(img)
     def col(c):return '#'+c
     def box(x,y,w,h,c):d.rectangle((x,y,x+w-1,y+h-1),fill=col(c))
     def line(a,b,c):d.line([a,b],fill=col(c))
@@ -543,6 +552,7 @@ def terrain(green):
             for j in range(h):
                 box(a-w+j*2,y-j,w*2+1-4*j if w>2*j else 2,1,'ffecd9' if j>0 else 'ebd9d2')
         box(x-21,y+2,18,1,'ffead9')
+    lift('Sky')
     # Two ridges. Use fractured rock planes and snow chutes cut to the ridgeline.
     for depth in range(2):
         for x in range(-65,W+56,94 if depth else 76):
@@ -566,6 +576,7 @@ def terrain(green):
                 for n in range(4):
                     a=x+i*R(1,16);b=y+round(abs(a-x)*.8)+6
                     shape(c[2] if i>0 else c[3],(a,b),(a+R(2,6)*i,b+3),(a+i*R(3,14),b+R(12,23)))
+        lift('Foothills' if depth else 'Peaks')
     for row in range(3):
         tone=(['84b7af','608e8b','416a6b'] if green else ['96afc7','6c89a6','496781'])[row]
         for x in range(-6,W+7,3+row):
@@ -576,6 +587,8 @@ def terrain(green):
                 m=1+j//5
                 shape(tone,(x,b-h+j-6),(x-m,b-h+j+4),(x+m,b-h+j+4))
                 if row==2:line((x,b-h+j-4),(x-m,b-h+j+3),'72a099' if green else '85a0b9')
+        if row==0:lift('Woods')
+    lift('Pines')
     # Glades are broad irregular patches containing short hand-designed tufts.
     field='9bc578' if green else 'e3effa'
     for x in range(W):
@@ -780,7 +793,7 @@ def terrain(green):
                 box(k+sign*R(3,8)-3,y,7,2,'bed7e8')
                 box(k+sign*5-2,y-1,4,2,'fffcf9')
         if j%4==1:box(x+R(-w+8,w-8),y,R(2,7),1,'dfedf9')
-    for a in (1060,1166,1264):
+    for a in (1016,1060,1166,1264):
         b=54-(a-1016)//6
         box(a,b,6,117-b,SLATE[0]);box(a+1,b,3,116-b,SLATE[3]);box(a-7,b-1,20,4,SLATE[0]);box(a-7,b-2,20,2,WHITE)
         for i in range(2):
@@ -793,6 +806,11 @@ def terrain(green):
             shape(BERRY[2] if i%2 else TEAL[2],(x+2,y-15),(x+13,y-13),(x+2,y-7))
             box(x+3,y-13,3,2,LIGHT)
     westFull=Image.new('RGBA',(W+WEST,H));westFull.paste(west);westFull.paste(img,(WEST,0))
+    # Terrain, lift towers, cable and flags stay at 1:1 with the playable world.
+    # The overview, inn and static activity backdrops still use the composed atlas.
+    if layers is not None:layers['Foreground']=westFull.crop((0,0,W+WEST,112))
+    horizon.alpha_composite(westFull.crop((0,0,W+WEST,128)))
+    westFull.paste(horizon)
     return Sprite(W+WEST,H,px=np.array(westFull))
 
 def lodge_roof(snow):
@@ -853,7 +871,11 @@ def lodge_roof(snow):
 
 
 def build():
-    out={'summerGround':terrain(True),'winterGround':terrain(False)}
+    out={}
+    for season,green in [('summer',True),('winter',False)]:
+        layers={}
+        out[season+'Ground']=terrain(green,layers)
+        out.update({season+name:Sprite(im.width,im.height,px=np.array(im)) for name,im in layers.items()})
     for mode in ('snow','bloom','noel'):
         snow=mode!='bloom';noel=mode=='noel'
         for pic,func,n in [('house',building,7),('fir',spruce,4),('stall',stall,3)]:

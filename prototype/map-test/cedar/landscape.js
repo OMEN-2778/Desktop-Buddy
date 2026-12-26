@@ -1,3 +1,6 @@
+// Shared by the town and the downhill ski run, farthest to nearest.
+const cedarPlanes=[['Sky',.1],['Peaks',.22],['Foothills',.42],['Woods',.64],['Pines',.8],['Foreground',1]];
+
 // All positions are feet in a continuous 1800 × 374 world. The same list drives drawing,
 // occlusion, walkable cells, pointer hits and the travel map.
 function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,hovered,inn,owned}){
@@ -341,27 +344,112 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
    }else box(g,u,v,1,1,c);
   }
  }
+ // The unbroken mountain and forest strips extend to both map boundaries. A
+ // common pivot keeps the authored view over the plaza; no repeats or scaling.
+ const glow=document.createElement('canvas');glow.width=342;glow.height=58;
+ const skyFX=glow.getContext('2d');
+ function nightSky(u,v,t){
+  const g=skyFX;
+  g.clearRect(0,0,342,58);g.save();g.translate(-u,-v);
+  if(reduceMotionUI)t=0;
+  for(let i=u-u%2;i<u+342;i+=2){
+   const y=round(27+sin(i*.023+t*.34)*8+cos(i*.045+t*.45)*5);
+   const h=round(16+9*sin(i*.08+t*.32)+3*cos(i*.45));
+   const ribbon=gradient(g,y-h,h+5,'#43f5e600','rgba(97,230,222,'+(.18+.16*sin(i*.037+t*.24))+')');
+   box(g,i,y-h,2,h+5,ribbon);
+  }
+  for(let i=0;i<112;i++){
+   const x=(i*367+(i%13)*37)%wide,y=1+((i*2781+41)%317)%31;
+   if(i%17===0)sparkle(g,x,y,light);else box(g,x,y,1,1,'#fff8ddbd');
+  }
+  g.restore();
+ }
+ function horizon(X,Y,green,t,dark){
+  if(Y>=112)return;
+  const season=green?'summer':'winter',width=342,height=112-Y;
+  const luminous=dark&&!green&&Y<58;
+  for(const [name,rate] of cedarPlanes){
+   const depth=reduceMotionUI?1:rate;
+   const u=round(900+(X-west-900)*depth);
+   // Keep the bases of all silhouettes below the snow line while panning downhill.
+   const v=Y-round(Math.min(Y,height)*.25*(1-depth));
+   const strip=art[season+name];
+   ctx.drawImage(strip,u,v,width,height,0,0,width,height);
+   if(!luminous)continue;
+   // The aurora emits its own light, but never shines through solid scenery.
+   if(name==='Sky'){
+    nightSky(u,v,t);
+    skyFX.globalCompositeOperation='destination-out';
+   }else skyFX.drawImage(strip,u,v,width,height,0,0,width,height);
+  }
+  if(luminous)skyFX.globalCompositeOperation='source-over';
+  return luminous;
+ }
+
+ // Brass hangers are measured in each building's sprite space (chimney cap or
+ // clock cornice), not screen coordinates. The clock has one hook on each side.
+ function hook(id,dx,dy,rise){
+  const o=sites[id],x=o.x-(o.w>>1)+dx,foot=o.y-o.h+dy;
+  return {x,foot,y:foot-rise};
+ }
+ const clockL=hook('tower',15,14,1),clockR=hook('tower',39,14,1);
+ const garlands=[
+  [hook('work',49,7,15),hook('inn',63,7,16),clockL],
+  [clockR,hook('post',47,7,17),hook('bakery',59,7,14),hook('guide',52,7,15)]
+ ];
+ const bulbs=['#ff7869','#ffe08a','#80e7c5','#ffc3a8'];
+ function strand(a,b,fest,dark,t,small=false){
+  const length=b.x-a.x,drop=small?2:Math.min(10,length*.115);
+  const hang=f=>round(a.y+(b.y-a.y)*f+drop*4*f*(1-f));
+  for(let k=0;k<=length;k++)box(ctx,a.x+k,hang(k/length),1,small?1:2,'#344058');
+  const steps=Math.max(2,round(length/(small?7:10)));
+  for(let i=1;i<steps;i++){
+   const x=a.x+round(length*i/steps),y=hang(i/steps),c=bulbs[(Math.abs(a.x)+i)%4];
+   if(!fest){
+    const size=small?2:3;
+    for(let j=0;j<2*size;j++)box(ctx,x-size+(j>>1),y+1+j,2*(size-(j>>1)),1,c);
+   }else{
+    const v=y+(small?1:3);
+    if(dark)oval(ctx,x,v+1,small?3:5,small?3:5,c+'2e');
+    box(ctx,x,y,1,v-y+1,ink);box(ctx,x-1,v,3,small?2:4,c);box(ctx,x,v,1,small?1:2,light);
+    if(!small&&!reduceMotionUI&&(Math.floor(t*3)+i+a.x)%11===0)sparkle(ctx,x,v+2,light);
+   }
+  }
+ }
+ function roofLights(X,fest,dark,t){
+  for(const row of garlands){
+   for(let i=1;i<row.length;i++){
+    const a=row[i-1],b=row[i];if(a.x<X+342&&b.x>=X)strand(a,b,fest,dark,t);
+   }
+   for(const {x,foot,y} of row){
+    if(x<X-5||x>X+346)continue;
+    if(foot-y>1){
+     box(ctx,x-1,y,3,foot-y+2,ink);box(ctx,x,y,1,foot-y,'#c08c58');
+     box(ctx,x-2,foot-1,5,4,ink);box(ctx,x-1,foot,3,2,'#b97440');
+     box(ctx,x-1,foot,1,1,'#ffe699');
+    }
+    box(ctx,x-2,y-2,5,5,ink);box(ctx,x-1,y-1,3,3,gold);box(ctx,x,y,1,1,ink);
+   }
+  }
+ }
  function outside(d){
   const t=s.time,mode=d.mode,fest=mode==='noel',green=mode==='bloom',X=s.camX,Y=s.camY;
   const weather=forecast(),wind=weather==='blizzard'?2.8:1.3;
   if(cacheKey!==mode)sky(mode);
   ctx.drawImage(ground,X-west,Y,342,196,0,0,342,196);
-  ctx.save();ctx.translate(-X,-Y);
   const dark=outdoorNightness(hour());
+  const luminous=horizon(X,Y,green,t,dark);
+  ctx.save();ctx.translate(-X,-Y);
   if(dark){
    box(ctx,X,Y,342,196,'rgba(23,34,87,'+dark*.54+')');
    box(ctx,X,0,342,104,gradient(ctx,0,104,'rgba(12,26,77,'+dark*.78+')','#535ba100'));
-   if(!green&&Y<58){
-    for(let i=X;i<X+342;i+=2){
-     const y=round(27+sin(i*.023+t*.34)*8+cos(i*.045+t*.45)*5);
-     const h=round(16+9*sin(i*.08+t*.32)+3*cos(i*.45));
-     const ribbon=gradient(ctx,y-h,h+5,'#43f5e600','rgba(97,230,222,'+(.18+.18*sin(i*.037+t*.24))*dark+')');
-     box(ctx,i,y-h,2,h+5,ribbon);
-    }
-    for(let i=0;i<112;i++){
-     const x=west+(i*367+(i%13)*37)%wide,y=1+((i*2781+41)%317)%31;
-     if(i%17===0)sparkle(ctx,x,y,light);else box(ctx,x,y,1,1,'#fff8ddbd');
-    }
+   if(luminous){ctx.save();ctx.globalAlpha=dark;ctx.drawImage(glow,X,Y);ctx.restore();}
+  }
+  if(fest||d.event)for(const [x,y,len] of fences){
+   if(x>X+342||x+len<X||y<Y||y>Y+210)continue;
+   const end=x+12*Math.floor(len/12);
+   for(let post=x;post<end;post+=36){
+    strand({x:post+1,y:y-11},{x:Math.min(end,post+36)+1,y:y-11},fest,dark,t,true);
    }
   }
   if(!reduceMotionUI&&d.fest&&d.day===9&&s.sleigh?.day===Math.floor(sim.t/1440)&&s.sleigh.flight!=null&&Y<45){
@@ -384,6 +472,7 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
   const near=o=>o.x>X-o.w/2-4&&o.x<X+346+o.w/2&&o.y>Y-3&&o.y<Y+196+o.h+24;
   const nodes=objects.filter(near);
   coastLife(nodes,near,dark,d);
+  if((fest||d.event)&&Y<86)nodes.push({y:135,paint:()=>roofLights(X,fest,dark,t)});
   for(let i=0;i<9;i++){
    const skiing=i<2,skating=i===2,travel=sin(t*.24+i*7);
    if(skiing&&((t+i*9)%19)>13||skating&&(green||t%26>19))continue;
@@ -422,23 +511,6 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
    }
    if(fest&&pic==='lake')for(let j=0;j<22;j++){
     const a=j*Math.PI/11;box(ctx,x+97*cos(a),y+42*sin(a)-2,4,4,[gold,red,light][j%3]);
-   }
-  }
-    // Light strings span the market. Snow remains blue in shade, the bulbs stay bright.
-  const bulbs=['#ff7066','#ffe283','#85efce','#ffc4a8'];
-  if(fest||d.event){
-   for(const [a,b,h] of [[-10,134,70],[135,287,69],[304,412,29],[412,541,24],[602,696,29],[696,840,26],[856,1015,80],[1025,1160,68],[1160,1286,60]]){
-    if(a>X+342||b<X)continue;
-    for(let u=a;u<=b;u++){
-     const y=round(h+12*sin(Math.PI*(u-a)/(b-a))),k=u-a;
-     box(ctx,u,y,1,2,'#334053');
-     if(k%10)continue;
-     const j=k/10,c=bulbs[j%4];
-     if(!fest){for(let m=0;m<6;m++)box(ctx,u-3+(m>>1),y+1+m,6-(m>>1)*2,1,c);continue;}
-     box(ctx,u,y,1,4,ink);box(ctx,u-1,y+3,3,4,c);box(ctx,u,y+3,1,2,light);
-     if(dark)oval(ctx,u,y+4,5,5,c+'27');
-     if(!reduceMotionUI&&(Math.floor(t*3)+j)%9===0)sparkle(ctx,u,y+5,light);
-    }
    }
   }
   ctx.restore();

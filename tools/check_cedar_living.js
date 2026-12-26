@@ -69,6 +69,42 @@ const {chromium}=require('playwright');
   });
   assert(changed>20);
   console.log('PASS local snowfall, moving scenery, Christmas schedule, pause and cooldown');
+  const depth=await ev(()=>{
+   const c=cedarTown,s=c.state,g=c.canvas.getContext('2d'),draw=g.drawImage;
+   const {x,y}=s,t=sim.t;
+   let bands=[],inBounds=true;
+   g.drawImage=function(img,...a){
+    if(img.width===1800&&img.height<=128){
+     const [u,v,w,h]=a;
+     bands.push([u,v]);
+     if(u<0||v<0||u+w>img.width||v+h>img.height)inBounds=false;
+    }
+    return draw.call(this,img,...a);
+   };
+   const shot=(x,y)=>{
+    bands=[];Object.assign(s,{x,y});c.tick(0);
+    return bands;
+   };
+   // Sample the brass rings at the inn chimney and clock cornice in world space.
+   const hooks=()=>[[499,47],[546,45]].map(([x,y])=>
+    Array.from(g.getImageData(x-1-s.camX,y-s.camY,1,1).data));
+   try{
+    sim.t=49*1440+720;
+    const a=shot(500,147),before=hooks(),b=shot(600,167),after=hooks();
+    for(const day of [16,49]){
+     sim.t=day*1440+720;
+     for(const x of [-464,1240])for(const y of [144,203,258,259,360])shot(x,y);
+    }
+    return {delta:b.map(([u,v],i)=>[u-a[i][0],v-a[i][1]]),before,after,inBounds};
+   }finally{g.drawImage=draw;sim.t=t;Object.assign(s,{x,y});c.tick(0);}
+  });
+  assert.deepEqual(depth.delta,[[10,15],[22,16],[42,17],[64,18],[80,19],[100,20]]);
+  // Snowfall tints the brass a little differently as the screen scrolls.
+  for(const [r,g,b,a] of [...depth.before,...depth.after]){
+   assert(r>235&&g>170&&g<215&&b<125&&a===255,'missing gold hook');
+  }
+  assert(depth.inBounds);
+  console.log('PASS six depth planes, summer/winter camera limits and world-anchored lights');
   const found=await ev(()=>{
    const c=cedarTown,keys=[];
    for(const [x,y] of [[-443,191],[994,319],[1101,338]]){

@@ -214,14 +214,12 @@ function cedarRound(kind,{coast,best,panel,button,art,mode,sfx,finish}){
    const scroll=t*104,px=59;
    const hill=skiHill;
    const altitude=(i,u)=>49+i*26+hill(u);
-   const backdrop=art.winterGround;
-   if(backdrop)g.drawImage(backdrop,Math.floor(scroll*.22),0,560,94,0,0,280,47);
-   else{
-    for(let j=0;j<2;j++)for(let a=0;a<280;a++){
-     const z=a+scroll*(.1+.18*j),p=Math.abs(z%81-40);
-     const top=round(4+13*j+p*.6+Math.sin(z*.5)*1.2+Math.sin(z*.085)*4);
-     r(a,top,1,46-top,j?'#7492b0':'#b2c8e0');r(a,top,1,Math.max(0,10-p*.44),'#fff7ec');
-    }
+   // Keep the slope, gate timing and hit tests independent of the scenery.
+   for(const [name,rate] of cedarPlanes){
+    if(name==='Foreground')continue;
+    const band=art['winter'+name];
+    const offset=round(scroll*(reduceMotionUI?.22:rate*.86));
+    g.drawImage(band,Math.min(offset,band.width-560),0,560,94,0,0,280,47);
    }
    for(let i=0;i<13;i++){
     const tree=art[(mode==='bloom'?'snow':mode)+'fir'+(i%3)];

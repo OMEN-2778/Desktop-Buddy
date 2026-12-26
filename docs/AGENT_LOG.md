@@ -21,6 +21,10 @@ owner decisions made, what was not tested. Keep older entries; trim beyond ~40 e
 - Windows 独立标识内测构建，正式桌面、手机版和试玩版不开放。未改雪松镇、平板和物品代码。
 - 压缩页旅程与模拟桌面、12 万步物理、机场和雪松镇回归、正式页存档往返通过。仍需在 Windows / macOS 实机验证多屏、混合 DPI、置顶与点透。
 
+## 2026-12-26 · Codex · 雪松镇视差与灯串
+- 地图和滑雪共用天空、雪峰、山麓与林带。补缆车支撑，极光在山后，灯串和旗子固定在烟囱、钟楼及围栏上。详见 SEASON_MAPS.md。
+- 实测镜头位移、灯钩位置、两季地图边界、存档与装修。更新 docs/design/cedar-review.png 和 cedar-tour.mp4 并检查完整解码。仅网页内测，未测真机和桌面安装包。
+
 ## 2026-12-26 · Codex · 商场、节日限定商店和交互动效
 - 15 处零售点和 5 个节日接入仓库、送礼与装修，共 28 种礼物、15 件家装和 10 款墙纸。详见 DIDI_CURRENCY.md 和 docs/design/market-review.png。
 - 更新按钮、滑块及平板反馈，雪松镇小游戏用玩法命名。25% 仓库固定详情，物品格独立滚动。
