@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 (async()=>{
  const browser=await chromium.launch();
  try{
-  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:Number(process.env.CEDAR_DPR||1),reducedMotion:'reduce'});
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
   const ev=(fn,...args)=>page.evaluate(fn,...args);
@@ -39,8 +39,9 @@ const {chromium}=require('playwright');
   await walk();
   assert(await page.locator('.cedar-game').isVisible());
   for(const size of [25,50,75,100]){
-   const bounds=await ev(size=>{
+   const bounds=await ev(async size=>{
     closeSocialSheet();prefs.scale=size;fit();cedarTown.visit('ski');cedarTown.tick(5,.1);
+    await new Promise(requestAnimationFrame);
     const content=socialSheet.querySelector('.cedar-round'),start=content.querySelector('button');
     return [start.getBoundingClientRect().bottom-content.getBoundingClientRect().bottom,content.scrollWidth-content.clientWidth];
    },size);

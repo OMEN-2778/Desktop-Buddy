@@ -12,3 +12,13 @@
 .cedar-sheet .cedar-round > canvas { margin-top:4px; }
 .cedar-sheet .cedar-round > strong { margin-top:2px;font-size:var(--ui-font-caption); }
 .cedar-sheet .cedar-round > button { margin-top:3px; }
+/* At 25% on Retina displays the house may be only 171 × 98 CSS pixels.
+   Give the sheet its own legible minimum, centred on the house. */
+.social-sheet.cedar-sheet {
+  --town-w: min(96vw, max(330px, var(--pick-w)));
+  --town-h: min(88vh, max(236px, var(--pick-h)));
+  width: var(--town-w);
+  height: var(--town-h);
+  left: calc(var(--pick-left) + (var(--pick-w) - var(--town-w)) / 2);
+  top: calc(var(--pick-top) + (var(--pick-h) - var(--town-h)) / 2);
+}

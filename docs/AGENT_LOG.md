@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-26 · Codex · 雪松镇高分屏
+- 25% 缩放且设备像素比为 2 时，独立设置面板最小尺寸，适配触控。用 Chromium 触摸模拟实测导航、滑雪启停、旅店自动如厕。
+- `CEDAR_DPR=2 node tools/check_cedar.js` 可回归高分屏，等待第一帧状态文字绘制后再测按钮边界。
+
 ## 2026-12-26 · Codex · 雪松镇网页内测
 - 按用户确认只做雪松镇，其他新地图另定。全年可从机场抵达，镇、林、雪原、湖与雪场连续探索，只有支线。
 - 新增四季配乐和音效、两天圣诞市集、12 条委托、4 个小游戏、采集和手作。文件及玩法见 docs/SEASON_MAPS.md。
