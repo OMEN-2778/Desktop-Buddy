@@ -63,15 +63,18 @@ function makeWorkshopEditor(assets,m,paint) {
   function thumb(kind,host){
     const img=document.createElement('img');img.alt='';img.src=assets.catalog[kind].src;img.draggable=false;host.prepend(img);
   }
+  const unlocked=k=>!assets.seasonPatterns||!k.startsWith('yule_')||!!lifeFlags.cedar?.decor?.[k];
   function stock(){
     nav.replaceChildren();cards.replaceChildren();
-    for(const group of groups){
-      const key=Object.keys(assets.catalog).find(k=>assets.catalog[k].group===group);
+    const visible=Object.keys(assets.catalog).filter(unlocked);
+    const festive=visible.some(k=>assets.catalog[k].group==='圣诞');
+    for(const group of festive?['圣诞',...groups]:groups){
+      const key=visible.find(k=>assets.catalog[k].group===group);
       const b=button(group,nav,()=>{category=group;clear();stock();toolbar();draw();});
       thumb(key,b);b.setAttribute('aria-pressed',String(group===category));
     }
     for(const [key,a] of Object.entries(assets.catalog)){
-      if(a.group!==category)continue;
+      if(a.group!==category||!unlocked(key))continue;
       const b=button(a.name,cards,()=>{
         clear();placing={kind:key,id:id(),color:'',flip:false};tool='place';
         for(const c of cards.children)c.setAttribute('aria-pressed',String(c===b));
@@ -141,6 +144,7 @@ function makeWorkshopEditor(assets,m,paint) {
         b.className='ws-swatch';b.style.setProperty('--chip',tint);b.setAttribute('aria-pressed',String(id===color));
       }
       for(const [id,name] of Object.entries(paint.patterns)){
+        if(!unlocked(id))continue;
         const b=button('',patternsRow,()=>{choose(id,patternsRow,b,false);palette.hidden=true;},name);
         b.className='ws-pattern';b.setAttribute('aria-pressed',String(id===pattern));
         const sample=paint.canvas(24,18);sample.dataset.pattern=id;sample.setAttribute('aria-hidden','true');

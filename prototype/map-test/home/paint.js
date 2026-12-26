@@ -32,6 +32,10 @@ function homeWorkshopPainter(assets,m) {
     diamond:Array.from({length:7},(_,row)=>[Math.abs(row-3)-3,row-3,7-2*Math.abs(row-3),1]),
     dots:[[0,0,2,2]], check:[[-1,-1,3,3]]
   };
+  for(const [key,[name,rows]] of Object.entries(assets.seasonPatterns||{})){
+    patterns[key]=name;
+    motifs[key]=rows.flatMap((row,y)=>Array.from(row,(c,x)=>c==='#'?[x-3,y-3,1,1]:null).filter(Boolean));
+  }
   function wallpaper(ctx,x,y,w,h,color,style,legacyTile=false,walls=[]){
     const [,base,shade]=papers[color]||papers.warm;
     const rect=(x,y,w,h,c=shade)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
@@ -294,9 +298,18 @@ function homeWorkshopPainter(assets,m) {
     }
     ctx.drawImage(pic,item.x,y);ctx.restore();
   }
+  function twinkle(ctx,plan,item,time){
+    const a=m.spec(item),lights=a.glints;
+    if(!lights||reduceMotionUI)return;
+    const index=Math.floor(time*3+item.x)% (lights.length+2);
+    if(index>=lights.length)return;
+    const [u,v]=lights[index],x=item.x+(item.flip?a.w-1-u:u),y=m.top(plan,item)+v;
+    ctx.fillStyle='#fff6af';ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3);
+    ctx.fillStyle='#fffef5';ctx.fillRect(x,y,1,1);
+  }
   function hit(plan,x,y){
     const list=m.ordered(plan).map(i=>({item:i,img:sprite(i),x:i.x,y:m.top(plan,i)}));
     return sceneTargetAt(list,x,y)?.item;
   }
-  return {canvas,load,sprite,shell,flight,furniture,hit,papers,patterns,paperSample,swatches,images,windowWeather,outside,windowView};
+  return {canvas,load,sprite,shell,flight,furniture,twinkle,hit,papers,patterns,paperSample,swatches,images,windowWeather,outside,windowView};
 }

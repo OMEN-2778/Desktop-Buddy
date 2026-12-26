@@ -381,6 +381,9 @@ function makeHomeWorkshop(assets) {
       cachedShell={key,canvas:c};
     }
     ctx.drawImage(cachedShell.canvas,0,0);
+    if(assets.seasonPatterns)for(const i of plan.items){
+      if(m.spec(i).glints&&(!lampRoles.includes(role(i))||lit.has(i.id)))paint.twinkle(ctx,plan,i,realClock);
+    }
     if(sim.mode==='act'&&sim.act==='tv'&&byId(tv)){
       const t=byId(tv),frame=nextTvFrame();
       const [sx,sy,w,h]=m.spec(t).screen;
@@ -506,6 +509,7 @@ function makeHomeWorkshop(assets) {
   }
   const editor=makeWorkshopEditor(assets,m,paint);
   return {active,install,render,target,room,interact,resetActors,load:paint.load,
+    interiors:assets.seasonPatterns?{m,paint,catalog:assets.catalog}:null,
     frame:activities.frame,finish:activities.finish,select,plantMenu:(r,at)=>choices(null,r,at),
     hasAir:()=>plan.items.some(i=>role(i).startsWith('win_')&&paneOpen(i.state)),
     windowSound(p){

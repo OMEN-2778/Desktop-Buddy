@@ -1,24 +1,38 @@
 // Short, real-time rounds. A game only owns its sheet while its canvas is attached.
 // Closing, changing maps or starting another round cancels the input and animation loop.
-function cedarRound(kind,{best,panel,button,art,mode,sfx,finish}){
- const spec={
-  ski:['北坡 · 旗门赛','向右滑行，点雪道或按 ↑ ↓ 换道，穿过旗门。'],
-  ice:['月牙湖 · 追星','按住拖动或点冰面滑行，收集金星。也可用方向键。'],
-  fish:['月牙湖 · 垂钓','浮漂进入绿色区时点收线！三次机会。'],
-  gift:['圣诞市集 · 包礼物','记住礼盒亮起的顺序，轮到你时依次点选。']
+function cedarRound(kind,{coast,best,panel,button,art,mode,sfx,finish}){
+ const [title,tip,icon,play]={
+  ski:['北坡旗门赛','点雪道或按 ↑ ↓ 换道，滑过两面红旗。',20,'开始滑雪'],
+  ice:['月牙湖的星星','拖动小人或按方向键，捡起冰上的星星。',21,'开始滑冰'],
+  fish:[coast?'老栈桥上的鱼竿':'湖边小屋的鱼竿','浮漂滑到绿格时，点画面或按空格收线。',12,'开始钓鱼'],
+  gift:['邮车开走以前','记住亮起的顺序，再依次点礼盒或按 1 2 3。',30,'开始打包']
  }[kind];
- const body=panel(...spec),cn=document.createElement('canvas'),g=cn.getContext('2d');
- cn.width=280;cn.height=124;g.imageSmoothingEnabled=false;cn.className='cedar-game';body.append(cn);
- const note=document.createElement('strong');body.append(note);
- let started=false;
- const start=button(body,'开始',()=>{started=true;start.remove();body.firstChild.hidden=true;resize();sfx(kind==='fish'?'reel':'gate');});
+ const body=panel(title,tip),cn=document.createElement('canvas'),g=cn.getContext('2d');
+ const header=socialSheet.querySelector('h3');
+ header.prepend(FarmUI.icon('cedar_'+icon));
  body.classList.add('cedar-round');
- // Reserve the controls' height even at the smallest widget scale.
+ socialSheet.classList.add('cedar-play','cedar-'+kind);
+ function block(name,parent=body,tag='div'){
+  const o=document.createElement(tag);o.className='cedar-'+name;parent.append(o);return o;
+ }
+ const stage=block('stage'),foot=block('foot'),scoreboard=block('score',foot);
+ cn.width=280;cn.height=124;g.imageSmoothingEnabled=false;cn.className='cedar-game';
+ cn.setAttribute('aria-label',title+'，'+tip);stage.append(cn);
+ const note=block('note',scoreboard,'strong'),meter=block('meter',scoreboard);
+ const fill=block('fill',meter);
+ let started=false;
+ const start=button(foot,play,()=>{
+  started=true;start.remove();body.firstChild.hidden=true;
+  last=performance.now();sfx(kind==='fish'?'reel':'gate');
+ });
+ // The same action area is used in the smallest widget and at full size.
+ // Size the real canvas bounds, so letterboxing cannot affect pointer aim.
  const resize=()=>{
-  cn.style.width=Math.min(body.clientWidth-8,Math.max(56,body.clientHeight-body.firstChild.offsetHeight-(started?40:78))*280/124)+'px';
+  const scale=Math.min((stage.clientWidth-8)/280,(stage.clientHeight-8)/124);
+  cn.style.width=Math.max(56,scale*280)+'px';
  };
  resize();
- const observer=new ResizeObserver(resize);observer.observe(body);
+ const observer=new ResizeObserver(resize);observer.observe(stage);
  const ink='#423c54',light='#fffae8',red='#cd494e',gold='#ffb347',mint='#559b83';
  const round=Math.round,rnd=n=>Math.floor(Math.random()*n),lane=i=>62+78*i;
  const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h));};
@@ -46,7 +60,7 @@ function cedarRound(kind,{best,panel,button,art,mode,sfx,finish}){
  }
  let sx=53,sy=49,zone=60+rnd(160),progress=0,showAt=.55;
  function report(msg,audio){text=msg;until=t+.52;sfx(audio);}
- function end(){if(done)return;done=true;cleanup();finish(kind,score);}
+ function end(){if(done)return;done=true;cleanup();finish(kind,score,cn);}
  const bob=()=>140+111*Math.sin((t+.2)*(2.45+.31*turn));
  const showing=()=>t<showAt+pattern.length*.79;
  const skiHill=u=>round(.052*(u-59)+3*Math.sin((u+t*104)*.026));
@@ -59,7 +73,7 @@ function cedarRound(kind,{best,panel,button,art,mode,sfx,finish}){
   if(kind==='ice'){tx=a;ty=b;}
   if(kind==='fish'&&t>=flash&&turn<3){
    sfx('reel');
-   if(Math.abs(bob()-zone)<27){score++;report('钓到了！','catch');}else report('溜了…','miss');
+   if(Math.abs(round(bob())-zone)<=26){score++;report('钓到了！','catch');}else report('溜了…','miss');
    turn++;zone=55+rnd(170);flash=t+.58;
   }
   if(kind==='gift'&&!showing()&&turn<3){
@@ -93,6 +107,102 @@ function cedarRound(kind,{best,panel,button,art,mode,sfx,finish}){
  const cleanup=()=>{observer.disconnect();for(const key of ['keydown','keyup'])window.removeEventListener(key,keyboard,true);};
  for(const key of ['keydown','keyup'])window.addEventListener(key,keyboard,true);
  if(kind==='gift')for(let i=0;i<3;i++)pattern.push(rnd(3));
+ // Build the static stage once. The fish, float, snowfall and packages move
+ // separately, without redrawing distant trees and buildings on each tick.
+ function theatre(){
+  const bg=document.createElement('canvas');bg.width=280;bg.height=124;
+  const q=bg.getContext('2d');q.imageSmoothingEnabled=false;
+  const color=(x,y,w,h,c)=>{q.fillStyle=c;q.fillRect(round(x),round(y),w,h);};
+  const tile=(pic,x,y,k=1)=>{
+   const a=art[pic];q.drawImage(a,round(x-a.width*k/2),round(y-a.height*k),round(a.width*k),round(a.height*k));
+  };
+  const warm=mode==='bloom',fair=kind==='gift',lake=kind==='ice';
+  if(fair){
+   color(0,0,280,124,'#273458');
+   for(let i=0;i<87;i++)color(i*73%280,i*53%74,1,1,'#e1e8ed');
+   for(let i=0;i<16;i++)tile('noelfir'+(i%4),i*19,76,.4+(i%5)*.066);
+   for(let j=0;j<4;j++)tile('noelhouse'+[3,1,2,4][j],28+j*74,73,.73);
+   color(0,0,280,76,'#372f6475');
+   for(let i=0;i<280;i++){
+    const v=round(72+3*Math.sin(i*.052));
+    color(i,v,1,56,'#adcae0');color(i,v+1,1,7,'#f3fbff');
+    color(i,round(91+4*Math.cos(i*.035)),1,43,'#f0f5f8');
+    const a=round(5+Math.abs(Math.sin(i*Math.PI/70))*11);
+    color(i,a,1,2,ink);
+    if(i%10===5){
+     const c=['#ffc465','#f27b6e','#77e1c3'][((i-5)/10)%3];
+     color(i-3,a+1,7,8,'#ffe48b32');color(i-2,a,5,7,ink);
+     color(i-1,a+2,3,4,c);color(i-1,a+2,1,2,light);
+    }
+   }
+   for(const u of [1,279])tile('noelfir3',u,96,1.12);
+   for(let i=0;i<3;i++){
+    const u=lane(i);color(u-26,99,52,5,'#bacde3');color(u-18,104,36,2,'#cfdfec');
+    color(u-6,108,13,12,ink);color(u-5,109,11,10,'#fff0cd');
+    const digit=['010110010010111','111001111100111','111001111001111'][i];
+    for(let j=0;j<15;j++)if(digit[j]==='1')color(u-3+(j%3)*2,110+Math.floor(j/3)*1.6,2,2,ink);
+   }
+  }else if(lake){
+   q.drawImage(art.winterGround,284,12,560,66,0,0,280,33);
+   for(let i=0;i<17;i++)tile(mode+'fir'+(i%3),i*18,22,.2+.08*(i%4));
+   for(let u=0;u<280;u++){
+    const a=round(14+4*Math.cos(u*.036)+Math.sin(u*.31));
+    color(u,a,1,12,'#b5cbde');color(u,a,1,4,'#fffafd');
+    color(u,a+8,1,104,'#79a8c8');
+    for(let j=0;j<4;j++)color(u,a+10+6*j+round(5*Math.sin(u*.03+j)),1,106,['#8ab9d6','#a2cde3','#b3dced','#c1e4f1'][j]);
+   }
+   for(let j=0;j<66;j++){
+    const u=(j*97)%290-10,v=31+j*47%94;
+    for(let i=0;i<5;i++)color(u+i*2,v-i,4+j%19,1,j%3?'#f4fbff4a':'#81b3d03a');
+   }
+   // Beneath the scratches, a few frozen air bubbles and skate loops.
+   for(let i=0;i<29;i++){
+    const u=i*91%273,v=33+i*13%89;
+    color(u,v,2,1,'#ffffff85');color(u+3,v+2,1,1,'#5687b954');
+   }
+   for(let i=0;i<140;i++){
+    const a=i*Math.PI/70;
+    color(148+79*Math.cos(a),77+28*Math.sin(a),2,1,'#f8fcff8a');
+    color(148+81*Math.cos(a),77+30*Math.sin(a),2,1,'#6494ae36');
+   }
+   for(let j=0;j<12;j++)for(const u of [-7,267]){
+    const x=u+round(Math.sin(j)*4);
+    color(x,11*j,20,14,'#7093b1');color(x,11*j,20,10,'#d9ebfa');color(x+2,11*j,16,6,'#fffaf0');
+   }
+   for(const u of [10,272])tile(mode+'fir3',u,37,.45);
+  }else{
+   q.drawImage(art[warm?'summerGround':'winterGround'],coast?0:1070,0,552,131,0,0,280,57);
+   for(let i=0;i<22;i++)if(!coast||i>13)tile(mode+'fir'+(i%4),i*14,53,.32+i%5*.058);
+   tile(mode+(coast?'beacon':'house6'),224,54,coast?.5:.63);
+   for(let u=0;u<280;u++){
+    const v=round(53+Math.sin(u*.042)*2);
+    color(u,v,1,6,warm?'#c3d77f':'#edf6fa');
+    color(u,v+4,1,70,coast?'#5596ac':'#7ab6cb');
+    color(u,68+2*Math.sin(u*.064),1,70,coast?'#437b9d':'#548dad');
+    color(u,82+Math.cos(u*.033)*4,1,70,'#315579');
+   }
+   for(let j=0;j<110;j++)color((j*97)%280,58+j*57%68,j%10+2,1,j%2?'#daf4ff43':'#14395939');
+   if(coast)tile('boat',190,74,.65);
+   for(let i=0;i<3;i++){
+    color(i*31+4,75,6,15,ink);color(i*31+5,75,3,14,'#ac6753');
+    color(i*31-1,91,16,1,'#95bdce');
+   }
+   color(0,71,76,8,'#593c4c');color(0,73,74,4,'#a9624b');
+   for(let j=0;j<8;j++){color(j*9,69,8,5,'#cb8256');color(j*9,69,8,1,'#ffe5a4');}
+   tile(mode+'fir0',3,71,.88);
+  }
+  return bg;
+ }
+ const background=kind==='ski'?null:theatre();
+ function snow(t,count){
+  for(let i=0;i<count;i++){
+   const a=(i*53+Math.sin(t+i)*3)%282,b=(i*19+t*(8+i%7))%123;
+   r(a,b,i%4?1:2,1,'#fafaffbb');
+  }
+ }
+ function oval(x,y,w,h,c){
+  for(let i=-h;i<=h;i++){const a=round(w*Math.sqrt(1-i*i/(h*h)));r(x-a,y+i,a*2+1,1,c);}
+ }
  function draw(ms){
   if(!alive()||done){cleanup();return;}
   const dt=started&&!document.hidden?Math.min(.05,(ms-last)/1000):0;last=ms;t+=dt;
@@ -128,6 +238,11 @@ function cedarRound(kind,{best,panel,button,art,mode,sfx,finish}){
      r(a,c-13,1,1,'#ffffff');
     }
    }
+   for(let j=0;j<9;j++){
+    const u=round((j*42+378-scroll%378)%378)-33,v=32+hill(u);
+    r(u,v-8,2,10,ink);r(u,v-8,1,4,red);r(u-1,v-9,4,2,light);
+    for(let k=0;k<42;k++)r(u+k,28+hill(u+k)+Math.sin(k*Math.PI/42)*2,1,1,'#af6b65');
+   }
    if(!started)y=altitude(1,px);
    y+=(altitude(track,px)-y)*(1-Math.exp(-dt*15));
    for(const o of gates){
@@ -145,19 +260,10 @@ function cedarRound(kind,{best,panel,button,art,mode,sfx,finish}){
     }
     if(!o.passed)star(u-9,v-2);
    }
-   hero(px,y,1);
+   oval(px,y+2,17,2,'#6a9db844');hero(px,y,1);snow(t,32);
    caption='通过 '+score+' / 12';if(turn===12&&t>until)return end();
   }else if(kind==='ice'){
-   for(let i=0;i<25;i++){
-    const u=i*73%274,v=i*37%124;
-    r(u,v,19,1,'#b1d6eb');
-    if(i%2)for(let j=0;j<6;j++)r(u+j*2,v-j-2,12,1,'#edf9ff');
-   }
-   for(let i=0;i<2;i++)for(let j=0;j<10;j++){
-    const u=i*260-5,v=j*14;
-    r(u,v,28,14,'#9cbfdb');r(u,v-2,26,13,'#c1dced');r(u+2,v-1,22,8,'#fffdf7');
-   }
-
+   g.drawImage(background,0,0);
    if(keys.size){tx=x+60*(keys.has('ArrowRight')-keys.has('ArrowLeft'));ty=y+60*(keys.has('ArrowDown')-keys.has('ArrowUp'));}
    const f=Math.max(1,Math.hypot(tx-x,ty-y)/43);
    vx+=(3.4*(tx-x)/f-vx)*(1-Math.exp(-dt*7));vy+=(3.4*(ty-y)/f-vy)*(1-Math.exp(-dt*7));
@@ -165,26 +271,34 @@ function cedarRound(kind,{best,panel,button,art,mode,sfx,finish}){
    trail.push([x,y]);if(trail.length>30)trail.shift();
    for(const [a,b] of trail){r(a-3,b,2,2,'white');r(a+3,b,2,2,'white');}
    if(Math.hypot(x-sx,y-sy)<17){score++;sx=x<140?157+rnd(91):27+rnd(96);sy=32+rnd(73);sfx('gate');}
-   star(sx,sy+Math.sin(t*7)*2);hero(x,y,vx<0?-1:1);
+   oval(x,y+2,10,2,"#5886b74f");oval(sx,sy+7,6,1,"#5185b956");snow(t,30);star(sx,sy+Math.sin(t*7)*2);hero(x,y,vx<0?-1:1);
    caption='星星 '+score+'    剩余 '+Math.ceil(18-t)+' 秒';if(t>=18)return end();
   }else if(kind==='fish'){
-   // Same lakeside skyline and catches as the town and tablet.
-   if(art.winterGround)g.drawImage(art[mode==='bloom'?'summerGround':'winterGround'],690,0,400,112,0,0,280,34);
-   r(0,34,280,90,'#679ec3');r(0,60,280,64,'#427098');
-   for(let i=0;i<16;i++)r((i*81+t*9)%300-25,40+i*29%82,18,2,'#90c7db');
-   for(const u of [3,244])g.drawImage(art[mode+'fir0'],u,-12);
-   r(14,41,252,22,ink);r(16,43,248,18,'#f5e5bc');r(zone-26,43,52,18,mint);
-   r(bob()-3,32,7,34,ink);r(bob()-2,33,5,31,light);r(bob()-2,33,5,12,red);
-   if(turn<3){r(bob(),67,1,22,light);g.drawImage(art['cedar_'+(12+turn)],round(bob())-16,74,32,32);}
-   g.fillStyle=light;g.font='bold 12px sans-serif';g.fillText('点这里收线',108,116);
-   caption='收线 '+turn+' / 3    钓到 '+score+' 尾';if(turn===3&&t>=flash)return end();
+   g.drawImage(background,0,0);
+   for(let j=0;j<16;j++)r((j*81+t*9)%290-10,58+j*19%31,4+Math.sin(t*3+j)*3,1,'#b6e3e9');
+   g.drawImage(dollCanvas({expr:'happy',look:1,bob:Math.floor(t*2)%2,sway:0},'stand'),40,41);
+   for(let j=0;j<29;j++)r(56+j,57-j*.64,2,2,ink);
+   for(let j=0;j<36;j++)r(85+j*.54,40+j,1,2,'#fff8e9');
+   r(102,71,5,8,ink);r(103,70,3,7,red);r(103,74,3,3,light);
+   for(let j=0;j<2;j++)r(104-8-j*4,79+j*2,16+j*8,1,'#aeebbfd9');
+   if(turn<3)g.drawImage(art['cedar_'+(12+turn)],round(118+Math.cos(t*1.2)*5),round(66+Math.sin(t*3)*2),23,23);
+   // Keep the visible marker and reel timing locked to the same centre.
+   r(13,95,254,20,ink);r(15,97,250,16,'#f7dfb8');r(17,99,246,12,'#c6a88d');
+   for(let a=20;a<265;a+=10)r(a,99,1,a%50?3:6,'#fff0d5');
+   r(zone-26,97,53,16,'#31685e');r(zone-25,98,51,14,'#66bc90');r(zone-25,98,51,2,'#bbf4b2');
+   for(let i=-2;i<=2;i++)r(zone+i,103+Math.abs(i),1,3,light);
+   const u=round(bob());
+   r(u-1,88,3,33,ink);r(u-4,93,9,22,ink);r(u-3,94,7,20,light);r(u-3,95,7,9,red);r(u-2,96,2,5,'#ffbd96');
+   caption='收线 '+turn+' / 3　钓到 '+score+' 条';if(turn===3&&t>=flash)return end();
   }else{
-   r(0,0,280,124,'#323451');r(0,95,280,29,'#eaf3f9');
-   for(const u of [-31,243])g.drawImage(art.noelfir3,u,7);
+   g.drawImage(background,0,0);snow(t,66);
    const beat=(t-showAt)/.79,id=flash>t?track:beat>=0&&beat%1<.71?pattern[Math.floor(beat)]:-1;
    for(let j=0;j<3;j++){
     const u=lane(j),v=id===j?51:62;
-    if(j===id){r(u-24,v-4,48,44,gold);star(u,v-19);}
+    if(j===id){
+     oval(u,v+18,35,30,'#ffdd7655');r(u-24,v-4,48,44,gold);
+     for(const side of [-1,1])star(u+side*24,v-2);
+    }
     r(u-21,v,42,38,ink);r(u-19,v+2,38,34,swatches[j]);
     r(u-19,v+10,38,4,'#35283b52');r(u-19,v+33,38,3,'#35283b36');
     r(u-16,v+2,3,31,'#fff2dc48');r(u-2,v,5,36,gold);
@@ -192,12 +306,22 @@ function cedarRound(kind,{best,panel,button,art,mode,sfx,finish}){
      r(u+9*k-6,v-5,12,8,ink);r(u+9*k-4,v-4,8,5,gold);r(u+9*k-2,v-3,4,2,light);
     }
     r(u-22,v+2,44,8,ink);r(u-21,v+3,42,6,swatches[j]);r(u-21,v+6,42,3,gold);
-    for(let k=0;k<=j;k++)r(u-2-j*6+k*12,v+19,5,6,light);
+    for(const side of [-1,1])for(let z=0;z<8;z++){
+     r(u+side*(3+z),v+8+z,2,3,'#ffe3a3');
+     r(u+side*11+(z%4)*2-4,v+18+Math.floor(z/4)*6,2,1,'#fffed961');
+    }
+    r(u-4,v-1,9,7,ink);r(u-3,v,7,5,gold);r(u-2,v,4,2,light);
+    r(u+6,v+18,9,10,ink);r(u+6,v+18,8,9,light);
+    for(let k=0;k<=j;k++)r(u+9,v+20+k*2,3,1,swatches[j]);
+    if(j===id)r(u-1,v-4,3,2,gold);
    }
-   caption='第 '+Math.min(3,turn+1)+' 轮    '+(t<showAt?'准备':showing()?'看仔细哦':'轮到你了 '+progress+' / '+pattern.length);
+   caption='第 '+Math.min(3,turn+1)+' 轮    '+(t<showAt?'准备':showing()?'记住顺序':'轮到你了 '+progress+' / '+pattern.length);
    if(turn===3&&t>until)return end();
   }
-  note.textContent=!started&&best?'个人纪录  '+best:caption+(t<until?'   '+text:'');
+  const label=!started&&best?'最好成绩　'+best:caption+(t<until?'　'+text:'');
+  if(note.textContent!==label)note.textContent=label;
+  const ratio=kind==='ice'?1-t/18:turn/(kind==='ski'?12:3);
+  fill.style.width=Math.max(0,Math.min(100,ratio*100))+'%';
   requestAnimationFrame(draw);
  }
  requestAnimationFrame(draw);

@@ -8,10 +8,6 @@
 .cedar-sheet .cedar-game { touch-action:none;cursor:crosshair; }
 .cedar-sheet strong { display:block;text-align:center; }
 
-.cedar-sheet .cedar-round > p { margin:0;line-height:1.3; }
-.cedar-sheet .cedar-round > canvas { margin-top:4px; }
-.cedar-sheet .cedar-round > strong { margin-top:2px;font-size:var(--ui-font-caption); }
-.cedar-sheet .cedar-round > button { margin-top:3px; }
 /* At 25% on Retina displays the house may be only 171 × 98 CSS pixels.
    Give the sheet its own legible minimum, centred on the house. */
 .social-sheet.cedar-sheet {
@@ -24,10 +20,8 @@
 }
 /* Keep the shared sheet skin and controls. Leave all spare space to the game. */
 .cedar-sheet .social-sheet-content > * { flex-shrink:0; }
-.cedar-sheet .social-sheet-content.cedar-round { gap:0; }
 .cedar-sheet .cedar-map { border:2px solid #756078;box-sizing:border-box; }
 .cedar-sheet .cedar-grid .fu-btn { justify-content:flex-start;text-align:left; }
-.cedar-sheet .cedar-round .fu-btn { margin-inline:auto;max-width:14em; }
 /* Use the same pixel frames, focus treatment and motion as the other town
    sheets. No viewport overlay or absolute-positioned controls on the map. */
 .social-sheet.cedar-sheet { --frame:var(--px-panel);padding:8px;color:#614453; }
@@ -43,3 +37,75 @@
 .cedar-sheet .social-sheet-content .fu-btn img { width:28px!important;height:28px!important;object-fit:contain; }
 .cedar-sheet button:focus-visible { outline:2px dashed #95504b;outline-offset:-4px; }
 .cedar-sheet .cedar-game { max-width:none; }
+
+/* Use the town's cream frame throughout. A wool stitch and a coloured
+   progress strip carry each event's colours through to its result. */
+.social-sheet.cedar-sheet {
+ --wool:#a45352;--thread:#db9b6e;container-type:size;
+}
+.cedar-sheet.cedar-ice { --wool:#53649d;--thread:#84b8d0; }
+.cedar-sheet.cedar-fish { --wool:#326769;--thread:#79b69c; }
+.cedar-sheet.cedar-gift { --wool:#953857;--thread:#ce8268; }
+.social-sheet.cedar-sheet h3 {
+ display:flex;align-items:center;gap:7px;line-height:1.2;min-height:26px;
+ color:var(--wool);margin:0 54px 4px 4px;
+}
+.social-sheet.cedar-sheet h3 img { width:24px;height:24px;object-fit:contain; }
+.social-sheet.cedar-sheet h3::after {
+ content:"";flex:1;height:10px;
+ background:repeating-linear-gradient(90deg,transparent 0 4px,var(--wool) 4px 6px,transparent 6px 16px) 0 0/100% 100%,
+ repeating-linear-gradient(90deg,transparent 0 2px,var(--thread) 2px 8px,transparent 8px 16px) 0 2px/100% 6px no-repeat,
+ repeating-linear-gradient(90deg,var(--wool) 0 10px,transparent 10px 12px,var(--thread) 12px 14px,transparent 14px 16px) 0 4px/100% 2px no-repeat;
+ opacity:.8;
+}
+.cedar-sheet .social-sheet-content.cedar-round {
+ display:flex;flex-direction:column;gap:6px;overflow:hidden;min-width:0;padding:0 4px 4px;
+}
+.social-sheet.cedar-sheet .cedar-round > * { margin:0; }
+.social-sheet.cedar-sheet .cedar-round > p { color:#574653;line-height:1.28;font-size:clamp(12px,2.4cqw,19px); }
+.cedar-sheet .cedar-round .cedar-stage {
+ flex:1 1 0;min-height:0;min-width:0;display:grid;place-items:center;
+ background:#eacfaa;box-shadow:inset 0 0 0 2px #a07668;
+ background-image:repeating-linear-gradient(135deg,#fff4cf73 0 2px,transparent 2px 8px);
+}
+.cedar-sheet .cedar-game { box-shadow:0 0 0 2px #4d4256; }
+.cedar-sheet .cedar-foot { display:flex;align-items:center;gap:12px;min-height:34px; }
+.cedar-sheet .cedar-score { flex:1;display:flex;flex-direction:column;gap:5px; }
+.cedar-sheet .cedar-note { color:#514159;font-size:clamp(12px,2.5cqw,20px);line-height:1.2; }
+.cedar-sheet .cedar-meter { height:6px;border:2px solid #b58b71;background:#f9e3c0; }
+.cedar-sheet .cedar-fill { height:100%;background:var(--wool);box-shadow:inset 0 2px var(--thread); }
+.cedar-sheet .cedar-foot button.fu-btn { width:32%;min-width:86px;font-size:clamp(13px,2.5cqw,20px);min-height:clamp(34px,11cqh,52px); }
+.social-sheet.cedar-sheet .cedar-result .cedar-foot button { flex:1;width:auto; }
+.cedar-sheet .cedar-loot { display:flex;gap:4px 10px;flex-wrap:wrap;justify-content:center; }
+.cedar-sheet .cedar-loot span { display:flex;align-items:center;gap:3px;font-weight:bold;color:var(--wool); }
+.cedar-sheet .cedar-loot img { width:20px;height:20px; }
+.cedar-sheet .cedar-result .cedar-stage { overflow:hidden; }
+.cedar-sheet .cedar-result canvas { width:auto;height:auto;max-height:100%;max-width:100%;object-fit:contain;pointer-events:none; }
+@container (max-height:260px) {
+ .social-sheet.cedar-sheet .cedar-round { gap:3px;padding-bottom:1px; }
+ .cedar-sheet .cedar-note { font-size:12px; }
+ .cedar-sheet .cedar-meter { height:4px;border-width:1px; }
+ .cedar-sheet .cedar-score { gap:2px; }
+ .cedar-sheet .cedar-result .cedar-loot { gap:2px 6px;font-size:12px; }
+ .cedar-sheet .cedar-result .cedar-loot img { width:16px;height:16px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+ .cedar-sheet .cedar-loot span { animation:cedar-prize .36s cubic-bezier(.25,1.65,.48,1) both; }
+ .cedar-sheet .cedar-fill { transition:width 100ms linear; }
+ @keyframes cedar-prize { from { transform:translateY(6px) scale(.85);opacity:0; } }
+}
+
+.cedar-sheet .cedar-grid .fu-btn canvas { margin:0;width:28px;height:22px;flex:none; }
+.cedar-award {
+ position:absolute;pointer-events:none;z-index:99;display:flex;align-items:center;gap:10px;
+ left:calc(var(--pick-left) + var(--pick-w)/2);translate:-50% 0;top:calc(var(--pick-top) + 5px);
+ border:6px solid transparent;border-image:var(--px-panel);padding:5px 12px;white-space:nowrap;
+ font:inherit;font-weight:bold;font-size:clamp(12px,calc(var(--pick-w)*.025),18px);
+ color:#477265;line-height:1.5;image-rendering:pixelated;text-align:left;
+}
+.cedar-award[hidden] { display:none; }
+.cedar-award b { color:#934452; }
+.cedar-award img,.cedar-award canvas { width:36px;height:38px;object-fit:contain;image-rendering:pixelated; }
+@media(prefers-reduced-motion:no-preference) {
+ .cedar-award:not([hidden]) { animation:cedar-prize .35s cubic-bezier(.2,1.5,.35,1) both; }
+}

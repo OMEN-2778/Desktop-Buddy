@@ -157,7 +157,11 @@ def main():
         workshop_src = '\n'.join((workshop_dir / (name + '.js')).read_text() for name in ('model','paint','editor','activities','runtime'))
         # Instantiate after the base game has declared its DOM and geometry, before boot loads art.
         page = page.replace('/*__FREE_HOME__*/', workshop_src)
-        page = page.replace('const homeLayout = (() => {', 'workshop = makeHomeWorkshop(' + json.dumps(dict(catalogue(),icons=tool_icons()), ensure_ascii=False, separators=(',', ':')) + ');\nconst homeLayout = (() => {')
+        home_assets=dict(catalogue(),icons=tool_icons())
+        if not RELEASE:
+            import _cedar_home
+            _cedar_home.extend(home_assets, SP.uri)
+        page = page.replace('const homeLayout = (() => {', 'workshop = makeHomeWorkshop(' + json.dumps(home_assets, ensure_ascii=False, separators=(',', ':')) + ');\nconst homeLayout = (() => {')
         css=(workshop_dir/'workshop.css').read_text()
         for k,url in ui_skin().items(): css=css.replace('@'+k+'@',url)
         add_style('workshop-ui', css)
@@ -238,7 +242,7 @@ def main():
         atlas.update({k:sprite_uri(v) for k,v in cedar_icons.build().items()})
         cedar=ROOT/'prototype/map-test/cedar'
         source='const CEDAR_ART='+json.dumps(atlas)+';\n'+source
-        source+='\n'+'\n'.join((cedar/(name+'.js')).read_text() for name in ('landscape','games','town'))
+        source+='\n'+'\n'.join((cedar/(name+'.js')).read_text() for name in ('lodge','landscape','games','town'))
         add_style('cedar-ui',(cedar/'town.css').read_text())
         tracks=[('BGM/cedar' if d=='BGM' else 'SFX/game',f)
                 for d in ('BGM','SFX') for f in sorted((ROOT/'AUDIO_LIBRARY/CEDAR'/d).glob('*.mp3'))]

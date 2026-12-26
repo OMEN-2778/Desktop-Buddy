@@ -12,6 +12,17 @@ from types import SimpleNamespace
 
 RAMPS: dict[str, list[str]] = {
     # outlines / deepest shadow
+    # Snow Cedar, coastal winter light
+    "cedar_timber": ["#473246", "#72454a", "#aa6351", "#d98b5a", "#f5be77"],
+    "cedar_larch": ["#253e50", "#2f5962", "#3e7974", "#6ba489", "#b0c877"],
+    "cedar_frost": ["#435572", "#718bad", "#a1bfde", "#d2e7f6", "#fffdf6"],
+    "cedar_slate": ["#393552", "#494966", "#5b6484", "#7a89a1", "#a8b1c5"],
+    "cedar_berry": ["#592e45", "#8e3846", "#be4751", "#ee6e5d", "#ffab79"],
+    "cedar_honey": ["#654145", "#98513d", "#ce793b", "#efa449", "#ffda83"],
+    "cedar_violet": ["#423552", "#5e4a74", "#80658e", "#af8ba6", "#e9bab0"],
+    "cedar_teal": ["#233e54", "#345973", "#43818c", "#66acaa", "#ace0c9"],
+    "cedar_birch": ["#624554", "#93645b", "#c09471", "#efd29f", "#fff2cb"],
+    "cedar_summer": ["#294b4a", "#396756", "#578652", "#88a958", "#bed36e"],
     "ink": ["#22182a", "#33253b"],
     # people
     "skin": ["#6e3b3f", "#b8664f", "#e39a72", "#f6c39c", "#ffe3c6"],

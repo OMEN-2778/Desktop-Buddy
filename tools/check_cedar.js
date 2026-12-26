@@ -68,6 +68,7 @@ const {chromium}=require('playwright');
   await walk();await press('换个地方');await wait(()=>storySpeechOpen());await page.keyboard.press('Escape');
   await go('pine');await press('交付');await wait(()=>storySpeechOpen());await page.keyboard.press('Escape');
   assert.equal((await save()).flags.cedar.quests.pine.done,true);
+  assert.equal((await save()).flags.cedar.decor.yule_stocking,true);
   await go('rock');await go('work');await press('蓝晶吊坠');
   const balance=await ev(()=>springFarm.X.F.coins);await go('market');await press('蓝晶吊坠');
   assert.equal(await ev(()=>springFarm.X.F.coins),balance+8);
@@ -107,13 +108,13 @@ const {chromium}=require('playwright');
       let sequence=[],previous=-1;
       function sample(){
        if(performance.now()>deadline)return reject(Error('gift timeout'));
-       if(!cn.isConnected)return resolve();
+       if(!cn.isConnected||!cn.classList.contains("cedar-game"))return resolve();
        const text=socialSheet.querySelector('strong').textContent;
        if(text.includes('轮到你了')&&sequence.length){
         for(const k of sequence)window.dispatchEvent(new KeyboardEvent('keydown',{key:String(k+1)}));
         sequence=[];previous=-1;
-       }else if(text.includes('看仔细哦')){
-        const id=[62,140,218].findIndex(x=>g.getImageData(x,48,1,1).data[0]===255);
+       }else if(text.includes('记住顺序')){
+        const id=[62,140,218].findIndex(x=>g.getImageData(x,48,1,1).data.slice(0,3).join() === '255,179,71');
         if(id!==previous&&id>=0)sequence.push(id);
         previous=id;
        }
@@ -153,7 +154,7 @@ const {chromium}=require('playwright');
     const c=socialSheet.querySelector('canvas'),g=c.getContext('2d');
     const deadline=performance.now()+45000;let last=-1;
     function frame(){
-     if(!c.isConnected||socialSheet.hidden)return resolve();
+     if(!c.isConnected||!c.classList.contains("cedar-game")||socialSheet.hidden)return resolve();
      if(performance.now()>deadline)return reject(Error('round did not end'));
      const a=g.getImageData(0,0,280,124).data;
      for(let y=id==='ski'?37:12;y<117;y++){

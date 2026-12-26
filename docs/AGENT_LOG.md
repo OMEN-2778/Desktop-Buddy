@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-26 · Codex · 雪松镇西岸、圣诞家饰、天气和配乐
+- 网页内测接入重绘稿，西扩至灯塔和栈桥。更新树形、动物、河岸、三档雪景和圣诞当天的雪橇彩蛋。重写委托和闲聊，改四种小游戏与结算。
+- 红莓旅店复用主屋装修模型。18 件圣诞陈设和 4 款花纹从委托、购买、彩蛋解锁。详情见 SEASON_MAPS.md。重做四季配乐《邮船靠岸以前》。
+- 通过 check_cedar（DPR 1/2）、check_cedar_living、check_home_layout、正式页存档往返和季节回归。核对 MP3 解码、声道和接缝。未在 Windows、macOS 或手机真机试听和游玩。未发布正式版。
+
 ## 2026-12-26 · Codex · 雪松镇的仓库、任务、节日条与横版滑雪
 - 仅网页内测源码。取消画面上沿的独立按钮，42 件藏品用同一套图标和仓库，12 项委托接入任务页与剧情气泡，10 个活动走节日条。
 - 北坡雪道延伸到地图底边。旗门赛向右滑行，支持上下选道和点按、拖动。保留旧存档编号和成绩。
