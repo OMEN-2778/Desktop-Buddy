@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-27 · Codex · 雪松镇物品精修
+- 重绘或细修 42 件仓库图标，雪板徽章和冰花的获取地点同步新游戏名。预览见 docs/design/cedar-items.png，生成方法见 SEASON_MAPS.md。
+- 合入航天中心和曲谱编辑器之后复测内测页、商城、旧版存档的库存及成绩、桌面网页构建的买卖与存档。没有发布客户端或公开预览，未测原生桌面及手机真机。
+
 ## 2026-12-27 · Codex · 航天中心涂装与飞行暂停
 - 测控楼正面、昼夜海湾和火箭重画。乘火箭先选六套涂装与三档速度，确认后随存档保留。见 docs/ORBIT.md。
 - 飞行使用独立帧循环，暂停主世界，落地不追时。未改雪松镇、平板与正式发布入口。

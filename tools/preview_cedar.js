@@ -65,6 +65,36 @@ async function film(p){
     return c.canvas.toDataURL().split(',')[1];
    };
   });
+  if(process.argv.includes('--items')){
+   // Read the same atlas and item names as the tablet. The scene above the
+   // contact sheet is a real game frame with the sleigh's timing staged.
+   const catalogue=await p.evaluate(async()=>{
+    window.cedarShot([551,152,50,20,'snow'],7.3,5.6);
+    const page=document.createElement('canvas');page.width=1026;page.height=588+108+6*148+18;
+    const g=page.getContext('2d');g.imageSmoothingEnabled=false;
+    g.drawImage(cedarTown.canvas,0,0,1026,588);
+    g.fillStyle='#2e304b';g.fillRect(0,588,page.width,page.height-588);
+    g.textBaseline='middle';g.fillStyle='#ffde9e';
+    g.font='bold 42px "Noto Sans CJK SC",sans-serif';g.fillText('雪松镇的小物件',24,642);
+    g.font='bold 24px "Noto Sans CJK SC",sans-serif';g.textAlign='right';
+    g.fillStyle='#f3b8bf';g.fillText('粉色格子里是节日纪念品',1000,645);
+    g.textAlign='center';
+    const keys=Object.keys(FARM_UI_ART.icons).filter(k=>/^cedar_\d+$/.test(k)).sort((a,b)=>+a.slice(6)-b.slice(6));
+    if(keys.length!==42)throw Error('Unexpected winter inventory size');
+    for(const [i,key] of keys.entries()){
+     const x=16+(i%7)*142,y=696+Math.floor(i/7)*148;
+     const item=springFarm.X.ITEMS[key],pic=await loadImg(FARM_UI_ART.icons[key]);
+     g.fillStyle=i>=32?'#ffdee0':'#fff1d6';
+     g.fillRect(x+5,y,126,142);g.fillRect(x,y+5,136,132);
+     g.drawImage(pic,x+28,y+12,80,80);
+     g.fillStyle=i>=32?'#76384d':'#423852';g.fillText(item.name,x+68,y+115,128);
+    }
+    return page.toDataURL().split(',')[1];
+   });
+   fs.writeFileSync(path.join(out,'cedar-items.png'),Buffer.from(catalogue,'base64'));
+   if(errors.length)throw errors[0];
+   return;
+  }
   const panels=await p.evaluate(list=>list.map(scene=>window.cedarShot(scene)),scenes);
   for(const id of ['ski','ice','quay','fair']){
    await p.evaluate(id=>{
