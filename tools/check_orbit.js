@@ -138,6 +138,37 @@ const screenshots=process.env.ORBIT_SHOTS;
     const dragged=await p.locator('#orbitPod').boundingBox();
     assert(dragged.x>=0&&dragged.x<50&&dragged.y>=0&&dragged.y<50,'drag clamps to work area '+JSON.stringify([box,dragged,await p.evaluate(()=>orbitTrace)]));
     await p.locator('[data-recall]').click();await p.evaluate(()=>speed=1);
+    await p.evaluate(()=>{
+      speed=0;
+      const f=orbitPort.flight,b=f.body,el=document.querySelector('#orbitPod');
+      el.dispatchEvent(new PointerEvent('pointerenter'));
+      const x=b.x;f.frame(.08);
+      if(b.x===x)throw Error('hover stopped the flight');
+    });
+    await pod();await action('超级喷射');
+    await p.evaluate(()=>{
+      const f=orbitPort.flight,b=f.body;
+      b.angle=Math.PI/2;b.move(270,320);b.vx=b.vy=0;
+      for(let i=0;i<50;i++)f.frame(1/60);
+    });
+    await p.waitForTimeout(360);
+    assert(await p.evaluate(()=>document.querySelectorAll('.orbit-vapour:not([hidden])').length>10&&
+      document.querySelector('#orbitBubble').classList.contains('npcsay')&&
+      getComputedStyle(document.querySelector('#orbitBubble'),'::before').clipPath!=='none'));
+    await shot(p,'super');
+    await pod();await action('超级倒车');
+    assert.equal(await p.evaluate(()=>orbitPort.flight.body.mode),'reverse');
+    await pod();await action('鼠标追踪');
+    await p.mouse.move(940,570);
+    assert(await p.evaluate(()=>{
+      const f=orbitPort.flight;
+      for(let i=0;i<520;i++)f.frame(1/60);
+      return f.body.mode==='track'&&Math.hypot(f.body.x-940,f.body.y-570)<120;
+    }));
+    await pod();await action('取消追踪');
+    assert.equal(await p.evaluate(()=>orbitPort.flight.body.mode),'drift');
+    await p.locator('[data-recall]').click();
+    await p.evaluate(()=>speed=1);
     await pod();await p.waitForTimeout(80);await shot(p,'controls');await action('打个转');
     assert.equal(await p.evaluate(()=>orbitPort.flight.body.mode),'loop');
     await pod();await action('拍张照');
@@ -174,11 +205,46 @@ const screenshots=process.env.ORBIT_SHOTS;
     await p.close();
     console.log('PASS cabin, radar, launch, pause, diary, actions, radio, landing, restore, chat');
     const n=await open(true);
+    const dragAt=async(selector,dx,dy)=>{
+      const r=await n.locator(selector).boundingBox();
+      await n.mouse.move(r.x+r.width/2,r.y+r.height/2);
+      await n.mouse.down();
+      await n.mouse.move(r.x+r.width/2+dx,r.y+r.height/2+dy,{steps:5});await n.mouse.up();
+    };
+    const dragCount=()=>n.evaluate(()=>cmds.filter(([k])=>k==='start_drag').length);
+    await n.evaluate(()=>{speed=0;});
+    for(const place of ['home','airport_test','spring_test','summer_test','autumn_test','winter_test','orbit_test']){
+      if(!await n.evaluate(place=>{
+        if(place==='winter_test'&&!seasonMapTest.state.winter)return false;
+        sim.place=place;arriveAt(place);fit();return true;
+      },place))continue;
+      await n.waitForTimeout(120);
+      // Some arrivals (e.g. the bay) already have a destination.
+      const intent=()=>n.evaluate(()=>[ringOf,seasonMapTest.ctl()?.state.target,airportTravel.hero.tx,orbitPort.hero.tx]);
+      const before=await dragCount(),prior=await intent();
+      await dragAt('#view',35,12);
+      assert.equal(await dragCount(),before+1,'window drag on '+place);
+      assert.deepEqual(await intent(),prior,'drag changed a scene action on '+place);
+      if(place==='airport_test'){
+        await n.locator('#view').click({position:{x:60,y:60}});
+        assert.notEqual(await n.evaluate(()=>airportTravel.hero.tx),null,'first click after drag');
+      }
+    }
     await n.evaluate(async()=>{
+      speed=1;
       sim.place='orbit_test';arriveAt(sim.place);fit();setOnTop(true);await orbitPort.flight.begin();
     });
     await n.waitForFunction(()=>orbitPort.flight.active);
     assert.deepEqual(await n.evaluate(()=>orbitPort.flight.areas),[[0,0,880,800]]);
+    const initial=await n.locator('#orbitDock').boundingBox(),count=await dragCount();
+    await dragAt('[data-land]',-56,36);
+    const moved=await n.locator('#orbitDock').boundingBox();
+    assert.equal(await dragCount(),count,'must not drag the full desktop window');
+    assert(Math.abs(initial.x-56-moved.x)<2,'HUD did not move');
+    assert(await n.evaluate(()=>orbitPort.flight.active),'drag triggered return');
+    await dragAt('#diaryBox',30,-18);
+    assert(!await n.evaluate(()=>diaryOn));
+    assert.equal(await dragCount(),count);
     await n.evaluate(()=>document.querySelector('#orbitPod').click());
     await n.locator('#orbitMenu').getByText('跨屏飞行').click();
     await n.waitForFunction(()=>orbitPort.flight.areas.length===2);
@@ -199,6 +265,7 @@ const screenshots=process.env.ORBIT_SHOTS;
     await n.locator('[data-land]').click();
     await n.waitForFunction(()=>!orbitPort.flight.active&&orbitPort.state.phase==='idle');
     assert.equal(await n.evaluate(()=>cmds.filter(([k])=>k==='orbit_end').length),1);
+    assert(await n.evaluate(()=>cmds.find(([k])=>k==='orbit_end')[1].offset.every(Number.isFinite)));
     assert(await n.evaluate(()=>cmds.filter(([k])=>k==='set_on_top').at(-1)[1].on&&prefs.onTop));
     await n.evaluate(async()=>{window.failOrbit=true;await orbitPort.flight.begin();});
     assert(await n.evaluate(()=>!orbitPort.flight.active&&!document.body.classList.contains('orbiting')));

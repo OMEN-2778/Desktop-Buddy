@@ -175,7 +175,16 @@ const seasonalTest=(function(){
  };
  const viewport=(c=ctl())=>mapViewport(c,state.activeHeight||c.canvas.height);
  const oldCenter=ringCenter;ringCenter=function(){if(!active())return oldCenter();const c=ctl(),s=c.state;return viewport(c).scene(s.x,s.y-13);};
- view.addEventListener('pointerdown',e=>{
+ // Desktop drags can start on any scene object. Only rescue needs the
+ // initial press. Commit a walk, quest or conversation on a confirmed click.
+ const pickEvent=TAURI?'click':'pointerdown';
+ if(TAURI)view.addEventListener('pointerdown',e=>{
+  if(!active())return;
+  if(sim.mode==='down')pickMap(e);
+  else e.stopImmediatePropagation();
+ },true);
+ view.addEventListener(pickEvent,pickMap,true);
+ function pickMap(e){
   if(!active())return;
   e.stopImmediatePropagation();
   if(wiping||realClock<rescueClickUntil)return;
@@ -183,6 +192,7 @@ const seasonalTest=(function(){
   const hero=projection.scene(s.x,s.y);
   const sx=hero.x,sy=hero.y-projection.top;
   if(sim.mode==='down'){
+   if(e.type!=='pointerdown')return;
    const bodyY=sy+(s.iy||0);
    if(!holding&&e.isPrimary&&e.button===0&&projection.onCanvas(point)&&Math.abs(point.x-sx)<22&&point.y>bodyY-42&&point.y<bodyY+12){
     holding={t0:realClock,pointerId:e.pointerId};
@@ -204,14 +214,9 @@ const seasonalTest=(function(){
   const taskNpc=nearHero&&sim.place==='autumn_test'&&c.hit(worldX,worldY);
   if(nearHero&&!(taskNpc?.npc&&(taskNpc.mark||taskNpc.local!=null))){openRing('away','buddy');return;}
   if(sim.place==='winter_test'){closeRing();view.focus();ripple(e);c.pick(worldX,worldY);return;}
-  closeRing();state.autoAt=sim.t+45;window.seasonAuto?.cancel();s.rush=performance.now();if(sim.place==='autumn_test'){view.focus();ripple(e);c.pick(worldX,worldY);sync();return;}if(sim.place==='summer_test'&&window.summerLife?.click(worldX,worldY))return;if(people.click(worldX,worldY))return;people.cancel();if(e.pointerType==='mouse')seasonPress={x:e.clientX,y:e.clientY};c.pickScene(x,y);sync();
- },true);
- /* desktop app: pressing empty ground and dragging moves the window, as in the house (owner 2026-11-05);
-    the walk the press started is called off */
- let seasonPress=null;
- addEventListener('pointermove',e=>{if(!seasonPress||!(e.buttons&1)||Math.hypot(e.clientX-seasonPress.x,e.clientY-seasonPress.y)<=3)return;seasonPress=null;
-  if(typeof TAURI==='undefined'||!TAURI||!active())return;const s=ctl()?.state;if(s){s.target=null;s.after=null;s.rush=0;}dragWindow();},true);
- addEventListener('pointerup',()=>{seasonPress=null;});
+  closeRing();state.autoAt=sim.t+45;window.seasonAuto?.cancel();s.rush=performance.now();if(sim.place==='autumn_test'){view.focus();ripple(e);c.pick(worldX,worldY);sync();return;}if(sim.place==='summer_test'&&window.summerLife?.click(worldX,worldY))return;if(people.click(worldX,worldY))return;people.cancel();c.pickScene(x,y);sync();
+ }
+
  // click feedback (owner 2026-11-03): where she is sent, a yellow ring spreads out on the ground (style.css .walk-ripple)
  // pixel style (owner: "too big, smaller, pixel-art"): a small ring drawn in house pixels, 4 frames growing and fading
  const RIP=[[2,1],[4,2],[6,3],[7,3]],RIP_W=17,RIP_H=9;
@@ -224,7 +229,7 @@ const seasonalTest=(function(){
   const g=c.getContext('2d');view.parentElement.append(c);let f=0;ripFrame(g,0);
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches,next=()=>{f++;if(f>=RIP.length){c.remove();return;}ripFrame(g,still?0:f);setTimeout(next,90);};setTimeout(next,90);}
  // any click on the map that gives her a new walk route (whoever handles it: the map, a quest, the farm) gets the ring
- view.parentElement.addEventListener('pointerdown',e=>{if(e.target!==view||!active()||sim.place==='autumn_test'||sim.place==='winter_test'||e.button!==0)return;const c=ctl(),before=c?.state.route;
+ view.parentElement.addEventListener(pickEvent,e=>{if(e.target!==view||!active()||sim.place==='autumn_test'||sim.place==='winter_test'||e.button!==0)return;const c=ctl(),before=c?.state.route;
   requestAnimationFrame(()=>{const s=ctl()?.state;if(s&&s.route!==before&&(s.target||s.route?.length))ripple(e);});},true);
  view.addEventListener('click',e=>{if(active())e.stopImmediatePropagation();},true);
  view.addEventListener('pointerup',e=>{if(!active())return;e.stopImmediatePropagation();if(holding&&holding.pointerId===e.pointerId){const done=realClock-holding.t0>=REVIVE_S;cancelRescue();if(done)revive();}},true);
@@ -276,6 +281,6 @@ const seasonalTest=(function(){
   const dur=d.duration;d.duration=1e9;   // the door waits (no dark fade) until the bars are shut
   wipe(()=>{d.duration=dur;d.elapsed=dur/2;c.advanceDoor(0);d.elapsed=dur;});}catch(e){console.warn('season wipe',e);}})();
 
- return {start,active,ctl,state,root,sync,people,cheats,viewport};
+ return {start,active,ctl,state,root,sync,people,cheats,viewport,pickEvent};
 })();
 window.seasonMapTest=seasonalTest;

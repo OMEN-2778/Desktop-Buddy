@@ -6,15 +6,24 @@ function createOrbitFlight(art,onLand){
   stage.innerHTML=`<div id="orbitDock">
     <button type="button" data-recall>归位</button><button type="button" data-land>返航</button>
     </div><button id="orbitPod" type="button" aria-label="太空舱互动"><canvas width="80" height="80"></canvas></button>
-    <div id="orbitBubble" role="status" aria-live="polite" hidden></div>
     <div id="orbitMenu" role="group" aria-label="飞行互动" hidden></div>`;
   document.body.append(stage);
   const $=s=>stage.querySelector(s), pod=$('#orbitPod'),canvas=pod.firstChild,g=canvas.getContext('2d');
-  const menu=$('#orbitMenu'),bubble=$('#orbitBubble'),dock=$('#orbitDock'),body=createOrbitBody();
+  const menu=$('#orbitMenu'),bubble=makeNpcPill(stage),dock=$('#orbitDock'),body=createOrbitBody();
+  const trail=createOrbitTrail(stage);
+  bubble.id='orbitBubble';bubble.hidden=true;
+  bubble.setAttribute('role','status');bubble.setAttribute('aria-live','polite');
+  // The stage is outside #widget, where the normal NPC pill inherits its clips.
+  bubble.style.setProperty('--clip-btn',roundClip(8,2));
+  bubble.style.setProperty('--clip-btn-in',roundClip(7,2));
   const invoke=(cmd,data={})=>TAURI.core.invoke(cmd,data);
   let flying=false,changing=false,ending=false,across=false,drag=null,bounds=null,areas=[],scale=2,rad=58,anchor;
   let time=0,nextAction=0,nextSay=0,sayEnd=0,radio=null,cool=0,alarm=false,flash=0;
-  let revision=0,refresh=0,geometry='',hoverUntil=0;
+  let revision=0,refresh=0,geometry='',cursor=null,following=false;
+  let hudPress=null,hudX=0,hudY=0,dockOffset=null,skipClick=false;
+  function pointer(x,y){
+    if(flying&&Number.isFinite(x+y))cursor={x,y};
+  }
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const reduce=()=>reduceMotionUI;
   function say(text,other='',seconds=3.4){
@@ -24,11 +33,11 @@ function createOrbitFlight(art,onLand){
       bubble.append(name);
     }
     bubble.append(document.createTextNode(text));
-    bubble.className=other?'reply':'';
+    bubble.classList.toggle('reply',!!other);
     bubble.hidden=false;
     sayEnd=time+seconds;
     nextSay=sayEnd+7+Math.random()*6;
-    if(!reduce())bubble.animate([{scale:'.76',opacity:0},{scale:'1.04',offset:.75},{scale:'1',opacity:1}],{duration:200});
+    if(!reduce())bubble.animate([{scale:'.3',opacity:0},{scale:'1',opacity:1}],{duration:320,easing:'cubic-bezier(.3,1.6,.5,1)'});
   }
   const line=key=>say(orbitLine(key));
   function layout(force=false){
@@ -40,13 +49,33 @@ function createOrbitFlight(art,onLand){
     const screens=bounds?.screens?.map(r=>r.map((v,i)=>clamp(v/dpi,0,i%2?h:w)));
     areas=(screens||[]).filter(([l,t,r,d])=>r-l>=180&&d-t>=140);
     if(!areas.length)areas=[[0,0,w,h]];
-    const [l,t,r,d]=areas[0];
     const minSide=Math.min(...areas.map(([x,y,u,v])=>Math.min(u-x,v-y)));
     scale=Math.min(minSide/152, Math.max(1.4,Math.min(3,devPx/dpi)));
     rad=39*scale;
     body.layout(areas,rad);
-    const x=clamp(((bounds?.origin[0]||0)+anchor.x)/dpi,l+8,Math.max(l+8,r-120));
-    const y=clamp(((bounds?.origin[1]||0)+anchor.y)/dpi,t+4,d-174);
+    trail.clear();
+    const origin=bounds?.origin||[0,0];
+    placeDock((origin[0]+anchor.x+(dockOffset?.[0]||0))/dpi,
+              (origin[1]+anchor.y+(dockOffset?.[1]||0))/dpi);
+    pod.style.width=pod.style.height=scale*54+'px';
+    canvas.style.width=canvas.style.height=scale*80+'px';
+    menu.style.maxHeight=(minSide-12)+'px';
+  }
+  function placeDock(px,py){
+    // Stay on the nearest usable edge while crossing gaps between monitors.
+    let nearest=areas[0],distance=Infinity;
+    for(const rect of areas){
+      const [l,t,r,d]=rect;
+      const delta=(clamp(px,l,r)-px)**2+(clamp(py,t,d)-py)**2;
+      if(delta<distance){nearest=rect;distance=delta;}
+    }
+    const [l,t,r,d]=nearest;
+    const x=hudX=clamp(px,l+8,r-120);
+    const y=hudY=clamp(py,t+4,Math.max(t+4,d-174));
+    if(dockOffset){
+      const dpi=devicePixelRatio||1,origin=bounds?.origin||[0,0];
+      dockOffset=[x*dpi-origin[0]-anchor.x,y*dpi-origin[1]-anchor.y];
+    }
     const row=document.body.style;
     row.setProperty('--ox',x+'px');row.setProperty('--oy',y+'px');
     const diaryW=Math.min(r-l-16,Math.max(260,Math.min(view.clientWidth,r-x-10)));
@@ -61,10 +90,38 @@ function createOrbitFlight(art,onLand){
     row.setProperty('--olist',Math.max(70,(y-t>200?y-t:d-y-64)-16)+'px');
     diaryEl.classList.toggle('orbit-down',y-t<=200);
     dock.style.left=x+'px';dock.style.top=(y+Math.min(68,diaryBox.offsetHeight+8))+'px';
-    pod.style.width=pod.style.height=scale*54+'px';
-    canvas.style.width=canvas.style.height=scale*80+'px';
-    menu.style.maxHeight=(minSide-12)+'px';
   }
+  // The native window spans the monitors. Drag the HUD within that space
+  // and hand the displacement back to the regular window on landing.
+  window.addEventListener('pointerdown',e=>{
+    if(!flying||ending||e.button!==0)return;
+    pointer(e.clientX,e.clientY);
+    skipClick=false;
+    if(e.target.closest('#orbitPod,.audio-volume,input,textarea,select,[contenteditable]'))return;
+    if(e.target.scrollHeight>e.target.clientHeight&&e.offsetX>=e.target.clientWidth)return;
+    hudPress={id:e.pointerId,x:e.clientX,y:e.clientY,left:hudX,top:hudY};
+  },true);
+  window.addEventListener('dragstart',e=>{if(hudPress)e.preventDefault();},true);
+  window.addEventListener('pointermove',e=>{
+    if(!flying)return;
+    pointer(e.clientX,e.clientY);
+    if(hudPress?.id!==e.pointerId||!(e.buttons&1))return;
+    const dx=e.clientX-hudPress.x,dy=e.clientY-hudPress.y;
+    if(!skipClick){
+      if(Math.hypot(dx,dy)<=4)return;
+      skipClick=true;
+      stage.setPointerCapture(e.pointerId);
+      close();setDiaryOpen(false);setSettingsOpen(false);
+    }
+    dockOffset??=[0,0];
+    placeDock(hudPress.left+dx,hudPress.top+dy);
+  },true);
+  for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{hudPress=null;},true);
+  // A button losing focus during the next press must not cancel that drag.
+  window.addEventListener('blur',()=>{hudPress=null;drag=null;});
+  window.addEventListener('click',e=>{
+    if(flying&&skipClick&&e.detail){skipClick=false;e.stopImmediatePropagation();e.preventDefault();}
+  },true);
   async function syncBounds(){
     if(!TAURI||changing||ending)return;
     const rev=revision;
@@ -76,6 +133,7 @@ function createOrbitFlight(art,onLand){
   }
   async function begin(rate=1){
     if(flying)return;
+    cursor=hudPress=dockOffset=null;following=skipClick=false;
     body.rate=rate;
     const r=diaryBox.getBoundingClientRect(),dpi=devicePixelRatio||1;
     anchor={x:r.left*dpi,y:r.top*dpi};
@@ -109,7 +167,7 @@ function createOrbitFlight(art,onLand){
       await pod.animate([{scale:'1',opacity:1},{scale:'.2',opacity:0}],{duration:360,easing:'ease-in'}).finished.catch(()=>{});
     }
     if(TAURI){
-      try{await invoke('orbit_end');}
+      try{await invoke('orbit_end',{offset:abort?null:dockOffset});}
       catch{
         // Keep a usable return control even if the OS refused a resize.
         ending=false;changing=false;stage.hidden=false;
@@ -118,6 +176,7 @@ function createOrbitFlight(art,onLand){
       }
     }
     setDiaryOpen(false);setSettingsOpen(false);
+    trail.clear();hudPress=null;following=false;
     stage.hidden=true;flying=false;bounds=null;
     diaryEl.classList.remove('orbit-down');
     document.body.classList.remove('orbiting','orbit-web');
@@ -126,6 +185,11 @@ function createOrbitFlight(art,onLand){
     fit();requestAnimationFrame(()=>fit());
   }
   function close(){menu.hidden=true;menu.replaceChildren();}
+  function toggleTracking(){
+    following=!following;
+    if(following)act('track');
+    else {close();body.fire('drift');line('free');nextAction=time+7;}
+  }
   function act(mode){
     close();radio=null;
     if(reduce()&&mode==='loop')mode='right';
@@ -178,8 +242,9 @@ function createOrbitFlight(art,onLand){
   }
   function actions(){
     open();
-    for(const [id,label] of [['left','左转'],['right','右转'],['boost','喷射'],['brake','制动'],['loop','打个转']])
+    for(const [id,label] of [['left','左转'],['right','右转'],['boost','喷射'],['brake','制动'],['super','超级喷射'],['reverse','超级倒车'],['loop','打个转']])
       if(!(reduce()&&id==='loop'))button(label,()=>act(id));
+    button(following?'取消追踪':'鼠标追踪',toggleTracking);
     button('拍张照',snap);button('无线电',contacts);
     if(bounds?.count>1)button(across?'仅本屏':'跨屏飞行',async()=>{
       if(changing)return;
@@ -210,17 +275,18 @@ function createOrbitFlight(art,onLand){
       else if(book.top-h>t+6)y=book.top-h-6;
     }
     el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
-    el.style.setProperty('--point',clamp(body.y-y,12,h-12)+'px');
+
   }
   function draw(){
     g.imageSmoothingEnabled=false;g.clearRect(0,0,80,80);
     g.save();g.translate(40,40);g.rotate(body.angle);
-    const hot=['boost','loop','left','right'].includes(body.mode);
+    const reverse=body.mode==='reverse'||body.mode==='brake';
+    const hot=body.mode!=='drift'&&(body.mode!=='track'||Math.hypot(body.vx,body.vy)>55);
     const n=reduce()?0:Math.floor(time*15)%4;
-    if(hot||body.mode==='brake'){
-      if(body.mode==='brake')g.rotate(Math.PI);
+    if(hot){
+      if(reverse)g.rotate(Math.PI);
       orbitExhaust(g,0,25,n);
-      if(body.mode==='brake')g.rotate(Math.PI);
+      if(reverse)g.rotate(Math.PI);
       if(body.mode==='left'||body.mode==='right'||body.mode==='loop'){
         const side=body.mode==='left'?1:-1;
         g.fillStyle='#6fd7e5';g.fillRect(side*16,-7,side*(6+n),4);
@@ -242,27 +308,29 @@ function createOrbitFlight(art,onLand){
   function frame(dt){
     if(stage.hidden||ending)return;
     layout();
-    const held=drag||!menu.hidden||diaryOn||!setPop.hidden||performance.now()<hoverUntil;
+    const held=drag||!menu.hidden||diaryOn||!setPop.hidden;
     if(!held&&dt>0){
       time+=dt;
-      const impact=body.step(dt*(reduce()?.38:1));
+      const x=body.x,y=body.y;
+      if(following&&body.mode==='drift')body.fire('track');
+      if(following&&body.mode==='track')body.left=5;
+      const impact=body.step(dt*(reduce()?.38:1),cursor);
+      if(reduce())trail.clear();else trail.update(dt,body,scale,x,y);
       if(alarm&&body.mode!=='loop'){alarm=false;if(!radio)line('fixed');}
       if(impact>42&&time>cool){
         cool=time+1;orbitSound('bump');
         if(time>sayEnd&&!radio&&Math.random()<.48)line('bump');
       }
       if(radio&&time>=radio.next)nextLine();
-      if(!radio&&time>nextAction&&time>sayEnd){
-        if(Math.random()<.38){
+      if(!following&&!radio&&time>nextAction&&time>sayEnd&&body.mode==='drift'){
+        if(Math.random()<.18){
           line('drift');nextAction=time+8;
-        }else act(pick(['boost','boost','left','right','right','left','loop','brake']));
+        }else act(pick(['boost','boost','left','right','loop','brake','super','reverse',...(cursor?['track']:[])]));
       }else if(!radio&&time>nextSay)line('drift');
       if(time>sayEnd)bubble.hidden=true;
     }
     draw();
   }
-  pod.onpointerenter=()=>{hoverUntil=performance.now()+680;};
-  pod.onpointerleave=()=>{hoverUntil=0;};
   pod.onpointerdown=e=>{
     if(e.button!==0||ending)return;
     pod.setPointerCapture(e.pointerId);
@@ -272,6 +340,7 @@ function createOrbitFlight(art,onLand){
     if(drag?.id!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.moved&&Math.hypot(dx,dy)<5)return;
+    if(!drag.moved)trail.clear();
     drag.moved=true;close();body.fire('drift');alarm=false;
     body.move(e.clientX+drag.dx,e.clientY+drag.dy);
     const k=1000/Math.max(8,e.timeStamp-drag.t);
@@ -288,7 +357,7 @@ function createOrbitFlight(art,onLand){
   pod.onlostpointercapture=pod.onpointercancel=()=>{drag=null;};
   pod.onclick=e=>{if(!e.detail)menu.hidden?actions():close();};
   $('[data-recall]').onclick=()=>{
-    close();radio=null;drag=null;alarm=false;body.recall();orbitSound('home');line('recall');draw();
+    close();radio=null;drag=null;alarm=false;following=false;trail.clear();body.recall();orbitSound('home');line('recall');draw();
   };
   $('[data-land]').onclick=()=>finish();
   window.addEventListener('keydown',e=>{
@@ -313,5 +382,5 @@ function createOrbitFlight(art,onLand){
   fitWindow=function(){if(!flying)return oldFit.apply(this,arguments);};
   const oldDrag=dragWindow;
   dragWindow=function(){if(!flying)return oldDrag.apply(this,arguments);};
-  return {begin,finish,frame,body,get active(){return flying;},get areas(){return areas;}};
+  return {begin,finish,frame,body,pointer,get active(){return flying;},get areas(){return areas;}};
 }

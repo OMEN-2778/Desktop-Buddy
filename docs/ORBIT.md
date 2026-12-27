@@ -9,6 +9,13 @@
 3. 失重后原处保留日记和归位、返航。指向日记打开齿轮。点舱体可转向、喷射、制动、绕圈、拍照、找亲友通话。可直接拖动和抛出，连屏时可以选择跨屏飞行。设置中的导入、重生、房间编辑与教程需要先返航。
 4. 返航落在航天中心，点小人可回机场。飞行过程中存档会保留飞行记录，再打开时安全停在地面。网页仅在浏览器视口模拟飞行，不能越过浏览器去别的软件上层。
 
+## 2026-12-27 飞行和拖窗调整
+
+- 普通喷射 2.2 秒，超级喷射 3.2 秒，超级倒车 2.6 秒。持续推力碰壁时同步反射，倒车和制动从反向喷口排气。待机偶尔自主追踪鼠标 5 秒。点火箭选「鼠标追踪」持续跟随，临时做完其他动作后恢复，点「取消追踪」、归位或返航结束。悬停不暂停。
+- 聊天复用 makeNpcPill 和 roundClip。trail.js 循环复用最多 72 个小画布，按时间和飞行距离发射烟团与火星。烟雾不拦截鼠标，减少动效时隐藏，归位、拖动飞船和改变显示器布局都会清空。
+- 桌面版所有地图共用超过 4 CSS 像素的拖窗判定。季节地图、农田、剧情和机会卡在桌面上等单击确认。保留救援长按、输入、音量、滚动条、装修、画笔和小游戏的专用操作。
+- 太空中拖界面移动日记、归位、返航这一组控件，拖火箭仍可抛出。全屏透明窗口保持覆盖工作区，返航时 orbit_end 仅应用控件位移，未拖动时恢复原位。空白桌面仍可点穿。
+
 ## Windows 单机综合测试
 
 `--pc-test` 含雪松镇与航天中心、亲友自定义、市集、平板、装修和完整游戏。使用独立的 `com.desktopbuddy.pctest` 配置与存档目录。没有网页调试面板、作弊选项和自动更新。新旧测试版之间通过导出和导入副本迁移，避免共用存档文件。不要用此配置打正式版。
@@ -19,6 +26,8 @@
 PYTHONPATH=tools python3 tools/make_demo.py
 PYTHONPATH=tools python3 tools/make_season_game_test.py --pc-test
 BUDDY_MINIFY=1 npm --prefix desktop run web
+node tools/check_window_drag.js
+node tools/check_orbit_physics.js
 node tools/check_orbit.js desktop/dist/index.html
 (cd desktop && npm run tauri -- build --no-bundle --config src-tauri/tauri.pc-test.conf.json)
 ```

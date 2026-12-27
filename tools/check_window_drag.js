@@ -90,7 +90,7 @@ function harness() {
   assert.equal(h.calls.filter(c => c.name === 'start_drag').length, 3, 'Cannot drag again after interruption');
   {
     const u = harness(), on = id => ({ closest: s => s.includes(id) ? {} : null, scrollHeight: 0, clientHeight: 0 });
-    const fire = (n, e) => u.events.get('document:' + n).forEach(fn => fn(e));
+    const fire = (n, e) => { u.events.get(n)?.(e); u.events.get('document:' + n)?.forEach(fn => fn(e)); };
     const ev = (target, x) => ({ button: 0, buttons: 1, pointerType: 'mouse', target, clientX: x, clientY: 0, stopPropagation() { ev.eaten = true; }, preventDefault() {} });
     fire('pointerdown', ev(on('#settings'), 0)); fire('pointermove', ev(on('#settings'), 3));
     assert.ok(!u.calls.some(c => c.name === 'start_drag'), 'A small wobble started a drag');

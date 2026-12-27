@@ -1660,7 +1660,7 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
   };
   // Staging owns pointer input until the current cue finishes.
   view.parentElement.addEventListener(
-    "pointerdown",
+    window.seasonMapTest?.pickEvent || "pointerdown",
     (e) => {
       if (active && e.target === view) {
         e.stopImmediatePropagation();

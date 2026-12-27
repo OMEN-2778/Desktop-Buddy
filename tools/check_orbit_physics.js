@@ -18,7 +18,20 @@ function check(rects){
 }
 let seed=1234;
 const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-const modes=['boost','left','right','drift','loop','brake'];
+const modes=['super','reverse','track','boost','left','right','drift','loop','brake'];
+b.layout(layouts[0],r);
+for(const [mode,duration] of [['boost',2.2],['super',3.2],['reverse',2.6]]){
+  b.recall();b.vx=b.vy=b.angle=0;b.fire(mode);
+  for(let i=0;i<30;i++)b.step(1/60);
+  assert(mode==='reverse'?b.vy>0:b.vy<0);
+  for(let i=30;i<duration*60-1;i++)b.step(1/60);
+  assert.equal(b.mode,mode);
+  b.step(.04);assert.equal(b.mode,'drift');
+}
+b.recall();b.fire('track');
+for(let i=0;i<230;i++)b.step(1/60,{x:1030,y:210});
+const gap=Math.hypot(b.x-1030,b.y-210);
+assert(gap>=r&&gap<r+24,'follow without covering the cursor');
 let hits=0;
 for(const rects of layouts){
   b.layout(rects,r);check(rects);
@@ -27,7 +40,7 @@ for(const rects of layouts){
     if(i%300===0)b.rate=[.55,1,1.6][Math.floor(i/300)%3];
     if(i%135===0)b.fire(modes[(random()*modes.length)|0]);
     if(i%873===0)b.move(random()*4600-1800,random()*3000-1500);
-    if(b.step(i%97===0?2:random()*.052)>0)hits++;
+    if(b.step(i%97===0?2:random()*.052,{x:840+960*Math.cos(i/60),y:250+500*Math.sin(i/90)})>0)hits++;
     check(rects);
   }
   b.move(NaN,Infinity);check(rects);

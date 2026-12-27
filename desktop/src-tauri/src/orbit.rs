@@ -64,10 +64,20 @@ fn resize(
 }
 
 #[tauri::command]
-pub fn orbit_end(window: WebviewWindow) -> Result<(), String> {
+pub fn orbit_end(window: WebviewWindow, offset: Option<[f64; 2]>) -> Result<(), String> {
     let mut dock = DOCK.lock().map_err(|e| e.to_string())?;
     if let Some(d) = dock.as_ref() {
-        resize(&window, d.pos, d.size)?;
+        // The HUD moved inside a stationary spanning webview. Apply only
+        // that physical-pixel displacement to the saved normal window.
+        let mut pos = d.pos;
+        if let Some([dx, dy]) = offset {
+            pos.x = pos.x.saturating_add(dx.round() as i32);
+            pos.y = pos.y.saturating_add(dy.round() as i32);
+        }
+        resize(&window, pos, d.size)?;
+        if offset.is_some() {
+            super::place_back(&window, pos.x, pos.y);
+        }
         if let Ok(screens) = window.available_monitors() {
             if !screens.iter().any(|m| area(m) == d.home) {
                 super::place_centred(&window);

@@ -248,7 +248,7 @@ const springFarm=(()=>{
    har={id:'sf:harvest:'+i,label:'收获',icon:'basket',off:ripe(b)?'':'还没熟'};
   farmRing(name,done?[har,hAll,look,lv,wAll,wat]:[har,look,wat],i);
  }
- view.parentElement.addEventListener('pointerdown',e=>{
+ view.parentElement.addEventListener(seasonMapTest.pickEvent,e=>{
   if(e.target!==view||!inSpring()||storyLocked())return;const c=C(),s=c.state;
   if(s.door||wiping||cardHolds()||sim.mode==='down')return;
   const projection=seasonMapTest.viewport(c),p=projection.point(e);

@@ -27,7 +27,7 @@ def orbit_sources(root, page):
   }
 ''' + tick)
     script += '\n'.join((path / (name+'.js')).read_text() for name in
-                        ('physics', 'sound', 'voices', 'outfit', 'flight', 'center'))
+                        ('physics', 'sound', 'voices', 'outfit', 'trail', 'flight', 'center'))
     # Reuse the game's audio context and its existing mute, focus and gain controls.
     hook = 'return {setVolume,setEnabled,resetEmotion,'
     assert page.count(hook) == 1
