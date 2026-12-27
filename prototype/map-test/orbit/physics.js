@@ -5,7 +5,7 @@ function createOrbitBody(){
   const clampTo=(a,x,b)=>Math.max(a,Math.min(b,x));
   const covers=(r,x,y)=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3];
   const fits=(x,y)=>safe.some(r=>covers(r,x,y));
-  const b={x:0,y:0,vx:0,vy:0,angle:0,omega:0,mode:'drift',left:0};
+  const b={rate:1,x:0,y:0,vx:0,vy:0,angle:0,omega:0,mode:'drift',left:0};
   function move(x,y){
     if(!Number.isFinite(x+y)){recall();return;}
     let best=Infinity;
@@ -53,7 +53,7 @@ function createOrbitBody(){
       const factor=Math.min(1,440/Math.hypot(b.vx,b.vy))*Math.exp(-dt*(loop?0:.065));
       b.vx*=factor;b.vy*=factor;
       for(const k of ['x','y']){
-        const v='v'+k,delta=b[v]*dt;
+        const v='v'+k,delta=b[v]*dt*b.rate;
         if(fits(b.x+(k==='x'?delta:0),b.y+(k==='y'?delta:0)))b[k]+=delta;
         else{
           impact=Math.max(impact,Math.abs(b[v]));

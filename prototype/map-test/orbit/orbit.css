@@ -44,3 +44,23 @@ body.orbiting #moodrow:has(#diary.listing) #settings { z-index:16; }
    immediately release the desktop and the capsule beneath their text. */
 body.orbiting :is(#diaryPop,#setPop):not(.on),
 body.orbiting :is(#diaryPop,#setPop):not(.on) * { pointer-events:none!important; }
+
+#orbitOutfit { position:absolute; z-index:20; container-type:inline-size; background:#11355b81; }
+#orbitOutfit[hidden] { display:none; }
+#orbitOutfit section { box-sizing:border-box; position:absolute; inset:1.7cqw 6cqw; padding:2.5cqw; display:grid; grid-template-columns:30cqw 1fr; gap:3cqw;
+  align-items:stretch; background:#f5fdff; color:#193b70; border:.7cqw solid #21487a; box-shadow:inset 0 -.65cqw #bbdffe,0 .8cqw #18305db0;
+  font:600 3.35cqw/1.1 var(--font); }
+#orbitOutfit .orbit-sample { background:#113365; color:white; text-align:center; }
+#orbitOutfit canvas { width:30cqw; height:30cqw; display:block; image-rendering:pixelated; }
+#orbitOutfit .orbit-options { display:grid; grid-template-rows:4cqw 6.4cqw 4.5cqw 7cqw 8.5cqw; gap:1cqw; }
+#orbitOutfit .orbit-options > div { display:flex; gap:1.2cqw; }
+#orbitOutfit strong { align-self:end; }
+#orbitOutfit button { cursor:pointer; flex:1; padding:0; margin:0; min-width:0; min-height:0; border-radius:0; border:.5cqw solid #83a9ce; box-shadow:inset 0 -.6cqw #c2ddf7;
+  background:#e8f5ff; color:inherit; font:inherit; }
+#orbitOutfit button:is(:hover,:focus-visible){ outline:.45cqw solid #32b4ed; outline-offset:.2cqw; }
+#orbitOutfit [data-paints] button { border-color:#143e7752; background:linear-gradient(var(--lite) 26%,var(--base) 26%); box-shadow:none; }
+#orbitOutfit [data-paints] [aria-pressed=true] { border-color:#12345e; }
+#orbitOutfit [data-paints] [aria-pressed=true]::after { content:""; display:inline-block; width:2.6cqw; height:1.3cqw; border:solid white; border-width:0 0 .7cqw .7cqw; transform:translateY(-.6cqw) rotate(-45deg); filter:drop-shadow(0 .4cqw #1d467c); }
+#orbitOutfit [data-rates] [aria-pressed=true],#orbitOutfit [data-start] { color:white; background:#216fe2; border-color:#154a90; box-shadow:inset 0 -.65cqw #1854ad; }
+#orbitOutfit .orbit-confirm { padding-top:.7cqw; }
+#orbitOutfit [data-start] { flex:1.6; }

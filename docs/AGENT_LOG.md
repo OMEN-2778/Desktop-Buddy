@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-27 · Codex · 航天中心涂装与飞行暂停
+- 测控楼正面、昼夜海湾和火箭重画。乘火箭先选六套涂装与三档速度，确认后随存档保留。见 docs/ORBIT.md。
+- 飞行使用独立帧循环，暂停主世界，落地不追时。未改雪松镇、平板与正式发布入口。
+- 内测压缩页六项需求和时间、四档缩放、返航存读、模拟跨屏与 12 万步碰撞检查通过。Windows 交叉构建，实体多屏和混合 DPI 仍需实机验证。
+
 ## 2026-12-27 · Codex · 雪松镇四季曲谱
 - 试听站 /music/#cedar 新增《邮船靠岸以前》四个分轨编辑器，主旋律分段换音色，支持原曲对听、独立草稿及 JSON 往返。
 - 原谱转工程与修改稿回渲见 AUDIO_LIBRARY/tools/cedar_editor.py 和试听站 CREDITS.md。未替换游戏音乐或改动雪松镇玩法。

@@ -24,6 +24,7 @@ for(const rects of layouts){
   b.layout(rects,r);check(rects);
   b.recall();
   for(let i=0;i<20000;i++){
+    if(i%300===0)b.rate=[.55,1,1.6][Math.floor(i/300)%3];
     if(i%135===0)b.fire(modes[(random()*modes.length)|0]);
     if(i%873===0)b.move(random()*4600-1800,random()*3000-1500);
     if(b.step(i%97===0?2:random()*.052)>0)hits++;
@@ -32,6 +33,14 @@ for(const rects of layouts){
   b.move(NaN,Infinity);check(rects);
 }
 assert(hits>50);
+const travel=[.55,1,1.6].map(rate=>{
+  b.layout(layouts[0],r);b.recall();b.rate=rate;
+  const from=b.x;
+  b.step(.1);
+  return b.x-from;
+});
+assert(travel[0]<travel[1]&&travel[1]<travel[2]);
+b.rate=1;
 b.layout(layouts[1],r);b.move(100,260);b.vx=-330;b.vy=0;
 for(let i=0;i<55;i++)b.step(.016);
 assert(b.x<0,'must cross a shared edge into the left display');

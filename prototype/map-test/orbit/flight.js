@@ -43,7 +43,7 @@ function createOrbitFlight(art,onLand){
     const [l,t,r,d]=areas[0];
     const minSide=Math.min(...areas.map(([x,y,u,v])=>Math.min(u-x,v-y)));
     scale=Math.min(minSide/152, Math.max(1.4,Math.min(3,devPx/dpi)));
-    rad=34*scale;
+    rad=39*scale;
     body.layout(areas,rad);
     const x=clamp(((bounds?.origin[0]||0)+anchor.x)/dpi,l+8,Math.max(l+8,r-120));
     const y=clamp(((bounds?.origin[1]||0)+anchor.y)/dpi,t+4,d-174);
@@ -74,8 +74,9 @@ function createOrbitFlight(art,onLand){
       if(rev===revision){bounds=area;layout();}
     }finally{if(rev===revision)changing=false;}
   }
-  async function begin(){
+  async function begin(rate=1){
     if(flying)return;
+    body.rate=rate;
     const r=diaryBox.getBoundingClientRect(),dpi=devicePixelRatio||1;
     anchor={x:r.left*dpi,y:r.top*dpi};
     flying=true;ending=false;changing=false;geometry='';revision++;
@@ -218,9 +219,7 @@ function createOrbitFlight(art,onLand){
     const n=reduce()?0:Math.floor(time*15)%4;
     if(hot||body.mode==='brake'){
       if(body.mode==='brake')g.rotate(Math.PI);
-      for(const [y,w,h,c] of [[23,6,10+n,'#ed6240'],[24,4,11+n,'#ffb23d'],[24,2,8+n,'#fffbdf']]){
-        g.fillStyle=c;g.fillRect(-w,y,2*w,h-4);g.fillRect(-w/2,y+4,w,h-2);
-      }
+      orbitExhaust(g,0,25,n);
       if(body.mode==='brake')g.rotate(Math.PI);
       if(body.mode==='left'||body.mode==='right'||body.mode==='loop'){
         const side=body.mode==='left'?1:-1;
@@ -230,7 +229,7 @@ function createOrbitFlight(art,onLand){
     }
     g.drawImage(art.pod,-23,-26);
     g.beginPath();g.arc(-1,-1,11.5,0,Math.PI*2);g.clip();
-    g.drawImage(dollCanvas({look:body.vx<0?-1:1,expr:alarm?'surprise':time%4<.14?'blink':'happy',bob:0,sway:0,wave:null},'sit'),-11,-12+n%2);
+    g.drawImage(dollCanvas({look:body.vx<0?-1:1,expr:alarm?'surprise':time%4<.14?'blink':'happy',bob:0,sway:0,wave:null},'sit'),-10,-12+n%2);
     g.fillStyle='#dcffffa3';g.fillRect(-9,-8,2,5);g.fillRect(-7,-9,4,1);
     g.restore();
     if(alarm&&Math.floor(time*5)%2){

@@ -8,10 +8,11 @@ window.orbitPort=(()=>{
   const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);};
   const hero={x:72,tx:null,then:null,facing:1};
   const state={phase:'idle',t:0,clock:0,hover:'',last:0,hit:0};
+  const outfit=createOrbitOutfit(art,board,()=>phase('idle'));
   const flight=createOrbitFlight(art,land);
   const night=()=>nightness(hour());
   let loaded=false;
-  ready.then(()=>loaded=true);
+  ready.then(()=>{loaded=true;if(active())outfit.reset();});
   function phase(p){state.phase=p;state.t=0;}
   function walkTo(x,then=null){
     hero.tx=Math.max(12,Math.min(330,Math.round(x)));hero.then=then;
@@ -24,7 +25,7 @@ window.orbitPort=(()=>{
   }
   function enter(){
     seasonMapTest.root.querySelector('.airport-controls').hidden=true;
-    closeRing();seasonMapTest.people.cancel();life.npcs=[];clearNpcPills();
+    outfit.reset();closeRing();seasonMapTest.people.cancel();life.npcs=[];clearNpcPills();
     sim.mode='idle';sim.act=null;sim.idleUntil=Infinity;
     hero.x=72;hero.tx=hero.then=null;hero.facing=1;
     state.last=0;state.clock=0;state.hover='';phase('idle');
@@ -38,7 +39,8 @@ window.orbitPort=(()=>{
     phase('land');hero.x=244;if(!speed)state.t=2.6;
   }
   function board(){
-    if(!loaded||!active()||state.phase!=='idle')return;
+    if(!loaded||!active()||state.phase!=='outfit')return;
+    phase('idle');
     closeRing();
     walkTo(244,()=>{phase('lift');orbitSound('board');speak(orbitLine('board'),true);});
   }
@@ -51,7 +53,7 @@ window.orbitPort=(()=>{
       if(state.t>=3){phase('launch');orbitSound('ignite');}
       else if(Math.floor(state.t)>Math.floor(t))orbitSound('count');
     }
-    if(p==='launch'&&state.t>2.9){phase('orbit');flight.begin();}
+    if(p==='launch'&&state.t>2.9){phase('orbit');flight.begin(outfit.rate);}
     if(p==='land'){
       if(t<1.55&&state.t>=1.55)orbitSound('land');
       if(state.t>=2.6){
@@ -87,11 +89,26 @@ window.orbitPort=(()=>{
     const y=Math.round(7-49*rise**2-(landing?72*Math.max(0,1.55-t)**2:0));
     ctx.drawImage(art.day,0,0);
     if(f>0){ctx.globalAlpha=f;ctx.drawImage(art.night,0,0);ctx.globalAlpha=1;}
+    // Keep passing clouds behind the aerials and service mast.
+    ctx.save();ctx.beginPath();
+    for(const [x,y,w,h] of [[0,0,196,26],[0,26,7,18],[10,26,76,18],[90,26,106,18],[226,0,116,44]])
+      ctx.rect(x,y,w,h);
+    ctx.clip();
     for(let i=0;i<3;i++){
       ctx.globalAlpha=(1-.87*f)*.86;
       ctx.drawImage(art.cloud,Math.floor((131+i*145+k*(2+i))%405)-60,13+i*8);
     }
-    ctx.globalAlpha=1;
+    ctx.restore();
+    // Two slow offshore turbines sit in the gap between the buildings.
+    for(const [x,y,r] of [[127,66,10],[174,61,14]]){
+      const c=f>.5?'#849cdd':'#f4ffff';
+      rect(x,y,1,78-y,c);rect(x+1,y,1,78-y,'#548fca');
+      for(let j=0;j<3;j++){
+        const a=(reduceMotionUI?0:k*.85)+x+j*Math.PI*2/3;
+        for(let v=1;v<r;v++)rect(x+Math.cos(a)*v,y+Math.sin(a)*v,v<r*.65?2:1,1,c);
+      }
+      rect(x-1,y-1,3,3,'#4593da');rect(x,y,1,1,'#fff');
+    }
     for(let i=0;i<7;i++)rect(125+((k*5+i*13)%47),80+i%4*2,4,1,'#fffbd690');
     const sweep=reduceMotionUI?0:Math.round(3*Math.sin(k*.75));
     ctx.drawImage(art.dish,0,0,46,29,21+sweep,14,46,29);
@@ -115,7 +132,7 @@ window.orbitPort=(()=>{
       rect(217,ay,2+9*arm,1,'#fff8ed');
     }
     if(launch||landing){
-      for(const dx of [7,23,38]){
+      for(const dx of [6,23,39]){
         const h=11+Math.round(7*Math.sin(k*42))+Math.floor(7*rise);
         rect(223+dx-4,y+95,9,h,'#fe7435');
         rect(223+dx-2,y+95,5,h+3,'#ffda65');
@@ -151,10 +168,11 @@ window.orbitPort=(()=>{
     }
     {
       // A little windsock at the edge of the pad.
-      rect(331,19,1,58,'#48486b');rect(330,18,3,2,'#fff2c7');
+      rect(331,19,1,79,'#48486b');rect(330,18,3,2,'#fff2c7');
       for(let i=0;i<5;i++)rect(327-i*4,22+i*.55+Math.sin(k*3-i),4,7-i,i%2?'#fff5d8':'#d85b3f');
     }
     if(p==='track')paintRadar();
+    if(p==='outfit')outfit.preview(k);
     if(launch&&rise>1){
       // Climb through two cloud banks before stage separation.
       for(let i=0;i<12;i++){
@@ -223,7 +241,7 @@ window.orbitPort=(()=>{
     if(key==='orbit:board'){openBoard();return;}
     if(key==='orbit:go'&&sim.place==='airport_test'){throughDoor(id);return;}
     if(!active()||state.phase!=='idle')return;
-    if(key==='orbit:launch')board();
+    if(key==='orbit:launch'){phase('outfit');outfit.open();}
     if(key==='orbit:radar')walkTo(60,()=>{
       phase('track');state.hit=0;state.miss=0;state.wait=.3;orbitSound('radar');
     });
@@ -273,6 +291,7 @@ window.orbitPort=(()=>{
     else walkTo(x);
   },true);
   window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&active()&&state.phase==='outfit')outfit.cancel();
     if(e.key==='Escape'&&active()&&['lift','count','track'].includes(state.phase))phase('idle');
   });
   OUT[id]={kind:'walk',img:{},feet:133,walk:[12,330],doorX:72};
@@ -283,11 +302,13 @@ window.orbitPort=(()=>{
   sceneHouseHeight=()=>active()?152:prevHeight();
   cardHolds=()=>active()||prevHold();
   arriveAt=function(dest){
+    outfit.hide();
     view.parentElement.querySelector('.orbit-print')?.remove();
     if(dest!==id)return prevEnter.apply(this,arguments);
     enter();speak(orbitLine('arrive'),true);
   };
   restore=function(save){
+    outfit.hide();
     if(flight.active)flight.finish(true);
     if(!save?.flags?.orbit)delete lifeFlags.orbit;
     const result=prevRestore.apply(this,arguments);
@@ -302,5 +323,5 @@ window.orbitPort=(()=>{
     c.fillStyle='#ffce69';c.fillRect(191+8*(Math.floor(realClock*2)%4),40,4,1);
     if(state.hover==='board')drawObjectHover(c,art.sign,166,21);
   }
-  return {ready,flight,state,hero,active,drawBoard,openBoard,isBoard:(x,y)=>target(x,y)==='board'};
+  return {ready,flight,state,hero,active,renderPort,drawBoard,openBoard,isBoard:(x,y)=>target(x,y)==='board'};
 })();
