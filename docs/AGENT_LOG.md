@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-27 · Codex · 雪松镇四季曲谱
+- 试听站 /music/#cedar 新增《邮船靠岸以前》四个分轨编辑器，主旋律分段换音色，支持原曲对听、独立草稿及 JSON 往返。
+- 原谱转工程与修改稿回渲见 AUDIO_LIBRARY/tools/cedar_editor.py 和试听站 CREDITS.md。未替换游戏音乐或改动雪松镇玩法。
+- 四版原谱事件逐条比对、音符编辑、试听、跨季校验、线下资源测试、冬季修改稿重渲及全站 89 首试听检查通过。
+
 ## 2026-12-27 · Codex · 航天中心与桌面飞行内测
 - 机场新增火箭航站牌、昼夜发射场、测控小游戏、升降与桌面太空舱。内测入口和构建方法见 docs/ORBIT.md。
 - 复用小人造型、日记设置、音效总线和关系数据，新增 114 条短句、37 组无线电与回访。设备跨屏偏好单独存，飞行中存档后在发射场恢复。

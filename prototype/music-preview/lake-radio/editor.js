@@ -56,6 +56,10 @@ function readProject(value) {
 }
 
 function save(label) {
+  if (byId('reference')?.checked) {
+    byId('reference').checked = false;
+    byId('backing').disabled = false;
+  }
   try {
     localStorage.setItem(draftKey, JSON.stringify(project()));
     message(`${label} · 已保存到此浏览器`);
@@ -353,8 +357,8 @@ async function wakeAudio() {
 }
 
 function loadAudio(type, key) {
-  const file = imported ? 'score-samples' : `${type}-${key}`;
-  const url = imported?.sampleUrl ?? `./lake-radio/${file}.mp3`;
+  const file = type === 'reference' ? 'reference' : imported ? 'score-samples' : `${type}-${key}`;
+  const url = type === 'reference' ? imported.referenceUrl : imported?.sampleUrl ?? `./lake-radio/${file}.mp3`;
   if (!audioCache.has(file)) {
     const data = fetch(url).then(response => {
       if (!response.ok) throw Error('音频载入失败');
@@ -369,7 +373,9 @@ function loadAudio(type, key) {
 }
 
 function playNote(buffer, note, when, duration, elapsed, bus, key) {
-  const region = imported?.sampleRegions?.[key];
+  const sections = imported?.sectionSamples?.[key];
+  const section = sections && Math.min(sections.length-1, Math.floor((note.start ?? head) * sections.length / endTick));
+  const region = sections?.[section] ?? imported?.sampleRegions?.[key];
   const choices = region?.pitches ?? score.samplePitches;
   const index = choices.reduce((nearest, pitch, i) =>
     Math.abs(note.pitch - pitch) < Math.abs(note.pitch - choices[nearest]) ? i : nearest, 0);
@@ -468,7 +474,7 @@ function queueScore(song) {
 }
 
 function scheduleSpan(song, from, until, at) {
-  if (imported) {
+  if (imported && !song.reference) {
     song.span = {from, until, at, cursor: from};
     song.scheduledUntil = at + (until - from) * secondsPerTick;
     queueScore(song);
@@ -477,7 +483,7 @@ function scheduleSpan(song, from, until, at) {
   const seconds = (until - from) * secondsPerTick;
   const backing = audio.createBufferSource();
   backing.buffer = song.backing;
-  backing.connect(song.backingBus);
+  backing.connect(song.reference ? song.bus : song.backingBus);
   backing.start(at, from * secondsPerTick, seconds);
   song.sources.add(backing);
   backing.onended = () => song.sources.delete(backing);
@@ -552,7 +558,8 @@ async function play() {
   message('正在载入试听音色…');
   try {
     await wakeAudio();
-    const [lead, backing] = imported
+    const reference = byId('reference')?.checked;
+    const [lead, backing] = reference ? [null, await loadAudio('reference', key)] : imported
       ? (imported.sampleUrl ? [await loadAudio('lead', key)] : [])
       : await Promise.all([loadAudio('lead', key), loadAudio('backing', key)]);
     if (request !== playRequest) return;
@@ -567,7 +574,7 @@ async function play() {
     audition?.stop();
     const at = audio.currentTime + .045;
     const song = {from, until, loop, loopStart, at, bus, backingBus, lead, backing,
-      notes: activeNotes(), version, sources: new Set()};
+      reference, notes: reference ? [] : activeNotes(), version, sources: new Set()};
     if (imported) song.parts = versions.map(key => ({key, notes: tracks[key]}));
     scheduleSpan(song, from, until, at);
     playback = song;
@@ -658,6 +665,10 @@ async function start() {
   byId('higher').onclick = () => { setRange(topPitch + 6); render(); };
   byId('lower').onclick = () => { setRange(topPitch - 6); render(); };
   byId('play').onclick = () => playback || loading ? pause() : void play();
+  if (byId('reference')) byId('reference').onchange = event => {
+    byId('backing').disabled = event.target.checked;
+    if (playback || loading) { pause(); void play(); }
+  };
   byId('backing').onchange = event => {
     if (playback) playback.backingBus.gain.setTargetAtTime(+event.target.checked, audio.currentTime, .025);
   };

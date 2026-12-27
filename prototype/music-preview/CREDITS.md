@@ -195,3 +195,15 @@ compose_rhythm_reference.py 原创旋律与和声；借鉴用户提供谱面的�
 独立试听版。原曲沿用项目自有旋律，四首新作《伞借你了》《上楼没带钥匙》《失重三分钟》《等字幕走完》为本次试听所写。游戏录音未替换。
 
 编曲工程为 `AUDIO_LIBRARY/tools/porch_sessions.py`。居家采用原谱的三处改音，码头读取《雾港归帆》及端午两首工程，茵菲谷读取四季、夜间和机场乐谱，栗尾市采用《过湖的电波》的两份编辑谱和维修摊主题。鼓组由振荡器与带通噪声合成。钢琴、吉他、管弦与打击乐器通过 FluidSynth 渲染自 S. Christian Collins 的 [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)（[录音使用许可](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt)），不分发音色库。试听文件为 44.1 kHz 双声道 MP3。
+
+## 雪松镇 · 邮船靠岸以前
+
+原谱和四季配器在 `AUDIO_LIBRARY/tools/compose_cedar.py`，由 FluidSynth 和 TimGM6mb 渲染。TimGM6mb © 2004 Tim Brechbill、2010 David Bolton，[音色来源](https://packages.debian.org/stable/timgm6mb-soundfont)，[GPL v2](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)。编辑试听使用分区音色，勾选「对听游戏原曲」播放游戏 MP3。
+
+四季工程使用独立的浏览器草稿，各 32 小节。导出的 JSON 包含全部声部。工程工具保留未改动音符的原始时值、力度及演奏偏移，重做时另存为新的 MP3。生成页面需安装原配乐脚本的依赖、pyFluidSynth 和 desktop 的 npm 依赖。
+
+```sh
+python3 AUDIO_LIBRARY/tools/cedar_editor.py
+python3 AUDIO_LIBRARY/tools/cedar_editor.py --edit winter.json --out /tmp/edited.mp3
+node tools/check_cedar_editor.js
+```
