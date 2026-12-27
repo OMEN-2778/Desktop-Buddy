@@ -1,5 +1,6 @@
 """Build the full game with the season-map adapters.
   default: test-only page desktop/dist/map-test/index.html (all season maps, cheats, own save keys).
+  --pc-test: standalone desktop test with Cedar and Orbit, no cheat or debug panel.
   --mobile: the same 茵菲谷 release injected into prototype/demo/mobile.html (手机版, owner 2026-11-03).
   --release: the formal desktop game with 茵菲谷, 草帽湾 and 栗尾市,
   no cheats or test panel, written over prototype/demo/index.html for
@@ -139,8 +140,12 @@ def furniture_masks():
     return dict(yard=yard,spring=collect(farmstead.cn_farmhouse_inside, 27), summer=collect(summer_isle.lodge_inside, 40, 28),
                 autumn=collect(autumn_city.detective_inside))
 
-RELEASE='--release' in sys.argv or '--mobile' in sys.argv
 MOBILE='--mobile' in sys.argv
+PC_TEST='--pc-test' in sys.argv
+if PC_TEST and (MOBILE or '--release' in sys.argv):
+    sys.exit('Use --pc-test on its own')
+RELEASE='--release' in sys.argv or MOBILE or PC_TEST
+CEDAR=not RELEASE or PC_TEST
 RELEASE_CHEATS='function installSeasonCheats(){return {flags:{},fillHero(){},fillPets(){},enforce(){}};}\n'
 def main():
     src=ROOT/('prototype/demo/mobile.html' if MOBILE else 'prototype/demo/index.html')   # --mobile: the 手机版 page gets 茵菲谷 too
@@ -159,7 +164,7 @@ def main():
         page = page.replace('/*__FREE_HOME__*/', workshop_src)
         home_assets=dict(catalogue(),icons=tool_icons())
         sys.path.insert(0,str(ROOT/'art/src/concept'))
-        if not RELEASE:
+        if CEDAR:
             import _cedar_home
             _cedar_home.extend(home_assets, SP.uri)
         import _town_goods
@@ -233,8 +238,8 @@ def main():
         people = ROOT / 'prototype/map-test/people'
         source += '\n' + '\n'.join((people / file).read_text() for file in ('stories.js', 'editor.js', 'paint.js', 'letters.js', 'days.js', 'court.js', 'more.js', 'threads.js', 'moments.js', 'love.js'))
         add_style('people-ui', (people / 'people.css').read_text())
-    if not RELEASE:
-        # Test-only destination. Keep the bitmaps and composition masters out of desktop and mobile.
+    if CEDAR:
+        # Test-only destination. Keep art and music out of formal builds.
         from base64 import b64encode
         from io import BytesIO
         from PIL import Image
@@ -258,11 +263,25 @@ def main():
         cue="if(place==='park')return festival"
         assert page.count(cue)==1
         page=page.replace(cue,"if(place==='winter_test')return 'BGM/cedar/'+season+'.mp3';"+cue)
-    if not MOBILE and (not RELEASE or '--orbit-test' in sys.argv):
+        # The normal asset revision only covers the base game and Liwei.
+        revision=hashlib.sha256()
+        for _,track in tracks:
+            revision.update(track.read_bytes())
+        page=re.sub(r'(const GAME_AUDIO_VERSION\s*=\s*")([^"]+)(")',
+                    lambda token:token[1]+token[2]+'-'+revision.hexdigest()[:8]+token[3],page,count=1)
+    if not MOBILE and (CEDAR or '--orbit-test' in sys.argv):
         from orbit_assets import orbit_sources
         page, orbit, css = orbit_sources(ROOT, page)
         source += '\n' + orbit
         add_style('orbit-ui', css)
+    if PC_TEST:
+        # The independent host has no updater. Avoid a misleading auto-update
+        # switch and polling a disabled bridge in a long-running offline session.
+        source += '''
+startUpdateChecks = () => {};
+const pcUpdateRow = SETTINGS.findIndex(row => row.label === '更新');
+if (pcUpdateRow >= 0) SETTINGS.splice(pcUpdateRow, 1);
+'''
     mark='(async function boot() {'
     assert page.count(mark)==1
     page=page.replace(mark,source+'\n'+mark)

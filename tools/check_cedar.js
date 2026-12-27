@@ -25,7 +25,11 @@ const {chromium}=require('playwright');
    airportTravel.enter();
   });
   await wait(()=>sim.place==='airport_test'&&!wiping);
-  await page.locator('[data-flight]').click();
+  // Use the actual board. The PC build hides the browser test panel.
+  await page.locator('#view').evaluate(view=>{
+   const r=view.getBoundingClientRect();
+   view.dispatchEvent(new MouseEvent('click',{clientX:r.left+r.width*75/342,clientY:r.top+r.height*35/118,bubbles:true}));
+  });
   await page.getByRole('menuitem',{name:'雪松镇'}).click();
   await wait(()=>sim.place==='winter_test'&&!wiping);
   await ev(()=>{speed=0;});

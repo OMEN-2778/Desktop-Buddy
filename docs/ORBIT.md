@@ -9,7 +9,23 @@
 3. 失重后原处保留日记和归位、返航。指向日记打开齿轮。点舱体可转向、喷射、制动、绕圈、拍照、找亲友通话。可直接拖动和抛出，连屏时可以选择跨屏飞行。设置中的导入、重生、房间编辑与教程需要先返航。
 4. 返航落在航天中心，点小人可回机场。飞行过程中存档会保留飞行记录，再打开时安全停在地面。网页仅在浏览器视口模拟飞行，不能越过浏览器去别的软件上层。
 
-## 独立构建与验证
+## Windows 单机综合测试
+
+`--pc-test` 含雪松镇与航天中心、亲友自定义、市集、平板、装修和完整游戏。使用独立的 `com.desktopbuddy.pctest` 配置与存档目录。没有网页调试面板、作弊选项和自动更新。新旧测试版之间通过导出和导入副本迁移，避免共用存档文件。不要用此配置打正式版。
+
+从干净工作树开始，保证 desktop/dist 中没有其他预览页。需先安装 desktop 的 npm 依赖及 Tauri 构建工具。下面示例在 Windows 上使用 Git Bash，二进制文件只作内测。
+
+```sh
+PYTHONPATH=tools python3 tools/make_demo.py
+PYTHONPATH=tools python3 tools/make_season_game_test.py --pc-test
+BUDDY_MINIFY=1 npm --prefix desktop run web
+node tools/check_orbit.js desktop/dist/index.html
+(cd desktop && npm run tauri -- build --no-bundle --config src-tauri/tauri.pc-test.conf.json)
+```
+
+用支持字节范围请求的本地 HTTP 服务托管 desktop/dist，再用该地址运行 `tools/check_cedar.js`、`tools/check_cedar_living.js`、`tools/check_town_market.js`、`tools/check_save_roundtrip.js`。音频验收使用 `node tools/check_game_audio.js http://127.0.0.1:8911/ --pc-test`，检查 36 首 BGM 和 161 个音效。GNU 版需把 WebView2Loader.dll 和 EXE 打包在同一文件夹。
+
+## 只含航天中心的独立构建与验证
 
 每次从干净的 make_demo 产物开始，在仓库根执行。不要提交生成的 HTML 或桌面二进制文件。网页内测用以下命令。
 

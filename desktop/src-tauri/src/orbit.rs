@@ -5,7 +5,10 @@ use std::sync::Mutex;
 use tauri::{Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 pub fn is_preview(app: &tauri::AppHandle) -> bool {
-    app.config().identifier == "com.desktopbuddy.orbitpreview"
+    matches!(
+        app.config().identifier.as_str(),
+        "com.desktopbuddy.orbitpreview" | "com.desktopbuddy.pctest"
+    )
 }
 
 type Rect = [i32; 4]; // left, top, right, bottom

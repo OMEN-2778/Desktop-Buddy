@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-27 · Codex · Windows 单机综合测试包
+- 新增 --pc-test 和 tauri.pc-test.conf.json，独立存档，关闭更新。合入 ee53740 的市集、平板和雪松镇改动，补齐雪松镇家饰、四季配乐、音效及音频缓存版本，保留航天中心。见 docs/ORBIT.md。
+- Chromium 测试通过四季航线中的雪松镇、小游戏、市场/送礼/装修、人物、商场、航天、197 项音频解码与存档往返。更新旧音频测试的设置项、雷声及 10 秒来电断言。
+- Win64 GNU 交叉编译，GitHub 下载仓独立分支 pc-test-cedar，回下载校验通过。未在 Windows 实机验证多屏、置顶和点击穿透，未发布正式版。
+
 ## 2026-12-27 · Codex · 雪松镇配乐第二版
 - 按用户上传的冬季稿重做四季 MP3，133 音逐个对齐，和声独立 72 音，编曲网站和离线包同步更新，使用独立 v2 草稿。
 - 已验四版时值、音高、音量、导入导出、分轨、四季切换、89 首试听。公开站只更换音乐相关文件，保留其他预览。

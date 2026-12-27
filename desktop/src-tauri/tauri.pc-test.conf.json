@@ -1,0 +1,5 @@
+{
+  "identifier": "com.desktopbuddy.pctest",
+  "productName": "Desktop Buddy PC Test",
+  "plugins": { "updater": { "endpoints": [] } }
+}
