@@ -5,6 +5,12 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-27 · Codex · 航天中心与桌面飞行内测
+- 机场新增火箭航站牌、昼夜发射场、测控小游戏、升降与桌面太空舱。内测入口和构建方法见 docs/ORBIT.md。
+- 复用小人造型、日记设置、音效总线和关系数据，新增 114 条短句、37 组无线电与回访。设备跨屏偏好单独存，飞行中存档后在发射场恢复。
+- Windows 独立标识内测构建，正式桌面、手机版和试玩版不开放。未改雪松镇、平板和物品代码。
+- 压缩页旅程与模拟桌面、12 万步物理、机场和雪松镇回归、正式页存档往返通过。仍需在 Windows / macOS 实机验证多屏、混合 DPI、置顶与点透。
+
 ## 2026-12-26 · Codex · 红莓旅店屋顶正投影
 - 重绘正面屋顶和三扇老虎窗，挪动烟囱及烟雾，积雪和窗灯沿用镇上的昼夜明暗。主屋、家具摆放与存档不变。
 - 重新生成网页内测预览和视频，日夜图与视频在 docs/design 下可直接查看。未发布桌面版，未做手机真机验证。

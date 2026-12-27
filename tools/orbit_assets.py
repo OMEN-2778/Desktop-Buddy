@@ -1,0 +1,24 @@
+"""Internal airport annex. --release --orbit-test also exercises the native desktop host."""
+import base64
+import io
+import json
+import sys
+
+
+def orbit_sources(root, page):
+    sys.path.insert(0, str(root / 'art/src/concept'))
+    import _orbit
+    path = root / 'prototype/map-test/orbit'
+    atlas = {}
+    for name, sprite in _orbit.build().items():
+        png = io.BytesIO()
+        sprite.to_image().save(png, 'PNG')
+        atlas[name] = 'data:image/png;base64,' + base64.b64encode(png.getvalue()).decode()
+    script = 'const ORBIT_ART=' + json.dumps(atlas) + ';\n'
+    script += '\n'.join((path / (name+'.js')).read_text() for name in
+                        ('physics', 'sound', 'voices', 'flight', 'center'))
+    # Reuse the game's audio context and its existing mute, focus and gain controls.
+    hook = 'return {setVolume,setEnabled,resetEmotion,'
+    assert page.count(hook) == 1
+    page = page.replace(hook, hook + 'orbitBus:fn=>{if(prefs.sfx&&ready())fn(ctx,effectsBus);},')
+    return page, script, (path / 'orbit.css').read_text()

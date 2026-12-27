@@ -1,0 +1,167 @@
+// Run after make_demo.py + make_season_game_test.py. Also accepts a local
+// --release --orbit-test page. No outside accounts, real saves or desktop access.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright');
+const pageFile=process.argv[2]||'desktop/dist/map-test/index.html';
+const screenshots=process.env.ORBIT_SHOTS;
+(async()=>{
+  const browser=await chromium.launch({args:['--no-sandbox'],...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{})});
+  const errors=[];
+  async function open(native=false){
+    const p=await browser.newPage({viewport:{width:native?1680:1220,height:800},deviceScaleFactor:native?1.25:1});
+    p.setDefaultTimeout(20000);
+    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack?.slice(0,520));});
+    if(native)await p.addInitScript(()=>{
+      const calls=window.cmds=[];
+      window.__TAURI__={
+        core:{invoke:async(cmd,data)=>{
+          if(cmd!=='cursor_in_window')calls.push([cmd,data]);
+          switch(cmd){
+            case 'get_save_dir':return {path:'Preview',custom:false};
+            case 'app_version':return '0.1.0';
+            case 'fit_window':return [0,0];
+            case 'orbit_bounds':
+              if(window.failOrbit)throw Error('simulated monitor loss');
+              return {count:2,origin:[30,20],screens:data.across?[[1000,0,2100,1000],[0,160,1000,880]]:[[0,0,1100,1000]]};
+            case 'cursor_in_window':return window.pointer||[80,80];
+            default:return null;
+          }
+        }},event:{listen:async()=>()=>{}},app:{getVersion:async()=>'0.1.0'},
+      };
+    });
+    await p.route('**/*',r=>r.request().isNavigationRequest()
+      ?r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(pageFile)})
+      :r.request().url().includes('/audio/')?r.fulfill({path:path.join(path.dirname(pageFile),new URL(r.request().url()).pathname)}):r.abort());
+    await p.goto('http://orbit.local/');
+    await p.waitForFunction(()=>typeof booted!=='undefined'&&booted&&seasonMapTest.state.spring.state.loaded);
+    await p.evaluate(async()=>{
+      await Promise.all([airportTravel.ready,orbitPort.ready]);
+      lifeFlags.peoplePending=false;closeGuide();prefs.guided=true;prefs.autosave=false;prefs.scale=50;fit();speed=1;sim.t=720;
+      socialState.nextCall=socialState.nextVisit=1e12;cardMoment=rollCard=rollEvents=()=>false;
+    });
+    return p;
+  }
+  async function shot(p,name){
+    if(!screenshots)return;
+    fs.mkdirSync(screenshots,{recursive:true});
+    await p.screenshot({path:path.join(screenshots,name+'.png')});
+  }
+  try{
+    const p=await open();
+    const click=async(x,y)=>{
+      const at=await p.evaluate(([x,y])=>{const r=view.getBoundingClientRect();return [r.x+x*r.width/342,r.y+y*r.height/sceneHouseHeight()];},[x,y]);
+      await p.mouse.click(...at);
+    };
+    const menu=s=>p.getByRole('menuitem',{name:s,exact:true}).click();
+    const pod=()=>p.locator('#orbitPod').evaluate(el=>el.click());
+    const action=s=>p.locator('#orbitMenu').getByText(s,{exact:true}).click();
+    await p.evaluate(()=>airportTravel.enter());
+    await p.waitForFunction(()=>sim.place==='airport_test'&&!wiping);
+    await shot(p,'hall');
+    await click(201,36);
+    await menu('航天中心');
+    await p.waitForFunction(()=>sim.place==='orbit_test'&&!wiping);
+    await shot(p,'day');
+    await p.evaluate(()=>sim.t=1360);
+    await p.waitForTimeout(200);await shot(p,'night');
+    await click(35,34);await menu('追踪信号');
+    await p.waitForFunction(()=>orbitPort.state.phase==='track');
+    await shot(p,'radar');
+    for(let i=0;i<3;i++){
+      await p.evaluate(i=>{speed=0;orbitPort.state.t=(i+1)*Math.PI/2.45;},i);
+      await click(151,67);
+    }
+    assert.equal(await p.evaluate(()=>orbitHistory().locks),1);
+    await p.evaluate(()=>{speed=1;gameAudio.setVolume('sfx',20);});
+    await click(245,58);await menu('乘火箭');
+    await p.waitForFunction(()=>orbitPort.state.phase==='count');
+    await p.evaluate(()=>speed=0);
+    const timer=await p.evaluate(()=>orbitPort.state.t);
+    await p.waitForTimeout(380);assert.equal(await p.evaluate(()=>orbitPort.state.t),timer);
+    await shot(p,'launch');
+    await p.evaluate(()=>speed=1);
+    await p.waitForFunction(()=>!document.querySelector('#orbitStage').hidden);
+    await p.waitForTimeout(560);
+    assert.equal(await p.evaluate(()=>gameAudio.debug().state),'running');
+    await shot(p,'space');
+    assert(await p.evaluate(()=>getComputedStyle(view).visibility==='hidden'&&!document.querySelector('#orbitStage').hidden));
+    await p.locator('#diaryBox').hover();await p.locator('#setGear').click();
+    await p.waitForTimeout(400);
+    const contained=await p.evaluate(()=>{const a=setPop.getBoundingClientRect();return a.x>=0&&a.y>=0&&a.bottom<=innerHeight&&a.right<=innerWidth;});
+    assert(contained,'settings must remain on screen');await p.keyboard.press('Escape');
+    await p.waitForTimeout(420);await p.locator('#diaryBox').click();
+    await p.waitForFunction(()=>diaryOn);await p.keyboard.press('Escape');
+    await p.locator('[data-recall]').click();
+    await p.evaluate(()=>{
+      speed=0;
+      window.orbitTrace=[];
+      for(const e of ['pointerdown','pointermove','pointerup','pointercancel']){
+        window.addEventListener(e,v=>orbitTrace.push([e,v.target.id||v.target.tagName,v.target.parentNode.id,v.clientX,v.clientY]),true);
+      }
+    });
+    const box=await p.locator('#orbitPod').boundingBox();
+    await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await p.mouse.down();await p.mouse.move(4,4,{steps:8});await p.mouse.up();
+    const dragged=await p.locator('#orbitPod').boundingBox();
+    assert(dragged.x>=0&&dragged.x<50&&dragged.y>=0&&dragged.y<50,'drag clamps to work area '+JSON.stringify([box,dragged,await p.evaluate(()=>orbitTrace)]));
+    await p.locator('[data-recall]').click();await p.evaluate(()=>speed=1);
+    await pod();await p.waitForTimeout(80);await shot(p,'controls');await action('打个转');
+    assert.equal(await p.evaluate(()=>orbitPort.flight.body.mode),'loop');
+    await pod();await action('拍张照');
+    assert(await p.evaluate(()=>orbitHistory().photo.startsWith('data:image/png;base64,')));
+    await p.waitForTimeout(260);await shot(p,'photo');
+    await pod();await action('无线电');
+    await action(await p.evaluate(()=>contactName(socialState.contacts.find(c=>c.id==='mom'))));
+    await p.waitForFunction(()=>orbitHistory().pending.length>0);
+    await p.waitForTimeout(260);await shot(p,'radio');
+    const flightSave=await p.evaluate(()=>JSON.stringify(snapshot()));
+    assert.equal(JSON.parse(flightSave).sim.place,'orbit_test');
+    await p.locator('[data-land]').click();
+    await p.waitForFunction(()=>orbitPort.state.phase==='idle'&&!orbitPort.flight.active);
+    assert(await p.evaluate(()=>view.getBoundingClientRect().bottom<=innerHeight&&orbitHistory().landings===1));
+    await shot(p,'landed');await click(242,67);await menu('回机场');
+    await p.waitForFunction(()=>sim.place==='airport_test'&&!wiping);
+    assert.equal(await p.evaluate(()=>chatItem('text','mom','phone','mom').talk.title),'上次的太空连线');
+    assert.equal(await p.evaluate(()=>orbitHistory().pending.length),0);
+    await p.evaluate(s=>restore(JSON.parse(s)),flightSave);
+    assert.deepEqual(await p.evaluate(()=>[sim.place,orbitPort.flight.active,orbitHistory().photos,orbitHistory().locks,orbitHistory().pending.length]),['orbit_test',false,1,1,1]);
+    assert(await p.evaluate(()=>{
+      const c={id:'pilot',name:'小溪',affinity:92,kin:'friend',love:{stage:'dating'}};
+      const groups=['dating','both','crush','ex','none'].map(stage=>{c.love.stage=stage;return orbitGroup(c)});
+      return groups.join(',')==='dating,both,crush,familiar,close'&&Object.values(orbitChats).flat().every(row=>row.every(s=>s.split('|').length>=3));
+    }));
+    await p.close();
+    console.log('PASS cabin, radar, launch, pause, diary, actions, radio, landing, restore, chat');
+    const n=await open(true);
+    await n.evaluate(async()=>{
+      sim.place='orbit_test';arriveAt(sim.place);fit();setOnTop(true);await orbitPort.flight.begin();
+    });
+    await n.waitForFunction(()=>orbitPort.flight.active);
+    assert.deepEqual(await n.evaluate(()=>orbitPort.flight.areas),[[0,0,880,800]]);
+    await n.evaluate(()=>document.querySelector('#orbitPod').click());
+    await n.locator('#orbitMenu').getByText('跨屏飞行').click();
+    await n.waitForFunction(()=>orbitPort.flight.areas.length===2);
+    assert.deepEqual(await n.evaluate(()=>orbitPort.flight.areas),[[800,0,1680,800],[0,128,800,704]]);
+    await n.evaluate(()=>{const b=orbitPort.flight.body;b.move(820,360);b.vx=-235;b.vy=0;});
+    await n.waitForFunction(()=>orbitPort.flight.body.x<750);
+    await n.evaluate(()=>{window.pointer=[10,10];});
+    await n.waitForFunction(()=>cmds.some(([c,d])=>c==='set_click_through'&&d.on));
+    await n.evaluate(()=>{const r=document.querySelector('[data-land]').getBoundingClientRect();window.pointer=[(r.x+10)*devicePixelRatio,(r.y+10)*devicePixelRatio];});
+    await n.waitForFunction(()=>cmds.some(([c,d])=>c==='set_click_through'&&!d.on));
+    for(const [width,height] of [[600,400],[375,540],[1366,768]]){
+      await n.setViewportSize({width,height});await n.waitForTimeout(280);
+      assert(await n.evaluate(()=>['#orbitPod','[data-land]','[data-recall]','#diaryBox'].every(s=>{
+        const r=document.querySelector(s).getBoundingClientRect();
+        return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;
+      })), 'resize '+width);
+    }
+    await n.locator('[data-land]').click();
+    await n.waitForFunction(()=>!orbitPort.flight.active&&orbitPort.state.phase==='idle');
+    assert.equal(await n.evaluate(()=>cmds.filter(([k])=>k==='orbit_end').length),1);
+    assert(await n.evaluate(()=>cmds.filter(([k])=>k==='set_on_top').at(-1)[1].on&&prefs.onTop));
+    await n.evaluate(async()=>{window.failOrbit=true;await orbitPort.flight.begin();});
+    assert(await n.evaluate(()=>!orbitPort.flight.active&&!document.body.classList.contains('orbiting')));
+    assert.deepEqual(errors,[]);
+    console.log('PASS simulated Tauri IPC, display arrangement, 125% DPI, click-through, desktop recovery');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

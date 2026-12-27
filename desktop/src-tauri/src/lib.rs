@@ -39,6 +39,7 @@
 //! installer instead.
 
 mod window_motion;
+mod orbit;
 
 /// The 试玩版 build (BUDDY_TRIAL set when compiling): no save file, no updates.
 const TRIAL: bool = option_env!("BUDDY_TRIAL").is_some();
@@ -249,7 +250,7 @@ static FIT_GENERATION: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU
 /// All in physical (screen) pixels, converted by the page with its own
 /// devicePixelRatio, which can differ from the window's scale factor.
 fn fit_window(window: WebviewWindow, width: f64, height: f64, dx: Option<f64>, dy: Option<f64>) -> Result<(f64, f64), String> {
-    if DRAGGING.load(Ordering::SeqCst) { return Ok((0.0, 0.0)); }
+    if DRAGGING.load(Ordering::SeqCst) || orbit::position().is_some() { return Ok((0.0, 0.0)); }
     // A prior fit's delayed relock must not interrupt a newer resize.
     #[cfg(not(target_os = "macos"))]
     let generation = FIT_GENERATION.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
@@ -572,7 +573,7 @@ fn app_version(app: AppHandle) -> String {
 
 #[tauri::command]
 async fn check_update(app: AppHandle) -> Result<Option<serde_json::Value>, String> {
-    if TRIAL {
+    if TRIAL || orbit::is_preview(&app) {
         return Ok(None);
     }
     use tauri_plugin_updater::UpdaterExt;
@@ -585,7 +586,7 @@ async fn check_update(app: AppHandle) -> Result<Option<serde_json::Value>, Strin
 
 #[tauri::command]
 async fn download_update(app: AppHandle, pending: State<'_, Pending>) -> Result<Option<String>, String> {
-    if TRIAL {
+    if TRIAL || orbit::is_preview(&app) {
         return Ok(None);
     }
     use tauri_plugin_updater::UpdaterExt;
@@ -670,7 +671,7 @@ async fn download_update(app: AppHandle, pending: State<'_, Pending>) -> Result<
 fn apply_update(app: AppHandle, window: WebviewWindow, pending: State<Pending>) -> Result<(), String> {
     let Some(ready) = pending.0.lock().unwrap().take() else { return Err("nothing downloaded".into()) };
     // come back where the window is now (see fit_window)
-    if let Ok(pos) = window.outer_position() {
+    if let Some(pos) = orbit::position().or_else(|| window.outer_position().ok()) {
         let mut config = read_config(&app);
         config["restart_pos"] = serde_json::json!([pos.x, pos.y]);
         write_config(&app, &config)?;
@@ -809,7 +810,7 @@ pub fn run() {
             let update = MenuItem::with_id(app, "update", "检查更新", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
             let compat_item = CheckMenuItem::with_id(app, "compat", "兼容模式（看不到小屋时打开）", cfg!(windows), compat, None::<&str>)?;
-            let menu = if TRIAL { Menu::with_items(app, &[&show, &on_top, &compat_item, &quit])? } else { Menu::with_items(app, &[&show, &on_top, &compat_item, &update, &quit])? };
+            let menu = if TRIAL || orbit::is_preview(app.handle()) { Menu::with_items(app, &[&show, &on_top, &compat_item, &quit])? } else { Menu::with_items(app, &[&show, &on_top, &compat_item, &update, &quit])? };
             app.manage(OnTopItem(on_top.clone()));
             let mut tray = TrayIconBuilder::with_id("main")
                 .tooltip(if TRIAL { "Desktop Buddy 试玩版" } else { "Desktop Buddy" })
@@ -890,6 +891,8 @@ pub fn run() {
             write_settings,
             open_save_dir,
             fit_window,
+            orbit::orbit_bounds,
+            orbit::orbit_end,
             start_drag,
             cursor_in_window,
             set_click_through,

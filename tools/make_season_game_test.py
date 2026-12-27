@@ -252,6 +252,11 @@ def main():
         cue="if(place==='park')return festival"
         assert page.count(cue)==1
         page=page.replace(cue,"if(place==='winter_test')return 'BGM/cedar/'+season+'.mp3';"+cue)
+    if not MOBILE and (not RELEASE or '--orbit-test' in sys.argv):
+        from orbit_assets import orbit_sources
+        page, orbit, css = orbit_sources(ROOT, page)
+        source += '\n' + orbit
+        add_style('orbit-ui', css)
     mark='(async function boot() {'
     assert page.count(mark)==1
     page=page.replace(mark,source+'\n'+mark)

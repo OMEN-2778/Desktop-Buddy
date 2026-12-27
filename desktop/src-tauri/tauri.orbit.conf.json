@@ -1,0 +1,5 @@
+{
+  "identifier": "com.desktopbuddy.orbitpreview",
+  "productName": "Desktop Buddy Orbit",
+  "plugins": { "updater": { "endpoints": [] } }
+}

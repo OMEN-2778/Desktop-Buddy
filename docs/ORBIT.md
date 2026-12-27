@@ -1,0 +1,45 @@
+# 航天中心与桌面飞行
+
+2026-12-27，独立内测。沿用机场机舱与原有日记、设置、音量、置顶开关。正式包、手机和试玩页不加载航天中心。本轮未修改雪松镇、丢丢平板、物品栏和物价系统。
+
+## 实机路径
+
+1. 出门去机场。点玻璃窗前带火箭的第二块牌子，或点小人选「第二航站牌」。选择「航天中心」。旧牌子的四个目的地不变。
+2. 点测控楼、发射台或小人。可以追踪信号、查看飞行记录、乘火箭或回机场。追踪信号在 12 秒内对准绿色区 3 次，不是起飞前置条件。倒数结束前 Esc 可取消。
+3. 失重后原处保留日记和归位、返航。指向日记打开齿轮。点舱体可转向、喷射、制动、绕圈、拍照、找亲友通话。可直接拖动和抛出，连屏时可以选择跨屏飞行。设置中的导入、重生、房间编辑与教程需要先返航。
+4. 返航落在航天中心，点小人可回机场。飞行过程中存档会保留飞行记录，再打开时安全停在地面。网页仅在浏览器视口模拟飞行，不能越过浏览器去别的软件上层。
+
+## 独立构建与验证
+
+每次从干净的 make_demo 产物开始，在仓库根执行。不要提交生成的 HTML 或桌面二进制文件。网页内测用以下命令。
+
+```sh
+PYTHONPATH=tools python3 tools/make_demo.py
+PYTHONPATH=tools python3 tools/make_season_game_test.py
+node tools/check_orbit_physics.js
+node tools/check_orbit.js
+node tools/check_airport_ui.js
+```
+
+桌面内测需要独立应用标识。建议在干净工作树执行，避免其他网页产物一并打包。不要移除 --config，未指定独立标识的宿主会拒绝扩大窗口。内测无需向正式更新源请求升级，使用自己的配置和存档。Windows GNU 构建请连同 WebView2Loader.dll 分发。
+
+```sh
+PYTHONPATH=tools python3 tools/make_demo.py
+PYTHONPATH=tools python3 tools/make_season_game_test.py --release --orbit-test
+BUDDY_MINIFY=1 npm --prefix desktop run web
+node tools/check_orbit.js desktop/dist/index.html
+(cd desktop && npm run tauri -- build --no-bundle --config src-tauri/tauri.orbit.conf.json)
+```
+
+## 实现边界
+
+- 素材由 art/src/concept/_orbit.py 的 build() 生成，tools/orbit_assets.py 只在目标构建中注入图层、界面、音效接口和场景。场景坐标宽 342、高 152，人物脚底 y=133，主塔 x=210，火箭中心 x=245。
+- prototype/map-test/orbit/center.js 扩展机场，复用门和飞机转场。地面和太空跟候机厅一样暂缓需求、来电和游戏日期，菜单与倒计时遵守暂停，只有玩家离开。追踪信号、机舱、发射和降落均使用帧间时间。
+- flight.js 用原透明 WebView 显示飞船，空白区域沿用 cursor_in_window 与 set_click_through。日记保持原 DOM 及处理函数。飞行中暂时停用普通的窗口自适应和拖窗逻辑，返航后恢复。仅浏览器有深蓝背景。拍照只画小人和像素地球，不采集桌面内容。
+- desktop/src-tauri/src/orbit.rs 保存初始窗口大小及位置。默认只用起飞屏工作区，跨屏用各工作区并集，兼容副屏负坐标。macOS 先将不同屏幕的物理像素还原为点。前端再按 webview 的 DPR 转换。定期重查屏幕，拔屏后收回到可见区。physics.js 对每块工作区单独内缩，只有足够宽的相邻边界允许穿越，不能飞进空洞。
+- voices.js 用 lifeFlags.orbit 存起飞与落地次数、最近一张游戏内照片、信号、已读索引及至多 16 位联系人的后续话题。联系结束写进原日记。七个游戏日内同一联系人可续聊一次，关系变化不沿用旧身份。不写亲密度或恋爱阶段。跨屏偏好单独保存在本机。
+- sound.js 的合成声接入游戏已有音效总线。浏览器需用户操作解锁，服从静音和后台暂停。
+
+## 复测重点
+
+check_orbit.js 在 Chromium 测完整旅程，后半部分用模拟的 Tauri 桥测试跨屏、点击穿透和异常恢复。Windows 与 macOS 的真机验收需要实际测试单屏、相邻副屏、不同缩放、拔屏、托盘置顶切换、点透桌面和退出重开。尤其注意 macOS 的独立空间与 Windows 多 DPI 设置。不要用浏览器模拟通过代替真机结果。
