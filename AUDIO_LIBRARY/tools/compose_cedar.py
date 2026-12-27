@@ -15,26 +15,43 @@ from scipy.signal import butter, sosfilt, oaconvolve
 ROOT = Path(__file__).resolve().parents[1]/'CEDAR'
 R = 44100
 rng = np.random.default_rng(228)
-# D, a descending bass against a rising answer. Entries are in eighths.
-# Four independent phrases leave holes for the clarinet and strings.
-A = [
- [(0,66,2),(3,69,1),(4,71,3),(7,69,1)],
- [(0,64,3),(4,62,1),(5,64,1),(6,66,1)],
- [(1,67,1),(2,71,2),(5,74,2),(7,71,1)],
- [(0,69,4),(6,66,1),(7,64,1)],
- [(0,62,1),(1,64,1),(2,66,3),(6,62,2)],
- [(0,59,2),(3,62,1),(4,67,2),(6,66,2)],
- [(0,64,3),(4,61,2),(6,59,1),(7,61,1)],
- [(0,62,4.7)]]
-B = [
- [(0,71,2),(2,74,1),(3,76,3),(7,74,1)],
- [(0,73,3),(3,71,1),(4,69,2)],
- [(0,67,2),(3,69,1),(4,71,2),(6,74,1),(7,76,1)],
- [(0,78,4),(5,76,1),(6,74,2)],
- [(1,71,1),(2,74,2),(4,71,1),(5,69,1),(6,67,2)],
- [(0,66,2),(3,64,2),(5,62,2)],
- [(0,61,3),(3,62,1),(4,64,2),(6,69,1)],
- [(0,66,4.5),(6,62,1),(7,64,1)]]
+# Player's 32 bars at 960 ticks per quarter. Each tuple is
+# (onset within bar, melody, duration, optional lower harmony).
+PPQ = 960
+THEME = [
+    [(0, 66, 1573, None), (1680, 69, 240, None), (1920, 71, 1775, 66), (3600, 69, 240, None)],
+    [(0, 64, 1379, 61), (1920, 62, 444, None), (2400, 64, 437, None), (2880, 66, 240, None), (3120, 64, 720, None)],
+    [(480, 67, 434, None), (960, 71, 874, 67), (2400, 74, 881, 71), (3360, 71, 459, None)],
+    [(0, 69, 1819, 66), (2400, 69, 480, None), (2880, 66, 432, None), (3360, 64, 240, None), (3600, 66, 480, None)],
+    [(0, 62, 451, None), (480, 64, 437, None), (960, 66, 1331, 62), (2880, 62, 830, 59)],
+    [(0, 59, 240, None), (240, 57, 480, None), (720, 59, 480, None), (1440, 62, 449, 59), (2880, 66, 912, 62)],
+    [(0, 64, 240, 61), (240, 62, 240, None), (480, 64, 480, None), (1920, 61, 842, 57), (2880, 59, 459, None), (3600, 61, 240, None)],
+    [(0, 62, 1965, 57)],
+    [(0, 66, 1594, 62), (1680, 69, 240, None), (1920, 71, 1986, 66), (3600, 69, 240, None)],
+    [(0, 64, 1597, 61), (1920, 62, 447, 59), (2400, 64, 433, 61), (2880, 66, 240, None), (3120, 64, 240, None)],
+    [(0, 66, 913, 62), (720, 69, 240, None), (960, 71, 907, 67), (1920, 74, 1841, 71), (3600, 71, 240, None)],
+    [(0, 69, 1689, 66), (2400, 66, 480, 62), (2880, 64, 240, None), (3120, 62, 240, None), (3360, 64, 480, 61)],
+    [(0, 62, 426, 59), (480, 64, 451, None), (960, 66, 1252, 62), (2880, 62, 879, None)],
+    [(0, 59, 240, None), (240, 57, 240, None), (480, 59, 480, 55), (2880, 66, 879, 62)],
+    [(0, 64, 304, 61), (240, 62, 240, None), (480, 64, 480, None), (1920, 61, 848, 57), (2880, 59, 440, 55), (3360, 61, 457, 57)],
+    [(0, 62, 917, 54)],
+    [(0, 71, 1621, 67), (1680, 74, 240, None), (1920, 76, 1563, 71), (3600, 74, 240, None)],
+    [(0, 73, 2803, 69)],
+    [(0, 67, 834, 62), (1440, 69, 450, 66), (1920, 71, 870, 67), (2880, 74, 447, 71), (3360, 76, 442, None)],
+    [(0, 78, 1768, 74), (2400, 81, 480, 78), (2880, 78, 240, None), (3120, 74, 240, None), (3360, 76, 480, 73)],
+    [(480, 71, 240, None), (960, 74, 862, 71), (1920, 71, 688, 67), (2400, 69, 240, None), (2880, 67, 836, 64)],
+    [(0, 66, 850, 62), (1440, 64, 879, 59), (2400, 62, 894, 55)],
+    [(0, 61, 1265, 57), (1440, 62, 441, None), (1920, 64, 848, 61), (2880, 61, 920, 57)],
+    [(0, 66, 1949, 62), (2640, 64, 240, None), (2880, 62, 432, 57), (3360, 64, 416, None)],
+    [(0, 66, 918, 62), (1440, 69, 431, None), (1920, 71, 1363, 66), (3360, 69, 427, None)],
+    [(0, 64, 1334, 61), (1920, 62, 426, None), (2400, 64, 423, None), (2880, 66, 240, None), (3120, 64, 480, None)],
+    [(480, 67, 458, None), (960, 71, 919, 67), (2400, 74, 836, 71), (3360, 71, 423, 67)],
+    [(0, 69, 1680, 66), (2880, 66, 240, None), (3120, 64, 240, None), (3360, 66, 480, 62)],
+    [(0, 62, 425, 59), (480, 64, 454, None), (960, 66, 1332, 62), (2880, 62, 835, 59)],
+    [(0, 59, 368, None), (240, 57, 480, None), (720, 59, 480, None), (1440, 62, 427, 59), (1920, 67, 877, 64), (2880, 66, 832, 62)],
+    [(0, 64, 287, 61), (240, 62, 240, None), (480, 64, 480, None), (1920, 61, 899, 57), (2880, 59, 663, 55), (3600, 61, 240, 57)],
+    [(0, 62, 2381, 54)],
+]
 VERSE=[(38,57,62,66,71),(37,57,61,64,71),(35,55,59,62,66),(33,54,57,62,66),
        (35,54,59,62,69),(31,55,59,62,66),(33,55,57,61,64),(38,54,57,62,64)]
 TURN=[(31,55,59,62,66),(33,57,61,64,69),(35,55,59,62,66),(30,54,57,62,69),
@@ -46,6 +63,12 @@ TAKES={
  'summer':(106,[25,73,0,25],24,45,.11),
  'autumn':(86,[71,0,73,71],24,0,.19),
  'winter':(82,[0,71,73,0],46,8,.22)}
+# A single soft line opposite the featured soloist. Use a separate channel
+# so note-offs can never silence a unison elsewhere in the arrangement.
+HARMONY = {'spring':(71,82,61), 'summer':(24,83,86),
+           'autumn':(42,79,65), 'winter':(73,80,60)}
+
+
 def score(season):
     bpm,leads,pluck,glint,room=TAKES[season]
     eighth=30/bpm
@@ -54,7 +77,9 @@ def score(season):
     tracks=[(0,61,99),(pluck,36,85),(glint,91,71),(45,81,80),(48,54,48),
             (32,63,92),(71,72,73),(73,44,66),(42,88,53),(0,68,60)]
     tracks.extend((inst,60,88 if inst in [0,25] else 70) for inst in leads)
+    tracks.append(HARMONY[season])
     events=[]
+    tick = 2*eighth*R/PPQ
     for bar,ch in enumerate(VERSE+VERSE+TURN+VERSE):
         section,i=divmod(bar,8)
         def note(track,pos,pitch,length,vel=66):
@@ -62,13 +87,19 @@ def score(season):
             duration=length*eighth*rng.uniform(.92,1.02)
             events.append((round(start*R),track,int(pitch),int(vel+rng.uniform(-4,4))))
             events.append((round((start+duration)*R),track,int(pitch),0))
-        melody=(B if section==2 else A)[i]
-        if section==1 and i==7:melody=[(0,62,2),(2,66,2),(5,69,2)]
-        if section==3 and i==7:melody=[(0,62,5.2)]
-        for k,(pos,pitch,length) in enumerate(melody):
-            if section==3 and i in (0,2,4) and length>=2:
-                note(10+section,pos,pitch+12,length*.89,53)
-            note(10+section,pos,pitch,length*.94,75 if not k else 68)
+        for k,(offset,pitch,length,lower) in enumerate(THEME[bar]):
+            at = (bar*4*PPQ+offset)*tick
+            def exact(channel, key, ticks, velocity):
+                events.extend([(round(at),channel,key,velocity),
+                               (round(at+ticks*tick),channel,key,0)])
+            if section==3 and i in (0,2,4) and length>=800:
+                exact(13,pitch+12,round(length*.9),51)
+            exact(10+section,pitch,length,75 if not k else 62 if length<=240 else 69)
+            if lower is not None:
+                # Release before a pickup even when the melody is legato.
+                next_at = THEME[bar][k+1][0] if k+1<len(THEME[bar]) else 4*PPQ
+                hold = round(min(length,next_at-offset)*(.78 if section==0 else .91))
+                exact(14,lower,hold,(47,54,56,51)[section])
         # Bass steps around the tune. Only the busier takes walk into bar 1.
         note(5,0,ch[0]+(12 if ch[0]<31 else 0),3.5,69)
         if section or season!='winter':note(5,4,ch[0]+7 if i%2==0 else ch[0]+12,2.4,57)

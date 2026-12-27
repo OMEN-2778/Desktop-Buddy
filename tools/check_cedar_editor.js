@@ -17,14 +17,33 @@ const {chromium} = require('playwright');
       return route.fulfill({path:path.join(url.pathname.startsWith('/music/')?
         folder||'prototype/music-preview':'AUDIO_LIBRARY/CEDAR/BGM',name)});
     });
+    let melody;
     for (const season of ['winter','spring','summer','autumn']) {
       const name = 'cedar-'+season+'.html';
       await p.goto('http://cedar.local/music/'+name);
       assert.equal(await p.inputValue('#track'),'lead');
       assert.equal(await p.locator('#page option').count(),8);
+      const lines=await p.evaluate(()=>{
+        const {lead,harmony}=JSON.parse(document.querySelector('#imported-score').textContent).tracks;
+        return [lead,harmony].map(track=>track.map(n=>[n.start,n.pitch,n.length]));
+      });
+      assert.equal(lines[0].length,133);
+      melody??=lines[0];
+      assert.deepEqual(lines[0],melody);
+      assert.equal(lines[1].length,72);
+      for(const [at,pitch,duration] of lines[1]){
+        const main=melody.find(n=>n[0]===at);
+        assert(main&&main[1]>pitch&&duration<=main[2]);
+      }
+      await p.selectOption('#track','harmony');
+      await p.uncheck('#backing');
       await p.click('#play');
       const playing = async()=>p.waitForFunction(()=>document.querySelector('#play').textContent.includes('暂停'));
       await playing();
+      await p.click('#play');
+      await p.selectOption('#track','lead');
+      await p.check('#backing');
+      await p.click('#play');await playing();
       await p.check('#reference');await playing();
       assert(await p.isDisabled('#backing'));
       await p.waitForTimeout(220);

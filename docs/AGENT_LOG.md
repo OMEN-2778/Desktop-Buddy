@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-27 · Codex · 雪松镇配乐第二版
+- 按用户上传的冬季稿重做四季 MP3，133 音逐个对齐，和声独立 72 音，编曲网站和离线包同步更新，使用独立 v2 草稿。
+- 已验四版时值、音高、音量、导入导出、分轨、四季切换、89 首试听。公开站只更换音乐相关文件，保留其他预览。
+
 ## 2026-12-27 · Codex · 雪松镇与市集的 GitHub 图册
 - `docs/design/winter-market/README.md` 串起物品总图、购买与家装、仓库、小游戏、滑块和视差动图。shops.md 收录 53 款商品价格和 20 个货架截图。
 - 375 像素宽的本地 Markdown 预览核对了图片、表格、锚点。动图和录像可完整解码。仅私有仓库文档，未发布客户端，未验证手机 GitHub App。

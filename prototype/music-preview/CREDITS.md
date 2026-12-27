@@ -207,3 +207,5 @@ python3 AUDIO_LIBRARY/tools/cedar_editor.py
 python3 AUDIO_LIBRARY/tools/cedar_editor.py --edit winter.json --out /tmp/edited.mp3
 node tools/check_cedar_editor.js
 ```
+
+第二版四季共用玩家冬季修改稿的 133 个主旋律音符。新增 72 音的「主旋律和声」，春用单簧管，夏用尼龙吉他，秋用大提琴，冬用长笛。为防止旧草稿覆盖新谱，第二版使用独立的草稿键和修改稿格式。第一版 JSON 可在[第一版离线编辑器](https://github.com/OMEN-2778/Desktop-Buddy-Releases/raw/f0d0f5a0d7f759f1d6cf7409c69f88cb45c1e049/Desktop-Buddy-Cedar-Editor.zip)打开。

@@ -52,7 +52,7 @@ spot for each of the six needs. Only the player or the story takes her out. (`AG
 - 红莓旅店的洗澡、如厕、做饭、吃饭、读书、睡觉沿用原有生活动作，前台电话可以补社交。需求低时先去镇内解决。切换地图只接受玩家指令。单局小游戏关闭或重载会放弃本轮，结算后才入账。
 - `prototype/map-test/cedar/town.js` 管理地点交互、行走、委托、物品和节日，`landscape.js` 管理分层场景与角色，`games.js` 管理四种小游戏，`town.css` 复用社交面板。图集由 `art/src/concept/_cedar.py` 构建。地图只在 `tools/make_season_game_test.py` 的非正式构建注入。
 - 进度写入 `lifeFlags.cedar`，仓库、藏品和账目复用 `springFarm.X.F`，地点和坐标随 `seasonMapTest` 保存。物品编号按当前图鉴顺序固定为 `cedar_0` 到 `cedar_41`，下次加物品保留原编号。雪松镇账目带有地点标记，不能使新玩家跳过农庄序章。
-- 新原创主题《邮船靠岸以前》共 32 小节，四季共用旋律。春天以长笛开场，夏天用钢弦吉他，秋天用单簧管，冬天用钢琴和竖琴。重制四首循环曲用 `python3 AUDIO_LIBRARY/tools/compose_cedar.py`，依赖 numpy、scipy、ffmpeg、libfluidsynth 和本地 TimGM6mb 音色库，也可用 `BUDDY_SF2` 指定本地 GM 音色库。音色库不随游戏打包。加 `--sfx` 仅重制原有的 9 个音效。常规构建直接复制已提交的 MP3。
+- 新原创主题《邮船靠岸以前》共 32 小节。第二版按玩家的冬季修改稿保留 133 个音的音高、起点和长度，四季共用。独立的 72 音和声按春夏秋冬分别使用单簧管、尼龙吉他、大提琴与长笛。编辑工程由 `AUDIO_LIBRARY/tools/cedar_editor.py` 生成。春天以长笛开场，夏天用钢弦吉他，秋天用单簧管，冬天用钢琴和竖琴。重制四首循环曲用 `python3 AUDIO_LIBRARY/tools/compose_cedar.py`，依赖 numpy、scipy、ffmpeg、libfluidsynth 和本地 TimGM6mb 音色库，也可用 `BUDDY_SF2` 指定本地 GM 音色库。音色库不随游戏打包。加 `--sfx` 仅重制原有的 9 个音效。常规构建直接复制已提交的 MP3。
 - 运行 `PYTHONPATH=tools python3 tools/make_demo.py` 和 `PYTHONPATH=tools python3 tools/make_season_game_test.py`。用 `python3 -m http.server 8799 -d desktop/dist` 提供页面后执行 `node tools/check_cedar.js`，检查航班、缩放、委托、买卖、节日边界、小游戏、六项需求和存档。
 
 ### 雪松镇的界面、雪道与重绘（2026-12-26）

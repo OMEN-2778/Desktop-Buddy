@@ -15,30 +15,40 @@ import numpy as np
 import compose_cedar as c
 
 SITE = c.ROOT.parents[1]/'prototype/music-preview'
-PPQ = 960
+PPQ = c.PPQ
 END = 128 * PPQ
 SEASONS = dict(winter='冬', spring='春', summer='夏', autumn='秋')
 NAMES = {0:'钢琴', 8:'钢片琴', 24:'尼龙吉他', 25:'钢弦吉他', 45:'拨弦',
-         46:'竖琴', 71:'单簧管', 73:'长笛'}
-KEYS = ['piano','pluck','glint','pizz','strings','bass','clarinet','flute','cello','drums','lead','octave']
+         42:'大提琴', 46:'竖琴', 71:'单簧管', 73:'长笛'}
+KEYS = ['piano','pluck','glint','pizz','strings','bass','clarinet','flute','cello','drums','lead','octave','harmony']
 COLORS = ['#9ccfff','#8be5ce','#f9d499','#ffbba2','#c7b2ff','#aabef0','#83dfc9',
-          '#98deed','#f5b5b0','#efabd6','#93dfce','#b3d8ff']
-LEVELS = [.060,.081,.045,.046,.034,.080,.054,.052,.041,.068,.154,.067]
+          '#98deed','#f5b5b0','#efabd6','#93dfce','#b3d8ff','#ffce95']
+LEVELS = [.060,.081,.045,.046,.034,.080,.054,.052,.041,.068,.154,.067,.064]
 VERSE = ['D6','Aadd9/C♯','Gmaj7/B','D/A','Bm7','Gmaj7','A7','Dadd9']
 TURN = ['Gmaj7','A','Gmaj7/B','D/F♯','Em9','Gmaj7','A7','D']
 
 
+def channel_for(key, start=0):
+    if key == 'lead':
+        return 10 + start//(32*PPQ)
+    if key == 'octave':
+        return 13
+    if key == 'harmony':
+        return 14
+    return KEYS.index(key)
+
+
 def source(season):
     instruments, events, total, room = c.score(season)
-    notes = {k: [] for k in ['lead'] + KEYS[:-2] + ['octave']}
+    notes = {k: [] for k in ['lead','harmony'] + KEYS[:10] + ['octave']}
     originals = {}
     for i, (on, off) in enumerate(zip(events[::2], events[1::2])):
         at, channel, pitch, velocity = on
         assert on[1:3] == off[1:3] and velocity and not off[3]
         # The final phrase doubles a few long notes an octave higher.
-        part = 11 if channel == 13 and velocity <= 56 else min(channel, 10)
+        part = 12 if channel == 14 else 11 if channel == 13 and velocity <= 56 else min(channel, 10)
         key = KEYS[part]
-        grid = PPQ//2 if part >= 10 else 1
+        grid = PPQ//4 if part >= 10 else 1
         start = max(0, round(at * END / (total * grid)) * grid)
         length = min(END - start, round((off[0] - at) * END / total))
         assert length > 0
@@ -57,7 +67,7 @@ def encode(samples, channels, path):
 
 
 def edited_events(project, season, tracks, originals, total):
-    if (project.get('score') != f'cedar-{season}-v1' or project.get('bpm') != c.TAKES[season][0]
+    if (project.get('score') != f'cedar-{season}-v2' or project.get('bpm') != c.TAKES[season][0]
             or project.get('ticksPerBeat') != PPQ or set(project['tracks']) != set(tracks)):
         raise ValueError('曲目版本、速度或声部不符')
     result = []
@@ -73,7 +83,7 @@ def edited_events(project, season, tracks, originals, total):
                 raise ValueError('无效或重复音符')
             seen.add(ident)
             at, duration = round(start * total / END), round(length * total / END)
-            channel = 10 + start//(32*PPQ) if key == 'lead' else 13 if key == 'octave' else KEYS.index(key)
+            channel = channel_for(key,start)
             velocity = 70 if key == 'lead' else 53
             if (old := originals.get((key, ident))):
                 # Keep human timing, release tails and velocity wherever untouched.
@@ -88,7 +98,7 @@ def edited_events(project, season, tracks, originals, total):
 
 
 def render(project, out):
-    season = next(s for s in SEASONS if project['score'] == f'cedar-{s}-v1')
+    season = next(s for s in SEASONS if project['score'] == f'cedar-{s}-v2')
     inst, total, room, tracks, originals = source(season)
     events = edited_events(project, season, tracks, originals, total)
     if not events or out.exists() or out.suffix.lower() != '.mp3':
@@ -126,7 +136,7 @@ def samples(inst, originals, data):
         encode(np.concatenate(clips), 1, path)
         data['sampleUrl'] = 'data:audio/mpeg;base64,'+base64.b64encode(path.read_bytes()).decode()
     data['sampleSeconds'] = clip
-    data['sampleRegions'] = {k:regions[13 if k == 'octave' else KEYS.index(k)] for k in data['tracks']}
+    data['sampleRegions'] = {k:regions[channel_for(k)] for k in data['tracks']}
     data['sectionSamples'] = {'lead':[regions[ch] for ch in range(10,14)]}
 
 
@@ -136,21 +146,21 @@ def build(season):
     bpm, leads, pluck, glint, _ = c.TAKES[season]
     name = SEASONS[season]+'季'
     labels = ['钢琴和弦','分解和弦 · '+NAMES[pluck],'高音点缀 · '+NAMES[glint],'弦乐拨奏',
-              '弦乐长音','低音提琴','单簧管回应','长笛回应','大提琴','打击乐','主旋律','尾段高八度']
-    data = dict(score=f'cedar-{season}-v1', bpm=bpm, ticksPerBeat=PPQ, bars=32,
+              '弦乐长音','低音提琴','单簧管回应','长笛回应','大提琴','打击乐','主旋律','尾段高八度','主旋律和声 · '+NAMES[inst[14][0]]]
+    data = dict(score=f'cedar-{season}-v2', bpm=bpm, ticksPerBeat=PPQ, bars=32,
                 pitchMin=24,pitchMax=100, defaultTrack='lead',download=f'雪松镇-{name}-修改稿.json',
                 parts={k:('drum' if k=='drums' else k) for k in tracks},
                 colors=dict(zip(KEYS,COLORS)), labels=dict(zip(KEYS,labels)),
-                pans={k:(inst[min(KEYS.index(k),10)][1]-64)/64 for k in tracks},
+                pans={k:(inst[channel_for(k)][1]-64)/64 for k in tracks},
                 sections=[f'{part} · {NAMES[prog]}' for part,prog in
                           zip(['主题','变奏','展开','回归'],leads) for _ in range(2)],
                 chords=VERSE*2+TURN+VERSE, tracks=tracks,
-                referenceUrl=f'../map-test/audio/BGM/cedar/{season}.mp3')
+                referenceUrl=f'../map-test/audio/BGM/cedar/{season}.mp3?v=theme2')
     assert sorted(edited_events(data,season,tracks,originals,total)) == sorted(c.score(season)[1])
     samples(inst, originals, data)
     page = SITE/f'cedar-{season}.html'
     build_editor(dict(name='邮船靠岸以前 · '+name,state='雪松镇 · '+name,bpm=bpm),data,page)
-    links = ''.join(f'<a href="./cedar-{s}.html"'+(' aria-current="page"' if s==season else '')+
+    links = ''.join(f'<a href="./cedar-{s}.html?v=theme2"'+(' aria-current="page"' if s==season else '')+
                     f'>{v}季</a>' for s,v in SEASONS.items())
     nav = f"""<nav class="cedar" aria-label="雪松镇四季">雪松镇 {links}
       <label><input id="reference" type="checkbox"> 对听游戏原曲</label></nav>"""
