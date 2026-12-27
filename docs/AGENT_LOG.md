@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-27 · Codex · 雪松镇与市集的 GitHub 图册
+- `docs/design/winter-market/README.md` 串起物品总图、购买与家装、仓库、小游戏、滑块和视差动图。shops.md 收录 53 款商品价格和 20 个货架截图。
+- 375 像素宽的本地 Markdown 预览核对了图片、表格、锚点。动图和录像可完整解码。仅私有仓库文档，未发布客户端，未验证手机 GitHub App。
+
 ## 2026-12-27 · Codex · 雪松镇物品精修
 - 重绘或细修 42 件仓库图标，雪板徽章和冰花的获取地点同步新游戏名。预览见 docs/design/cedar-items.png，生成方法见 SEASON_MAPS.md。
 - 合入航天中心和曲谱编辑器之后复测内测页、商城、旧版存档的库存及成绩、桌面网页构建的买卖与存档。没有发布客户端或公开预览，未测原生桌面及手机真机。
