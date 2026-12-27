@@ -65,6 +65,9 @@ if (!process.env.BUDDY_TRIAL && readFileSync(src, "utf8").includes("BGM/liwei/")
     cpSync(join(cityAudio, name), join(out, "audio", "SFX", "game", name));
   }
 }
+if (!process.env.BUDDY_TRIAL && readFileSync(src, "utf8").includes('"BGM/orbit/launch-bay.mp3"')) {
+  cpSync(join(audioSource, "ORBIT", "BGM"), join(out, "audio", "BGM", "orbit"), { recursive: true });
+}
 // Only the standalone PC test page references Cedar. Do not ship these in the regular app.
 if (!process.env.BUDDY_TRIAL && readFileSync(src, "utf8").includes('"BGM/cedar/winter.mp3"')) {
   cpSync(join(audioSource, "CEDAR", "BGM"), join(out, "audio", "BGM", "cedar"), { recursive: true });

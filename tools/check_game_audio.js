@@ -112,7 +112,8 @@ const base=process.argv[2]||'http://127.0.0.1:8786/';
  assert.equal(assets.length,new Set(expected).size);
  assert.ok(bgm>=16&&assets.length>=104);
  if(pcTest){
-  assert.equal(bgm,36);assert.equal(assets.length,197);
+  assert.equal(bgm,38);assert.equal(assets.length,199);
+  for(const name of ['launch-bay','deep-orbit'])assert(expected.includes('BGM/orbit/'+name+'.mp3'));
   for(const season of ['spring','summer','autumn','winter'])assert(expected.includes('BGM/cedar/'+season+'.mp3'));
  }
  assert.deepEqual(errors,[]);

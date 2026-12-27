@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-27 · Codex · 航天中心配色与两首配乐
+- 测控楼与海湾使用低饱和雾蓝和灰青，夜景保留暖光。已核对 12 个飞船变体和航站牌像素未变。
+- 地面《发射场的海风》与太空《没有回音的频率》按飞行状态切换。合成脚本 AUDIO_LIBRARY/tools/compose_orbit.py，无外部采样。见 docs/ORBIT.md。
+- Chromium 验证完整航程、静音恢复、往返切歌、模拟跨屏和全部 199 项音频解码。Win64 单机测试包及单曲在下载仓 pc-test-cedar 的 b024614。未在 Windows 真机验证，未动正式版。
+
 ## 2026-12-27 · Codex · 航天飞行与桌面拖窗
 - 普通喷射延长至 2.2 秒，新增超级喷射、超级倒车、短时及持续追踪鼠标、像素烟雾和原生聊天胶囊。悬停不再停飞。见 docs/ORBIT.md。
 - 桌面地图共享拖窗判定，区分点击与专用手势。飞行中拖控件移动整组，返航应用偏移。修复按钮切换焦点导致拖日记误开。

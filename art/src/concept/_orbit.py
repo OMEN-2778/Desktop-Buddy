@@ -28,12 +28,18 @@ class Tile:
         r(x+1,y+1,w-2,h-2,fill)
 
 
+# Keep the coast quieter than the chosen rocket livery.
+COAST = ('#394b62', '#5a738c', '#96afc3', '#d2e1e9', '#f8f8f5',
+         '#d9736e', '#eba374', '#ffe09b', '#91d9d5')
+
+
 def backdrop(night):
+    ink, dark, mid, pale, white, red, mango, lemon, cyan = COAST
     rnd = random.Random(47)
     g = Tile(342, 152)
     r, l, o, p = g.box, g.line, g.oval, g.poly
-    # High key coast. Leave a clean band of sky around the gantry.
-    a,b = ((10,18,63),(83,98,206)) if night else ((63,169,255),(209,253,255))
+    # Misty bay. Leave a clean band of sky around the gantry.
+    a,b = ((24,34,58),(99,117,159)) if night else ((125,181,218),(232,242,243))
     for y in range(81):
         r(0,y,342,1,tuple(round(u+(v-u)*y/80) for u,v in zip(a,b)))
     if night:
@@ -43,42 +49,42 @@ def backdrop(night):
             if x%11==0:
                 r(x-1,y,3,1,pale)
                 r(x,y-1,1,3,white)
-        for w,c in [(13,'#545fba'),(10,'#a8dcff'),(9,white)]:o(150,24,w,w,c)
-        o(146,20,8,8,'#222e6b')
+        for w,c in [(13,'#697b9d'),(10,'#c8d9e7'),(9,white)]:o(150,24,w,w,c)
+        o(146,20,8,8,'#2e3d5d')
     else:
-        for w,c in [(16,'#99e1ff'),(13,'#b5efff'),(11,white),(9,'#fff9bd')]:o(150,24,w,w,c)
+        for w,c in [(16,'#bfdeed'),(13,'#dae9ec'),(11,white),(9,'#fff1c5')]:o(150,24,w,w,c)
     for x,y in [(0,43),(103,54),(162,52),(269,33),(319,43)]:
-        for offset,h,col in [(2,3,'#48589d' if night else '#beebff'),(0,0,'#6071bc' if night else white)]:
+        for offset,h,col in [(2,3,'#465875' if night else '#d4e6ed'),(0,0,'#627598' if night else white)]:
             for i in range(6):
                 w=(5,9,12,8,6,3)[i]
                 o(x+offset+8*i,y+h-w//2,w,w,col)
             r(x-16,y+h,75,2,col)
-    for base,lo,hi in [(76,'#3e529b' if night else '#8cd9f6','#596ab8' if night else '#bcf3ff'),
-                        (81,'#253b7c' if night else '#56b8d8','#354d9a' if night else '#84e2db')]:
+    for base,lo,hi in [(76,'#455978' if night else '#accad9','#6e7e9d' if night else '#d2e4ec'),
+                        (81,'#344961' if night else '#83abb7','#546885' if night else '#aaccc9')]:
         for x in range(-15,380,33):
             y=base-rnd.randint(5,16)
             p([(x-41,base),(x-16,y+9),(x-12,y+9),(x,y),(x+38,base)],lo)
             p([(x-16,y+10),(x,y),(x+7,y+4),(x,y+3),(x-6,y+8)],hi)
-    r(0,78,342,28,'#233b84' if night else '#25bedb')
+    r(0,78,342,28,'#304961' if night else '#77afbe')
     for _ in range(160):
         x,y=rnd.randrange(342),rnd.randrange(78,95)
-        r(x,y,rnd.randrange(1,10),1,white if abs(x-150)<rnd.randrange(22) else ('#426bb4' if night else '#78eff1'))
+        r(x,y,rnd.randrange(1,10),1,white if abs(x-150)<rnd.randrange(22) else ('#55738f' if night else '#b3d7da'))
     for x in range(0,342,4):
         if 109<x<175: continue
         h=rnd.randrange(2,9)
-        o(x,91,5,h,'#1d3570' if night else '#16ae96')
-        o(x-1,91-h,2,1,'#33609c' if night else '#66ebba')
-    for y,c in [(91,dark),(93,white),(96,mid),(98,pale),(116,mid),(117,'#e8f6ff'),(139,white),(141,'#96bce5')]:
+        o(x,91,5,h,'#2d4259' if night else '#56948c')
+        o(x-1,91-h,2,1,'#496680' if night else '#99c8ac')
+    for y,c in [(91,dark),(93,white),(96,mid),(98,pale),(116,mid),(117,'#e6ebee'),(139,white),(141,'#aabecf')]:
         r(0,y,342,152-y,c)
     for x in range(-30,400,43):
-        l([(x,99),(x-102,151)],'#adcdea')
+        l([(x,99),(x-102,151)],'#baccd7')
         l([(x,100),(x-102,152)],white)
     for x in range(-32,390,28):
         r(x,144,19,2,white)
         r(x,146,19,1,mid)
         r(x,93,4,2,cyan)
     if night:
-        g.im.alpha_composite(Image.new('RGBA',(342,61),(29,31,75,106)),(0,91))
+        g.im.alpha_composite(Image.new('RGBA',(342,61),(27,40,64,114)),(0,91))
     # Apron, pad, blast shield and twin rails
     for x,y,w,h,c in [(238,112,86,12,dark),(238,111,86,11,white),(238,111,82,10,mid),
                        (244,108,61,10,ink),(244,105,61,10,dark),(244,104,60,9,pale),
@@ -97,57 +103,57 @@ def backdrop(night):
         r(x,91,20,1,dark)
     # Face-on control room. All floor edges are horizontal.
     r(0,109,112,7,mid)
-    r(0,110,110,4,'#accff3')
+    r(0,110,110,4,'#b7cada')
     for x in (8,87):
         r(x,26,1,20,dark)
         r(x-1,27,3,2,red)
-        g.casing(x-3,37,7,10,mid)
+        g.casing(x-3,37,7,10,mid,ink)
         r(x-2,38,3,7,white)
     g.casing(-4,46,111,65,pale,dark)
     r(0,47,105,60,white)
     for y in (45,67):
         g.casing(-3,y,113,7,pale,dark)
         r(0,y+1,108,3,white)
-        r(0,y+4,108,2,'#348cff')
+        r(0,y+4,108,2,'#6b98b6')
         for x in (4,95):r(x,y+1,8,2,cyan if night else pale)
     r(0,52,105,15,ink)
     for x in range(1,103,15):
-        r(x,53,13,13,'#264676' if night else '#248ae5')
-        r(x,53,13,3,'#203d78' if night else '#2068b9')
-        p([(x,65),(x,62),(x+10,53),(x+12,53),(x+12,56),(x+3,65)],'#3568ac' if night else '#60c6ff')
+        r(x,53,13,13,'#30465f' if night else '#5685a6')
+        r(x,53,13,3,'#283b55' if night else '#496889')
+        p([(x,65),(x,62),(x+10,53),(x+12,53),(x+12,56),(x+3,65)],'#516c8a' if night else '#93bdd1')
         r(x+1,60,7,5,ink)
         r(x+2,61,5,2,lemon if night else cyan)
         r(x+9,64,3,1,mango)
     r(0,74,105,2,pale)
-    r(0,104,105,4,'#559bee')
+    r(0,104,105,4,'#82a2bc')
     for x in (1,48,92,102):
         r(x,76,2,28,pale)
         for y in (77,101):r(x,y,1,1,mid)
     for y in range(82,99,3): r(95,y,5,1,mid)
-    g.casing(55,79,32,31,dark)
+    g.casing(55,79,32,31,dark,ink)
     r(57,80,28,2,cyan)
     for x in (58,71):
         r(x,84,12,24,ink)
-        r(x+1,85,10,22,'#2a8fdf' if not night else '#e58e61')
-        r(x+1,85,10,4,'#7ae4ff' if not night else lemon)
+        r(x+1,85,10,22,'#6395af' if not night else '#d99972')
+        r(x+1,85,10,4,'#aad6df' if not night else lemon)
         l([(x+2,98),(x+9,91)],pale)
         r(x+5,99,5,1,white)
     for i in range(3):
         r(52-i*2,108+i*2,38+i*4,2,dark)
         r(52-i*2,108+i*2,38+i*4,1,white)
-    g.casing(7,78,39,25,dark)
-    r(9,80,35,21,'#10376d')
-    for x in range(12,43,5): r(x,81,1,18,'#214984')
-    for y in range(82,100,4): r(11,y,31,1,'#214984')
+    g.casing(7,78,39,25,dark,ink)
+    r(9,80,35,21,'#263e56')
+    for x in range(12,43,5): r(x,81,1,18,'#395674')
+    for y in range(82,100,4): r(11,y,31,1,'#395674')
     for i in range(28):r(13+i,int(97-12*math.sin(i*.084)),1,1,cyan)
-    o(19,94,4,4,'#408df8')
+    o(19,94,4,4,'#749fcc')
     r(18,93,4,2,cyan)
     r(35,85,3,3,lemon)
     # Low garden boxes below the sign.
     for x in (0,91):
         for u in range(x+2,x+22,4):
-            o(u,108,4,4,'#0d9b94')
-            o(u,106,3,2,'#45dfa6')
+            o(u,108,4,4,'#54877b')
+            o(u,106,3,2,'#8abd98')
             r(u,105,2,1,lemon)
         g.casing(x,109,24,6,pale,dark)
         r(x+1,110,22,2,white)
@@ -162,11 +168,11 @@ def backdrop(night):
         l([(220,y),(201,y+11)],mid)
         r(201,y,20,2,dark)
         r(201,y,20,1,pale)
-    g.casing(206,25,10,77,dark)
+    g.casing(206,25,10,77,dark,ink)
     r(207,27,2,73,mid)
     for y in range(29,97,4): r(211,y,3,1,pale)
     for y in (22,43,66,83,98):
-        g.casing(197,y,29,6,red)
+        g.casing(197,y,29,6,red,ink)
         r(198,y+1,27,2,mango)
         r(200,y+1,8,2,white)
         r(215,y+1,8,2,white)
@@ -174,7 +180,7 @@ def backdrop(night):
         r(x,y,1,12,ink)
         r(x-1,y,3,2,mango)
         r(x-1,18,3,4,dark)
-    g.casing(191,99,37,7,mid)
+    g.casing(191,99,37,7,mid,ink)
     r(192,100,35,2,white)
     for x in range(193,225,5): l([(x,104),(x+2,102)],ink)
     # Fuel tanks
@@ -185,7 +191,7 @@ def backdrop(night):
             o(x,y,w,w,c)
             r(x-w,y,2*w+1,99-y-i,c)
         r(x-6,y+4,7,29,pale)
-        r(x-9,y+5,19,6,'#297ae4')
+        r(x-9,y+5,19,6,'#688eae')
         r(x-8,y+5,8,5,cyan)
         r(x-7,y-4,2,5,white)
         r(x-3,y-7,4,2,white)
@@ -212,7 +218,7 @@ def backdrop(night):
         r(x,98,2,1,lemon)
     if night:
         # Small warm pools, no black wash on the tower, lights or the spacecraft.
-        g.im.alpha_composite(Image.new('RGBA',(342,152),(39,32,85,44)))
+        g.im.alpha_composite(Image.new('RGBA',(342,152),(28,37,64,55)))
         for x in (8,87,201,218):
             r(x-1,27 if x<100 else 19,2,1,lemon)
         for x in range(1,103,15):
@@ -313,23 +319,7 @@ def ship(small, paint):
     return g.sprite()
 
 
-def build():
-    a = {'day':backdrop(False),'night':backdrop(True)}
-    for key in PAINTS:
-        a['rocket'+key]=ship(False,key)
-        a['pod'+key]=ship(True,key)
-    g=Tile(46,33)
-    g.poly([(13,31),(21,15),(32,31)],ink)
-    g.poly([(16,30),(21,20),(28,30)],mid)
-    for x,c in [(0,ink),(1,dark),(3,pale)]:
-        g.poly([(4+x,23),(10+x,26),(22,27-x),(33-x,22-x),(38-x,10),(37-x,2+x)],c)
-    g.line([(5,22),(36,2)],white)
-    g.line([(20,17),(13,6),(29,9)],ink)
-    g.line([(13,7),(20,11)],white)
-    g.oval(13,6,2,2,red)
-    g.box(12,5,2,2,lemon)
-    g.casing(9,29,26,4,mid)
-    a['dish']=g.sprite()
+def terminal_sign():
     g=Tile(66,26)
     g.casing(0,0,66,26,'#153952')
     g.box(3,2,60,1,'#39868a')
@@ -342,12 +332,33 @@ def build():
     g.oval(15,11,2,2,'#3985ae')
     g.box(13,17,5,2,mango)
     g.box(14,19,3,2,lemon)
-    a['sign']=g.sprite()
+    return g.sprite()
+
+
+def build():
+    a = {'day':backdrop(False),'night':backdrop(True)}
+    for key in PAINTS:
+        a['rocket'+key]=ship(False,key)
+        a['pod'+key]=ship(True,key)
+    ink, dark, mid, pale, white, red, mango, lemon, cyan = COAST
+    g=Tile(46,33)
+    g.poly([(13,31),(21,15),(32,31)],ink)
+    g.poly([(16,30),(21,20),(28,30)],mid)
+    for x,c in [(0,ink),(1,dark),(3,pale)]:
+        g.poly([(4+x,23),(10+x,26),(22,27-x),(33-x,22-x),(38-x,10),(37-x,2+x)],c)
+    g.line([(5,22),(36,2)],white)
+    g.line([(20,17),(13,6),(29,9)],ink)
+    g.line([(13,7),(20,11)],white)
+    g.oval(13,6,2,2,red)
+    g.box(12,5,2,2,lemon)
+    g.casing(9,29,26,4,mid)
+    a['dish']=g.sprite()
+    a['sign']=terminal_sign()
     g=Tile(57,15)
     for x,y,w,h in [(15,9,9,4),(25,7,8,7),(34,10,9,4),(40,11,8,2)]:
         g.oval(x,y,w,h,white)
     g.box(0,12,57,1,white)
-    g.box(8,13,30,2,'#c7efff')
+    g.box(8,13,30,2,'#d6e5eb')
     a['cloud']=g.sprite()
     # Six-wheel supply cart drives along the apron behind the launch crew.
     g=Tile(30,18)

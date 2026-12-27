@@ -16,6 +16,12 @@
 - 桌面版所有地图共用超过 4 CSS 像素的拖窗判定。季节地图、农田、剧情和机会卡在桌面上等单击确认。保留救援长按、输入、音量、滚动条、装修、画笔和小游戏的专用操作。
 - 太空中拖界面移动日记、归位、返航这一组控件，拖火箭仍可抛出。全屏透明窗口保持覆盖工作区，返航时 orbit_end 仅应用控件位移，未拖动时恢复原位。空白桌面仍可点穿。
 
+## 航天中心色彩和独立配乐
+
+- 海湾与测控楼使用低饱和雾蓝、灰青色和柔白，夜景保留暖光。art/src/concept/_orbit.py 的 COAST 色板与航站牌和玩家涂装分开。
+- 地面和发射倒计时播放《发射场的海风》（96 秒，100 BPM）。进入桌面飞行切到《没有回音的频率》（128 秒，60 BPM），返航恢复地面曲。飞行时只刷新音乐，不恢复主世界模拟。音乐开关与音量沿用游戏设置。
+- 用 Python、NumPy、SciPy 和 ffmpeg 执行 `python3 AUDIO_LIBRARY/tools/compose_orbit.py` 可重新合成两首原创曲。音色、电波、延迟与混响全部程序生成，无外部采样。导出到 AUDIO_LIBRARY/ORBIT/BGM，只有含航天中心的构建加入资源与缓存版本。
+
 ## Windows 单机综合测试
 
 `--pc-test` 含雪松镇与航天中心、亲友自定义、市集、平板、装修和完整游戏。使用独立的 `com.desktopbuddy.pctest` 配置与存档目录。没有网页调试面板、作弊选项和自动更新。新旧测试版之间通过导出和导入副本迁移，避免共用存档文件。不要用此配置打正式版。
@@ -32,7 +38,7 @@ node tools/check_orbit.js desktop/dist/index.html
 (cd desktop && npm run tauri -- build --no-bundle --config src-tauri/tauri.pc-test.conf.json)
 ```
 
-用支持字节范围请求的本地 HTTP 服务托管 desktop/dist，再用该地址运行 `tools/check_cedar.js`、`tools/check_cedar_living.js`、`tools/check_town_market.js`、`tools/check_save_roundtrip.js`。音频验收使用 `node tools/check_game_audio.js http://127.0.0.1:8911/ --pc-test`，检查 36 首 BGM 和 161 个音效。GNU 版需把 WebView2Loader.dll 和 EXE 打包在同一文件夹。
+用支持字节范围请求的本地 HTTP 服务托管 desktop/dist，再用该地址运行 `tools/check_cedar.js`、`tools/check_cedar_living.js`、`tools/check_town_market.js`、`tools/check_save_roundtrip.js`。音频验收使用 `node tools/check_game_audio.js http://127.0.0.1:8911/ --pc-test`，检查 38 首 BGM 和 161 个音效。GNU 版需把 WebView2Loader.dll 和 EXE 打包在同一文件夹。
 
 ## 只含航天中心的独立构建与验证
 

@@ -146,6 +146,7 @@ if PC_TEST and (MOBILE or '--release' in sys.argv):
     sys.exit('Use --pc-test on its own')
 RELEASE='--release' in sys.argv or MOBILE or PC_TEST
 CEDAR=not RELEASE or PC_TEST
+ORBIT=not MOBILE and (CEDAR or '--orbit-test' in sys.argv)
 RELEASE_CHEATS='function installSeasonCheats(){return {flags:{},fillHero(){},fillPets(){},enforce(){}};}\n'
 def main():
     src=ROOT/('prototype/demo/mobile.html' if MOBILE else 'prototype/demo/index.html')   # --mobile: the 手机版 page gets 茵菲谷 too
@@ -238,6 +239,7 @@ def main():
         people = ROOT / 'prototype/map-test/people'
         source += '\n' + '\n'.join((people / file).read_text() for file in ('stories.js', 'editor.js', 'paint.js', 'letters.js', 'days.js', 'court.js', 'more.js', 'threads.js', 'moments.js', 'love.js'))
         add_style('people-ui', (people / 'people.css').read_text())
+    tracks=[]
     if CEDAR:
         # Test-only destination. Keep art and music out of formal builds.
         from base64 import b64encode
@@ -257,19 +259,23 @@ def main():
         add_style('cedar-ui',(cedar/'town.css').read_text())
         tracks=[('BGM/cedar' if d=='BGM' else 'SFX/game',f)
                 for d in ('BGM','SFX') for f in sorted((ROOT/'AUDIO_LIBRARY/CEDAR'/d).glob('*.mp3'))]
-        k=page.index('const GAME_AUDIO_FILES = [')+len('const GAME_AUDIO_FILES = [')
-        page=page[:k]+''.join(json.dumps(d+'/'+f.name)+',' for d,f in tracks)+page[k:]
         page=page.replace('"spring_test", "summer_test", "autumn_test"','"spring_test", "summer_test", "autumn_test", "winter_test"')
         cue="if(place==='park')return festival"
         assert page.count(cue)==1
         page=page.replace(cue,"if(place==='winter_test')return 'BGM/cedar/'+season+'.mp3';"+cue)
+    if ORBIT:
+        tracks.extend(('BGM/orbit',ROOT/'AUDIO_LIBRARY/ORBIT/BGM'/name)
+                      for name in ('launch-bay.mp3','deep-orbit.mp3'))
+    if tracks:
+        k=page.index('const GAME_AUDIO_FILES = [')+len('const GAME_AUDIO_FILES = [')
+        page=page[:k]+''.join(json.dumps(d+'/'+f.name)+',' for d,f in tracks)+page[k:]
         # The normal asset revision only covers the base game and Liwei.
         revision=hashlib.sha256()
         for _,track in tracks:
             revision.update(track.read_bytes())
         page=re.sub(r'(const GAME_AUDIO_VERSION\s*=\s*")([^"]+)(")',
                     lambda token:token[1]+token[2]+'-'+revision.hexdigest()[:8]+token[3],page,count=1)
-    if not MOBILE and (CEDAR or '--orbit-test' in sys.argv):
+    if ORBIT:
         from orbit_assets import orbit_sources
         page, orbit, css = orbit_sources(ROOT, page)
         source += '\n' + orbit

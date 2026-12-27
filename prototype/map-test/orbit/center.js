@@ -79,7 +79,7 @@ window.orbitPort=(()=>{
   }
   function beacon(x,y,t){
     const on=(state.clock+t)%1<.5;
-    rect(x-1,y-1,3,3,on?'#ff7845':'#963747');
+    rect(x-1,y-1,3,3,on?'#ea775d':'#963747');
     if(on){rect(x,y-1,1,2,'#fff0a3');rect(x-3,y,7,1,'#ffb44577');}
   }
   function paint(){
@@ -101,13 +101,13 @@ window.orbitPort=(()=>{
     ctx.restore();
     // Two slow offshore turbines sit in the gap between the buildings.
     for(const [x,y,r] of [[127,66,10],[174,61,14]]){
-      const c=f>.5?'#849cdd':'#f4ffff';
-      rect(x,y,1,78-y,c);rect(x+1,y,1,78-y,'#548fca');
+      const c=f>.5?'#93a6bf':'#f5f6f3';
+      rect(x,y,1,78-y,c);rect(x+1,y,1,78-y,'#6c90a9');
       for(let j=0;j<3;j++){
         const a=(reduceMotionUI?0:k*.85)+x+j*Math.PI*2/3;
         for(let v=1;v<r;v++)rect(x+Math.cos(a)*v,y+Math.sin(a)*v,v<r*.65?2:1,1,c);
       }
-      rect(x-1,y-1,3,3,'#4593da');rect(x,y,1,1,'#fff');
+      rect(x-1,y-1,3,3,'#6d90a8');rect(x,y,1,1,'#fff');
     }
     for(let i=0;i<7;i++)rect(125+((k*5+i*13)%47),80+i%4*2,4,1,'#fffbd690');
     const sweep=reduceMotionUI?0:Math.round(3*Math.sin(k*.75));
@@ -119,7 +119,7 @@ window.orbitPort=(()=>{
         rect(x,145,30,2,'#47476788');
         ctx.drawImage(art.cart,x,128);
         for(const dx of [5,12,23])rect(x+dx+Math.round(Math.sin(k*13)),142,1,1,'#535b75');
-        if(k%1<.45)rect(x+19,127,3,2,'#ff883e');
+        if(k%1<.45)rect(x+19,127,3,2,'#ee9d61');
       }
     }
     beacon(34+sweep,20,0);beacon(201,10,.35);beacon(218,14,.35);
@@ -128,7 +128,7 @@ window.orbitPort=(()=>{
     // The service bridge retracts as the count begins.
     const arm=landing?Math.min(1,Math.max(0,t-1.55)):p==='count'?Math.max(0,1-t):launch?0:1;
     for(const ay of [34,56]){
-      rect(216,ay,4+15*arm,4,'#454866');rect(216,ay,4+15*arm,2,'#ffa860');
+      rect(216,ay,4+15*arm,4,'#454866');rect(216,ay,4+15*arm,2,'#e8a470');
       rect(217,ay,2+9*arm,1,'#fff8ed');
     }
     if(launch||landing){
