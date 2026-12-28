@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-28 · Codex · 正式版航天起飞修复
+- 从 0.5.0 单独发布航天窗口修复。orbit_bounds 仅拦截 BUDDY_TRIAL，正式版和两种测试包均可展开，预览版更新策略不变。
+- 已用 Rust 提取实际分支测试四种标识，未在 Windows/macOS 实机操作。开发分支的音乐与挂机内容继续留在测试阶段。
+
 ## 2026-12-28 · Codex · 正式版升至 0.5 系列
 - 雪松镇与航天中心的大版本命名从 0.5.0 开始。Windows 和 macOS 使用同一 CI 版本规则，保留 0.4.30 的原发布记录。
 
