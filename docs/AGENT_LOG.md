@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-28 · Codex · 正式版航天起飞修复
+- 从 0.5.0 单独发布航天窗口修复。orbit_bounds 仅拦截 BUDDY_TRIAL，正式版和两种测试包均可展开，预览版更新策略不变。
+- 已用 Rust 提取实际分支测试四种标识，未在 Windows/macOS 实机操作。开发分支的音乐与挂机内容继续留在测试阶段。
+
 ## 2026-12-28 · Codex · 听歌与专注 PC 测试包
 - 38 张新封面、12 张收藏版、白色和深色播放器、独立音量、四轨环境音和现实时间番茄钟。交互和 Word 改名表见 docs/IDLE.md。
 - 右上角扬声器直达音量，右下角三个圆点展开工具，卡片在播放器上方。本机设置保存收藏、轮次和音量。

@@ -2,7 +2,7 @@
 // Never persist the temporary spanning window as the normal game position.
 use serde_json::{json, Value};
 use std::sync::Mutex;
-use tauri::{Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::{Monitor, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 pub fn is_preview(app: &tauri::AppHandle) -> bool {
     matches!(
@@ -91,8 +91,9 @@ pub fn orbit_end(window: WebviewWindow, offset: Option<[f64; 2]>) -> Result<(), 
 #[tauri::command]
 pub fn orbit_bounds(window: WebviewWindow, across: bool) -> Result<Value, String> {
     let mut dock = DOCK.lock().map_err(|e| e.to_string())?;
-    if !is_preview(window.app_handle()) {
-        return Err("航天中心仅在独立测试包开放".into());
+    // Preview status controls the updater, not desktop flight.
+    if super::TRIAL {
+        return Err("试玩版不支持航天飞行".into());
     }
     let mut rects: Vec<_> = window
         .available_monitors()
