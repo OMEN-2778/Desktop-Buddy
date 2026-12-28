@@ -53,12 +53,10 @@ def backdrop(night):
         o(146,20,8,8,'#2e3d5d')
     else:
         for w,c in [(16,'#bfdeed'),(13,'#dae9ec'),(11,white),(9,'#fff1c5')]:o(150,24,w,w,c)
-    for x,y in [(0,43),(103,54),(162,52),(269,33),(319,43)]:
-        for offset,h,col in [(2,3,'#465875' if night else '#d4e6ed'),(0,0,'#627598' if night else white)]:
-            for i in range(6):
-                w=(5,9,12,8,6,3)[i]
-                o(x+offset+8*i,y+h-w//2,w,w,col)
-            r(x-16,y+h,75,2,col)
+    # Separate sky for moving park clouds behind the gantry and aerials.
+    sky=g.sprite()
+    g=Tile(342,152)
+    r,l,o,p=g.box,g.line,g.oval,g.poly
     for base,lo,hi in [(76,'#455978' if night else '#accad9','#6e7e9d' if night else '#d2e4ec'),
                         (81,'#344961' if night else '#83abb7','#546885' if night else '#aaccc9')]:
         for x in range(-15,380,33):
@@ -218,7 +216,10 @@ def backdrop(night):
         r(x,98,2,1,lemon)
     if night:
         # Small warm pools, no black wash on the tower, lights or the spacecraft.
-        g.im.alpha_composite(Image.new('RGBA',(342,152),(28,37,64,55)))
+        tint=Image.new('RGBA',g.im.size,(28,37,64,55))
+        alpha=g.im.getchannel('A')
+        g.im.alpha_composite(tint)
+        g.im.putalpha(alpha)
         for x in (8,87,201,218):
             r(x-1,27 if x<100 else 19,2,1,lemon)
         for x in range(1,103,15):
@@ -228,7 +229,7 @@ def backdrop(night):
         for x in (7,90,171,314):
             r(x,118,4,1,'#ffe5a2')
         p([(54,113),(77,113),(57,124),(31,124)],'#e8b994')
-    return g.sprite()
+    return sky,g.sprite()
 
 
 # Shadow, base, sunlit edge. Names are stable save keys.
@@ -239,83 +240,61 @@ PAINTS = {
 }
 
 
-def ship(small, paint):
+def ship(paint, saucer=False):
+    # All craft share a 64px box and a centred pilot. Light from upper left.
     shadow, color, light = PAINTS[paint]
-    g = Tile(46,52 if small else 98)
-    r, o, p, l = g.box, g.oval, g.poly, g.line
-    if small:
-        # Swept fins with rounded tips, ceramic fairing and recessed engines.
-        for x,d in ((2,1),(43,-1)):
-            def wing(points, fill):
-                p([(x+d*a,y) for a,y in points],fill)
-            wing([(9,23),(1,32),(-1,42),(-1,47),(3,47),(13,41),(15,30)],ink)
-            wing([(9,25),(2,33),(0,42),(0,46),(3,46),(13,40)],shadow)
-            wing([(9,27),(2,33),(0,43),(8,38)],color)
-            wing([(9,27),(2,33),(1,38),(4,33)],light)
-            wing([(2,39),(2,41),(6,38),(6,36)],white)
-        g.casing(13,40,20,10,ink)
-        r(16,46,14,3,dark)
-        r(18,46,3,3,mid)
-        g.casing(13,48,20,4,dark)
-        r(15,49,16,1,cyan)
-        r(19,49,7,1,white)
-        # Curved hull contours, one logical pixel per step.
-        for y,w in enumerate([2,4,5,6,7,8,9,10,11,12,13,13,14,14,15,15,16,16,17,17]+[18]*13+[17,17,17,16,16,15,15,14,13,12,11,10,9,8]):
-            r(23-w,y,2*w,1,ink)
-            if y==0 or y==46:continue
-            rim, face, glint = (shadow,color,light) if y<10 or y>=41 else (mid,white,pale)
-            r(24-w,y,2*w-2,1,rim)
-            r(24-w,y,max(1,2*w-5),1,glint)
-            if w>5:r(26-w,y,2*w-9,1,face)
-        r(19,4,2,4,white)
-        r(21,3,2,2,white)
-        for x in (8,34):
-            r(x,22,4,10,dark)
-            r(x+1,23,2,7,cyan)
-        r(19,42,8,2,shadow)
-        for x in (20,23,26):r(x,42,1,1,cyan)
+    g=Tile(64,64)
+    r,o=g.box,g.oval
+    edge='#263656'
+    steel='#819cbe'
+    if saucer:
+        # Hemispherical dome with a thin elliptical skirt, three pendant lamps.
+        for x,y in [(12,41),(32,45),(52,41)]:
+            o(x,y,5,5,edge);o(x,y,3,3,shadow)
+        for w,h,c in [(30,9,edge),(28,7,shadow),(28,5,color),(27,4,light)]:
+            o(32,36,w,h,c)
+        for w,c in [(18,edge),(16,color),(15,light),(14,'#305688'),(13,'#529dc9')]:
+            o(32,30,w,w,c)
+        for x in range(3,62):
+            d=(x-32)/29
+            y=round(37-4*d*d)
+            bottom=round(36+7*math.sqrt(max(0,1-d*d)))
+            r(x,y,1,1,edge)
+            if bottom>y+1:
+                r(x,y+1,1,bottom-y-1,white if x<47 else pale)
+                r(x,bottom,1,1,color)
+        r(21,23,2,5,white);r(23,21,3,2,white)
     else:
-        for cx in (6,39):
-            for w,y,c in [(6,43,ink),(5,46,mid),(4,49,white)]:
-                p([(cx-w,59),(cx,y),(cx+w,59),(cx+w,91),(cx-w,91)],c)
-            for y in (59,84):
-                r(cx-5,y,11,5,shadow)
-                r(cx-5,y,8,4,color)
-                r(cx-4,y,2,4,light)
-            for y in range(67,74,3):r(cx-2,y,5,2,mid)
-            g.casing(cx-5,90,11,8,dark)
-            r(cx-3,92,6,2,cyan)
-        g.casing(15,89,16,9,dark)
-        r(17,94,12,2,cyan)
-        for y in range(92):
-            w=min(12,2+round(y**.8)) if y<84 else 12-(y-84)//2
-            r(23-w,y,2*w,1,ink)
-            if y==0 or y==91:continue
-            rim, face, glint = (shadow,color,light) if y<13 or y in range(38,42) or y>=79 else (mid,white,pale)
-            r(24-w,y,2*w-2,1,rim)
-            r(24-w,y,max(1,2*w-4),1,glint)
-            if w>4:r(26-w,y,2*w-8,1,face)
-        r(19,5,2,5,white)
-        for y in (16,36,62,77):r(13,y,19,1,mid)
-        o(22,52,6,6,color)
-        o(21,51,4,4,light)
-        l([(14,57),(30,47)],shadow)
-        l([(14,56),(30,46)],white)
-        for x in (15,28):
-            for y in range(67,75,3):r(x,y,3,2,dark)
-        r(14,83,17,2,shadow)
-        r(15,84,13,1,cyan)
-    for i,c in enumerate([ink,shadow,color,light,'#11336b']):
-        w=(15 if small else 9)-i
-        for x in (22,23):o(x,25 if small else 26,w,w,c)
-    if small:
-        for x in (10,34):
-            r(x,18,2,2,white)
-            r(x,31,2,2,white)
-    else:
-        o(22,26,4,4,'#419afa')
-        r(20,23,3,2,white)
-        r(19,25,2,2,cyan)
+        # Rounded side pods. The hull masks their inner halves.
+        for d in (-1,1):
+            for y,outer,inner in [
+                (31,16,10),(32,18,10),(33,19,10),(34,20,10),(35,21,10),
+                (36,22,10),(37,22,10),(38,23,10),(39,23,10),(40,24,10),
+                (41,24,10),(42,24,10),(43,25,10),(44,25,10),(45,25,10),
+                (46,25,10),(47,25,10),(48,25,11),(49,25,12),(50,25,13),
+                (51,24,14),(52,24,15),(53,23,16),(54,22,17),(55,21,18)
+            ]:
+                def band(a,b,c):
+                    if a<=b:r(32+(a if d>0 else -b),y,b-a+1,1,c)
+                band(inner,outer,edge)
+                if 33<=y<=53:band(inner+2,outer-2,shadow)
+                if 34<=y<=51:band(inner+4,outer-3,color)
+                if 34<=y<=42:band(outer-4,outer-3,light)
+        g.casing(21,49,23,10,steel,edge)
+        g.casing(20,55,25,6,shadow,edge)
+        r(22,58,21,1,cyan);r(26,58,8,1,white)
+        for y in range(3,55):
+            w=min(17,round(math.sqrt(12+(y-3)*15)),12+(54-y)//2)
+            r(32-w,y,2*w+1,1,edge)
+            if y in (3,54):continue
+            a,b,c=(shadow,color,light) if y<16 or y>=49 else (steel,white,pale)
+            r(33-w,y,2*w-1,1,a)
+            if w>3:r(33-w,y,2*w-4,1,c)
+            if w>6:r(36-w,y,2*w-10,1,b)
+        r(28,10,2,4,white);r(30,8,2,2,white)
+        for w,c in [(15,edge),(13,color),(12,light),(11,'#305688')]:
+            o(32,32,w,w,c)
+        r(23,25,2,4,white);r(25,23,4,2,white)
     return g.sprite()
 
 
@@ -336,10 +315,12 @@ def terminal_sign():
 
 
 def build():
-    a = {'day':backdrop(False),'night':backdrop(True)}
+    a={}
+    for kind in ('day','night'):
+        a[kind+'Sky'],a[kind]=backdrop(kind=='night')
     for key in PAINTS:
-        a['rocket'+key]=ship(False,key)
-        a['pod'+key]=ship(True,key)
+        a['pod'+key]=ship(key)
+        a['ufo'+key]=ship(key,True)
     ink, dark, mid, pale, white, red, mango, lemon, cyan = COAST
     g=Tile(46,33)
     g.poly([(13,31),(21,15),(32,31)],ink)
@@ -360,21 +341,6 @@ def build():
     g.box(0,12,57,1,white)
     g.box(8,13,30,2,'#d6e5eb')
     a['cloud']=g.sprite()
-    # Six-wheel supply cart drives along the apron behind the launch crew.
-    g=Tile(30,18)
-    g.casing(0,7,29,8,mid)
-    g.casing(16,1,10,11,white)
-    g.box(18,3,7,5,dark)
-    g.box(21,4,4,3,'#74bcc6')
-    g.box(2,9,13,3,mango)
-    g.casing(2,3,6,5,pale)
-    g.casing(8,2,6,6,red)
-    g.box(9,3,4,1,lemon)
-    g.box(27,9,2,2,lemon)
-    for x in (5,12,23):
-        g.oval(x,14,3,3,ink)
-        g.oval(x,14,1,1,pale)
-    a['cart']=g.sprite()
     return a
 
 
@@ -383,7 +349,7 @@ if __name__=='__main__':
     a=build()
     out=Sprite(342,306,ink)
     for i,k in enumerate(('day','night')):
-        s=a[k].copy()
-        s.blit(a['cloud'],80,16).blit(a['dish'],21,14).blit(a['rocket海蓝'],223,7)
+        s=a[k+'Sky'].copy()
+        s.blit(a['cloud'],80,16).blit(a[k],0,0).blit(a['dish'],21,14).blit(a['pod海蓝'],213,42)
         out.blit(s,0,i*154)
     out.save(sys.argv[1],4)

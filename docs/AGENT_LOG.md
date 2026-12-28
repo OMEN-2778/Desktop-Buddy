@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-28 · Codex · 圆鳍火箭与飞碟
+- 航天中心移除小车，加入三位游客、制服领航员和移动云。两种飞船各六色，五档无字胶囊，原快速保留在第三档。见 docs/ORBIT.md 及实机图、飞碟动图。
+- 重做升降登舱、倒数、地图退场、舱体定位和甩飞。圆鳍火箭用描边烟团，飞碟倾斜回弹、三灯轮亮，随机喷出不入库的收藏品图标。
+- Chromium 网页与 PC 内测前端、模拟 Tauri 多屏与 125% DPI、机场、拖窗、12 万步物理与存档往返通过。未在 Windows 或 macOS 真机测试，未发布正式版。
+
 ## 2026-12-27 · Codex · 航天中心配色与两首配乐
 - 测控楼与海湾使用低饱和雾蓝和灰青，夜景保留暖光。已核对 12 个飞船变体和航站牌像素未变。
 - 地面《发射场的海风》与太空《没有回音的频率》按飞行状态切换。合成脚本 AUDIO_LIBRARY/tools/compose_orbit.py，无外部采样。见 docs/ORBIT.md。

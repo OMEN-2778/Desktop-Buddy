@@ -5,7 +5,7 @@ function createOrbitFlight(art,onLand){
   stage.hidden=true;
   stage.innerHTML=`<div id="orbitDock">
     <button type="button" data-recall>归位</button><button type="button" data-land>返航</button>
-    </div><button id="orbitPod" type="button" aria-label="太空舱互动"><canvas width="80" height="80"></canvas></button>
+    </div><button id="orbitPod" type="button" aria-label="太空舱互动"><canvas width="240" height="240"></canvas></button>
     <div id="orbitMenu" role="group" aria-label="飞行互动" hidden></div>`;
   document.body.append(stage);
   const $=s=>stage.querySelector(s), pod=$('#orbitPod'),canvas=pod.firstChild,g=canvas.getContext('2d');
@@ -50,15 +50,19 @@ function createOrbitFlight(art,onLand){
     areas=(screens||[]).filter(([l,t,r,d])=>r-l>=180&&d-t>=140);
     if(!areas.length)areas=[[0,0,w,h]];
     const minSide=Math.min(...areas.map(([x,y,u,v])=>Math.min(u-x,v-y)));
-    scale=Math.min(minSide/152, Math.max(1.4,Math.min(3,devPx/dpi)));
+    scale=Math.min(minSide/152, Math.round(Math.max(1.4,Math.min(3,devPx/dpi))*dpi)/dpi);
     rad=39*scale;
     body.layout(areas,rad);
     trail.clear();
     const origin=bounds?.origin||[0,0];
     placeDock((origin[0]+anchor.x+(dockOffset?.[0]||0))/dpi,
               (origin[1]+anchor.y+(dockOffset?.[1]||0))/dpi);
-    pod.style.width=pod.style.height=scale*54+'px';
+    pod.style.width=pod.style.height=scale*64+'px';
+    // Rotate directly into the output pixels. Rescaling an already rotated
+    // 3x sprite to (say) 2x produced uneven outlines on diagonal edges.
+    canvas.width=canvas.height=Math.round(scale*80*dpi);
     canvas.style.width=canvas.style.height=scale*80+'px';
+    canvas.style.top=canvas.style.left=-8*scale+'px';
     menu.style.maxHeight=(minSide-12)+'px';
   }
   function placeDock(px,py){
@@ -131,11 +135,33 @@ function createOrbitFlight(art,onLand){
       if(rev===revision){bounds=area;layout();}
     }finally{if(rev===revision)changing=false;}
   }
-  async function begin(rate=1){
+  let exitMap=null;
+  function handoff(map,r,dpi,cy){
+    const origin=bounds?.origin||[0,0],ratio=dpi/(devicePixelRatio||1);
+    const x=origin[0]/devicePixelRatio+r.left*ratio,y=origin[1]/devicePixelRatio+r.top*ratio;
+    const w=r.width*ratio,h=r.height*ratio;
+    const startX=x+w*245/342,startY=y+h*cy/152;
+    body.move(startX,startY-105);
+    Object.assign(body,{angle:0,omega:0,vx:0,vy:-85});
+    if(reduce())return;
+    // Transfer the last ship-free map into the expanded window. Both positions
+    // are in CSS pixels, including the old window offset on a second display.
+    const layer=exitMap=document.createElement('canvas');
+    layer.width=342;layer.height=152;layer.getContext('2d').drawImage(map,0,0);
+    Object.assign(layer.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:h+'px',imageRendering:'pixelated'});
+    stage.prepend(layer);
+    layer.animate([{transform:'translateY(0)',opacity:1},{offset:.7,opacity:.92},{transform:'translateY('+Math.ceil(innerHeight-y+10)+'px)',opacity:0}],
+      {duration:720,easing:'cubic-bezier(.35,.02,.55,1)'}).finished.catch(()=>{}).then(()=>{layer.remove();if(exitMap===layer)exitMap=null;});
+    const dx=startX-body.x,dy=startY-body.y;
+    pod.animate([{translate:dx+'px '+dy+'px',scale:String(w/342/scale)},{translate:'0px 0px',scale:'1'}],
+      {duration:560,easing:'cubic-bezier(.2,.55,.35,1)'});
+    dock.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:420,easing:'ease-out'});
+  }
+  async function begin(rate=1,map=null,cy=24){
     if(flying)return;
     cursor=hudPress=dockOffset=null;following=skipClick=false;
     body.rate=rate;
-    const r=diaryBox.getBoundingClientRect(),dpi=devicePixelRatio||1;
+    const r=diaryBox.getBoundingClientRect(),mapRect=view.getBoundingClientRect(),dpi=devicePixelRatio||1;
     anchor={x:r.left*dpi,y:r.top*dpi};
     flying=true;ending=false;changing=false;geometry='';revision++;
     time=0;cool=0;nextAction=5;alarm=false;flash=0;radio=null;drag=null;
@@ -150,8 +176,9 @@ function createOrbitFlight(art,onLand){
       layout(true);body.recall();
       if(TAURI)refresh=setInterval(()=>syncBounds().catch(()=>finish()),1600);
       orbitHistory().flights++;
-      orbitSound('release');line('lift');
-      if(!reduce())pod.animate([{translate:'0 36px',opacity:0},{translate:'0',opacity:1}],{duration:420,easing:'ease-out'});
+      orbitSound('release');
+      if(map)handoff(map,mapRect,dpi,cy);
+      bubble.hidden=true;sayEnd=0;nextSay=Infinity;
       frame(0);
     }catch(error){
       console.warn('航天中心窗口初始化失败',error);
@@ -160,7 +187,8 @@ function createOrbitFlight(art,onLand){
   }
   async function finish(abort=false){
     if(!flying||ending)return;
-    ending=true;revision++;clearInterval(refresh);
+    ending=true;revision++;clearInterval(refresh);exitMap?.remove();exitMap=null;
+    for(const a of pod.getAnimations())a.cancel();
     radio=null;drag=null;menu.hidden=bubble.hidden=true;
     if(!abort)orbitSound('entry');
     if(!abort&&!reduce()&&!stage.hidden){
@@ -196,9 +224,38 @@ function createOrbitFlight(art,onLand){
     body.fire(mode);alarm=mode==='loop';orbitSound(mode==='left'||mode==='right'?'turn':mode);
     line(mode);nextAction=time+7+Math.random()*6;
   }
+  // Two-tone pixel glyphs retain the text labels for assistive technology.
+  const symbols={
+    '归位':'0001000/0011100/0110110/1100011/0100010/0102010/0111110',
+    '返航':'0001000/0001000/0101010/0011100/0001000/2000002/2222222',
+    '左转':'0010000/0111110/1110001/0100001/0000001/0000022/0000000',
+    '右转':'0000100/0111110/1000111/1000010/1000000/2200000/0000000',
+    '喷射':'0001000/0011100/0111110/1101011/0001000/0002000/0002000',
+    '制动':'0000000/0110110/0110110/0110110/0110110/0220220/0000000',
+    '超级喷射':'0001000/0011100/0110110/1001001/0022200/0220220/2200022',
+    '超级倒车':'2200022/0220220/0022200/1001001/0110110/0011100/0001000',
+    '打个转':'0011100/0100010/0100001/1110201/0100001/0000010/0011100',
+    '鼠标追踪':'1000000/1100000/1110000/1111000/1122200/1002200/0000220',
+    '拍张照':'0011100/1111111/1002001/1022201/1002001/1111111/0000000',
+    '无线电':'0001000/0101010/1002001/0101010/0011100/0010100/0100010'
+  };
+  function icon(b){
+    const pixels=symbols[b.textContent];
+    if(!pixels)return;
+    const c=document.createElement('canvas');c.width=c.height=7;
+    c.setAttribute('aria-hidden','true');
+    const pen=c.getContext('2d'),onDock=b.parentNode===dock;
+    pixels.split('/').forEach((row,y)=>[...row].forEach((v,x)=>{
+      if(v==='0')return;
+      pen.fillStyle=onDock?(v==='1'?'#25466a':'#447d94'):(v==='1'?'#9cf7e9':'#ffce86');
+      pen.fillRect(x,y,1,1);
+    }));
+    b.prepend(c);
+  }
+  dock.querySelectorAll('button').forEach(icon);
   function button(label,fn){
     const b=document.createElement('button');b.type='button';b.textContent=label;
-    b.onclick=e=>{e.stopPropagation();fn();};menu.append(b);
+    b.onclick=e=>{e.stopPropagation();fn();};menu.append(b);icon(b);
   }
   function open(){
     menu.replaceChildren();menu.hidden=false;bubble.hidden=true;
@@ -235,7 +292,7 @@ function createOrbitFlight(art,onLand){
       c.fillStyle=color;
       for(let x=0;x<96;x++)c.fillRect(x,y-Math.round(Math.sqrt(120**2-(x-45)**2)),1,65);
     }
-    c.drawImage(canvas,0,0,80,80,12,-5,72,72);
+    c.drawImage(canvas,12,-5,72,72);
     line('snap');bubble.prepend(shot);
     const h=orbitHistory();h.photos++;h.photo=shot.toDataURL();
     sayEnd=time+5;
@@ -278,31 +335,17 @@ function createOrbitFlight(art,onLand){
 
   }
   function draw(){
-    g.imageSmoothingEnabled=false;g.clearRect(0,0,80,80);
-    g.save();g.translate(40,40);g.rotate(body.angle);
+    const pixels=canvas.width/80;
+    g.setTransform(pixels,0,0,pixels,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,80,80);
     const reverse=body.mode==='reverse'||body.mode==='brake';
-    const hot=body.mode!=='drift'&&(body.mode!=='track'||Math.hypot(body.vx,body.vy)>55);
-    const n=reduce()?0:Math.floor(time*15)%4;
-    if(hot){
-      if(reverse)g.rotate(Math.PI);
-      orbitExhaust(g,0,25,n);
-      if(reverse)g.rotate(Math.PI);
-      if(body.mode==='left'||body.mode==='right'||body.mode==='loop'){
-        const side=body.mode==='left'?1:-1;
-        g.fillStyle='#6fd7e5';g.fillRect(side*16,-7,side*(6+n),4);
-        g.fillStyle='#fff7dd';g.fillRect(side*17,-6,side*(8+n),2);
-      }
-    }
-    g.drawImage(art.pod,-23,-26);
-    g.beginPath();g.arc(-1,-1,11.5,0,Math.PI*2);g.clip();
-    g.drawImage(dollCanvas({look:body.vx<0?-1:1,expr:alarm?'surprise':time%4<.14?'blink':'happy',bob:0,sway:0,wave:null},'sit'),-10,-12+n%2);
-    g.fillStyle='#dcffffa3';g.fillRect(-9,-8,2,5);g.fillRect(-7,-9,4,1);
-    g.restore();
+    const hot=body.fling>0||body.mode!=='drift'&&(body.mode!=='track'||Math.hypot(body.vx,body.vy)>55);
+    const angle=art.saucer?(reduce()?0:body.tilt):body.angle;
+    orbitCraft(g,art,40,40,time,angle,true,hot,alarm,reverse);
     if(alarm&&Math.floor(time*5)%2){
       g.fillStyle='#ffc451';g.fillRect(60,15,3,8);g.fillRect(60,25,3,3);
     }
     if(flash>time){g.fillStyle='#fff6cb';g.fillRect(62,9,2,12);g.fillRect(57,14,12,2);}
-    pod.style.transform='translate('+Math.round(body.x-scale*27)+'px,'+Math.round(body.y-scale*27)+'px)';
+    pod.style.transform='translate('+Math.round(body.x-scale*32)+'px,'+Math.round(body.y-scale*32)+'px)';
     if(!menu.hidden)position(menu);else if(!bubble.hidden)position(bubble);
   }
   function frame(dt){
@@ -310,12 +353,13 @@ function createOrbitFlight(art,onLand){
     layout();
     const held=drag||!menu.hidden||diaryOn||!setPop.hidden;
     if(!held&&dt>0){
+      if(time<.75&&time+dt>=.75&&nextSay===Infinity&&!radio)line('lift');
       time+=dt;
       const x=body.x,y=body.y;
       if(following&&body.mode==='drift')body.fire('track');
       if(following&&body.mode==='track')body.left=5;
       const impact=body.step(dt*(reduce()?.38:1),cursor);
-      if(reduce())trail.clear();else trail.update(dt,body,scale,x,y);
+      if(reduce()||exitMap)trail.clear();else trail.update(dt,body,scale,x,y,art.saucer);
       if(alarm&&body.mode!=='loop'){alarm=false;if(!radio)line('fixed');}
       if(impact>42&&time>cool){
         cool=time+1;orbitSound('bump');
@@ -331,30 +375,47 @@ function createOrbitFlight(art,onLand){
     }
     draw();
   }
+  // Keep the hit centre and the painted pivot identical. Measure velocity over
+  // a short history, not just the last pointermove (often a duplicate on up).
   pod.onpointerdown=e=>{
-    if(e.button!==0||ending)return;
+    if(e.button!==0||ending||drag)return;
+    e.preventDefault();
+    const r=pod.getBoundingClientRect();
+    for(const anim of pod.getAnimations())anim.cancel();
+    body.move(r.left+r.width/2,r.top+r.height/2);
     pod.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,dx:body.x-e.clientX,dy:body.y-e.clientY,moved:false};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,points:[e]};
+    draw();
   };
-  pod.onpointermove=e=>{
+  function followHand(e){
     if(drag?.id!==e.pointerId)return;
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(!drag.moved&&Math.hypot(dx,dy)<5)return;
-    if(!drag.moved)trail.clear();
-    drag.moved=true;close();body.fire('drift');alarm=false;
-    body.move(e.clientX+drag.dx,e.clientY+drag.dy);
-    const k=1000/Math.max(8,e.timeStamp-drag.t);
-    body.vx=clamp(dx*k,-310,310);body.vy=clamp(dy*k,-310,310);
-    Object.assign(drag,{x:e.clientX,y:e.clientY,t:e.timeStamp});draw();
-  };
+    if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;
+    if(!drag.moved){
+      drag.moved=true;close();trail.clear();following=alarm=false;
+      body.fire('drift');body.vx=body.vy=0;
+    }
+    const pts=drag.points;
+    while(pts.length>1&&pts[1].timeStamp<e.timeStamp-75)pts.shift();
+    const prev=pts.at(-1);
+    if(prev.clientX!==e.clientX||prev.clientY!==e.clientY)pts.push(e);
+    const a=pts[0],dx=e.clientX-a.clientX,dy=e.clientY-a.clientY;
+    if(Math.hypot(dx,dy)>3){
+      body.angle=Math.atan2(dx,-dy);body.tilt=clamp(dx*.005,-.3,.3);body.roll=0;
+    }
+    body.move(e.clientX,e.clientY);draw();
+  }
+  pod.onpointermove=followHand;
   pod.onpointerup=e=>{
     if(drag?.id!==e.pointerId)return;
-    const click=!drag.moved;
-    if(!click&&e.timeStamp-drag.t>100)body.vx=body.vy=0;
-    drag=null;
-    if(click){menu.hidden?actions():close();draw();}
+    followHand(e);
+    const {moved,points}=drag;drag=null;
+    if(!moved){menu.hidden?actions():close();draw();return;}
+    const a=points[0],b=points.at(-1);
+    const k=e.timeStamp-b.timeStamp>85?0:1000/clamp(e.timeStamp-a.timeStamp,12,75);
+    body.toss((b.clientX-a.clientX)*k,(b.clientY-a.clientY)*k);
+    nextAction=time+6;draw();
   };
-  pod.onlostpointercapture=pod.onpointercancel=()=>{drag=null;};
+  pod.onlostpointercapture=pod.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null;};
   pod.onclick=e=>{if(!e.detail)menu.hidden?actions():close();};
   $('[data-recall]').onclick=()=>{
     close();radio=null;drag=null;alarm=false;following=false;trail.clear();body.recall();orbitSound('home');line('recall');draw();

@@ -13,6 +13,36 @@ window.orbitPort=(()=>{
   const night=()=>nightness(hour());
   let loaded=false;
   ready.then(()=>{loaded=true;if(active())outfit.reset();});
+  const crew=[
+    [36,'阿澄','buns','#da7755',['我值早班。今天日出的时候，海面全是粉的。','嘘，耳机里有人在试麦……他已经数到八十了。','测控楼在我身后。想试试接信号吗？']],
+    [131,'林叔','part37','#438a8c',['看见那两台风车没？今天风是从海上来的。','望远镜借人了。你替我看看，那是艘船吧？','上次发射，我光顾着拍，一张都没存。']],
+    [186,'小满','bob','#d6a343',['我要站这儿拍一张。你上去以后记得冲我挥手！','那个飞碟底下的灯，数着数着就数乱了。','我爸说在家也看得见。刚给他打电话，他还没起床。']],
+    [289,'领航员','neat','#395a89',['船准备好了。今天想坐哪一艘？']]
+  ].map(([x,name,style,top,lines],i)=>({x,name,style,top,lines,id:'crew'+i,index:0}));
+  function drawCrew(k){
+    for(const [i,n] of crew.entries()){
+      if(!n.look){
+        n.look=doll.normalize({...doll.PRESETS[i%2?'m':'f'],style:n.style,hair:['#543548','#514d62','#814233','#3c4059'][i],top:n.top,bottom:'#36425e',acc:[]});
+        n.ramps=doll.rampsOf(n.look);n.cache=new Map();
+      }
+      const x=n.x,y=123+i%2*3,bob=idleBreath.bob(i);
+      const img=npcCanvas(n,{look:hero.x>x?1:-1,expr:idleBreath.blink(i)?'blink':'happy',bob,sway:0},'stand',false);
+      rect(x-9,y-1,18,3,'#3a426247');
+      ctx.drawImage(img,x-10,y-28);
+      if(state.hover===n.id&&state.phase==='idle')drawObjectHover(ctx,img,x-10,y-28);
+      if(i!==3)continue;
+      const hat=y-28+bob;
+      rect(x-7,hat-1,14,6,'#273654');rect(x-6,hat-2,12,4,'#35578d');
+      rect(x-6,hat+2,12,1,'#ffda86');rect(x-9,hat+3,16,2,'#253452');
+      rect(x-1,hat,3,2,'#ffdb75');rect(x+2,y-9,3,2,'#ffdb75');
+      if(state.phase==='idle'){
+        const h=hat-16+(reduceMotionUI?0:Math.round(Math.sin(3*k)));
+        rect(x-8,h,16,11,'#32435e');rect(x-7,h-1,14,13,'#32435e');
+        rect(x-7,h+1,14,9,'#fff5d8');rect(x-2,h+11,4,2,'#32435e');
+        ['#4291ea','#ea7080','#399e88'].forEach((c,j)=>rect(x-5+j*4,h+4,3,3,c));
+      }
+    }
+  }
   function phase(p){state.phase=p;state.t=0;}
   function walkTo(x,then=null){
     hero.tx=Math.max(12,Math.min(330,Math.round(x)));hero.then=then;
@@ -42,24 +72,24 @@ window.orbitPort=(()=>{
     if(!loaded||!active()||state.phase!=='outfit')return;
     phase('idle');
     closeRing();
-    walkTo(244,()=>{phase('lift');orbitSound('board');speak(orbitLine('board'),true);});
+    walkTo(234,()=>{phase('lift');orbitSound('board');speak(orbitLine('board'),true);});
   }
   function advance(dt){
     const {phase:p,t}=state;
     state.t+=dt;state.clock+=dt;
     if(p==='idle')walk(dt);
-    if(p==='lift'&&state.t>1.65){phase('count');orbitSound('count');}
+    if(p==='lift'&&state.t>2.05){phase('count');orbitSound('count');}
     if(p==='count'){
       if(state.t>=3){phase('launch');orbitSound('ignite');}
       else if(Math.floor(state.t)>Math.floor(t))orbitSound('count');
     }
-    if(p==='launch'&&state.t>2.9){phase('orbit');flight.begin(outfit.rate);}
+
     if(p==='land'){
       if(t<1.55&&state.t>=1.55)orbitSound('land');
       if(state.t>=2.6){
         phase('idle');orbitHistory().landings++;
         log('从太空平安落地，这是第'+orbitHistory().landings+'次返航。');
-        walkTo(180);speak(orbitLine('land'),true);
+        walkTo(158);speak(orbitLine('land'),true);
       }
     }
     if(p==='track'&&state.t>=12){
@@ -67,15 +97,35 @@ window.orbitPort=(()=>{
     }
   }
   function plume(x,y,power){
-    for(let i=0;i<24;i++){
-      const a=(state.clock*1.4+i*.73)%1;
-      const r=Math.round(2+a*6);
-      const u=x+(i%2?1:-1)*(10+a*52),v=y+Math.sin(i*13)*a*14-a*19;
-      ctx.globalAlpha=Math.max(0,(1-a)*power);
-      rect(u-r,v-r+2,2*r,r*2-4,'#b4b6cc');
-      rect(u-r+2,v-r,2*r-4,2*r-1,'#ede9db');
+    ctx.save();ctx.globalAlpha=power;
+    for(const edge of [true,false])for(let i=0;i<20;i++){
+      const a=(state.clock*1.1+i*.63)%1,r=Math.round(3+6*Math.sin(Math.PI*a))+Number(edge);
+      const u=x+(i%2?1:-1)*(9+a*44),v=y+Math.sin(i*13)*a*6-a*11;
+      for(let j=-r;j<=r;j++){
+        const w=Math.round(Math.sqrt(r*r-j*j));
+        rect(u-w,v+j,2*w+1,1,edge?'#526387':j>r*.45?'#a0b9d8':j<0?'#fffdf0':'#dae7f6');
+      }
     }
-    ctx.globalAlpha=1;
+    ctx.restore();
+  }
+  function countdown(t){
+    const n=3-Math.floor(t),part=t%1;
+    ctx.save();ctx.translate(149,39);
+    const s=reduceMotionUI?1:1+.12*Math.sin(part*9)*Math.exp(-4*part);
+    ctx.scale(s,s);
+    for(const [r,c] of [[25,'#29385d'],[23,'#98e3ee'],[21,'#253359']]){
+      ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+    }
+    for(let i=0;i<24;i++){
+      const a=i*Math.PI/12;
+      rect(18*Math.sin(a)-1,-18*Math.cos(a)-1,2,2,i<24*(1-part)?'#ffd684':'#51638b');
+    }
+    const glyph=['','010110010010111','111001111100111','111001111001111'][n];
+    for(let i=0;i<15;i++)if(glyph[i]==='1'){
+      rect(-6+i%3*4,-9+Math.floor(i/3)*4,4,4,'#d97b56');
+      rect(-6+i%3*4,-11+Math.floor(i/3)*4,4,4,'#ffe399');
+    }
+    ctx.restore();
   }
   function beacon(x,y,t){
     const on=(state.clock+t)%1<.5;
@@ -85,20 +135,23 @@ window.orbitPort=(()=>{
   function paint(){
     const {phase:p,t,clock:k}=state;
     const f=night(),launch=p==='launch',landing=p==='land';
-    const rise=launch?Math.max(0,t-.52):0;
-    const y=Math.round(7-49*rise**2-(landing?72*Math.max(0,1.55-t)**2:0));
-    ctx.drawImage(art.day,0,0);
-    if(f>0){ctx.globalAlpha=f;ctx.drawImage(art.night,0,0);ctx.globalAlpha=1;}
-    // Keep passing clouds behind the aerials and service mast.
-    ctx.save();ctx.beginPath();
-    for(const [x,y,w,h] of [[0,0,196,26],[0,26,7,18],[10,26,76,18],[90,26,106,18],[226,0,116,44]])
-      ctx.rect(x,y,w,h);
-    ctx.clip();
-    for(let i=0;i<3;i++){
-      ctx.globalAlpha=(1-.87*f)*.86;
-      ctx.drawImage(art.cloud,Math.floor((131+i*145+k*(2+i))%405)-60,13+i*8);
+    const rise=launch?Math.max(0,t-.32):0;
+    const cy=art.saucer?81:73;
+    const y=Math.round(cy-(cy-18)*Math.min(1,rise/1.12)**2-(landing?70*Math.max(0,1.55-t)**2:0));
+    const transfer=launch&&rise>=1.12;
+    const layer=suffix=>{
+      ctx.drawImage(art['day'+suffix],0,0);
+      if(f>0){ctx.globalAlpha=f;ctx.drawImage(art['night'+suffix],0,0);ctx.globalAlpha=1;}
+    };
+    layer('Sky');
+    const clouds=IMG.out?.park?.cloud;
+    ctx.globalAlpha=.88-.65*f;
+    for(let i=0;i<6;i++){
+      const img=clouds?.[i%clouds.length]||art.cloud;
+      const u=(i*153+(reduceMotionUI?0:k)*(2+i%3))%435;
+      ctx.drawImage(img,Math.round(u)-85,9+i*8);
     }
-    ctx.restore();
+    ctx.globalAlpha=1;layer('');
     // Two slow offshore turbines sit in the gap between the buildings.
     for(const [x,y,r] of [[127,66,10],[174,61,14]]){
       const c=f>.5?'#93a6bf':'#f5f6f3';
@@ -113,83 +166,57 @@ window.orbitPort=(()=>{
     const sweep=reduceMotionUI?0:Math.round(3*Math.sin(k*.75));
     ctx.drawImage(art.dish,0,0,46,29,21+sweep,14,46,29);
     ctx.drawImage(art.dish,0,29,46,4,21,43,46,4);
-    if(!reduceMotionUI){
-      const x=Math.round(k*22%480)-46;
-      if(x<342){
-        rect(x,145,30,2,'#47476788');
-        ctx.drawImage(art.cart,x,128);
-        for(const dx of [5,12,23])rect(x+dx+Math.round(Math.sin(k*13)),142,1,1,'#535b75');
-        if(k%1<.45)rect(x+19,127,3,2,'#ee9d61');
-      }
-    }
     beacon(34+sweep,20,0);beacon(201,10,.35);beacon(218,14,.35);
     const point=k*8%28;
     rect(13+point,97-12*Math.sin(point*.084),2,2,'#fff4cb');
-    // The service bridge retracts as the count begins.
-    const arm=landing?Math.min(1,Math.max(0,t-1.55)):p==='count'?Math.max(0,1-t):launch?0:1;
-    for(const ay of [34,56]){
-      rect(216,ay,4+15*arm,4,'#454866');rect(216,ay,4+15*arm,2,'#e8a470');
-      rect(217,ay,2+9*arm,1,'#fff8ed');
+    const progress=Math.min(1,t/1.36),lift=progress*progress*(3-2*progress);
+    const feet=Math.round(133-(133-cy-12)*lift);
+    const arm=landing?Math.min(1,Math.max(0,t-1.55)):p==='count'?Math.max(0,1-t*1.75):launch?0:1;
+    const dockY=cy+10;
+    rect(216,dockY,Math.round(4+25*arm),4,'#3b4767');
+    rect(216,dockY,Math.round(4+25*arm),2,'#eaa568');
+    for(let i=0;i<3;i++)rect(217+i*7,101,4,2,launch?'#ffd583':'#87e2d4');
+    if(!transfer&&(launch||landing)){
+      if(art.saucer){
+        for(let i=-2;i<=2;i++)rect(245+i*6,y+16,3,Math.max(0,105-y-16),i%2?'#6ac8f0ac':'#bcffffc0');
+      }else plume(245,105,launch?1:Math.max(0,1-Math.abs(1.55-t)));
     }
-    if(launch||landing){
-      for(const dx of [6,23,39]){
-        const h=11+Math.round(7*Math.sin(k*42))+Math.floor(7*rise);
-        rect(223+dx-4,y+95,9,h,'#fe7435');
-        rect(223+dx-2,y+95,5,h+3,'#ffda65');
-        rect(223+dx-1,y+95,3,h,'#fff7d6');
-      }
-    }
-    ctx.drawImage(art.rocket,223,y);
-    if(p==='count'||launch||landing){
-      ctx.save();ctx.beginPath();ctx.arc(245,y+26,5.4,0,Math.PI*2);ctx.clip();
-      ctx.drawImage(dollCanvas({expr:'happy',look:1,bob:0,sway:0},'stand'),240,y+20,11,15);ctx.restore();
-    }
-    if(launch||landing)plume(245,105,launch?Math.min(1,3-t):Math.max(0,1-Math.abs(1.55-t)));
-    if(p==='count'){
-      const n=3-Math.floor(t);
-      rect(142,40,40,38,'#182c46');rect(144,42,36,34,'#285874');
-      const glyph=['','010110010010111','111001111100111','111001111001111'][n];
-      for(let i=0;i<15;i++)if(glyph[i]==='1')rect(155+i%3*5,46+Math.floor(i/3)*5,5,5,'#ffdf88');
-      rect(144,74,Math.ceil((1-t%1)*36),2,'#64dfd7');
-    }
-    if(['idle','lift','track'].includes(p)||landing&&t>1.9){
-      const x=Math.round(hero.x),moving=hero.tx!=null,ph=Math.floor(k*8)%4;
-      let feet=133;
-      if(p==='lift'){
-        feet-=Math.round(88*Math.min(1,t/1.55)**1.5);
-        rect(x-14,feet,28,4,'#393558');rect(x-13,feet,26,2,'#ffc04a');
-      }else rect(x-9,feet-1,18,3,'#42426666');
+    if(!transfer)orbitCraft(ctx,art,245,y,k,0,p==='count'||launch||landing||p==='lift'&&t>=1.81,launch||landing&&t<1.55);
+    drawCrew(k);
+    if(p==='count')countdown(t);
+    if(['idle','lift','track','outfit'].includes(p)||landing&&t>1.9){
+      const moving=hero.tx!=null,ph=Math.floor(k*8)%4;
       const pose=moving?(ph===1?'walkL':ph===3?'walkR':'stand'):'stand';
-      ctx.drawImage(dollCanvas({expr:k%4<.12?'blink':'happy',look:hero.facing,bob:moving?ph%2:idleBreath.bob(),sway:0,wave:null},pose),x-10,feet-28);
+      const img=dollCanvas({expr:k%4<.12?'blink':'happy',look:hero.facing,bob:moving?ph%2:idleBreath.bob(),sway:0,wave:null},pose);
+      if(p==='lift'){
+        const f=Math.max(0,Math.min(1,(t-1.36)/.45));
+        const deck=feet+Math.round((133-feet)*Math.max(0,(t-1.81)/.24)**2);
+        const h=133-deck;
+        ctx.save();ctx.translate(0,deck-feet);
+        rect(224,feet,4,h,'#425272');rect(225,feet,1,h,'#daebf5');
+        rect(220,feet,28,5,'#2d4262');rect(221,feet+1,26,2,'#f5bd6b');
+        for(let a=222;a<246;a+=6)rect(a,feet+1,2,2,'#955847');
+        for(const x of [221,246])rect(x,feet-10,2,10,'#415376');
+        if(f<1){
+          const h=Math.round(28-12*f);
+          ctx.drawImage(img,Math.round(234+11*f)-Math.round(h*.36),feet-h-Math.round(f*5),Math.round(h*.72),h);
+        }
+        rect(221,feet-9,26,2,'#ffd389');ctx.restore();
+      }else{
+        const x=Math.round(hero.x);rect(x-9,132,18,3,'#42426666');ctx.drawImage(img,x-10,105);
+      }
     }
     if(p==='idle'){
-      if(state.hover==='ship')drawObjectHover(ctx,art.rocket,223,y);
+      if(state.hover==='ship')drawObjectHover(ctx,art.pod,213,cy-32);
       if(state.hover==='dish')drawObjectHover(ctx,art.dish,21+sweep,14);
     }
-    {
-      // A little windsock at the edge of the pad.
-      rect(331,19,1,79,'#48486b');rect(330,18,3,2,'#fff2c7');
-      for(let i=0;i<5;i++)rect(327-i*4,22+i*.55+Math.sin(k*3-i),4,7-i,i%2?'#fff5d8':'#d85b3f');
-    }
+    rect(331,19,1,79,'#48486b');rect(330,18,3,2,'#fff2c7');
+    for(let i=0;i<5;i++)rect(327-i*4,22+i*.55+Math.sin(k*3-i),4,7-i,i%2?'#fff5d8':'#d85b3f');
     if(p==='track')paintRadar();
     if(p==='outfit')outfit.preview(k);
-    if(launch&&rise>1){
-      // Climb through two cloud banks before stage separation.
-      for(let i=0;i<12;i++){
-        const v=Math.round(390*(rise-1)-62-(i%4)*35);
-        ctx.drawImage(art.cloud,(i*81)%440-100,v,171,45);
-      }
-    }
-    if(rise>1.65){
-      ctx.globalAlpha=Math.min(1,(rise-1.65)*1.5);
-      rect(0,0,342,152,'#242948');
-      for(let i=0;i<43;i++)rect(i*79%342,(i*41+k*100)%152,1,3,'#fff3d9');
-      const py=Math.round(46+(2.38-rise)*28);
-      ctx.drawImage(art.pod,148,py);
-      ctx.save();ctx.beginPath();ctx.arc(170,py+25,11,0,Math.PI*2);ctx.clip();
-      ctx.drawImage(dollCanvas({expr:'happy',look:1,bob:0,sway:0},'sit'),160,py+14);
-      ctx.restore();
-      ctx.globalAlpha=1;
+    if(transfer){
+      phase('orbit');flight.begin(outfit.rate,canvas,y);
+      return;
     }
     vctx.imageSmoothingEnabled=false;
     vctx.drawImage(canvas,0,0,view.width,view.height);
@@ -226,7 +253,7 @@ window.orbitPort=(()=>{
     if(flight.active){flight.frame(dt);return;}
     advance(dt);if(!flight.active)paint();
   }
-  function ring(){openRing('orbitCrew',{x:171,y:76});}
+  function ring(){RINGS.orbitCrew[0][1]=art.saucer?'乘飞碟':'乘火箭';openRing('orbitCrew',{x:171,y:76});}
   RINGS.orbitCrew=[['orbit:launch','乘火箭'],['orbit:radar','追踪信号'],['orbit:log','飞行记录'],['orbit:back','回机场']];
   RINGS.orbitBoard=[['orbit:go','航天中心'],['orbit:cancel','再看看']];
   RINGS.airportHero.push(['orbit:board','第二航站牌']);
@@ -267,6 +294,8 @@ window.orbitPort=(()=>{
   }
   function target(x,y){
     if(sim.place==='airport_test')return x>=166&&x<232&&y>=21&&y<47?'board':'';
+    const person=crew.find(n=>Math.abs(x-n.x)<=11&&y>=(n.id==='crew3'?78:94)&&y<=128);
+    if(person&&!(y>110&&Math.abs(x-hero.x)<9))return person.id;
     if(y>100&&Math.abs(x-hero.x)<13)return 'hero';
     if(x>=192&&x<272&&y<115)return 'ship';
     if(x<115&&y<110)return 'dish';
@@ -286,7 +315,16 @@ window.orbitPort=(()=>{
     if(state.phase!=='idle')return;
     closeRing();hero.tx=hero.then=null;
     const spot=target(x,y);
-    if(spot==='hero')ring();
+    const person=crew.find(n=>n.id===spot);
+    if(person){
+      const side=hero.x<person.x?-1:1;
+      walkTo(person.x+side*21,()=>{
+        hero.facing=-side;
+        speak(person.name+'：'+person.lines[person.index++%person.lines.length],true);
+        if(person.id==='crew3'){phase('outfit');outfit.open();}
+      });
+    }
+    else if(spot==='hero')ring();
     else if(spot==='ship'||spot==='dish')walkTo(spot==='ship'?233:71,ring);
     else walkTo(x);
   },true);
