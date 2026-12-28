@@ -282,7 +282,8 @@ def main():
         add_style('orbit-ui', css)
     if not MOBILE:
         idle = ROOT / 'prototype/map-test/idle'
-        source += '\n' + '\n'.join((idle / f).read_text() for f in ('albums.js','player.js'))
+        source += '\nconst IDLE_ART=' + json.dumps(SP.uri(idle/'sleeves.png')) + ';\n'
+        source += '\n' + '\n'.join((idle / f).read_text() for f in ('albums.js','studio.js','player.js'))
         add_style('idle-ui', (idle / 'player.css').read_text())
     if PC_TEST:
         # The independent host has no updater. Avoid a misleading auto-update

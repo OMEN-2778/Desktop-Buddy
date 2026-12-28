@@ -5,6 +5,12 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-28 · Codex · 听歌与专注 PC 测试包
+- 38 张新封面、12 张收藏版、白色和深色播放器、独立音量、四轨环境音和现实时间番茄钟。交互和 Word 改名表见 docs/IDLE.md。
+- 右上角扬声器直达音量，右下角三个圆点展开工具，卡片在播放器上方。本机设置保存收藏、轮次和音量。
+- Windows x64 免安装测试包已推送 Desktop-Buddy-Releases 的 pc-test-cedar 分支 ec4038a，下载校验通过，未发正式版。
+- Chromium、时钟与混音测试、四档拖动回归、199 个音频解码及 EXE 内嵌资源核验通过。未在 Windows 真机或 VoiceOver 上测试。
+
 ## 2026-12-28 · Codex · 桌面挂机、播放器与游戏信息
 - 独立禁用机会卡、自动选项、来电。纯净模式临时禁用三项，音乐模式暂停模拟。日记上方增加游戏信息。
 - prototype/map-test/idle 通过桌面地图构建注入。38 首曲目、像素封面、改名表及使用说明见 docs/IDLE.md，歌名待作者定稿。
