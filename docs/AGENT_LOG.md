@@ -5,6 +5,9 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-28 · Codex · 正式版升至 0.5 系列
+- 雪松镇与航天中心的大版本命名从 0.5.0 开始。Windows 和 macOS 使用同一 CI 版本规则，保留 0.4.30 的原发布记录。
+
 ## 2026-12-28 · Codex · 雪松镇与航天中心正式发布
 - 正式桌面构建开放雪松镇与航天中心，包含飞碟、圆鳍火箭、五档速度和点击穿透，以及市集新增礼物、家具、墙纸。
 - 正式版继续使用现有存档和更新渠道。手机版、试玩版沿用各自构建入口。
