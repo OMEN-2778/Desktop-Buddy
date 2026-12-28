@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-28 · Codex · 航天追踪与点击穿透
+- 飞行 HUD 增加「小人无法选中」，开启时飞船和气泡点击穿透，鼠标追踪继续。三按钮同宽，设置齿轮移到日记上方。
+- 新增飞行 HUD 与模拟桌面测试。Windows x64 单机测试包供真机试用。
+- 更新七张海报，航天中心使用当前实机画面。
+
 ## 2026-12-28 · Codex · 圆鳍火箭与飞碟
 - 航天中心移除小车，加入三位游客、制服领航员和移动云。两种飞船各六色，五档无字胶囊，原快速保留在第三档。见 docs/ORBIT.md 及实机图、飞碟动图。
 - 重做升降登舱、倒数、地图退场、舱体定位和甩飞。圆鳍火箭用描边烟团，飞碟倾斜回弹、三灯轮亮，随机喷出不入库的收藏品图标。

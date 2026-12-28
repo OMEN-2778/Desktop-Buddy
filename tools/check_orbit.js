@@ -129,6 +129,14 @@ const screenshots=process.env.ORBIT_SHOTS;
     assert.equal(await p.evaluate(()=>{speed=1;return realClock;}),clock);
     assert.deepEqual(await world(),before);
     assert(await p.evaluate(()=>getComputedStyle(view).visibility==='hidden'&&!document.querySelector('#orbitStage').hidden));
+    const dockBounds=await p.locator('#orbitDock button').evaluateAll(buttons=>buttons.map(b=>{
+      const {width,top}=b.getBoundingClientRect();return [width,top];
+    }));
+    assert.equal(dockBounds.length,3);
+    assert(dockBounds.every(([width])=>width===dockBounds[0][0]));
+    assert(dockBounds[0][1]<dockBounds[1][1]&&dockBounds[1][1]<dockBounds[2][1]);
+    const gear=await p.locator('#setGear').boundingBox(),diary=await p.locator('#diaryBox').boundingBox();
+    assert(gear.y+gear.height<=diary.y+1,'gear must sit above the diary');
     await p.locator('#diaryBox').hover();await p.locator('#setGear').click();
     await p.waitForTimeout(400);
     const contained=await p.evaluate(()=>{const a=setPop.getBoundingClientRect();return a.x>=0&&a.y>=0&&a.bottom<=innerHeight&&a.right<=innerWidth;});
@@ -331,6 +339,23 @@ const screenshots=process.env.ORBIT_SHOTS;
         return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;
       })), 'resize '+width);
     }
+    const passthrough=n.getByRole('button',{name:'小人无法选中'});
+    await n.evaluate(()=>{
+      document.querySelector('#orbitPod').click();
+      [...document.querySelectorAll('#orbitMenu button')].find(b=>b.textContent==='鼠标追踪').click();
+    });
+    await passthrough.click();
+    assert.equal(await passthrough.getAttribute('aria-pressed'),'true');
+    await n.evaluate(()=>{const b=orbitPort.flight.body;b.move(280,220);window.pointer=[280*devicePixelRatio,220*devicePixelRatio];});
+    await n.waitForFunction(()=>{
+      const pod=document.querySelector('#orbitPod'),b=orbitPort.flight.body;
+      return pod.disabled&&b.mode==='track'&&getComputedStyle(pod).pointerEvents==='none'&&
+        !document.elementFromPoint(b.x,b.y)?.closest('#orbitPod,#orbitBubble')&&
+        cmds.filter(([c])=>c==='set_click_through').at(-1)?.[1].on;
+    });
+    await passthrough.click();
+    assert.equal(await passthrough.getAttribute('aria-pressed'),'false');
+    assert(!await n.locator('#orbitPod').isDisabled());
     await n.locator('[data-land]').click();
     await n.waitForFunction(()=>!orbitPort.flight.active&&orbitPort.state.phase==='idle');
     assert.equal(await n.evaluate(()=>cmds.filter(([k])=>k==='orbit_end').length),1);

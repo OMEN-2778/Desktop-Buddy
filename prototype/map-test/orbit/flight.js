@@ -4,13 +4,14 @@ function createOrbitFlight(art,onLand){
   stage.id='orbitStage';
   stage.hidden=true;
   stage.innerHTML=`<div id="orbitDock">
+    <button type="button" data-passthrough aria-pressed="false">小人无法选中</button>
     <button type="button" data-recall>归位</button><button type="button" data-land>返航</button>
     </div><button id="orbitPod" type="button" aria-label="太空舱互动"><canvas width="240" height="240"></canvas></button>
     <div id="orbitMenu" role="group" aria-label="飞行互动" hidden></div>`;
   document.body.append(stage);
   const $=s=>stage.querySelector(s), pod=$('#orbitPod'),canvas=pod.firstChild,g=canvas.getContext('2d');
   const menu=$('#orbitMenu'),bubble=makeNpcPill(stage),dock=$('#orbitDock'),body=createOrbitBody();
-  const trail=createOrbitTrail(stage);
+  const trail=createOrbitTrail(stage),passthroughButton=$('[data-passthrough]');
   bubble.id='orbitBubble';bubble.hidden=true;
   bubble.setAttribute('role','status');bubble.setAttribute('aria-live','polite');
   // The stage is outside #widget, where the normal NPC pill inherits its clips.
@@ -74,8 +75,8 @@ function createOrbitFlight(art,onLand){
       if(delta<distance){nearest=rect;distance=delta;}
     }
     const [l,t,r,d]=nearest;
-    const x=hudX=clamp(px,l+8,r-120);
-    const y=hudY=clamp(py,t+4,Math.max(t+4,d-174));
+    const x=hudX=clamp(px,l+8,Math.max(l+8,r-dock.offsetWidth-8));
+    const y=hudY=clamp(py,t+56,Math.max(t+56,d-Math.min(68,diaryBox.offsetHeight+8)-dock.offsetHeight-8));
     if(dockOffset){
       const dpi=devicePixelRatio||1,origin=bounds?.origin||[0,0];
       dockOffset=[x*dpi-origin[0]-anchor.x,y*dpi-origin[1]-anchor.y];
@@ -85,8 +86,8 @@ function createOrbitFlight(art,onLand){
     const diaryW=Math.min(r-l-16,Math.max(260,Math.min(view.clientWidth,r-x-10)));
     row.setProperty('--ow',diaryW+'px');
     row.setProperty('--oopen',Math.min(x,r-diaryW-8)+'px');
-    row.setProperty('--ogear',x-l>=62?x-55+'px':x+74+'px');
-    row.setProperty('--ogear-y',x-l>=62?y+'px':y+58+'px');
+    row.setProperty('--ogear',x+'px');
+    row.setProperty('--ogear-y',(y-50)+'px');
     row.setProperty('--opop-x',Math.max(l+5,Math.min(r-458,x))+'px');
     row.setProperty('--opop-w',Math.min(445,r-l-12)+'px');
     row.setProperty('--opop-y',t+8+'px');
@@ -159,6 +160,7 @@ function createOrbitFlight(art,onLand){
   }
   async function begin(rate=1,map=null,cy=24){
     if(flying)return;
+    setPassthrough(false);
     cursor=hudPress=dockOffset=null;following=skipClick=false;
     body.rate=rate;
     const r=diaryBox.getBoundingClientRect(),mapRect=view.getBoundingClientRect(),dpi=devicePixelRatio||1;
@@ -417,6 +419,17 @@ function createOrbitFlight(art,onLand){
   };
   pod.onlostpointercapture=pod.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null;};
   pod.onclick=e=>{if(!e.detail)menu.hidden?actions():close();};
+  function setPassthrough(enabled){
+    passthroughButton.setAttribute('aria-pressed',String(enabled));
+    stage.classList.toggle('pass-through',enabled);
+    pod.disabled=enabled;
+    if(enabled){
+      if(drag&&pod.hasPointerCapture(drag.id))pod.releasePointerCapture(drag.id);
+      drag=null;
+      close();
+    }
+  }
+  passthroughButton.onclick=()=>setPassthrough(!pod.disabled);
   $('[data-recall]').onclick=()=>{
     close();radio=null;drag=null;alarm=false;following=false;trail.clear();body.recall();orbitSound('home');line('recall');draw();
   };
