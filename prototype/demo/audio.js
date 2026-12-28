@@ -25,6 +25,7 @@ const gameAudio = (() => {
         const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
         ctx=new AC();musicBus=ctx.createGain();effectsBus=ctx.createGain();effectsGate=ctx.createGain();effectsMeter=ctx.createAnalyser();effectsMeter.fftSize=512;
         ambientBus=ctx.createGain();actionBus=ctx.createGain();actionBus.gain.value=.4;ambientBus.gain.value=.55;ambientBus.connect(effectsBus);actionBus.connect(effectsBus);effectsBus.connect(effectsGate);effectsGate.connect(effectsMeter);meter=ctx.createAnalyser();meter.fftSize=512;musicBus.connect(meter);effectsMeter.connect(meter);meter.connect(ctx.destination);
+        if(window.idleDesk?.playing)meter.disconnect();
         musicBus.gain.value=prefs.bgm?prefs.bgmVolume/100*.53:0;effectsBus.gain.value=prefs.sfx?prefs.sfxVolume/100:0;effectsGate.gain.value=prefs.sfx?1:0;
       }
       unlocked=true;muted=document.hidden;ctx.resume().then(()=>{if(!muted)sync();}).catch(()=>{});
@@ -285,6 +286,11 @@ const gameAudio = (() => {
   function outputLevel(node=meter){if(!node)return 0;const a=new Float32Array(512);node.getFloatTimeDomainData(a);return Math.sqrt(a.reduce((sum,v)=>sum+v*v,0)/a.length);}
   function resetEmotion(){stopTag('emotion');emotionCue.current=emotionCue.candidate=null;emotionCue.until=0;}
   installUI();
-  return {setVolume,setEnabled,resetEmotion,wake,sync,tick,sound,thunder,phoneEnd,activity,ambience,chooseMusic,
+  function isolatePlayer(active){
+    if(!meter)return;
+    meter.disconnect();
+    if(!active)meter.connect(ctx.destination);
+  }
+  return {setVolume,setEnabled,resetEmotion,isolatePlayer,wake,sync,tick,sound,thunder,phoneEnd,activity,ambience,chooseMusic,
     debug:()=>({unlocked,level:outputLevel(),effectsLevel:outputLevel(effectsMeter),effectsGate:effectsGate?.gain.value||0,state:ctx?.state||'locked',music:stats.music,desiredMusic:chooseMusic(),pendingMusic:requestedMusic&&!requestedMusic.retiring&&currentMusic!==requestedMusic?requestedMusic.path:'',musicTracks:[...tracks].map(t=>({path:t.path,retiring:t.retiring,paused:t.el.paused,gain:t.gain.gain.value})),loops:[...loops.keys()],voices:voices.size,tracks:tracks.size,cache:cache.size,musicTime:currentMusic?.el.currentTime||0,musicRate:currentMusic?.el.playbackRate||1,musicPath:"independent",musicTrackGain:currentMusic?.gain.gain.value||0,musicVolume:musicBus?.gain.value||0,effectsVolume:effectsBus?.gain.value||0,actionVolume:actionBus?.gain.value||0,ambientVolume:ambientBus?.gain.value||0,loopPaths:[...loops.values()].map(e=>e.path),focus:audioFocus(),emotion:emotionCue.current,emotionVoices:[...voices].filter(v=>v.tag==='emotion'&&!v.stopped).length,loopDetails:[...loops.entries()].map(([key,e])=>({key,path:e.path,volume:e.volume,spatial:e.spatial,filter:e.voice?.filter.frequency.value,pan:e.voice?.pan.pan.value})),stats:JSON.parse(JSON.stringify(stats))})};
 })();

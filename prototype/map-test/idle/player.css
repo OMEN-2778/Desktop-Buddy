@@ -1,0 +1,53 @@
+#idleInfo{margin-top:-54px}
+.moodrow #idleInfo:hover,.moodrow #idleInfo:focus-visible{transform:translateX(-62px) scale(1);opacity:1;visibility:visible;pointer-events:auto}
+#idleInfo::after{background:#cdeaf8}
+#idleAbout{width:min(310px,85vw);border:3px solid #554d63;border-radius:22px;padding:18px;background:#fffaf1;color:#423951;font:16px/1.5 var(--font);box-shadow:inset 0 -5px #efded2,0 5px #473c5366}
+#idleAbout[open],#idlePlayer{animation:idle-in .3s var(--hud-settle,ease-out)}
+#idleAbout::backdrop{background:transparent}
+#idleAbout form{float:right}
+#idleAbout button{border:0;background:none;font:bold 20px/1 var(--font);cursor:pointer}
+#idleAbout div{padding:8px 12px;background:#e6f1f2;border-radius:10px}
+#idleAbout small{color:#706783}
+body.idle-mode>*:not(#idleStage),body.idle-mode>*:not(#idleStage) *{visibility:hidden!important}
+body.idle-mode.idle-hide .desk #view{visibility:visible!important}
+#idleStage{position:fixed;z-index:99999;container-type:inline-size;color:#403850}
+#idleStage *{box-sizing:border-box}
+#idleStage button{padding:0;margin:0;cursor:pointer;background:none;color:inherit;box-shadow:none;border:none;font:inherit}
+#idleStage img,#idleStage canvas{display:block;width:100%;image-rendering:pixelated}
+#idleStage #idleExit{position:absolute;left:-58px;top:50%;width:46px;height:46px;padding:5px;border-radius:50%;background:#fffbf0;border:2px solid #5e526b;box-shadow:inset 0 -3px #eadccd,0 3px #463a5260;transform:translate(18px,-50%) scale(.75);opacity:0;pointer-events:none;transition:transform .24s var(--hud-settle,ease-out),opacity .16s}
+#idleStage:hover::before,#idleStage:focus-within::before{content:"";position:absolute;inset:0 100% 0 -60px}
+#idleStage:hover #idleExit,#idleStage #idleExit:focus-visible{transform:translate(0,-50%);opacity:1;pointer-events:auto}
+.idle-hide #idlePlayer{display:none}
+#idlePlayer{position:absolute;inset:0;overflow:hidden;border:max(2px,.7cqw) solid #494159;border-radius:6cqw;background:#fff9eb;box-shadow:inset 0 -1.2cqw #e9d8c8,inset 0 1cqw white,0 1.3cqw #392c4950;font:5cqw/1.1 var(--font)}
+#idlePlayer #idleCover{position:absolute;top:2.65cqw;left:2.8cqw;width:27cqw;overflow:hidden;border:.55cqw solid #4a4356;border-radius:3.4cqw;box-shadow:0 .55cqw #51445f45}
+#idleCover span{position:absolute;bottom:0;right:0;padding:0 1.1cqw;border-radius:2cqw 0 0;background:#3d3556cc;color:white}
+#idleDeck{position:absolute;left:34cqw;top:3.4cqw;right:5cqw}
+#idleDeck strong,#idleDeck small{display:block;white-space:nowrap}
+#idleDeck small,#idleSheet small{font-size:3.65cqw;color:#776c7e;margin-top:1cqw}
+#idleDeck input{display:block;appearance:none;width:100%;margin:1cqw 0 .4cqw;height:5cqw;background:linear-gradient(to right,#d46a58 var(--played),#e4d9d0 var(--played)) center/100% 1.2cqw no-repeat;cursor:pointer}
+#idleDeck input::-webkit-slider-thumb{appearance:none;border:.5cqw solid #493d54;background:#ffae83;width:3cqw;height:3cqw;border-radius:50%}
+#idleDeck div{display:flex;align-items:center;justify-content:space-between}
+#idleDeck button{width:10cqw;border-radius:50%;transition:transform .16s}
+#idleDeck #idlePlay{background:#494159;box-shadow:0 .65cqw #cbb9b4}
+#idleDeck #idleOrder{width:9cqw}
+#idleStage button:hover{filter:brightness(1.08)}
+#idleDeck button:hover,#idleCover:hover{scale:1.04}
+#idleStage button:active img{translate:0 .6cqw}
+#idleSheet{position:absolute;inset:0;background:#fff9eb;transform:translateY(102%);transition:transform .28s ease-out;font-size:4.3cqw}
+#idleSheet.expanded{transform:none}
+#idleSheet #idleFold{width:100%;height:8cqw;background:#f4eada;border-bottom:.5cqw solid #dbc6bc;font-weight:bold}
+#idleSheet div{height:calc(100% - 8cqw);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#idleSheet label{display:flex;gap:2cqw;align-items:center;padding:0 4cqw;height:8cqw;cursor:pointer}
+#idleSheet input{margin:0;accent-color:#35807c;width:4.5cqw;height:4.5cqw}
+#idleSheet small{margin:0 0 0 auto}
+#idleSheet .current{background:#d6efdf}
+#idleSheet label:hover{background:#ffe6cb}
+@keyframes idle-in{from{opacity:0;translate:0 6px;scale:.95}to{opacity:1;translate:0;scale:1}}
+@media(prefers-reduced-motion:reduce){#idleStage *,#idleAbout[open]{transition:none!important;animation:none!important}}
+#idleCover span{transition:background .25s}
+#idleStage.spinning #idleCover span{background:#503453e6}
+@media(prefers-reduced-motion:no-preference){
+ #idleStage.spinning #idleCover span{animation:idle-pulse 1.6s ease-in-out infinite alternate}
+ #idleStage #idleExit:hover img{animation:idle-in .18s ease-out}
+}
+@keyframes idle-pulse{to{padding-bottom:.65cqw}}

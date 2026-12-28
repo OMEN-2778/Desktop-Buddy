@@ -179,6 +179,7 @@ const loveMoments=(()=>{
      hour()>=9&&hour()<20&&c.affinity>=20&&sim.needs.energy>=20&&sim.needs.hunger>=20;
  }
  function show(c,kind,place){
+   if(window.idleDesk?.blocks('choices'))return false;
    const date=kind==='date',r=c?.love;
    if(!r||!eligible(c)||cardHolds()||wiping||asleep()||sim.mode==='down'||storyLocked()||remoteSocial||contactPrivacyBreak())return false;
    if(date?(!dates[place]||!contactWithHero(c.id)||!['both','dating'].includes(r.stage)):contactWithHero(c.id))return false;

@@ -241,7 +241,7 @@ function finishContactTalk(id,kind,how,said){
   if(['text','call','video'].includes(kind))addSocialMemory(c,{text:'互发消息',call:'通了电话',video:'视频见面'}[kind],`和${contactName(c)}聊起「${c.lastTopic||'彼此的近况'}」。`,said);
   sim.needs.social=clamp(sim.needs.social+(kind==='text'?5:10));applyNeedConsequences();contactsSig='';if(moodrow.classList.contains('contacts-open'))fillContacts();
 }
-function canReceiveCall(){return !document.querySelector('dialog.kin[open]')&&!storyLocked()&&!friendVisit&&!friendHousePreview&&ringOf!=='outing'&&!asleep()&&sim.mode!=='down'&&!wiping&&!guideOn&&!card&&!wardrobeOpen&&!socialBusy()&&!socialDialogHolds()&&!homeVisitActive();}
+function canReceiveCall(){return !window.idleDesk?.blocks('calls')&&!document.querySelector('dialog.kin[open]')&&!storyLocked()&&!friendVisit&&!friendHousePreview&&ringOf!=='outing'&&!asleep()&&sim.mode!=='down'&&!wiping&&!guideOn&&!card&&!wardrobeOpen&&!socialBusy()&&!socialDialogHolds()&&!homeVisitActive();}
 // Someone in the same space as her never calls, texts or video-calls her (owner, 2026-11-02): a guest,
 // a friend she is out with or visiting, 爸爸妈妈 home for 春节, a parent beside her on the farm.
 const withHeroHooks=[];
@@ -256,6 +256,7 @@ function queueGiftThanks(id,lines){
   ringGiftThanks();
 }
 function ringGiftThanks(){
+  if(window.idleDesk?.blocks('calls'))return false;
   if(!giftCalls.length||phoneCall.phase!=='idle'||remoteSocial||cardHolds()||wiping||sim.mode==='down')return false;
   phoneCall.contactId=giftCalls[0].id;phoneCall.kind='gift';
   showIncomingCall();
@@ -268,6 +269,7 @@ function requestIncomingCall(id,kind='call'){
   phoneCall.phase='waiting';phoneCall.contactId=id;phoneCall.kind=kind;return true;
 }
 function showIncomingCall(){
+  if(window.idleDesk?.blocks('calls'))return;
   const now=performance.now();
   const c=socialState.contacts.find(c=>c.id===phoneCall.contactId);if(!c||phoneCall.kind!=='gift'&&contactWithHero(c.id)){phoneCall.phase='idle';return;}
   hidePeerSay(true);setContactsOpen(false);setNeedsOpen(false);showMoodTip(false);closeRing();closePicker();

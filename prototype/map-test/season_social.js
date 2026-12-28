@@ -79,6 +79,7 @@
  setInterval(()=>{try{
   if(!rescueTalk||!inSeason()||!speed||storyLocked()||cardHolds()||wiping||sim.mode==='down'||asleep()||springFarm.speech.open)return;
   const r=rescueTalk;rescueTalk=null;const sp=springFarm.speech;
+  if(window.idleDesk?.blocks('choices'))return;
   sp.show(r.who,'你一定是忘记喂你的小宠物了，所以原谅我拿了你家的备用钥匙，给你的小家伙们放满了粮食。',{special:true,choices:[
    {label:'多谢！我会注意的',on:()=>{sp.hide();speak('回头得好好谢谢人家',true);}},
    {label:'我马上回家！',on:()=>{sp.hide();homeAsked=true;}}]});

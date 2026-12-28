@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-28 · Codex · 桌面挂机、播放器与游戏信息
+- 独立禁用机会卡、自动选项、来电。纯净模式临时禁用三项，音乐模式暂停模拟。日记上方增加游戏信息。
+- prototype/map-test/idle 通过桌面地图构建注入。38 首曲目、像素封面、改名表及使用说明见 docs/IDLE.md，歌名待作者定稿。
+- 浏览器验证，未做 Windows/macOS 真机试听，未发正式版。桌面回归入口为 tools/check_idle.js。
+
 ## 2026-12-28 · Codex · 正式版升至 0.5 系列
 - 雪松镇与航天中心的大版本命名从 0.5.0 开始。Windows 和 macOS 使用同一 CI 版本规则，保留 0.4.30 的原发布记录。
 

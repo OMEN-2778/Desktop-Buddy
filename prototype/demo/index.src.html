@@ -2872,10 +2872,11 @@ const settingsStore = TAURI ? {
   save: async o => localStorage.setItem("buddy-settings", JSON.stringify(o)),
 };
 function saveSettings() {
-  settingsStore.save({ speed, speedNudge05: prefs.speedNudge05, scale: prefs.scale, onTop: prefs.onTop, bgm: prefs.bgm, sfx: prefs.sfx, bgmVolume:prefs.bgmVolume, sfxVolume:prefs.sfxVolume, autosave: prefs.autosave, guided: prefs.guided, autoUpdate: prefs.autoUpdate, fontSize: prefs.fontSize }).catch(() => {});
+  settingsStore.save({ idle: prefs.idle, speed, speedNudge05: prefs.speedNudge05, scale: prefs.scale, onTop: prefs.onTop, bgm: prefs.bgm, sfx: prefs.sfx, bgmVolume:prefs.bgmVolume, sfxVolume:prefs.sfxVolume, autosave: prefs.autosave, guided: prefs.guided, autoUpdate: prefs.autoUpdate, fontSize: prefs.fontSize }).catch(() => {});
 }
 function applySettings(st) {
   if (!st || typeof st !== "object") return;
+  if (st.idle && window.idleDesk) idleDesk.restore(st.idle);
   if ([0, 1.5, 3, 6].includes(st.speed)) speed = st.speed;
   // owner 2026-11-05: once, after this update, everyone plays at 0.5 倍 (one arrow); a speed picked after that is kept
   if (st.speedNudge05 !== true) { speed = 1.5; prefs.speedNudge05 = true; setTimeout(saveSettings, 0); }
@@ -4682,7 +4683,7 @@ for (let i = 0; i < 20; i++) {                   // sparks around the moodlet pi
 // owner 2026-11-10: the clock stands still while the 丢丢平板 / a season-map panel or picker (seeds, shop, ranch, the plot) /
 // the 元宵节 riddle picker is open — she no longer wanders off while the player is choosing
 function uiPauses() {
-  if (homeLayout.editing) return true;
+  if (window.idleDesk?.playing || homeLayout.editing) return true;
   try {
     if (!pickerEl.hidden && (pickOn === "fest_riddle" || ["spring_test", "summer_test"].includes(sim.place))) return true;
     if (typeof socialSheet !== "undefined" && !socialSheet.hidden && socialSheet.classList.contains("fu-sheet")) return true;
@@ -4704,7 +4705,7 @@ function cardFits(cd, c) {
   return cardWhen.get(cd)(c);
 }
 function rollCard(c, service = homeVisitActive()&&sim.act==='host'?'visit':sim.place === "park" && parkEating() ? "food" : mallVisitInside() ? mallS.visit.kind : null) {
-  if(atFriendHome())return false;
+  if(window.idleDesk?.blocks("cards")||atFriendHome())return false;
   if(friendOutingActive())service='friend_outing';
   const st = (lifeFlags.cards ||= { seen: [], last: -1e9 });
   const out = sim.place !== "home";               // outside: that place's own cards (cd.at)
@@ -4738,6 +4739,7 @@ const MOMENT_ODDS = { stairs: 0.1, passWindow: 0.06, toilet: 0.2, wash: 0.25, wa
 const ACT_MOMENT = act => act.startsWith("water_") ? "water" : act.startsWith("pc_") || act === "computer" ? "pc"
   : act.startsWith("phone_") ? "phone" : act;
 function cardMoment(tag) {
+  if (window.idleDesk?.blocks("cards")) return false;
   if (storyLocked() || !tag || !prefs.guided || guideOn || (tag === "dream" && !asleep()) || card || sim.place !== "home" || sim.mode === "down" || pickOn || !CARDS.some(cd => cd.on === tag)) return false;
   const st = (lifeFlags.cards ||= { seen: [], last: -1e9 });
   if (sim.t - st.last < CARD_GAP || Math.random() >= (MOMENT_ODDS[tag] ?? 0.4)) return false;
@@ -5013,7 +5015,7 @@ const APP_HEADROOM = 700;   // px above the mood row the app always has: the tal
 function makeRoom() {
   const desk = document.querySelector(".desk");
   const u = parseFloat(getComputedStyle(document.getElementById("widget")).getPropertyValue("--u")) || 4;
-  let need = 0;                                         // px needed above the mood row's top
+  let need = window.idleDesk ? 110 : 0;
   const mTop = moodrow.getBoundingClientRect().top, rowH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--row-h")) || 42;
   if (wardrobeOpen) need = Math.max(need, rowH + 20 + studioEl.offsetHeight + 4 * u);
   if (guideOn) need = Math.max(need, rowH + 20 + guideEl.offsetHeight + 4 * u);
@@ -5800,7 +5802,7 @@ let last = performance.now(), uiT = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if(workshop?.editing){requestAnimationFrame(frame);return;}
+  if(window.idleDesk?.playing || workshop?.editing){requestAnimationFrame(frame);return;}
   realClock += dt;
   tickPeerSpeech(now);
   tickSocial(dt,now);

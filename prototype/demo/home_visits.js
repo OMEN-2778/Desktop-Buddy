@@ -151,7 +151,7 @@ function tickOvernightVisit(g,c,dt){
   if(!g.overnight&&canStayOver(c)&&hour()>=18&&hour()<21.5&&sim.t-(g.arrivedAt??g.at)>=25){
     g.nextStayCheck??=sim.t+5+Math.random()*10;
     if(sim.t>=g.nextStayCheck&&!g.talk&&!remoteSocial&&!sim.talk&&!socialDialogHolds()){
-      g.nextStayCheck=sim.t+20;if(Math.random()<.16){g.overnight={accepted:false,offered:true,offeredAt:sim.t};showOvernightChoice(g,c,'invite');return true;}
+      g.nextStayCheck=sim.t+20;if(!window.idleDesk?.blocks('choices')&&Math.random()<.16){g.overnight={accepted:false,offered:true,offeredAt:sim.t};showOvernightChoice(g,c,'invite');return true;}
     }
   }
   const o=g.overnight;if(!o||o.declined)return false;
