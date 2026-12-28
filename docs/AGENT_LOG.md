@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-28 · Codex · 雪松镇与航天中心正式发布
+- 正式桌面构建开放雪松镇与航天中心，包含飞碟、圆鳍火箭、五档速度和点击穿透，以及市集新增礼物、家具、墙纸。
+- 正式版继续使用现有存档和更新渠道。手机版、试玩版沿用各自构建入口。
+
 ## 2026-12-28 · Codex · 航天追踪与点击穿透
 - 飞行 HUD 增加「小人无法选中」，开启时飞船和气泡点击穿透，鼠标追踪继续。三按钮同宽，设置齿轮移到日记上方。
 - 新增飞行 HUD 与模拟桌面测试。Windows x64 单机测试包供真机试用。

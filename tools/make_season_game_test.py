@@ -145,8 +145,8 @@ PC_TEST='--pc-test' in sys.argv
 if PC_TEST and (MOBILE or '--release' in sys.argv):
     sys.exit('Use --pc-test on its own')
 RELEASE='--release' in sys.argv or MOBILE or PC_TEST
-CEDAR=not RELEASE or PC_TEST
-ORBIT=not MOBILE and (CEDAR or '--orbit-test' in sys.argv)
+CEDAR=not MOBILE
+ORBIT=not MOBILE
 RELEASE_CHEATS='function installSeasonCheats(){return {flags:{},fillHero(){},fillPets(){},enforce(){}};}\n'
 def main():
     src=ROOT/('prototype/demo/mobile.html' if MOBILE else 'prototype/demo/index.html')   # --mobile: the 手机版 page gets 茵菲谷 too
@@ -241,7 +241,7 @@ def main():
         add_style('people-ui', (people / 'people.css').read_text())
     tracks=[]
     if CEDAR:
-        # Test-only destination. Keep art and music out of formal builds.
+        # Cedar is available in the desktop release and desktop test builds.
         from base64 import b64encode
         from io import BytesIO
         from PIL import Image
