@@ -50,7 +50,7 @@ PICK.park_food = {
   title: '樱花日料摊 · 今天想吃什么',
   groups: () => [...new Set(PARK_FOOD.dishes.map(d=>d.group))].map(name=>({name,
     items:PARK_FOOD.dishes.filter(d=>d.group===name).map(d=>({title:d.name,
-      icon:D.outside.park.img.food[d.id],line:d.description,info:d.mood+' · '+MOOD[d.emo].name+' +2',item:{id:d.id}}))})),
+      icon:D.outside.park.img.food[d.id],line:d.description,info:uiLabel(d.mood)+' · '+uiLabel(MOOD[d.emo].name)+' +2',item:{id:d.id}}))})),
 };
 function parkState(raw = sim.park) {
   return { zone: PARK_ZONES.some(z => z.id === raw?.zone) ? raw.zone : 'central', seated: raw?.seated === true,

@@ -93,11 +93,11 @@ function homeActivities(roles){
         addSocialMemory(c,'一起听歌',reply);
         sim.needs.social=clamp(sim.needs.social+8);
         addMood('home_record',{diary:false,words:false});
-        showSay(reply,contactName(c)+'：',c);return;
+        showSay(uiLabel(reply),displayContact(c)+'：',c);return;
       }
     }
     addMood('home_'+key,{diary:false,words:false});
-    if(!card&&!remoteSocial&&!storyLocked())speak(pick(lines),true);
+    if(!card&&!remoteSocial&&!storyLocked())speak(uiLabel(pick(lines)),true);
   }
   return {options,frame,finish,music};
 }

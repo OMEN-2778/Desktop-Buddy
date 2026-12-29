@@ -922,3 +922,10 @@ html.dark-ui .diary-pop ol { scrollbar-color: #5b566e transparent; }
 }
 :root:lang(en) .sky-tip {max-width:var(--house-w);white-space:normal}
 :root:lang(en) .set-pop {max-height:calc(100vh - 64px);overflow-y:auto;overscroll-behavior:contain}
+:root:lang(en) .pk-grid {grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+:root:lang(en) .pk-item > div {min-width:0}
+:root:lang(en) .pk-item span {-webkit-line-clamp:unset;overflow-wrap:anywhere}
+:root:lang(en) .pk-item i {white-space:normal}
+:root:lang(en) .st-thumb span {white-space:normal;line-height:1.12;overflow-wrap:anywhere}
+:root:lang(en) .st-tabs {overflow-x:auto}
+:root:lang(en) .st-tabs button {white-space:nowrap}

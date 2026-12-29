@@ -36,12 +36,13 @@
    const bar=document.createElement('div');bar.className='pc-status';bar.innerHTML='<time></time><b>丢丢平板</b><span class="pc-sig"><i></i><i></i><i></i></span><span class="pc-bat"><i></i></span>';
    const c=s.querySelector('.social-sheet-content');if(!c)return;s.insertBefore(scr,c);scr.append(bar,c);
    const cam=document.createElement('i');cam.className='pc-cam';s.append(cam);}
+  s.querySelector('.pc-status b').textContent=uiLabel('丢丢平板');
   s.querySelectorAll('.fu-nav button').forEach((b,i)=>{b.style.setProperty('--app',Object.values(APP)[i]||'#ccc');});
   clock();placeTablet(s);fromHero(s);}
  // owner 2026-11-06: 平板从小人身上弹出来，关上时缩回她身上
  function fromHero(s){try{const v=document.getElementById('view'),c=ringCenter(),vr=v.getBoundingClientRect(),r=s.getBoundingClientRect();if(!vr.width||!r.width)return;
   const x=vr.left+c.x*vr.width/342,y=vr.top+c.y*vr.height/v.height;s.style.transformOrigin=`${Math.round(x-r.left)}px ${Math.round(y-r.top)}px`;}catch(e){}}
- const clock=()=>{const t=socialSheet.querySelector('.pc-status time');if(t)t.textContent=fmt(sim.t);};
+ const clock=()=>{const t=socialSheet.querySelector('.pc-status time');if(t)t.textContent=displayTime(fmt(sim.t));};
  setInterval(()=>{if(!socialSheet.hidden&&socialSheet.classList.contains('fu-pc'))clock();},500);
  // the quest panel's box: from the diary's top to the house's bottom, right of the diary circle
  function placeTablet(s){const diary=document.getElementById('diaryBox')||document.querySelector('.diary'),v=document.getElementById('view'),par=s.offsetParent;

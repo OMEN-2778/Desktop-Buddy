@@ -59,6 +59,40 @@ const assert = require('node:assert/strict');
       }),[],scale+'% ring bounds');
       await p.evaluate(()=>closeRing());
     }
+    const missed = await p.evaluate(()=>{
+      const bad = [];
+      // A random encounter can fire before boot completes on a fresh profile.
+      if (card) { clearTimeout(card.timer); card=null; cardEl.hidden=true; }
+      sim.mode='idle'; sim.act=null; speed=0;
+      const check = (where,t) => { if (/[{}]|\p{Script=Han}/u.test(t)) bad.push([where,t]); };
+      for (const group of ['acts','thoughts','scene','you']) {
+        for (const key of Object.keys(T[group])) {
+          const lines = voicePool(group,key);
+          if (lines.length !== T[group][key].length) bad.push([group,key]);
+          for (const line of lines) check(group,spokenFill(line,{名字:'Sam'}));
+        }
+      }
+      for (const kind of ['cook','tv','read','computer','phone_game','bar_drink','mall_film','park_food','cook_farm','cook_bay','cook_city']) {
+        if (!PICK[kind]) continue;
+        openPicker(kind);
+        if (pickOn!==kind) throw new Error("Picker did not open: "+kind);
+        check(kind,pickerEl.innerText);
+        for (const item of pickerEl.querySelectorAll('.pk-item')) check(kind,item.title);
+        closePicker();
+      }
+      for (const cd of CARDS.filter(cd=>cd.n>=78101&&cd.n<=78106)){
+        check('card',uiLabel(cd.title)+uiLabel(cd.text));
+        for (const branch of [cd.a,cd.b]) {
+          check('choice',uiLabel(branch.label));
+          for (const o of branch.out) check('result',diaryDisplay('「'+cd.title+'」'+branch.label+'——'+o.text));
+        }
+      }
+      const vars={名字:'夏天',书:T.reading[0].books[0]}, original=vars.书;
+      if (spokenFill('{名字}',vars)!==vars.名字 || spokenFill('{书}',vars)!==uiLabel(original) ||
+          vars.书!==original) bad.push('changed name or title');
+      return bad.slice(0,12);
+    });
+    assert.deepEqual(missed,[]);
     await p.evaluate(()=>{setContactsOpen(true);fillContacts();});
     assert.match(await p.locator('#contactsPanel').textContent(),/Dad/);
     await p.evaluate(()=>{setContactsOpen(false);setSettingsOpen(true);});

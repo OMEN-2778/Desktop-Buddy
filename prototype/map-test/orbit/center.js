@@ -14,11 +14,11 @@ window.orbitPort=(()=>{
   let loaded=false;
   ready.then(()=>{loaded=true;if(active())outfit.reset();});
   const crew=[
-    [36,'阿澄','buns','#da7755',['我值早班。今天日出的时候，海面全是粉的。','嘘，耳机里有人在试麦……他已经数到八十了。','测控楼在我身后。想试试接信号吗？']],
-    [131,'林叔','part37','#438a8c',['看见那两台风车没？今天风是从海上来的。','望远镜借人了。你替我看看，那是艘船吧？','上次发射，我光顾着拍，一张都没存。']],
-    [186,'小满','bob','#d6a343',['我要站这儿拍一张。你上去以后记得冲我挥手！','那个飞碟底下的灯，数着数着就数乱了。','我爸说在家也看得见。刚给他打电话，他还没起床。']],
-    [289,'领航员','neat','#395a89',['船准备好了。今天想坐哪一艘？']]
-  ].map(([x,name,style,top,lines],i)=>({x,name,style,top,lines,id:'crew'+i,index:0}));
+    [36,'buns','#da7755',3],
+    [131,'part37','#438a8c',3],
+    [186,'bob','#d6a343',3],
+    [289,'neat','#395a89',1]
+  ].map(([x,style,top,lineCount],i)=>({x,style,top,lineCount,id:'crew'+i,index:0}));
   function drawCrew(k){
     for(const [i,n] of crew.entries()){
       if(!n.look){
@@ -64,7 +64,7 @@ window.orbitPort=(()=>{
   function land(abort){
     if(!active())return;
     if(abort){
-      phase('idle');showHint('窗口暂时无法展开，已回到发射台');return;
+      phase('idle');showHint(travelText('expandFail'));return;
     }
     phase('land');hero.x=244;if(!speed)state.t=2.6;
   }
@@ -88,12 +88,12 @@ window.orbitPort=(()=>{
       if(t<1.55&&state.t>=1.55)orbitSound('land');
       if(state.t>=2.6){
         phase('idle');orbitHistory().landings++;
-        log('从太空平安落地，这是第'+orbitHistory().landings+'次返航。');
+        log(travelText('landLog',{count:orbitHistory().landings}));
         walkTo(158);speak(orbitLine('land'),true);
       }
     }
     if(p==='track'&&state.t>=12){
-      phase('idle');speak('信号溜走了，再试一次吧',true);
+      phase('idle');speak(travelText('lost'),true);
     }
   }
   function plume(x,y,power){
@@ -230,9 +230,9 @@ window.orbitPort=(()=>{
     rect(61,70,220,1,'#64b9bb');rect(signal()-1,54,3,35,'#ffdd70');
     rect(61,106,220*(1-state.t/12),3,'#d88b44');
     ctx.fillStyle='#343150';ctx.font='bold 10px sans-serif';
-    ctx.fillText('信号经过绿色区时点一下   '+state.hit+' / 3',66,46);
-    ctx.fillText('结束 ×',244,46);
-    ctx.fillText('深空测控  ·  ' + (state.t<state.miss?'慢一点，再来！':'接收中…'),65,103);
+    ctx.fillText(travelText('target',{hits:state.hit}),66,46,168);
+    ctx.fillText(travelText('exit'),244,46);
+    ctx.fillText(travelText(state.t<state.miss?'retry':'scan'),65,103,210);
   }
   function radarClick(x,y){
     if(x>=238&&y<52){phase('idle');return;}
@@ -242,7 +242,7 @@ window.orbitPort=(()=>{
       state.hit++;orbitSound('lock');
       if(state.hit===3){
         phase('idle');orbitHistory().locks++;log('在测控楼接到三次清晰的信号。');
-        speak('听见啦！他们说一路顺风',true);
+        speak(travelText('lock'),true);
       }
     }else{state.miss=state.t+.6;orbitSound('bump');}
   }
@@ -275,13 +275,13 @@ window.orbitPort=(()=>{
     if(key==='orbit:back')walkTo(71,()=>throughDoor('airport_test'));
     if(key==='orbit:log'){
       const h=orbitHistory();
-      speak('起飞 '+h.flights+' 次，返航 '+h.landings+' 次，接收信号 '+h.locks+' 组，照片 '+h.photos+' 张',true);
+      speak(travelText('stats',h),true);
       if(h.photo)showPhoto(h.photo);
     }
   };
   function showPhoto(url){
     if(typeof url!=='string'||!url.startsWith('data:image/png;base64,'))return;
-    const img=new Image();img.src=url;img.alt='最近的太空合照';img.className='orbit-print';
+    const img=new Image();img.src=url;img.alt=travelText('photo');img.className='orbit-print';
     view.parentElement.querySelector('.orbit-print')?.remove();
     view.parentElement.append(img);
     img.style.left=(view.offsetLeft+view.offsetWidth/2)+'px';
@@ -320,7 +320,7 @@ window.orbitPort=(()=>{
       const side=hero.x<person.x?-1:1;
       walkTo(person.x+side*21,()=>{
         hero.facing=-side;
-        speak(person.name+'：'+person.lines[person.index++%person.lines.length],true);
+        speak(travelText(person.id+'.'+(person.index++%person.lineCount)),true);
         if(person.id==='crew3'){phase('outfit');outfit.open();}
       });
     }

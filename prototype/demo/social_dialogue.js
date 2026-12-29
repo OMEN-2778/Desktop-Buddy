@@ -60,3 +60,17 @@ function moveHomeGuest(g,dt){
 for(const [kind,entries]of Object.entries(SOCIAL_DIALOGUE.early))entries.forEach((t,i)=>{ML['social_early_'+kind+'_'+i]={name:'慢慢认识',emo:'happy',pts:1,min:60};});
 
 for(const [kind,stages]of Object.entries(SOCIAL_DIALOGUE.everydayPersonality))for(const [stage,talks]of stages.entries())for(const [i,talk]of talks.entries())for(const context of ['call','text','video','meet','visit'])ML[`persona_${context}_${kind}_${stage}_${i}`]={name:'随口聊聊',emo:'happy',pts:1,min:90};
+
+// Localize a selected row, never the source pool. The saved topic, mood IDs,
+// speaker marks and the order in which the two sides speak stay intact.
+function chatText(key,vars){return buddyI18n.text('chat.'+key,vars);}
+function contactChatCopy(t,title,videoIndex,who){
+  const id=t.id||(videoIndex>=0?`chat_${who}_${videoIndex}`:null);
+  if(buddyI18n.locale!=='en'||!id||!buddyI18n.has('chat.'+id))return {title,lines:t.lines};
+  // Some builds trim/reorder pools. Don't pair an unrelated translation with a row.
+  const key='chat.'+id;
+  if(buddyI18n.text(key,{},'zh-CN')!==title)return {title,lines:t.lines};
+  const tokens={friend:'{朋友}',hero:'{主角}',pet:'{宠物}'};
+  const lines=t.lines.map((raw,i)=>(raw.startsWith('>')?'>':'')+buddyI18n.text(key+'.'+i,tokens));
+  return {title:buddyI18n.text(key),lines};
+}

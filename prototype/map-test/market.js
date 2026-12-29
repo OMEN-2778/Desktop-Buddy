@@ -18,7 +18,7 @@ window.townMarket=(()=>{
   }
   const owned=k=>!!X.F.townDesigns?.[k];
   const hasGoods=()=>!!X.F.townDesigns||Object.keys(X.F.seen).some(k=>k.startsWith('town_'));
-  const destination=it=>it.kind==='gift'?'丢丢平板 → 仓库':it.kind==='paper'?'装修 → 墙纸 → 花纹':'装修 → 市集';
+  const destination=it=>uiLabel(it.kind==='gift'?'丢丢平板 → 仓库':it.kind==='paper'?'装修 → 墙纸 → 花纹':'装修 → 市集');
   function picture(key){
     const it=TOWN_GOODS[key],{paint,catalog}=workshop.interiors;
     let image;
@@ -34,7 +34,7 @@ window.townMarket=(()=>{
   function addDesigns(g){
     g.designs=Object.keys(X.F.townDesigns||{}).filter(k=>owned(k)&&TOWN_GOODS[k]).map(k=>{
       const it=TOWN_GOODS[k];
-      return {key:k,name:it.name,picture:()=>picture(k),line:destination(it)+'。已永久解锁，可反复使用。',actions:
+      return {key:k,name:goodsName(k,it.name),picture:()=>picture(k),line:systemText('unlock',{path:destination(it)}),actions:
         sim.place==='home'?[{label:'去装修',primary:true,on:()=>{
           closeSocialSheet();
           afterPanelMotion(socialSheet,false,()=>{if(socialSheet.hidden)homeLayout.open();});
@@ -54,9 +54,9 @@ window.townMarket=(()=>{
     const stock=slots.get(shop);
     if(!stock||!valid()||!socialSheet.hidden)return;
     const place=names[shop]?'mall':'park',account=X.F;
-    const sheet=FarmUI.sheet(names[shop]||shop+'限定','town-shop');
+    const sheet=FarmUI.sheet(uiLabel(names[shop])||systemText('limited',{festival:uiLabel(shop)}),'town-shop');
     const balance=el('span','town-balance');
-    const updateBalance=()=>balance.replaceChildren(icon('coin'),X.coins(X.F.coins)+' 丢丢币');
+    const updateBalance=()=>balance.replaceChildren(icon('coin'),systemText('balance',{amount:X.coins(X.F.coins)}));
     updateBalance();sheet.querySelector('h3').append(balance);
     const body=socialContent(sheet),grid=el('div','town-stock'),panel=el('section','town-detail');
     panel.setAttribute('aria-live','polite');
@@ -70,7 +70,7 @@ window.townMarket=(()=>{
     function price(tile,key){
       const it=TOWN_GOODS[key];
       tile.classList.toggle('town-owned',owned(key));
-      tile.querySelector('small').textContent=owned(key)?'已解锁':labels[it.kind]+' · '+it.cost+' 币';
+      tile.querySelector('small').textContent=owned(key)?uiLabel('已解锁'):systemText('price',{type:uiLabel(labels[it.kind]),cost:it.cost});
     }
     function details(key,tile,done=false){
       const it=TOWN_GOODS[key],gift=it.kind==='gift';
@@ -79,16 +79,16 @@ window.townMarket=(()=>{
       current=tile;grid.hidden=true;panel.hidden=false;panel.replaceChildren();body.scrollTop=0;
       const preview=el('div','town-sample'),copy=el('div','town-copy');
       preview.append(picture(key));
-      const note=done?(gift?'已放入仓库':'已永久解锁'):it.line;
-      const info=gift?'现有 '+(X.F.inv[key]||0)+' 份':owned(key)?'已解锁':'永久解锁';
-      copy.append(el('h4',null,it.name),el('p',null,note),el('small',null,info+' · '+destination(it)));
+      const note=done?uiLabel(gift?'已放入仓库':'已永久解锁'):goodsInfo(key,it);
+      const info=gift?systemText('stock',{count:X.F.inv[key]||0}):uiLabel(owned(key)?'已解锁':'永久解锁');
+      copy.append(el('h4',null,goodsName(key,it.name)),el('p',null,note),el('small',null,info+' · '+destination(it)));
       const buttons=[{label:done?'继续逛':'返回',on:showStock}];
       if(done||owned(key))buttons.push({label:'去仓库',primary:true,on:()=>tablet(key)});
-      else buttons.push({label:'买下 · '+it.cost+' 币',primary:true,off:missing>0?'还差 '+missing+' 币':'',
+      else buttons.push({label:systemText('buy',{amount:it.cost}),primary:true,off:missing>0?systemText('short',{amount:missing}):'',
         on:()=>{
           // A detached confirmation (double click, reload or change of scene) cannot debit the wallet.
           if(!panel.isConnected||panel.hidden||sheet.hidden||sheet.inert||current!==tile||!confirm.isConnected)return;
-          if(account!==X.F||!valid()){closeSocialSheet();showHint('摊位已经收起来了。');return;}
+          if(account!==X.F||!valid()){closeSocialSheet();showHint(uiLabel('摊位已经收起来了。'));return;}
           if(owned(key)||X.F.coins<it.cost)return details(key,tile);
           confirm.disabled=true;
           X.record('coin','买下'+it.name,-it.cost,place);
@@ -106,7 +106,7 @@ window.townMarket=(()=>{
     }
     for(const key of stock){
       const tile=el('button','town-tile'),it=TOWN_GOODS[key];tile.type='button';tile.dataset.key=key;tile.dataset.kind=it.kind;
-      tile.append(picture(key),el('b',null,it.name),el('small'));price(tile,key);
+      tile.append(picture(key),el('b',null,goodsName(key,it.name)),el('small'));price(tile,key);
       tile.onclick=()=>details(key,tile);grid.append(tile);
     }
     body.addEventListener('keydown',e=>{
@@ -119,7 +119,7 @@ window.townMarket=(()=>{
     stall(s){
       const shop=festName(),stock=slots.get(shop);
       if(!stock)return null;
-      return {name:'带回家',items:[{title:shop+'限定小铺',icon:TOWN_GOODS[stock[0]].src,
+      return {name:'带回家',items:[{title:systemText('stall',{festival:uiLabel(shop)}),icon:TOWN_GOODS[stock[0]].src,
         line:'挑礼物、家装和墙纸',info:'丢丢币购买',item:{k:s.k,goods:shop}}]};
     },
     park:(s,shop)=>counter(shop,()=>festName()===shop&&festStallsHere().some(x=>x.k===s.k&&x.zone===s.zone))

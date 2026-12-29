@@ -71,3 +71,12 @@
 #petPanel[data-compact=true]:is([data-page=confirm],[data-page=notice]) p{margin:0;line-height:1.3;font-size:var(--ui-font-label,12px)}
 #petPanel[data-compact=true] .pet-options{margin-top:3px}
 #petPanel[data-compact=true] .pet-options button{padding:3px 10px}
+/* Leave the breed and both traits readable on the small desktop widget. */
+:root:lang(en) #petPanel .pet-grid{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+:root:lang(en) #petPanel[data-compact=true] .pet-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+:root:lang(en) #petPanel .pet-offer strong,:root:lang(en) #petPanel .pet-offer span{text-wrap:balance;line-height:1.25}
+:root:lang(en) #petPanel[data-compact=true] h3{font-size:clamp(14px,var(--ui-font-heading,18px),18px);line-height:1.1}
+:root:lang(en) #petPanel[data-compact=true] p{line-height:1.35;margin-bottom:5px}
+:root:lang(en) #petPanel[data-compact=true] .pet-name-row{margin:1px 0 4px}
+:root:lang(en) #petPanel[data-compact=true] .pet-options{margin:3px 0}
+:root:lang(en) #petPanel .pet-options button{white-space:normal;overflow-wrap:anywhere;max-width:100%}

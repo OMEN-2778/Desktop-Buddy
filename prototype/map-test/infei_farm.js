@@ -180,8 +180,8 @@ const infeiFarm=(()=>{
  function giftItem(k,stall){return stall?summerLife.RECIPES[k]:X.ITEMS[k];}
  function giveTo(k,stall=false){closeSocialSheet();const cs=sortedContacts().filter(c=>c.family||c.affinity>0);
   const recipient=c=>({title:contactName(c),contact:c,info:contactRelation(c),disabled:S().gifts[c.id]===today(),
-   line:S().gifts[c.id]===today()?'今天已经送过了':'',item:{id:c.id,k,stall}});
-  PICK.sf_give={title:`送礼 · ${giftItem(k,stall).name}送给谁`,groups:()=>[
+   line:S().gifts[c.id]===today()?uiLabel('今天已经送过了'):'',item:{id:c.id,k,stall}});
+  PICK.sf_give={title:systemText('give',{item:goodsName(k,giftItem(k,stall).name)}),groups:()=>[
    {name:'家人',items:cs.filter(c=>c.family).map(recipient)},
    {name:'朋友',items:cs.filter(c=>!c.family).map(recipient)}].filter(g=>g.items.length)};
   openPicker('sf_give',pickFrom('buddy'));}
@@ -189,13 +189,13 @@ const infeiFarm=(()=>{
  function give({id,k,stall=false}){
   const c=contactOf(id),f=S(),it=giftItem(k,stall);
   if(!c||!it)return;
-  if(f.gifts[id]===today())return showHint('今天已经送过了，明天再送');
+  if(f.gifts[id]===today())return showHint(uiLabel('今天已经送过了，明天再送'));
   if(stall){
    const stock=f.bay?.stock||[],index=stock.indexOf(k);
-   if(index<0)return showHint('这份已经卖出去了');
+   if(index<0)return showHint(uiLabel('这份已经卖出去了'));
    stock.splice(index,1);
   }else{
-   if(!f.inv[k])return showHint('仓库里已经没有这份了');
+   if(!f.inv[k])return showHint(uiLabel('仓库里已经没有这份了'));
    if(--f.inv[k]===0)delete f.inv[k];
   }
   f.gifts[id]=today();
@@ -207,14 +207,14 @@ const infeiFarm=(()=>{
  // ================================================================ 丢丢平板电脑
  function pcState(){const f=S(),left=fundLeft(),fund=f.fund;if(!fund.history.length||fund.history.length>=14&&fund.history.every(v=>v===fund.history[0])){let v=10;fund.history=Array.from({length:14},()=>v=Math.round(v*(1+((Math.random()-.5)*8)/100)*100)/100);}   // no flat line before the first real day
   const base=X.pcStateBase(),inv=Object.entries(f.inv).filter(([,n])=>n>0),value=r2(inv.reduce((a,[k,n])=>a+(X.ITEMS[k]?.price||0)*n,0));
-  const animals=Object.keys(ANIMAL).map(k=>`${ANIMAL[k].name} ${f.animals.filter(a=>a.kind===k).length}`).join(' · ');
-  base.farm.trees=Object.keys(f.trees).length;base.farm.animals=animals;base.farm.animalsSub=f.animals.length?`最亲的：${[...f.animals].sort((a,b)=>b.love-a.love)[0].name}`:'去牧场的粮仓看看';
+  const animals=Object.keys(ANIMAL).map(k=>`${uiLabel(ANIMAL[k].name)} ${f.animals.filter(a=>a.kind===k).length}`).join(' · ');
+  base.farm.trees=Object.keys(f.trees).length;base.farm.animals=animals;base.farm.animalsSub=f.animals.length?systemText('closest',{name:[...f.animals].sort((a,b)=>b.love-a.love)[0].name}):'去牧场的粮仓看看';
   base.farm.assets=f.open.length*3+Object.keys(f.trees).length*TREE_COST+f.animals.reduce((a,x)=>a+ANIMAL[x.kind].cost,0);
-  base.farm.more=[['仓库',`${inv.reduce((a,[,n])=>a+n,0)} 份`,`约值 ${value} 币`],['季节',`${SN[se()]}天`,`还有 ${SEASON_DAYS-today()%SEASON_DAYS} 天换季`]];
+  base.farm.more=[['仓库',inv.reduce((a,[,n])=>a+n,0)+(buddyI18n.locale==='en'?'':' 份'),systemText('value',{amount:value})],['季节',buddyI18n.locale==='en'?uiLabel(SN[se()]):SN[se()]+'天',systemText('remaining',{days:SEASON_DAYS-today()%SEASON_DAYS})]];
   const refresh=tab=>()=>FarmUI.computer(tab,pcState());
   base.fund={held:r2(fund.held),pct:fund.pct,inLeft:left.inLeft,outLeft:left.outLeft,amount:fund.amount,history:fund.history,
    inOff:left.inLeft<fund.amount?(fund.held>=60?'最多 60 币':X.F.coins<fund.amount?'丢丢币不够':'今天投满了'):'',outOff:left.outLeft<fund.amount?(fund.locked>0&&fund.held-fund.locked<fund.amount?'今天投的明天才能赎':'今天赎不了这么多'):'',
-   note:`一只虚构的基金，每天变一次价。今天 ${fund.pct>0?'+':''}${fund.pct}%。每天投入、赎回各最多 10 币，最多持有 60 币；今天投的明天才能赎回。不会欠钱。`,
+   note:systemText('fund',{change:(fund.pct>0?'+':'')+fund.pct}),
    onStep:d=>{fund.amount=Math.max(1,Math.min(10,fund.amount+d));refresh('fund')();},
    onIn:()=>{const a=fund.amount;if(fundLeft().inLeft<a)return;fund.held+=a;fund.locked+=a;fund.inToday+=a;X.record('chart','投入每日操盘',-a);refresh('fund')();},
    onOut:()=>{const a=fund.amount;if(fundLeft().outLeft<a)return;fund.held-=a;fund.outToday+=a;X.record('chart','赎回每日操盘',a);refresh('fund')();}};
@@ -224,11 +224,11 @@ const infeiFarm=(()=>{
     if(k.startsWith('cedar_')&&window.cedarTown){
      const {price,limit}=cedarTown.sale(k);
      const offer=(amount,label)=>({label,off:!limit?'今日已满':'',on:()=>{cedarTown.sale(k,amount);refresh('gift')();}});
-     return {icon:it.icon,name:it.name,n,line:it.line+' · 今天每份 '+price+' 币，每天限卖 5 份。',actions:[
-      {label:'送人',primary:true,on:()=>giveTo(k)},offer(1,'卖一份'),...(limit>1?[offer(limit,'卖 '+limit+' 份')]:[])]};
+     return {icon:it.icon,name:goodsName(k,it.name),n,line:systemText('cedar',{info:goodsInfo(k,it),price}),actions:[
+      {label:'送人',primary:true,on:()=>giveTo(k)},offer(1,'卖一份'),...(limit>1?[offer(limit,systemText('sell',{count:limit}))]:[])]};
     }
-    return {icon:it.icon,name:it.name,n,line:`${it.line} 每份约 ${it.price} 币。`,actions:[{label:'送人',primary:true,on:()=>giveTo(k)},{label:'卖一份',on:()=>{sell(k,1);refresh('gift')();}},...(n>1?[{label:`全卖 ${r2(it.price*n)}`,on:()=>{sell(k,n);refresh('gift')();}}]:[])]};}),
-   keep:Object.entries(X.ITEMS).map(([k,it])=>f.seen[k]!=null?{icon:it.icon,name:it.name,line:`第 ${f.seen[k]+1} 天第一次得到。${it.line}`,actions:[]}:{locked:1})};
+    return {icon:it.icon,name:goodsName(k,it.name),n,line:systemText('sale',{info:goodsInfo(k,it),price:it.price}),actions:[{label:'送人',primary:true,on:()=>giveTo(k)},{label:'卖一份',on:()=>{sell(k,1);refresh('gift')();}},...(n>1?[{label:systemText('sellAll',{amount:r2(it.price*n)}),on:()=>{sell(k,n);refresh('gift')();}}]:[])]};}),
+   keep:Object.entries(X.ITEMS).map(([k,it])=>f.seen[k]!=null?{icon:it.icon,name:goodsName(k,it.name),line:systemText('found',{day:f.seen[k]+1,info:goodsInfo(k,it)}),actions:[]}:{locked:1})};
   window.townMarket?.addDesigns(base.gifts);
   for(const k of new Set(f.bay?.stock||[])){
    const dish=giftItem(k,true);

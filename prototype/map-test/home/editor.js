@@ -6,10 +6,11 @@ function makeWorkshopEditor(assets,m,paint) {
   const groups=['桌子','椅子','沙发','床','橱柜','电器','厨卫','盆栽','挂画','灯具','宠物用品','窗户','门','杂项'];
   let paletteAnchor,drawFrame, draft,save,category,tool,selected,placing,hover,press,paper,history,uid,dragged,applyAnswer,landscape;
   const button=(name,parent,click,title=name)=>{
+    name=uiLabel(name);title=uiLabel(title);
     const b=document.createElement('button');b.type='button';b.textContent=name;b.title=title;b.setAttribute('aria-label',title);
     b.onclick=click;parent.append(b);return b;
   };
-  const say=text=>{$('output').textContent=text;};
+  const say=text=>{$('output').textContent=uiLabel(text);};
   const id=()=>{while(draft.items.some(i=>i.id==='n'+uid))uid++;return 'n'+uid++;};
   const chosen=()=>draft.items.find(i=>i.id===selected);
   const copy=o=>structuredClone(o);
@@ -18,7 +19,7 @@ function makeWorkshopEditor(assets,m,paint) {
   function close(){clear();cancelAnimationFrame(drawFrame);drawFrame=0;gameAudio.sound('ui-close',.42);dialog.close();document.body.classList.remove('home-workshop-open');draft=null;applyAnswer=null;landscape=null;}
   function confirm(text,action,ok='确定'){
     applyAnswer=action;prompt.replaceChildren();dialog.scrollTop=0;prompt.hidden=false;menu.hidden=palette.hidden=true;
-    const label=document.createElement('p');label.textContent=text;prompt.append(label);
+    const label=document.createElement('p');label.textContent=uiLabel(text);prompt.append(label);
     for(const el of dialog.children)if(el!==prompt)el.inert=true;
     gameAudio.sound('ui-card',.4);
     const end=()=>{prompt.hidden=true;for(const el of dialog.children)el.inert=false;applyAnswer=null;};
@@ -32,7 +33,10 @@ function makeWorkshopEditor(assets,m,paint) {
       if(!draft.items.some(i=>m.spec(i).role==='feeder'))missing.push('给宠物留一个喂食器');
       if(draft.items.filter(i=>m.spec(i).role==='mat').length<pets)missing.push('每只宠物都需要自己的窝垫');
     }
-    if(missing.length){say(missing.join(' · '));return;}
+    if(missing.length){say(missing.map(line=>{
+        const stairs=/^第(\d+)层还没有楼梯$/.exec(line);
+        return stairs?systemText('stairs',{floor:stairs[1]}):uiLabel(line);
+      }).join(' · '));return;}
     confirm('就照这样布置，收工吗？',()=>{const result=copy(draft);close();save(result);},'完工');
   }
   dialog.addEventListener('cancel',e=>{e.preventDefault();if(!prompt.hidden){prompt.querySelector('button').click();return;}if(!palette.hidden){palette.hidden=true;return;}if(placing||selected||tool!=='pick'){clear();refresh();return;}askCancel();});
@@ -75,7 +79,7 @@ function makeWorkshopEditor(assets,m,paint) {
     }
     for(const [key,a] of Object.entries(assets.catalog)){
       if(a.group!==category||!unlocked(key))continue;
-      const b=button(a.name,cards,()=>{
+      const b=button(goodsName(key,a.name,'f_'),cards,()=>{
         clear();placing={kind:key,id:id(),color:'',flip:false};tool='place';
         for(const c of cards.children)c.setAttribute('aria-pressed',String(c===b));
         colors(b);toolbar();draw();
@@ -129,7 +133,7 @@ function makeWorkshopEditor(assets,m,paint) {
     palette.classList.toggle('wall-finish',wall);
     if(wall){
       const [color,pattern='plain']=paper.split('|');
-      const row=label=>{const group=document.createElement('div');group.setAttribute('role','group');group.setAttribute('aria-label',label);
+      const row=label=>{label=uiLabel(label);const group=document.createElement('div');group.setAttribute('role','group');group.setAttribute('aria-label',label);
         const heading=document.createElement('strong');heading.textContent=label;group.append(heading);palette.append(group);return group;};
       const colorsRow=row('底色'),patternsRow=row('花纹');
       const choose=(id,group,b,isColor)=>{
@@ -140,12 +144,12 @@ function makeWorkshopEditor(assets,m,paint) {
         gameAudio.sound('fabric',.36);
       };
       for(const [id,[name,tint]] of Object.entries(paint.papers)){
-        const b=button('',colorsRow,()=>choose(id,colorsRow,b,true),name);
+        const b=button('',colorsRow,()=>choose(id,colorsRow,b,true),goodsName(id,name,'wall_'));
         b.className='ws-swatch';b.style.setProperty('--chip',tint);b.setAttribute('aria-pressed',String(id===color));
       }
       for(const [id,name] of Object.entries(paint.patterns)){
         if(!unlocked(id))continue;
-        const b=button('',patternsRow,()=>{choose(id,patternsRow,b,false);palette.hidden=true;},name);
+        const b=button('',patternsRow,()=>{choose(id,patternsRow,b,false);palette.hidden=true;},goodsName(id,name,'pattern_'));
         b.className='ws-pattern';b.setAttribute('aria-pressed',String(id===pattern));
         const sample=paint.canvas(24,18);sample.dataset.pattern=id;sample.setAttribute('aria-hidden','true');
         paint.paperSample(sample.getContext('2d'),color,id);b.append(sample);
@@ -172,7 +176,7 @@ function makeWorkshopEditor(assets,m,paint) {
         gameAudio.sound('drawer',.35);remember();const ids=new Set([item,...children].map(i=>i.id));
         draft.items=draft.items.filter(i=>!ids.has(i.id));clear();refresh();
       };
-      if(children.length)confirm('上面放着'+children.map(i=>m.spec(i).name).join('、')+'，一起收起？',remove,'一起收起');
+      if(children.length)confirm(systemText('putAway',{items:children.map(i=>goodsName(i.kind,m.spec(i).name,'f_')).join(buddyI18n.locale==='en'?', ':'、')}),remove,'一起收起');
       else remove();
     },'移除');
     for(const b of menu.children){
@@ -273,6 +277,10 @@ function makeWorkshopEditor(assets,m,paint) {
   cv.onlostpointercapture=cv.onpointercancel=e=>{if(press?.id===e.pointerId){hover=press=null;dragged=false;draw();}};
   cv.onpointerleave=()=>{if(!press&&hover){hover=null;draw();}};
   function refresh(){stock();toolbar();draw();$('[data-cmd=undo]').disabled=!history.length;}
-  return {get opened(){return dialog.open;},open(plan,commit){draft=copy(plan);save=commit;category='桌子';paper='warm|plain';uid=0;history=[];clear();prompt.hidden=true;
+  return {get opened(){return dialog.open;},open(plan,commit){
+    for(const [cmd,title] of Object.entries({undo:'撤回',cancel:'取消',finish:'完工'}))
+      $('[data-cmd='+cmd+']').textContent=uiLabel(title);
+    dialog.ariaLabel=uiLabel('装修房屋');nav.ariaLabel=uiLabel('家具分类');cv.ariaLabel=uiLabel('房屋摆放区域');
+    draft=copy(plan);save=commit;category='桌子';paper='warm|plain';uid=0;history=[];clear();prompt.hidden=true;
     gameAudio.sound('ui-open',.5);document.body.classList.add('home-workshop-open');dialog.showModal();refresh();}};
 }

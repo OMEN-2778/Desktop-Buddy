@@ -35,13 +35,13 @@ function orbitCraft(g,art,x,y,t,angle=0,pilot=true,hot=false,alarm=false,back=fa
 function createOrbitOutfit(art,launch,onCancel){
   const panels=document.createElement('div');
   panels.id='orbitOutfit';panels.hidden=true;
-  panels.innerHTML=`<section role="dialog" aria-label="起飞准备">
+  panels.innerHTML=`<section role="dialog">
     <div class="orbit-sample"><canvas width="80" height="80"></canvas><span></span></div>
     <div class="orbit-options">
-      <div data-hulls role="group" aria-label="飞船造型"></div>
-      <div data-paints role="group" aria-label="船身颜色"></div>
-      <div data-rates role="group" aria-label="飞行速度"></div>
-      <div class="orbit-confirm"><button type="button" data-cancel>取消</button><button type="button" data-start>确认起飞</button></div>
+      <div data-hulls role="group"></div>
+      <div data-paints role="group"></div>
+      <div data-rates role="group"></div>
+      <div class="orbit-confirm"><button type="button" data-cancel></button><button type="button" data-start></button></div>
     </div>
   </section>`;
   view.after(panels);
@@ -55,7 +55,7 @@ function createOrbitOutfit(art,launch,onCancel){
     else rate=rates[value];
     art.saucer=shape==='飞碟';
     art.pod=art[(art.saucer?'ufo':'pod')+paint];
-    find('span').textContent=paint+' · '+shape;
+    refreshSummary();
     for(const b of find('[data-'+key+']').children){
       b.setAttribute('aria-pressed',String(b.value===value));
       if(key==='rates')b.classList.toggle('lit',rates[b.value]<=rate);
@@ -64,16 +64,40 @@ function createOrbitOutfit(art,launch,onCancel){
   for(const [key,options] of [['paints',ORBIT_PAINTS],['hulls',{'火箭':0,'飞碟':1}],['rates',rates]]){
     for(const [name,value] of Object.entries(options)){
       const b=document.createElement('button');
-      b.type='button';b.value=name;b.title=name;b.setAttribute('aria-label',name);
+      b.type='button';b.value=name;
       if(key==='paints'){
         b.style.setProperty('--base',value[1]);b.style.setProperty('--lite',value[2]);
-      }else if(key==='rates'){
-        b.title='飞行速度 · '+value+' 倍';b.setAttribute('aria-description',b.title);
-      }else b.textContent=name;
+      }
       b.onclick=()=>{choose(key,name);orbitSound('lock');preview(orbitPort.state.clock);};
       find('[data-'+key+']').append(b);
     }
   }
+  function refreshSummary(){
+    if(paint&&shape)find('span').textContent=travelText('summary',{
+      paint:travelText('paint.'+paint),ship:travelText('ship.'+shape)
+    });
+  }
+  function refreshLabels(){
+    find('section').setAttribute('aria-label',travelText('outfit'));
+    for(const key of ['cancel','start'])find('[data-'+key+']').textContent=travelText(key);
+    for(const [group,kind] of [['paints','paint'],['hulls','ship'],['rates','rate']]){
+      const row=find('[data-'+group+']');
+      row.setAttribute('aria-label',travelText(group));
+      for(const b of row.children){
+        const label=travelText(kind+'.'+b.value);
+        b.setAttribute('aria-label',label);
+        b.title=label;
+        if(kind==='ship')b.textContent=label;
+        if(kind==='rate'){
+          b.title=travelText('speed',{rate:rates[b.value]});
+          b.setAttribute('aria-description',b.title);
+        }
+      }
+    }
+    refreshSummary();
+  }
+  refreshLabels();
+  window.addEventListener('buddy:language',refreshLabels);
   function hide(){panels.hidden=true;}
   function reset(){
     hide();

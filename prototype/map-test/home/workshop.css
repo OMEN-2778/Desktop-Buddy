@@ -89,3 +89,10 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
 .wall-finish .ws-pattern{padding:3px;display:grid;place-items:center}
 .wall-finish .ws-pattern canvas{width:30px;height:22px;image-rendering:pixelated;border-radius:3px}
 .wall-finish .ws-pattern[aria-pressed=true]{outline:2px solid #365b4a;outline-offset:-2px}
+
+:root:lang(en) .ws-cards {grid-auto-columns:max(122px,calc((100% - 20px)/5))}
+:root:lang(en) .ws-cards button {white-space:normal;overflow-wrap:anywhere;line-height:13px}
+:root:lang(en) .ws-cards img {max-height:26px}
+:root:lang(en) .ws-colors strong {width:auto;min-width:50px}
+:root:lang(en) .workshop output {white-space:normal;max-height:5em;overflow:auto}
+@media(max-height:490px){:root:lang(en) .ws-cards{grid-auto-columns:140px;grid-template-rows:52px}}

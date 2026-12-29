@@ -324,7 +324,7 @@ const springFarm=(()=>{
  function clear(i){const [,days,cost]=MORE.find(m=>m[0]===i);if(F.work<days||F.coins<cost||F.open.includes(i))return;goBed(i,()=>{F.open.push(i);record('hoe','整理一块新田',-cost);speak('又多了一块地！',true);});}
  function pcState(){
   const dayStart=today()*1440,todayV=F.ledger.filter(r=>r.t>=dayStart).reduce((a,r)=>a+r.v,0),next=MORE.find(m=>!F.open.includes(m[0]));
-  return {farm:{fields:F.open.length,nextField:next?(F.work>=next[1]?`可以整理第 ${F.open.length+1} 块（${next[2]} 币）`:`再经营 ${next[1]-F.work} 天可整理第 ${F.open.length+1} 块（${next[2]} 币）`):'今年的田都整理好了',trees:0,animals:'还没有',assets:F.open.length*3},
+  return {farm:{fields:F.open.length,nextField:next?(F.work>=next[1]?systemText('newField',{field:F.open.length+1,cost:next[2]}):systemText('waitField',{field:F.open.length+1,cost:next[2],days:next[1]-F.work})):'今年的田都整理好了',trees:0,animals:'还没有',assets:F.open.length*3},
    account:{balance:F.coins,today:Math.round(todayV*10)/10,ledger:F.ledger.slice(0,8)},
    fund:{held:0,pct:0,inLeft:0,outLeft:0,amount:0,history:[10,10,10,10,10,10,10,10,10,10,10,10,10,10]},gifts:{tab:'gift',sel:0,items:[],keep:[{locked:1},{locked:1},{locked:1}]}};
  }

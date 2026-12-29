@@ -16,8 +16,32 @@ const petLivingX = x => {
 const petLivingY = (kind="mat") => (workshop?.active() && workshop.petPoint(kind)?.y) || FLOOR_Y[D.spots.sofa[0]];
 const petMatXs=()=>(petState.pets.filter(p=>p.status!=='lost').length>1?[145,117]:[142]).map(petLivingX);
 const petBedX=(p=petState.pet)=>{if(workshop?.active()&&workshop.petItem("mat"))return workshop.petPoint("mat",p).x;const xs=petMatXs();return xs[Math.min(xs.length-1,Math.max(0,petState.pets.filter(q=>q.status!=='lost').indexOf(p)))]+13;};
-const petName=()=>petState.pet?.name||'小家伙';
-const petText=(key,pet=petState.pet)=>{const sp=pet?petBreed(pet.breed).species:'';if(PET_TEXT[key+'_'+sp])key+='_'+sp;const list=PET_TEXT[key]||[''];return list[Math.floor(PetRules.random(petState)*list.length)].replaceAll('{宠物}',pet?.name||'小家伙');};   // a _cat / _dog variant wins
+const petLabel=(key,params)=>buddyI18n.text('pet.'+key,params);
+const petBreedLabel=id=>petLabel('breed_'+id);
+const petName=()=>petState.pet?.name||petLabel('buddy');
+// English pools include both shared and species-specific quips. Keep the
+// original random draw count so switching languages doesn't reroll pet events.
+function petEnglishLine(groups,vars,roll){
+ const ids=[];
+ for(const group of groups){
+  const prefix='petLines.'+group+'_';
+  for(let i=0;buddyI18n.has(prefix+i);i++)ids.push(prefix+i);
+ }
+ return ids.length?buddyI18n.text(ids[Math.floor(roll*ids.length)],vars):'';
+}
+function petText(key,pet=petState.pet){
+ const species=pet?petBreed(pet.breed).species:'';
+ const name=pet?.name||petLabel('buddy');
+ const roll=PetRules.random(petState);
+ if(buddyI18n.locale==='en'){
+  const groups=key==='train'?['train','trick_'+species]:key==='hero_train'?['hero_train','hero_trick']:
+   [PET_TEXT[key+'_'+species]?key+'_'+species:key];
+  const line=petEnglishLine(groups,{pet:name,owner:nameOf(),them:'them'},roll);
+  if(line)return line;
+ }
+ const list=PET_TEXT[key+'_'+species]||PET_TEXT[key]||[''];
+ return list[Math.floor(roll*list.length)].replace(/\{(宠物|名字|她)\}/g,(_,tag)=>tag==='宠物'?name:tag==='名字'?nameOf():ta());
+}
 const petIsHome=()=>sim.place==='home'&&!atFriendHome()&&!friendHousePreview;
 const petCanSee=()=>petState.pet?.status==='home'&&(petIsHome()||petWalkActive());
 const petNearby=()=>petCanSee()&&(petWalkActive()||roomAt(here())===roomAt(petPoint()))&&!['bath','toilet'].includes(sim.act);
@@ -27,35 +51,41 @@ Object.assign(ML,{
  pet_company:{name:'毛茸茸的陪伴',emo:'happy',pts:2,min:120,noCollapse:true},
  pet_return:{name:'小家伙回来了',emo:'happy',pts:3,min:240,noCollapse:true}
 });
-const petPanel=document.createElement('section');petPanel.id='petPanel';petPanel.hidden=true;petPanel.setAttribute('role','dialog');petPanel.setAttribute('aria-modal','true');petPanel.setAttribute('aria-label','宠物领养与照顾');
+const petPanel=document.createElement('section');petPanel.id='petPanel';petPanel.hidden=true;petPanel.setAttribute('role','dialog');petPanel.setAttribute('aria-modal','true');
 petPanel.tabIndex=-1;
 petPanel.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const nodes=[...petPanel.querySelectorAll('button,input')].filter(n=>!n.disabled),first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}});
-petPanel.innerHTML='<header><h3></h3><button type="button" class="pet-close" aria-label="关闭宠物窗口">×</button></header><div class="pet-panel-body"></div>';
+petPanel.innerHTML='<header><h3></h3><button type="button" class="pet-close">×</button></header><div class="pet-panel-body"></div>';
+function refreshPetPanelLabels(){
+ petPanel.setAttribute('aria-label',petLabel('panel'));
+ petPanel.querySelector('.pet-close').setAttribute('aria-label',petLabel('close'));
+}
+refreshPetPanelLabels();
+window.addEventListener('buddy:language',refreshPetPanelLabels);
 document.getElementById('widget').append(petPanel);petPanel.querySelector('.pet-close').onclick=closePetPanel;
 function petNode(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function petButton(text,fn,cls){const b=petNode('button',text,cls);b.type='button';b.onclick=()=>{gameAudio.sound('ui-click',.35);fn();};return b;}
 function fitPetPanel(){fitPetHud();fitPetMini();if(petPanel.hidden)return;overHouse(petPanel);petPanel.dataset.compact=String(view.offsetWidth<520);}
 function closePetPanel(){petPanel.hidden=true;petPanelPage=null;petSelection=null;for(const id of petImages.keys())if(!petState.pets.some(p=>p.breed===id)){petImages.delete(id);petImageLoads.delete(id);}}
 function petSheet(title,page){closePetHud();closeRing();closePicker();setContactsOpen(false);setNeedsOpen(false);petPanelPage=page;petPanel.dataset.page=page;petPanel.querySelector('h3').textContent=title;petPanel.hidden=false;const body=petPanel.querySelector('.pet-panel-body');body.replaceChildren();fitPetPanel();petPanel.focus({preventScroll:true});return body;}
-function petRefusal(){const reason=PetRules.refusal(petState,sim.t);if(!reason)return false;const body=petSheet('收容所的回复','notice');const days=Math.ceil((petState.banUntil-sim.t)/1440);body.append(petNode('p',reason==='ban'?(petState.banWhy==='abandon'?`小宠物已经回到收容所了。请在 ${days} 天后再来申请领养。`:`这次走失后，我们想先给你和小家伙一点时间。请在 ${days} 天后再来申请领养。`):reason==='pending'?'送养安排已经记下啦，小家伙还在路上，等它到家了再来看看吧。':'家里已经有两位毛茸茸的成员啦，每个家庭最多领养两只宠物。'));body.append(petButton('我知道了',closePetPanel));return true;}
-function openPetAdoption(){if(!booted||wiping||phoneHolds()||card||sim.mode==='down')return;if(petRefusal())return;const body=petSheet('每周领养','list');
- const note=petNode('p',petState.pets.some(p=>p.status!=='lost')?'这是本周待领养的小猫小狗，家里还能再添一位新成员':'这是本周待领养的小猫小狗','pet-list-note');body.append(note);const grid=petNode('div',undefined,'pet-grid');
- for(const offer of PetRules.weekly(petState,sim.t,D.pets.breeds).filter(o=>!petState.pets.some(p=>p.id===o.id))){const breed=petBreed(offer.breed),b=petButton('',()=>petConfirm(offer),'pet-offer');b.dataset.offer=offer.id;b.setAttribute('aria-label',`${breed.name}，${petTraits(offer)}`);const c=petNode('canvas');c.width=64;c.height=56;paintPetPortrait(c,offer.breed);b.append(c,petNode('strong',breed.name),petNode('span',petTraits(offer)));grid.append(b);}body.append(grid);autoSave();
+function petRefusal(){const reason=PetRules.refusal(petState,sim.t);if(!reason)return false;const body=petSheet(petLabel('shelter'),'notice');const days=Math.ceil((petState.banUntil-sim.t)/1440);body.append(petNode('p',reason==='ban'?(petLabel((petState.banWhy==='abandon'?'returnedBan':'missingBan')+(days===1?'One':''),{days})):reason==='pending'?petLabel('pending'):petLabel('full')));body.append(petButton(petLabel('ok'),closePetPanel));return true;}
+function openPetAdoption(){if(!booted||wiping||phoneHolds()||card||sim.mode==='down')return;if(petRefusal())return;const body=petSheet(petLabel('weekly'),'list');
+ const note=petNode('p',petState.pets.some(p=>p.status!=='lost')?petLabel('room'):petLabel('offers'),'pet-list-note');body.append(note);const grid=petNode('div',undefined,'pet-grid');
+ for(const offer of PetRules.weekly(petState,sim.t,D.pets.breeds).filter(o=>!petState.pets.some(p=>p.id===o.id))){const breed=petBreedLabel(offer.breed),b=petButton('',()=>petConfirm(offer),'pet-offer');b.dataset.offer=offer.id;b.setAttribute('aria-label',breed+' · '+petTraits(offer));const c=petNode('canvas');c.width=64;c.height=56;paintPetPortrait(c,offer.breed);b.append(c,petNode('strong',breed),petNode('span',petTraits(offer)));grid.append(b);}body.append(grid);autoSave();
 }
 function openPetNotices(message=''){
  if(!booted||wiping||phoneHolds()||card||sim.mode==='down'||!petIsHome())return;
- const body=petSheet('寻宠启事','list');
+ const body=petSheet(petLabel('notices'),'list');
  if(message)body.append(petNode('p',message,'pet-list-note'));
  if(!petState.missing.length){
-  body.append(petNode('p','最近没有还在寻找的小家伙。'),petButton('知道了',closePetPanel));
+  body.append(petNode('p',petLabel('empty')),petButton(petLabel('dismiss'),closePetPanel));
   return;
  }
  const grid=petNode('div',undefined,'pet-grid');
  for(const p of petState.missing){
-  const status=p.replaced?'已结束':!p.searchReadyAt?'可发布启事':sim.t<p.searchReadyAt?'寻找中':'已找到';
+  const status=p.replaced?petLabel('closed'):!p.searchReadyAt?petLabel('canPost'):sim.t<p.searchReadyAt?petLabel('searching'):petLabel('found');
   const b=petButton('',()=>petNoticeDetails(p.uid),'pet-offer'),c=petNode('canvas');
   c.width=64;c.height=56;paintPetPortrait(c,p.breed);
-  b.setAttribute('aria-label',p.name+'，'+status);
+  b.setAttribute('aria-label',p.name+' · '+status);
   b.append(c,petNode('strong',p.name),petNode('span',status));grid.append(b);
  }
  body.append(grid);
@@ -63,29 +93,29 @@ function openPetNotices(message=''){
 function petNoticeDetails(uid){
  const p=petState.missing.find(p=>p.uid===uid);
  if(!p){openPetNotices();return;}
- const body=petSheet('寻宠启事','confirm'),row=petNode('div',undefined,'pet-options');
- body.append(petNode('p',p.name+' · '+petBreed(p.breed).name));
+ const body=petSheet(petLabel('notices'),'confirm'),row=petNode('div',undefined,'pet-options');
+ body.append(petNode('p',p.name+' · '+petBreedLabel(p.breed)));
  if(p.replaced){
-  body.append(petNode('p','你已经领养了新的宠物，这条寻宠启事已结束。'));
+  body.append(petNode('p',petLabel('replaced')));
  }else if(!p.searchReadyAt){
-  body.append(petNode('p','发布后等一个游戏日，再回来看看消息。'));
-  row.append(petButton('发布启事',()=>{
+  body.append(petNode('p',petLabel('wait')));
+  row.append(petButton(petLabel('post'),()=>{
    if(PetRules.postNotice(petState,uid,sim.t)){
-    log('在电脑上发布了「'+p.name+'」的寻宠启事。');autoSave();
+    log(petLabel('postLog',{name:p.name}));autoSave();
    }
    petNoticeDetails(uid);
   },'pet-positive'));
  }else if(sim.t<p.searchReadyAt){
-  body.append(petNode('p','启事已发布。关掉窗口继续生活，晚点回来查看。'));
+  body.append(petNode('p',petLabel('posted')));
  }else if(PetRules.activeCount(petState)>=PetRules.MAX_PETS){
-  body.append(petNode('p','找到啦！家里现在有两只宠物，等有空位就能接它回家。'));
+  body.append(petNode('p',petLabel('foundFull')));
  }else{
-  body.append(petNode('p','找到啦！可以接它回家了。'));
-  row.append(petButton('接回家',()=>{
+  body.append(petNode('p',petLabel('bring')));
+  row.append(petButton(petLabel('reclaim'),()=>{
    if(!petIsHome()||!booted||wiping||sim.mode==='down')return;
    if(p.replaced){petNoticeDetails(uid);return;}
    if(workshop&&!workshop.roomForNewPet()){
-    openPetNotices('先在家里给喂食器和窝垫留出位置，再来接它。');return;
+    openPetNotices(petLabel('needKit'));return;
    }
    const pet=PetRules.reclaim(petState,uid,sim.t);
    if(!pet){petNoticeDetails(uid);return;}
@@ -93,34 +123,36 @@ function petNoticeDetails(uid){
    closePetPanel();petEvent('found',pet);render();
   },'pet-positive'));
  }
- row.append(petButton('返回',()=>openPetNotices()));
+ row.append(petButton(petLabel('back'),()=>openPetNotices()));
  body.append(row);
 }
-function petTraits(p){return (p.activity==='active'?'活跃':'慵懒')+' · '+(p.attachment==='clingy'?'黏人':'独立');}
+function petTraits(p){return (p.activity==='active'?petLabel('active'):petLabel('lazy'))+' · '+(p.attachment==='clingy'?petLabel('clingy'):petLabel('independent'));}
 function petConfirm(offer){
  if(petRefusal())return;
- const body=petSheet('宠物领养中心提示','confirm');
+ const body=petSheet(petLabel('confirm'),'confirm');
  petSelection=offer;
  const second=PetRules.activeCount(petState)>0;
- body.append(petNode('p','领养宠物意味着长久的责任，您做好准备了吗？'),
-  petNode('p','记得添粮、陪伴，困了让它好好休息。长期忽略需求，小家伙可能会离家。'),
-  petNode('p',second&&workshop?.active()?'两只小家伙共用一台喂食机，各睡各的窝。':
-   second?'两只小家伙共用一台喂食机，我们会再送您一张睡垫，就放在原来那张的左边。':
-   '我们为您免费提供了喂食机和睡垫，不用客气！'));
- if(petState.missing.some(p=>!p.replaced))body.append(petNode('p','确认领养后，之前走失的宠物将无法寻回。'));
+ body.append(petNode('p',petLabel('ready')),
+  petNode('p',petLabel('care')),
+  petNode('p',second&&workshop?.active()?petLabel('share'):
+   second?petLabel('extraBed'):
+   petLabel('free')));
+ if(petState.missing.some(p=>!p.replaced))body.append(petNode('p',petLabel('warning')));
  const row=petNode('div',undefined,'pet-options');
- row.append(petButton('我明白',()=>petNaming(offer),'pet-positive'),petButton('我再考虑考虑',openPetAdoption));
+ row.append(petButton(petLabel('continue'),()=>petNaming(offer),'pet-positive'),petButton(petLabel('later'),openPetAdoption));
  body.append(row);
 }
+// Suggestions only. A chosen name always stays as entered, even after switching languages.
+const PET_NAMES_EN='Mochi Bean Dumpling Pudding Pepper Biscuit Cocoa Boba Waffles Peanut Boots Oreo Poppy Maple Pip Nugget Snickers Moose Mango Peach Ziggy Luna Milo Lucky Bella Roo Teddy Trooper Spot June Dash Tofu Chai Bagel Scout Toast Olive Cookie Pretzel Finn Dot Clover Storm Shadow Pebble Bubbles Patches Honey Pickles Socks Marble Echo Taco Toasty Noodle Daisy Otis Ivy Blue Rocket Fern Latte Nacho Rusty Pippin Miso Chico Rocco Toby Piper Sunny Sprout Gus Penny Muffin Willow Louie Bruno Gizmo Stormy Ruby Charlie Juno Goose Basil Wren Henry Misty Chip Comet Buttons Hazel Cricket Mint Jelly Tater Toffee Nova Jax Oscar Pixel Loki Aspen Doodle Cheddar'.split(' ');
 function petNaming(offer,rename=false){
- if(rename?!petState.pet:petRefusal())return;const body=petSheet(rename?'给宠物改个名字':'给新家人取个名字','name');petSelection=offer;
- const nameRow=petNode('div',undefined,'pet-name-row'),input=petNode('input');input.type='text';input.maxLength=16;input.setAttribute('aria-label','宠物名字');input.placeholder='最多 8 个字';if(rename)input.value=petName();
- const dice=petButton('',()=>{const pool=PET_TEXT.petNames.filter(name=>name!==input.value);input.value=pool[Math.floor(PetRules.random(petState)*pool.length)];error.hidden=true;input.focus();},'pet-die');
- dice.setAttribute('aria-label','随机起个宠物名字');dice.title='随机起个宠物名字';
+ if(rename?!petState.pet:petRefusal())return;const body=petSheet(rename?petLabel('rename'):petLabel('name'),'name');petSelection=offer;
+ const nameRow=petNode('div',undefined,'pet-name-row'),input=petNode('input');input.type='text';input.maxLength=16;input.setAttribute('aria-label',petLabel('petName'));input.placeholder=petLabel('max');if(rename)input.value=petName();
+ const dice=petButton('',()=>{const pool=(buddyI18n.locale==='en'?PET_NAMES_EN:PET_TEXT.petNames).filter(name=>name!==input.value);input.value=pool[Math.floor(PetRules.random(petState)*pool.length)];error.hidden=true;input.focus();},'pet-die');
+ dice.setAttribute('aria-label',petLabel('random'));dice.title=petLabel('random');
  dice.innerHTML=`<svg width="20" height="20" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${DIE.flatMap((row,y)=>[...row].map((c,x)=>c==='#'?`<rect x="${x}" y="${y}" width="1" height="1"/>`:'')).join('')}</svg>`;
  const field=petNode('label',undefined,'pet-name-field');field.append(input);nameRow.append(field,dice);const error=petNode('p','','pet-error');error.hidden=true;error.setAttribute('role','alert');body.append(nameRow,error);
- const submit=()=>{const had=petState.pets.find(p=>p.status!=='lost');if(rename){const name=[...input.value.trim()].slice(0,8).join('');if(!name){error.hidden=false;error.textContent='先写个名字吧';return;}const old=petName();petState.pet.name=name;if(old!==name)log(`给${old}改了名字，以后叫「${name}」。`);closePetPanel();autoSave();return;}if(petRefusal())return;if(workshop && !workshop.roomForNewPet()){error.hidden=false;error.textContent='先在家里给宠物用品腾个位置吧。';return;}if(!PetRules.adopt(petState,offer,input.value,sim.t)){error.hidden=false;error.textContent='给小家伙起个名字吧（最多 8 个字）';return;}workshop?.supplyPetKit();ensurePetImage(offer.breed);const fresh=petState.pets[petState.pets.length-1];log(`感谢您的领养，「${fresh.name}」大概一天后就会送到您家！`);speak(had?pairLine('hero_second',had,fresh):'得把家里收拾一下，等新室友报到！',true);closePetPanel();autoSave();};
- input.oninput=()=>{input.value=[...input.value].slice(0,8).join('');error.hidden=true;};input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')submit();};body.append(petButton('就叫这个！',submit,'pet-positive'));requestAnimationFrame(()=>input.focus());
+ const submit=()=>{const had=petState.pets.find(p=>p.status!=='lost');if(rename){const name=[...input.value.trim()].slice(0,8).join('');if(!name){error.hidden=false;error.textContent=petLabel('required');return;}const old=petName();petState.pet.name=name;if(old!==name)log(petLabel('renamed',{old,name}));closePetPanel();autoSave();return;}if(petRefusal())return;if(workshop && !workshop.roomForNewPet()){error.hidden=false;error.textContent=petLabel('makeRoom');return;}if(!PetRules.adopt(petState,offer,input.value,sim.t)){error.hidden=false;error.textContent=petLabel('invalid');return;}workshop?.supplyPetKit();ensurePetImage(offer.breed);const fresh=petState.pets[petState.pets.length-1];log(petLabel('adopted',{name:fresh.name}));speak(had?pairLine('hero_second',had,fresh):petLabel('tidy'),true);closePetPanel();autoSave();};
+ input.oninput=()=>{input.value=[...input.value].slice(0,8).join('');error.hidden=true;};input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')submit();};body.append(petButton(petLabel('submit'),submit,'pet-positive'));requestAnimationFrame(()=>input.focus());
 }
 function paintPetPortrait(canvas,id){
  if(!petImages.has(id)){ensurePetImage(id).then(()=>paintPetPortrait(canvas,id));return;}const ctx=canvas.getContext('2d'),b=petBreed(id),clip=petClips.get(id)?.get('idle:right'),img=petImages.get(id);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,canvas.width,canvas.height);if(img&&clip)ctx.drawImage(img,0,clip.row*28,32,28,0,0,canvas.width,canvas.height);}
@@ -139,8 +171,8 @@ function petPassingDoor(x,y){
 }
 function petWalkTo(x,y,after='idle',duration=20){const p=petState.pet,from=petPoint();p.motion={route:planRoute(from.x,from.y,x,y),s:0,after,duration};p.activityNow='walk';}
 function petStartAction(action,duration){const p=petState.pet;p.animTime=0;p.activityNow=action;if(action==='eat')p.direction='left';p.actionUntil=sim.t+duration;p.motion=null;}
-function petInteract(kind){closePetHud();if(!petCanSee()){closePetPanel();showHint('回到家再陪小家伙玩吧');return;}const p=petState.pet;
- if(['bath','toilet','sleep'].includes(sim.act)||sim.mode==='down'){closePetPanel();showHint('先让小人忙完，等会儿再陪它');return;}
+function petInteract(kind){closePetHud();if(!petCanSee()){closePetPanel();showHint(petLabel('home'));return;}const p=petState.pet;
+ if(['bath','toilet','sleep'].includes(sim.act)||sim.mode==='down'){closePetPanel();showHint(petLabel('busy'));return;}
  closePetPanel();if(petWalkActive()){petOutdoorInteraction(kind);return;}if(kind==='hold'&&petState.pet.carried){dropCarriedPet();return;}if(kind!=='call'){command('pet_'+kind);return;}const h=here();petWalkTo(Math.max(20,Math.min(325,h.x+(h.x>160?-16:16))),h.y,kind==='play'?'play':kind==='pat'?'nuzzle':'happy',kind==='play'?25:12);
  p.interaction={kind,at:sim.t};autoSave();
 }
@@ -148,10 +180,10 @@ function petEvent(type,p){if(type==='arrival'){p.position={x:Math.max(18,D.spots
  else if(type==='escape'){log(petText('escape'));addMood('pet_escape',{diary:false,words:false});moods.get('pet_escape').until=petState.sadUntil;if(petIsHome())speak(petText('missing'),true);autoSave();}
  else if(type==='return'||type==='found'){
   p.position={x:Math.max(18,D.spots.front_door[1]-16),y:FLOOR_Y[0]};
-  log(type==='found'?'寻宠启事有了回音，把「'+p.name+'」接回家了。':petText('return',p));
+  log(type==='found'?petLabel('foundLog',{name:p.name}):petText('return',p));
   addMood('pet_return',{diary:false,words:false});autoSave();
  }
- else if(type==='lost'){workshop?.releasePetKit();closePetHud();closePetMini();log(petText('lost',p)+' 可以在电脑上发布寻宠启事。');autoSave();}
+ else if(type==='lost'){workshop?.releasePetKit();closePetHud();closePetMini();log(petText('lost',p)+' '+petLabel('lostHint'));autoSave();}
  else if(type.startsWith('warning:')){log(petText(type.replace('warning:','warning_')));}
 }
 function tickPets(from,to){if(!(to>from)||friendHousePreview||visitSleepPreview)return;const p=petState.pet;if(!p)return;
@@ -232,8 +264,8 @@ function tickGuestPet(g,c){const p=petState.pet;if(!petCanSee()||g.sleeping||asl
  const visit=g.petVisit;
  if(visit){if(sim.t>=visit.until||p.status!=='home'){g.petVisit=null;return;}const gp=homeGuestPoint(g);if(!visit.started&&Math.hypot(gp.x-visit.target.x,gp.y-visit.target.y)<2){
    visit.started=true;p.reservedUntil=visit.until;petStartAction(visit.action,25);p.needs.company=clamp(p.needs.company+22);gainPetAffinity(1,'guest');
-   const pool=PET_TEXT.guestTalks.map(row=>row.map(t=>t.replaceAll('{宠物}',p.name))),row=nextGuestText(pool,g.usedPetTalks||(g.usedPetTalks=[]));
-   g.talk={title:row[0],lines:row.slice(1),i:0,wait:.2,said:[]};log(`${contactName(c)}蹲到${p.name}旁边，陪小家伙玩了一会儿。`);g.next=realClock+25;
+   const pool=PET_TEXT.guestTalks.map((row,i)=>row.map((t,j)=>buddyI18n.text('petLines.guest_'+i+'_'+j,{pet:p.name}))),row=nextGuestText(pool,g.usedPetTalks||(g.usedPetTalks=[]));
+   g.talk={title:row[0],lines:row.slice(1),i:0,wait:.2,said:[]};log(petLabel('guest',{friend:contactName(c),name:p.name}));g.next=realClock+25;
   }return;
  }
  g.petNext??=sim.t+12+PetRules.random(petState)*15;
@@ -247,11 +279,11 @@ function tickGuestPet(g,c){const p=petState.pet;if(!petCanSee()||g.sleeping||asl
 // in the adoption list only. In daily life it is expressed by the actor.
 const petMini=petNode('section',undefined,'pet-mini');petMini.id='petMini';petMini.hidden=true;petMini.setAttribute('role','dialog');document.getElementById('widget').append(petMini);
 const petMatImage=()=>petFurnitureImages['pet_mat_'+petState.matColor]||petFurnitureImages.pet_mat;
-function feederDescription(amount){return '看起来还剩'+(amount>600?'很多':amount>=400?'一些':amount>=100?'不多':amount>=10?'一点点':'两粒');}
+function feederDescription(amount){return petLabel(amount>600?'foodPlenty':amount>=400?'foodSome':amount>=100?'foodLow':amount>=10?'foodLast':'foodBits');}
 function closePetMini(){if(petMini.hidden||petMini.classList.contains('out'))return;petMini.classList.remove('in');petMini.classList.add('out');clearTimeout(petMini._t);petMini._t=setTimeout(()=>{petMini.hidden=true;petMini.classList.remove('out');},reduceMotionUI?0:220);}
 function openPetMini(kind,label){closePetHud();closePetPanel();closeRing();clearTimeout(petMini._t);petMini.classList.remove('out','in');petMini.dataset.kind=kind;petMini.setAttribute('aria-label',label);petMini.replaceChildren();petMini.hidden=false;void petMini.offsetWidth;petMini.classList.add('in');return petMini;}
-function openPetFeeder(){if(!petState.installed||!petIsHome())return;const panel=openPetMini('feeder','自动喂食机');panel.append(petNode('span',feederDescription(petState.feeder)),petButton('加满！',()=>{closePetMini();if(petState.feeder>=880){speak('已经是满的啦');return;}command('pet_feed');},'pet-refill'));fitPetMini();}
-function openPetMatColors(){if(!petState.installed||!petIsHome())return;const panel=openPetMini('mat','睡垫颜色');panel.append(petNode('strong','睡垫颜色'));const colors=petNode('div',undefined,'pet-mat-colors');for(const color of D.pets.matColors){const b=petButton('',()=>{petState.matColor=color.id;workshop?.dyeMat(color.id);for(const button of colors.children)button.setAttribute('aria-pressed',String(button.dataset.color===color.id));autoSave();render();});b.dataset.color=color.id;b.setAttribute('aria-label',color.name);b.setAttribute('aria-pressed',String(petState.matColor===color.id));const swatch=petNode('i');swatch.style.backgroundColor=color.color;swatch.setAttribute('aria-hidden','true');b.append(swatch,petNode('span',color.name));colors.append(b);}panel.append(colors);fitPetMini();}
+function openPetFeeder(){if(!petState.installed||!petIsHome())return;const panel=openPetMini('feeder',petLabel('feeder'));panel.append(petNode('span',feederDescription(petState.feeder)),petButton(petLabel('refill'),()=>{closePetMini();if(petState.feeder>=880){speak(petLabel('alreadyFull'));return;}command('pet_feed');},'pet-refill'));fitPetMini();}
+function openPetMatColors(){if(!petState.installed||!petIsHome())return;const panel=openPetMini('mat',petLabel('mat'));panel.append(petNode('strong',petLabel('mat')));const colors=petNode('div',undefined,'pet-mat-colors');for(const color of D.pets.matColors){const b=petButton('',()=>{petState.matColor=color.id;workshop?.dyeMat(color.id);for(const button of colors.children)button.setAttribute('aria-pressed',String(button.dataset.color===color.id));autoSave();render();});b.dataset.color=color.id;b.setAttribute('aria-label',petLabel('mat_'+color.id));b.setAttribute('aria-pressed',String(petState.matColor===color.id));const swatch=petNode('i');swatch.style.backgroundColor=color.color;swatch.setAttribute('aria-hidden','true');b.append(swatch,petNode('span',petLabel('mat_'+color.id)));colors.append(b);}panel.append(colors);fitPetMini();}
 function fitPetMini(){if(petMini.hidden)return;if(petMini.dataset.kind==='feeder'){const h=petMini.offsetHeight,b=petMini.querySelector('.pet-refill');if(h&&h!==petMini._h){petMini._h=h;const n=Math.max(4,Math.floor(h/4)),pad=6;petMini.style.setProperty('--pm-o',roundClip(n,2));petMini.style.setProperty('--pm-o-in',roundClip(n-1,2));petMini.style.setProperty('--pm-i',roundClip(Math.max(3,n-pad/2),2));petMini.style.setProperty('--pm-i-in',roundClip(Math.max(2,n-pad/2-1),2));}}if(!petIsHome()){closePetMini();return;}if(petMini.dataset.kind==='feeder'){const label=petMini.querySelector('span'),text=feederDescription(petState.feeder);if(label.textContent!==text)label.textContent=text;}
  const mat=petMini.dataset.kind==='mat',anchor=workshop?.active()&&(mat?workshop.selectedMatPoint():workshop.petPoint('feeder')),x=anchor?anchor.x:mat?petBedX(petState.pets[0]):petLivingX(103),padding=4,w=view.offsetWidth;petMini.style.maxWidth=Math.max(0,w-padding*2)+'px';const pw=petMini.offsetWidth,ph=petMini.offsetHeight;
  petMini.style.left=view.offsetLeft+Math.max(padding,Math.min(w-pw-padding,x*scale-pw/2))+'px';petMini.style.top=view.offsetTop+Math.max(padding,Math.min(view.offsetHeight-ph-padding,((anchor?.y??petLivingY(mat?'mat':'feeder'))-28)*scale-ph))+'px';

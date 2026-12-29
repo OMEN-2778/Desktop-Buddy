@@ -26,7 +26,10 @@ def catalogs():
             for lang, message in messages.items():
                 if not isinstance(message, str) or not message.strip():
                     raise ValueError(f'{name}: empty {lang} string')
-                fields.add(tuple(sorted(re.findall(r'\{(\w+)\}', message, re.ASCII))))
+                # Life text uses Chinese tokens such as {书}, parsed by fill().
+                # Legacy tutorial examples still use literal Chinese sample names.
+                flags = re.ASCII if path.stem == 'guide' else 0
+                fields.add(tuple(sorted(re.findall(r'\{(\w+)\}', message, flags))))
                 result[lang][name] = message
             if len(fields) != 1:
                 raise ValueError(f'{name}: placeholder mismatch')

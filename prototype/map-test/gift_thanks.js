@@ -51,3 +51,20 @@ function giftThanksLines(group, name, farm) {
  }
  return pool[deck.pop()].map((line,i)=>(i%2?'':'>')+line.replace('#',name));
 }
+
+// Queued thank-you calls in both old and new saves contain the original
+// rendered Chinese lines. Only translate a complete known gift conversation.
+function displayGiftThanksLines(lines){
+  if(buddyI18n.locale!=='en'||!lines?.length)return lines;
+  for(const [group,pool] of Object.entries(GIFT_THANKS)){
+    for(const [index,row] of pool.entries()){
+      const [before,after]=row[0].split('#');
+      if(lines.length!==row.length||!lines[0].startsWith('>'+before)||!lines[0].endsWith(after))continue;
+      const source=lines[0].slice(1+before.length,lines[0].length-after.length);
+      if(!row.every((s,i)=>(i%2?'':'>')+s.replace('#',source)===lines[i]))continue;
+      const item=productDisplay(source)||chatText('gift.fallback');
+      return row.map((_,i)=>(i%2?'':'>')+chatText(`gift_${group}_${index}.${i}`,{item}));
+    }
+  }
+  return lines;
+}

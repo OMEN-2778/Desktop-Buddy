@@ -12,7 +12,7 @@ ML.mall_nap={name:'在电影里充了个电',emo:'energized',pts:2,min:120};
 for(const [kind,events] of Object.entries(MALL_LIFE.events))events.forEach((e,i)=>ML[`mall_${kind}_event_${i}`]={name:e[3],emo:e[2],pts:1,min:90});
 PICK.mall_food={title:'商场餐厅 · 坐下来吃点什么',groups:()=>PICK.cook.groups()};
 PICK.mall_film={title:'电影院 · 今天看哪部电影',groups:()=>[...new Set(MALL_LIFE.films.map(f=>f.genre))].map(name=>({name,
-  items:MALL_LIFE.films.filter(f=>f.genre===name).map(f=>({title:f.name,line:f.beats[0],info:`${f.duration}分钟`,icon:D.mallPosters[f.id],item:{id:f.id}}))}))};
+  items:MALL_LIFE.films.filter(f=>f.genre===name).map(f=>({title:f.name,line:f.beats[0],info:systemText('minutes',{time:f.duration}),icon:D.mallPosters[f.id],item:{id:f.id}}))}))};
 function mallClearInteraction(){
   stopNpcTalk('先完成眼前的事');
   closeRing();closePicker();hoverId=null;hoverBuddy=false;glow=null;walkMark=null;

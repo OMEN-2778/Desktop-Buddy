@@ -13,8 +13,14 @@ function pairLine(key, a, b) {
   const pool = [...(PET_PAIR_TEXT[key + '_' + petCombo(a, b)] || []), ...(PET_PAIR_TEXT[key] || [])];
   if (!pool.length) return '';
   const cat = petSpecies(a) === 'cat' ? a : b, dog = cat === a ? b : a;
-  return pool[Math.floor(Math.random() * pool.length)].replaceAll('{A}', a.name).replaceAll('{B}', b.name)
-    .replaceAll('{猫}', cat.name).replaceAll('{狗}', dog.name).replaceAll('{名字}', nameOf()).replaceAll('{她}', ta());
+  const roll = Math.random();
+  if (buddyI18n.locale === 'en') {
+    const line = petEnglishLine([key + '_' + petCombo(a, b), key],
+      { A: a.name, B: b.name, cat: cat.name, dog: dog.name, owner: nameOf(), them: 'them' }, roll);
+    if (line) return line;
+  }
+  const names = { A: a.name, B: b.name, 猫: cat.name, 狗: dog.name, 名字: nameOf(), 她: ta() };
+  return pool[Math.floor(roll * pool.length)].replace(/\{(A|B|猫|狗|名字|她)\}/g, (_, tag) => names[tag]);
 }
 const petOther = p => petState.pets.find(q => q !== p && q.status === 'home');
 
@@ -166,9 +172,9 @@ petRingPick = function (k) {
 };
 function petInteractBoth(kind) {
   const p = petState.pet;
-  if (!petCanSee() || !petOther(p)) { showHint('回到家再陪它们玩吧'); return; }
-  if (['bath', 'toilet', 'sleep'].includes(sim.act) || sim.mode === 'down') { showHint('先让小人忙完，等会儿再陪它们'); return; }
-  if (kind === 'treat' && petState.pets.some(q => sim.t - (q.lastTreat ?? -Infinity) < 15)) { showHint('刚吃过零食啦，等一会儿再喂吧'); return; }
+  if (!petCanSee() || !petOther(p)) { showHint(petLabel('bothHome')); return; }
+  if (['bath', 'toilet', 'sleep'].includes(sim.act) || sim.mode === 'down') { showHint(petLabel('bothBusy')); return; }
+  if (kind === 'treat' && petState.pets.some(q => sim.t - (q.lastTreat ?? -Infinity) < 15)) { showHint(petLabel('treatWait')); return; }
   command('pet_both_' + kind);
 }
 
@@ -182,35 +188,37 @@ RINGS.pet_services = [['pet_adopt', '领养宠物'], ['pet_abandon', '放弃领�
 function openPetAbandon() {
   if (!booted || wiping || phoneHolds() || card || sim.mode === 'down') return;
   const list = PetRules.abandonable(petState, sim.t);
-  if (!list.length) { showHint(PetRules.activeCount(petState)?'小家伙在家且入住满 3 天后才能放弃领养':'现在家里没有宠物可以放弃领养'); return; }
+  if (!list.length) { showHint(PetRules.activeCount(petState)?petLabel('minStay'):petLabel('none')); return; }
   if (list.length === 1) { petAbandonConfirm(list[0]); return; }
-  const body = petSheet('放弃领养哪一只？', 'list'), grid = petNode('div', undefined, 'pet-grid');
+  const body = petSheet(petLabel('which'), 'list'), grid = petNode('div', undefined, 'pet-grid');
   for (const p of list) {
     const b = petButton('', () => petAbandonConfirm(p), 'pet-offer'), c = petNode('canvas');
     c.width = 64; c.height = 56; paintPetPortrait(c, p.breed);
-    b.setAttribute('aria-label', p.name); b.append(c, petNode('strong', p.name), petNode('span', petBreed(p.breed).name));
+    b.setAttribute('aria-label', p.name); b.append(c, petNode('strong', p.name), petNode('span', petBreedLabel(p.breed)));
     grid.append(b);
   }
   body.append(grid);
 }
 function petAbandonConfirm(p) {
-  const body = petSheet('收容所的提示', 'confirm');
-  body.append(petNode('p', '是否确认放弃领养？'), petNode('p', `你的小宠物「${p.name}」会回到我们的收容所，并且7天内无法再次领养我们的宠物。`));
+  const body = petSheet(petLabel('return'), 'confirm');
+  body.append(petNode('p', petLabel('sure')), petNode('p', petLabel('returnWarning',{name:p.name})));
   const row = petNode('div', undefined, 'pet-options');
-  row.append(petButton('确认放弃', () => petAbandon(p), 'pet-positive'), petButton('我再想想', closePetPanel));
+  row.append(petButton(petLabel('confirmReturn'), () => petAbandon(p), 'pet-positive'), petButton(petLabel('cancel'), closePetPanel));
   body.append(row);
 }
 function petAbandon(p) {
   closePetPanel(); closePetHud(); closePetMini();
   const left = () => petState.pets.find(q => q !== p && q.status === 'home');
-  withPet(p, () => { if (p.carried) dropCarriedPet(); log(petText('abandon').replaceAll('{名字}', nameOf())); });
+  withPet(p, () => { if (p.carried) dropCarriedPet(); log(petText('abandon')); });
   if (!PetRules.abandon(petState, p, sim.t)) return;
   workshop?.releasePetKit();
-  speak(PET_PAIR_TEXT.hero_goodbye[Math.floor(Math.random() * PET_PAIR_TEXT.hero_goodbye.length)], true);
+  const goodbye = Math.random();
+  speak(buddyI18n.locale === 'en' ? petEnglishLine(['hero_goodbye'], {}, goodbye)
+    : PET_PAIR_TEXT.hero_goodbye[Math.floor(goodbye * PET_PAIR_TEXT.hero_goodbye.length)], true);
   addMood('pet_goodbye', { diary: false, words: false });
   const o = left();
-  if (o) setTimeout(() => withPet(o, () => log(petText('left_behind').replaceAll('{名字}', nameOf()).replaceAll('{她}', ta()))), 2500);
-  else log('收容所的工作人员顺便把喂食机和睡垫也带走了。');
+  if (o) setTimeout(() => withPet(o, () => log(petText('left_behind'))), 2500);
+  else log(petLabel('tookKit'));
   petHover = null; petHoverPet = null; autoSave(); render();
 }
 Object.assign(PET_TEXT, { abandon: PET_PAIR_TEXT.abandon, left_behind: PET_PAIR_TEXT.left_behind, left_behind_cat: PET_PAIR_TEXT.left_behind_cat, left_behind_dog: PET_PAIR_TEXT.left_behind_dog });

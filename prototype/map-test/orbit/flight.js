@@ -4,10 +4,10 @@ function createOrbitFlight(art,onLand){
   stage.id='orbitStage';
   stage.hidden=true;
   stage.innerHTML=`<div id="orbitDock">
-    <button type="button" data-passthrough aria-pressed="false">小人无法选中</button>
-    <button type="button" data-recall>归位</button><button type="button" data-land>返航</button>
-    </div><button id="orbitPod" type="button" aria-label="太空舱互动"><canvas width="240" height="240"></canvas></button>
-    <div id="orbitMenu" role="group" aria-label="飞行互动" hidden></div>`;
+    <button type="button" data-passthrough aria-pressed="false"></button>
+    <button type="button" data-recall></button><button type="button" data-land></button>
+    </div><button id="orbitPod" type="button"><canvas width="240" height="240"></canvas></button>
+    <div id="orbitMenu" role="group" hidden></div>`;
   document.body.append(stage);
   const $=s=>stage.querySelector(s), pod=$('#orbitPod'),canvas=pod.firstChild,g=canvas.getContext('2d');
   const menu=$('#orbitMenu'),bubble=makeNpcPill(stage),dock=$('#orbitDock'),body=createOrbitBody();
@@ -202,7 +202,7 @@ function createOrbitFlight(art,onLand){
         // Keep a usable return control even if the OS refused a resize.
         ending=false;changing=false;stage.hidden=false;
         document.body.classList.add('orbiting');layout(true);body.recall();
-        say('窗口还没恢复，再点一下返航');return;
+        say(travelText('landFail'));return;
       }
     }
     setDiaryOpen(false);setSettingsOpen(false);
@@ -228,21 +228,21 @@ function createOrbitFlight(art,onLand){
   }
   // Two-tone pixel glyphs retain the text labels for assistive technology.
   const symbols={
-    '归位':'0001000/0011100/0110110/1100011/0100010/0102010/0111110',
-    '返航':'0001000/0001000/0101010/0011100/0001000/2000002/2222222',
-    '左转':'0010000/0111110/1110001/0100001/0000001/0000022/0000000',
-    '右转':'0000100/0111110/1000111/1000010/1000000/2200000/0000000',
-    '喷射':'0001000/0011100/0111110/1101011/0001000/0002000/0002000',
-    '制动':'0000000/0110110/0110110/0110110/0110110/0220220/0000000',
-    '超级喷射':'0001000/0011100/0110110/1001001/0022200/0220220/2200022',
-    '超级倒车':'2200022/0220220/0022200/1001001/0110110/0011100/0001000',
-    '打个转':'0011100/0100010/0100001/1110201/0100001/0000010/0011100',
-    '鼠标追踪':'1000000/1100000/1110000/1111000/1122200/1002200/0000220',
-    '拍张照':'0011100/1111111/1002001/1022201/1002001/1111111/0000000',
-    '无线电':'0001000/0101010/1002001/0101010/0011100/0010100/0100010'
+    'recall':'0001000/0011100/0110110/1100011/0100010/0102010/0111110',
+    'land':'0001000/0001000/0101010/0011100/0001000/2000002/2222222',
+    'left':'0010000/0111110/1110001/0100001/0000001/0000022/0000000',
+    'right':'0000100/0111110/1000111/1000010/1000000/2200000/0000000',
+    'boost':'0001000/0011100/0111110/1101011/0001000/0002000/0002000',
+    'brake':'0000000/0110110/0110110/0110110/0110110/0220220/0000000',
+    'super':'0001000/0011100/0110110/1001001/0022200/0220220/2200022',
+    'reverse':'2200022/0220220/0022200/1001001/0110110/0011100/0001000',
+    'loop':'0011100/0100010/0100001/1110201/0100001/0000010/0011100',
+    'track':'1000000/1100000/1110000/1111000/1122200/1002200/0000220',
+    'snap':'0011100/1111111/1002001/1022201/1002001/1111111/0000000',
+    'radio':'0001000/0101010/1002001/0101010/0011100/0010100/0100010'
   };
-  function icon(b){
-    const pixels=symbols[b.textContent];
+  function icon(b,key){
+    const pixels=symbols[key];
     if(!pixels)return;
     const c=document.createElement('canvas');c.width=c.height=7;
     c.setAttribute('aria-hidden','true');
@@ -254,10 +254,31 @@ function createOrbitFlight(art,onLand){
     }));
     b.prepend(c);
   }
-  dock.querySelectorAll('button').forEach(icon);
-  function button(label,fn){
-    const b=document.createElement('button');b.type='button';b.textContent=label;
-    b.onclick=e=>{e.stopPropagation();fn();};menu.append(b);icon(b);
+  function localizeButton(b,key){
+    b.textContent=travelText(key);
+    if(key==='track')b.title=travelText('trackTip');
+    icon(b,key);
+  }
+  function refreshLabels(){
+    pod.setAttribute('aria-label',travelText('pod'));
+    menu.setAttribute('aria-label',travelText('menu'));
+    for(const key of ['passthrough','recall','land'])localizeButton($('[data-'+key+']'),key);
+    for(const b of menu.children){
+      if(b.dataset.key)localizeButton(b,b.dataset.key);
+      else if(b.contact)b.textContent=displayContact(b.contact);
+    }
+    if(radio)radio.lines=orbitChats[radio.record.group][radio.record.i][0].split('|');
+  }
+  refreshLabels();
+  window.addEventListener('buddy:language',refreshLabels);
+  function button(key,fn){
+    const b=document.createElement('button');b.type='button';
+    b.onclick=e=>{e.stopPropagation();fn();};menu.append(b);
+    if(typeof key==='string'){
+      b.dataset.key=key;localizeButton(b,key);
+    }else{
+      b.contact=key;b.textContent=displayContact(key);
+    }
   }
   function open(){
     menu.replaceChildren();menu.hidden=false;bubble.hidden=true;
@@ -266,22 +287,22 @@ function createOrbitFlight(art,onLand){
   function contacts(){
     open();
     const available=sortedContacts().filter(c=>!c.forgotten&&!c.child&&!c.love?.fight);
-    button('地面台',()=>{close();orbitSound('ping');line('station');});
-    for(const c of available)button(contactName(c),()=>{
+    button('ground',()=>{close();orbitSound('ping');line('station');});
+    for(const c of available)button(c,()=>{
       close();orbitSound('ping');
       radio={...orbitRadio(c),c,next:time+.28,index:0,said:[]};
     });
-    button('返回',actions);
+    button('back',actions);
   }
   function nextLine(){
     const r=radio,other=r.index%2,text=r.lines[r.index++];
-    const who=other?contactName(r.c):'';
-    const duration=clamp(1+text.length*.16,2.35,4.8);
-    say(text,who,duration);r.said.push([who?who+'：':'',text]);
+    const who=other?displayContact(r.c):'';
+    const duration=clamp(1+text.length*(buddyI18n.locale==='en'?.075:.16),2.35,4.8);
+    say(text,who,duration);r.said.push([who?travelText('speaker',{name:who}):'',text]);
     if(other)orbitSound('reply');
     r.next=time+duration+.18;
     if(r.index===r.lines.length){
-      orbitRemember(r.record);log('在太空和'+contactName(r.c)+'通了话。',null,r.said);radio=null;
+      orbitRemember(r.record);log(travelText('radioLog',{name:displayContact(r.c)}),null,r.said);radio=null;
     }
   }
   function snap(){
@@ -301,18 +322,18 @@ function createOrbitFlight(art,onLand){
   }
   function actions(){
     open();
-    for(const [id,label] of [['left','左转'],['right','右转'],['boost','喷射'],['brake','制动'],['super','超级喷射'],['reverse','超级倒车'],['loop','打个转']])
-      if(!(reduce()&&id==='loop'))button(label,()=>act(id));
-    button(following?'取消追踪':'鼠标追踪',toggleTracking);
-    button('拍张照',snap);button('无线电',contacts);
-    if(bounds?.count>1)button(across?'仅本屏':'跨屏飞行',async()=>{
+    for(const id of ['left','right','boost','brake','super','reverse','loop'])
+      if(!(reduce()&&id==='loop'))button(id,()=>act(id));
+    button(following?'untrack':'track',toggleTracking);
+    button('snap',snap);button('radio',contacts);
+    if(bounds?.count>1)button(across?'oneScreen':'across',async()=>{
       if(changing)return;
       across=!across;
       try{localStorage.setItem('buddy-orbit-across',across?'yes':'no');}catch{}
       close();
-      try{await syncBounds();say(across?'可以飞到隔壁啦':'就在这块屏幕玩');}catch{finish();}
+      try{await syncBounds();say(travelText(across?'acrossOn':'acrossOff'));}catch{finish();}
     });
-    button('收起',close);
+    button('close',close);
   }
   function position(el){
     const [l,t,r,d]=areas.find(([l,t,r,d])=>body.x>=l&&body.y>=t&&body.x<=r&&body.y<=d)||areas[0];

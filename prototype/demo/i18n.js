@@ -41,5 +41,76 @@ function diaryDisplay(line) {
   const back = /^—— 回来啦 · 第 (\d+) 天 ——$/.exec(line);
   if (back) return hudText('back',{day:back[1]});
   const sleep = /^(.+)还在被窝里睡觉。$/.exec(line);
-  return sleep ? hudText('sleep',{name:sleep[1]}) : line;
+  return sleep ? hudText('sleep',{name:sleep[1]}) : activityDisplay(line);
+}
+
+const systemText = (key, vars) => buddyI18n.text('system.' + key, vars);
+function goodsName(key, source, prefix = '') {
+  const id = 'goods.' + (key.startsWith('town_') ? key : prefix + key);
+  return buddyI18n.has(id) ? buddyI18n.text(id) : source;
+}
+function goodsInfo(key, item) {
+  const id = 'goodsInfo.' + (item.kind === 'paper' ? 'pattern' : key);
+  if (!buddyI18n.has(id)) return item.line;
+  const info = buddyI18n.text(id);
+  return item.origin ? uiLabel(item.origin) + ' · ' + info : info;
+}
+
+// Saved ledger entries retain their original wording. Only resolve known product names.
+function transactionDisplay(line) {
+  if (buddyI18n.locale !== 'en' || !line) return line;
+  const stamp = /^第 (\d+) 天 (\d\d:\d\d)$/.exec(line);
+  if (stamp) return systemText('ledgerTime',{day:stamp[1],time:displayTime(stamp[2])});
+  const sale = /^(买下|卖掉)(?:(\d+) 份)?(.+)$/.exec(line);
+  if (!sale) return uiLabel(line);
+  const item = productDisplay(sale[3]);
+  return item ? systemText(sale[1]==='买下'?'buyEntry':sale[2]?'sellMany':'sellEntry',{item,count:sale[2]}) : line;
+}
+function productDisplay(name) {
+  if (!window.townMarket) return;
+  const entries = [TOWN_GOODS, springFarm.X.ITEMS];
+  for (const entriesById of entries) {
+    const key = Object.keys(entriesById).find(k => entriesById[k].name === name);
+    if (key) return goodsName(key,name);
+  }
+}
+function activityDisplay(line) {
+  const order = /^(买了|解锁了)(.+)，花了 ([\d.]+) 丢丢币。$/.exec(line);
+  if (order) {
+    const item = productDisplay(order[2]);
+    if (item) return systemText(order[1]==='买了'?'purchase':'design',{item,amount:order[3]});
+  }
+  const gift = /^把(.+?)送给了(.+)。$/.exec(line);
+  if (gift) {
+    const item = productDisplay(gift[1]);
+    if (item) return systemText('giftLog',{item,name:gift[2]});
+  }
+  const choice = /^「([^」]+)」(?:（(.+?)自己拿了主意）)?(.+?)——(.+)$/.exec(line);
+  if (choice && buddyI18n.has('labels.'+choice[1])) {
+    return systemText(choice[2]?'autoChoice':'choice',{title:uiLabel(choice[1]),name:choice[2],
+      option:uiLabel(choice[3]),outcome:uiLabel(choice[4])});
+  }
+  return moodDiary(line) || uiLabel(line);
+}
+
+// Old saves contain rendered diary entries. Match only known mood sentences
+// and catalogue values. Keep names, free text and all source records intact.
+let diaryPatterns;
+function moodDiary(line) {
+  if (!diaryPatterns) {
+    diaryPatterns = [];
+    for (const mood of Object.values(T.moodlets)) {
+      for (const source of [mood.diary].flat()) {
+        if (typeof source !== "string" || !source.includes("{") || uiLabel(source) === source) continue;
+        const parts = source.split(/\{([^{}]+)\}/);
+        if (parts.length === 3 && catalogValues.has(parts[1])) diaryPatterns.push(parts);
+      }
+    }
+  }
+  for (const [start,key,end] of diaryPatterns) {
+    if (!line.startsWith(start) || !line.endsWith(end)) continue;
+    const value = line.slice(start.length,line.length-end.length).trim();
+    if (!value || uiLabel(value) === value) continue;
+    return spokenFill(start+'{'+key+'}'+end, {[key]:value});
+  }
 }

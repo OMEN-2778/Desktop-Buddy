@@ -8,14 +8,21 @@ const airportTravel=(()=>{
  // 0.3 (owner 2026-11-07): 草帽湾 is in the formal game; its flight runs only in calendar summer/autumn (ringPick below).
  if(window.cedarTown)RINGS.airportFlights[3]=['airport:cedar','雪松镇'];
  RINGS.airportFlights[1]=['airport:summer','草帽湾'];
- const root=document.createElement('div');root.className='airport-controls';root.hidden=true;root.innerHTML='<button data-flight>选择航班</button><button data-home>返回家中</button>';seasonMapTest.root.prepend(root);
- const launch=document.createElement('button');launch.textContent='去机场';launch.onclick=()=>enter();seasonMapTest.root.querySelector('header').append(launch);
+ const root=document.createElement('div');root.className='airport-controls';root.hidden=true;root.innerHTML='<button data-flight></button><button data-home></button>';seasonMapTest.root.prepend(root);
+ const launch=document.createElement('button');launch.onclick=()=>enter();seasonMapTest.root.querySelector('header').append(launch);
+ function updateAirportLabels(){
+   root.querySelector('[data-flight]').textContent=uiLabel('选择航班');
+   root.querySelector('[data-home]').textContent=uiLabel('返回家中');
+   launch.textContent=uiLabel('去机场');
+ }
+ updateAirportLabels();
+ window.addEventListener('buddy:language',updateAirportLabels);
  let loaded=false;ready.then(()=>loaded=true);
  const planes=createAirportPlanes(images),sceneCanvas=document.createElement('canvas');sceneCanvas.width=342;sceneCanvas.height=118;const scene=sceneCanvas.getContext('2d');let planeLast=0;   // live plane outside the glass
  function enter(){if(!loaded||wiping)return;throughDoor('airport_test')}
- function flights(){if(wiping||sim.place!=='airport_test')return;openRing('airportFlights');[...ringEl.querySelectorAll('button')].slice(2).forEach(b=>{if(window.cedarTown&&b===ringEl.querySelectorAll('button')[3])return;if(window.liweiStory?.unlocked()&&b===ringEl.querySelectorAll('button')[2])return;b.disabled=true;b.setAttribute('aria-label','尚未开放')});}
+ function flights(){if(wiping||sim.place!=='airport_test')return;openRing('airportFlights');[...ringEl.querySelectorAll('button')].slice(2).forEach(b=>{if(window.cedarTown&&b===ringEl.querySelectorAll('button')[3])return;if(window.liweiStory?.unlocked()&&b===ringEl.querySelectorAll('button')[2])return;b.disabled=true;b.setAttribute('aria-label',buddyI18n.text('travel.airport.locked'))});}
  root.querySelector('[data-flight]').onclick=flights;root.querySelector('[data-home]').onclick=()=>throughDoor('home');
- const oldRing=ringPick;ringPick=function(id){if(id==='airport:menu'){closeRing();flights();return;}if(id==='airport:home'){goHome();return;}if(id==='airport:cedar'&&window.cedarTown){closeRing();throughDoor('winter_test');return;}if(id==='airport:spring'){closeRing();throughDoor('spring_test');return;}if(id==='airport:summer'){closeRing();if(![1,2].includes(seasonOf(sim.t).i)){showHint('草帽湾本季暂无航班，夏天和秋天再来');speak('草帽湾的航班要等夏天了。',true);return;}throughDoor('summer_test');return;}if(id.startsWith('airport:locked'))return;return oldRing(id)};
+ const oldRing=ringPick;ringPick=function(id){if(id==='airport:menu'){closeRing();flights();return;}if(id==='airport:home'){goHome();return;}if(id==='airport:cedar'&&window.cedarTown){closeRing();throughDoor('winter_test');return;}if(id==='airport:spring'){closeRing();throughDoor('spring_test');return;}if(id==='airport:summer'){closeRing();if(![1,2].includes(seasonOf(sim.t).i)){showHint(buddyI18n.text('travel.airport.closed'));speak(buddyI18n.text('travel.airport.wait'),true);return;}throughDoor('summer_test');return;}if(id.startsWith('airport:locked'))return;return oldRing(id)};
  const oldCenter=ringCenter;ringCenter=function(){return sim.place==='airport_test'?(ringOf==='airportHero'?{x:hero.x,y:76}:{x:171,y:60}):oldCenter()};
  const oldRender=renderOutside;renderOutside=function(){if(sim.place!=='airport_test')return oldRender();if(!loaded)return;vctx.imageSmoothingEnabled=false;const now=performance.now(),dt=planeLast&&speed?Math.min(100,now-planeLast):0;planeLast=now;planes.draw(scene,dt,matchMedia('(prefers-reduced-motion:reduce)').matches);window.orbitPort?.drawBoard(scene);if(hoverBox)drawObjectHover(scene,hoverBox.img,hoverBox.x,hoverBox.y);vctx.drawImage(sceneCanvas,0,0,view.width,view.height);walkTick(dt);vctx.save();vctx.scale(view.width/342,view.height/118);const ph=Math.floor(now/140)%4,moving=hero.tx!=null;vctx.drawImage(dollCanvas({expr:'neutral',look:hero.facing,bob:moving?ph%2:0,sway:moving?ph%2:0,wave:null},moving?(ph===1?'walkL':ph===3?'walkR':'stand'):'stand'),Math.round(hero.x)-10,76);vctx.restore();};
  const oldArrive=arriveAt;arriveAt=function(place){root.hidden=place!=='airport_test';if(place!=='airport_test')return oldArrive(place);Object.assign(hero,{x:40,tx:null,then:null,facing:1});walkTo(150);seasonMapTest.people.cancel();life.npcs=[];clearNpcPills();for(const c of Object.values(seasonMapTest.state).filter(c=>c?.root))c.root.hidden=true;seasonMapTest.state.autumn.close();sim.mode='idle';sim.act=null;sim.idleUntil=Infinity;fit();};

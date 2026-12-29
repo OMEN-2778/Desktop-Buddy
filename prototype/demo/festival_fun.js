@@ -93,9 +93,9 @@ function festStallAt(x, y) {
 function openFestStall(s) {
   if (s.kind === "lottery") { const v = festVendors[festStallsHere().indexOf(s)]; if (v) npcSay(v, pick(FEST_TEXT2.lottery.clerk)); festBuy({ k: s.k, i: -1 }); return; }
   const kindLook = it => (D.items.dish[it.look] || D.items.dish.cake);
-  PICK.fest_stall = { title: `${s.menu.name} · ${festName()}限定`,
+  PICK.fest_stall = { title: `${uiLabel(s.menu.name)} · ${systemText('limited',{festival:uiLabel(festName())})}`,
     groups: () => [{ name: s.menu.name, items: s.menu.items.map((it, i) => ({ title: it.name, line: it.line,
-      icon: it.icon || kindLook(it)[i % 3], info: it.mood.name + " · " + MOOD[it.mood.emo].name + " +2", item: { k: s.k, i } })) }] };
+      icon: it.icon || kindLook(it)[i % 3], info: uiLabel(it.mood.name) + " · " + uiLabel(MOOD[it.mood.emo].name) + " +2", item: { k: s.k, i } })) }] };
   const goods = window.townMarket?.stall(s);
   if (goods) {
     const regular = PICK.fest_stall.groups;

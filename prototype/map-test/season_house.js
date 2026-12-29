@@ -61,7 +61,7 @@ const seasonHouse=(function(){
   {name:'胡里胡里烤鸡',look:'skewer',fill:50,time:30,blurb:'边烤边翻边刷酱，甜咸甜咸的'},
   {name:'椰奶冻',look:'pudding',fill:20,time:15,blurb:'椰奶冻得滑滑的，切成一块一块'},
   {name:'彩虹刨冰',look:'icecream',fill:15,time:8,blurb:'三种颜色的糖浆，从上往下慢慢化'}]};
- const menuItems=c=>c.dishes.map(d=>({title:d.name,line:d.blurb||'',info:`饱食 ${d.fill} · ${d.time}分钟`,icon:dishIcon(d),item:dishItem(c,d)}));
+ const menuItems=c=>c.dishes.map(d=>({title:d.name,line:d.blurb||'',info:systemText('food',{fill:d.fill,time:d.time}),icon:dishIcon(d),item:dishItem(c,d)}));
  PICK.cook_bay={title:'旅舍厨房 · 做什么菜',groups:()=>[{name:BAY.name,note:'',items:menuItems(BAY)}]};
  PICK.cook_farm={title:'农舍灶台 · 做什么菜',groups:PICK.cook.groups};
  PICK.cook_city={title:'厨房 · 做什么菜',groups:PICK.cook.groups};

@@ -93,3 +93,11 @@ body.orbiting #moodrow #settings:not(:has(.on)) #setGear{scale:1!important}
  #orbitOutfit button:hover,#orbitStage :is(#orbitDock,#orbitMenu) button:hover{translate:0 -1px}
 }
 @keyframes orbitPanel{from{opacity:0;scale:.91;translate:0 7px}to{opacity:1;scale:1;translate:0 0}}
+:root:lang(en) :is(#orbitOutfit section,#orbitStage){
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  letter-spacing:normal;
+}
+:root:lang(en) #orbitStage #orbitMenu button{font-size:13px;line-height:1.2}
+:root:lang(en) #orbitStage #orbitDock button{font-size:14px}
+:root:lang(en) #orbitOutfit .orbit-sample span{font-size:3cqw;white-space:nowrap}
+:root:lang(en) #orbitBubble.npcsay{text-wrap:pretty;line-height:1.3}

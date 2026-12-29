@@ -1,5 +1,7 @@
 // Run against either minified desktop page. The public entry points are clicked here;
 // scene setup and the exhaustive stock pass use the game's own handlers.
+const english=process.argv.includes('--en');
+const tr=(zh,en)=>english?en:zh;
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
@@ -12,6 +14,7 @@ const assert=require('node:assert/strict');
   const ev=(fn,...args)=>p.evaluate(fn,...args);
   const ready=()=>p.waitForFunction(()=>typeof booted!=='undefined'&&booted&&window.townMarket,null,{timeout:30000});
   await p.goto(process.argv[2]||'http://127.0.0.1:8799/map-test/');await ready();
+  if(english)await ev(()=>chooseLanguage("en"));
   await ev(()=>{
    lifeFlags.peoplePending=false;closeGuide();prefs.guided=true;prefs.autosave=false;speed=0;
    sim.mode='idle';sim.act=null;sim.idleUntil=Infinity;card=null;cardMoment=rollCard=rollEvents=()=>false;
@@ -67,11 +70,11 @@ const assert=require('node:assert/strict');
   await tile('milk').click();await buy.evaluate(b=>{b.click();b.click();});
   assert.deepEqual(await ev(()=>[springFarm.X.F.coins,springFarm.X.F.inv.town_milk]),[6,1]);
   await buy.click();assert.equal(await p.locator('.fu-nav button').count(),1);
-  assert.match(await p.locator('.fu-detail').textContent(),/黑糖珍奶/);
-  await p.getByRole('button',{name:'卖一份',exact:true}).click();
+  assert.match(await p.locator('.fu-detail').textContent(),english?/Brown Sugar Boba/:/黑糖珍奶/);
+  await p.getByRole('button',{name:tr('卖一份','Sell one'),exact:true}).click();
   assert.deepEqual(await ev(()=>[springFarm.X.F.coins,!!springFarm.X.F.inv.town_milk,springFarm.X.F.unlocked]),[7,false,false]);
   await ev(()=>{prefs.scale=25;fit();fair('中秋节');});
-  const special=p.locator('#picker .pk-item').filter({hasText:'限定小铺'});
+  const special=p.locator('#picker .pk-item').filter({hasText:tr('限定小铺','Shop')});
   assert(await p.locator('#picker .pk-item').count()>1);
   await special.click();await tile('lantern').click();
   await ev(()=>sim.t+=1440);await buy.click();
@@ -94,7 +97,7 @@ const assert=require('node:assert/strict');
      if(count()!==1||f.coins!==expected)errors.push(key);
      panel.querySelector('button').click();sold.add(key);
      if(it.kind!=='gift'){
-      tile.click();if(panel.querySelector('.fu-primary').textContent!=='去仓库')errors.push('repeat '+key);
+      tile.click();if(panel.querySelector('.fu-primary').textContent!==uiLabel('去仓库'))errors.push('repeat '+key);
       panel.querySelector('button').click();
      }
     }
@@ -105,14 +108,14 @@ const assert=require('node:assert/strict');
    return [sold.size,malls.size,stalls.size,errors,Object.keys(f.inv).length,Object.keys(f.townDesigns).length];
   });
   assert.deepEqual(checks,[53,15,5,[],28,25]);
-  await p.locator('.ring button').filter({hasText:'丢丢平板电脑'}).first().click();
+  await p.locator('.ring button').filter({hasText:tr('丢丢平板电脑','Buddy Tablet')}).first().click();
   await p.locator('.fu-grid .fu-cell').last().click();
   assert(await p.locator('.fu-detail button').first().evaluate(b=>{
     const main=b.closest('.fu-main').getBoundingClientRect(),r=b.getBoundingClientRect();
     return r.top>=main.top&&r.bottom<=main.bottom&&b.closest('.fu-gifts').querySelector('.fu-grid').scrollTop>0;
   }),'compact actions must remain visible at end of inventory');
-  await p.locator('.fu-cell[title="艾草香囊"]').click();
-  await p.getByRole('button',{name:'送人',exact:true}).click();
+  await p.locator(`.fu-cell[title="${tr('艾草香囊','Mugwort Sachet')}"]`).click();
+  await p.getByRole('button',{name:tr('送人','Gift'),exact:true}).click();
   await p.locator('#picker .pk-item:enabled').first().click();
   assert(await ev(()=>!springFarm.X.F.inv.town_sachet&&phoneCall.kind==='gift'));
   await p.locator('.call-decline').click();await p.waitForFunction(()=>!phoneHolds());
@@ -124,19 +127,19 @@ const assert=require('node:assert/strict');
    lifeFlags.peoplePending=false;closeGuide();speed=0;sim.place='home';sim.mode='idle';remoteSocial=null;prefs.scale=50;fit();
    FarmUI.computer('gift',springFarm.X.pcState());
   });
-  await p.locator('.fu-tabs button').filter({hasText:'家装'}).click();
-  await p.getByRole('button',{name:'去装修',exact:true}).click();
+  await p.locator('.fu-tabs button').filter({hasText:tr('家装','Decor')}).click();
+  await p.getByRole('button',{name:tr('去装修','Decorate'),exact:true}).click();
   const dialog=p.locator('dialog.workshop');
   const click=label=>dialog.getByRole('button',{name:label,exact:true}).first().click();
   const at=async(x,y)=>{
    const r=await dialog.locator('.ws-stage canvas').boundingBox();
    await p.mouse.click(r.x+x*r.width/342,r.y+y*r.height/174);
   };
-  await click('加一层');await click('楼梯');await at(214,84);await click('市集');
+  await click(tr('加一层','Add floor'));await click(tr('楼梯','Stairs'));await at(214,84);await click(tr('市集','Market'));
   assert.equal(await dialog.locator('[data-kind]').count(),15);
-  await click('海盐双人沙发');await click('原色');await at(85,35);
-  await click('墙纸');await click('月兔');await at(85,25);
-  await click('完工');await dialog.locator('.ws-confirm .ws-yes').click();
+  await click(tr('海盐双人沙发','Sea Salt Loveseat'));await click(tr('原色','Original'));await at(85,35);
+  await click(tr('墙纸','Wallpaper'));await click(tr('月兔','Moon Rabbits'));await at(85,25);
+  await click(tr('完工','Done'));await dialog.locator('.ws-confirm .ws-yes').click();
   await ev(async()=>{await store.save(snapshot());});await p.reload();await ready();
   assert.deepEqual(await ev(()=>{const plan=homeLayout.saved.free;
    return [plan.items.some(i=>i.kind==='town_seat'),plan.paper[2].some(p=>p.endsWith('|town_rabbit'))];}),[true,true]);

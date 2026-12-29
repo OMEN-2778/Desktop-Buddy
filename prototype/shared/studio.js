@@ -117,6 +117,26 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
   // Each thumbnail gets its pixels written straight in (owner 2026-11-04: on phones the pictures swapped
   // between options). A shared scratch canvas copied with drawImage was overwritten by the next option
   // before some phone webviews had actually copied it.
+  // Keep a reference to each original studio label. A language change should
+  // preserve the active tab, custom swatches, and any name being edited.
+  const labels = [];
+  const translate = source => typeof uiLabel === 'function' ? uiLabel(source) : source;
+  for (const el of [root, ...$$('[title],[aria-label],.st-name,.st-label,.st-random,[data-tab][role=tab],.st-chips button,.st-thumb span,.st-note,.kin-pencil,[data-mode]')]) {
+    for (const attr of ['title','aria-label']) {
+      const source = el.getAttribute(attr);
+      if (source && el !== preview) labels.push(() => el.setAttribute(attr,
+        source.split('：').map(translate).join(window.buddyI18n?.locale === 'en' ? ' — ' : '：')));
+    }
+    if (!el.childElementCount && el.textContent) {
+      const source = el.textContent;
+      labels.push(() => { el.textContent = translate(source); });
+    }
+  }
+  function localizeStudio() {
+    for (const refresh of labels) refresh();
+    sync();
+  }
+
   function paintThumb(btn) {
     const key = btn.dataset.key, v = btn.dataset.v, c = btn.querySelector("canvas");
     const [x, y, w, h] = cropOf(key, v);
@@ -190,14 +210,15 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
     const note = $('[data-note="socksNote"]');
     if (note) {
       const bottomName = O.bottom.find(o => o[0] === look.bottomStyle)[1];
-      note.textContent = COVERS_SOCKS.includes(look.bottomStyle) ? `现在穿的${bottomName}会盖住袜子，换成短裤或短裙就看得到啦。`
+      note.textContent = COVERS_SOCKS.includes(look.bottomStyle) ? window.buddyI18n?.locale === "en" ? systemText("socksHint",{item:translate(bottomName)}) : `现在穿的${bottomName}会盖住袜子，换成短裤或短裙就看得到啦。`
         : look.bottomStyle === "pleated" ? "百褶裙会挡住大半截，长袜只从裙摆缝里露出一点。配短裤或短裙更明显。"
         : "短袜只露出脚踝一圈，长袜一直拉到膝盖。";
     }
     $$(".st-modes [data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    if (note) note.textContent = translate(note.textContent);
     if (document.activeElement !== nameInput) nameInput.value = look.name;   // never fight the typing
-    nameInput.placeholder = `给${doll.pronoun(look)}起个名字`;
-    preview.setAttribute("aria-label", `${look.name} 预览`);
+    nameInput.placeholder = window.buddyI18n?.locale === "en" ? systemText("nameHint",{who: "Buddy"}) : `给${doll.pronoun(look)}起个名字`;
+    preview.setAttribute("aria-label", window.buddyI18n?.locale === "en" ? systemText("preview",{name:look.name}) : `${look.name} 预览`);
   }
 
   function change(patch) {
@@ -376,7 +397,8 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
 
   sizeThumbs();
   sizePreview(opts.previewScale || 4);
-  sync();
+  localizeStudio();
+  window.addEventListener("buddy:language",localizeStudio);
   tick();
   fitWidth();
 
@@ -384,7 +406,7 @@ function BuddyStudio(root, doll, DATA, opts = {}) {
     get look() { return look; },
     setLook(l) { look = doll.normalize(l); sync(); redraw(); },
     start() { if (running) return; running = true; step = 0; if (opts.deferThumbs) paintActiveThumbs(); redraw(); },
-    destroy() { this.stop(); observer?.disconnect(); },
+    destroy() { window.removeEventListener("buddy:language",localizeStudio); this.stop(); observer?.disconnect(); },
     stop() { running = false; clearTimeout(timer); cancelAnimationFrame(thumbFrame); },
     refit() { narrow = null; fitWidth(); },
   };

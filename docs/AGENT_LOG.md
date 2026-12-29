@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 物品、装修、宠物、部分通讯和旅行双语（开发分支）
+- 物品、家具、墙纸、账本、造型室、活动菜单、机场和航天接入离线词表，保留 ID 和存档。进度见 docs/I18N.md。
+- 917 句独白及玩家互动、372 段通讯与答谢、宠物日常、部分需求与机会卡已接入。剧情、其他通讯和任务等仍有中文。
+- Chromium 双语市集、家具、四档 UI、读档回存测试。未实测原生客户端和移动端，不发正式版。
+
 ## 2026-12-29 · Codex · 中英文第 1–3 阶段（开发分支）
 - 语言入口、离线词表、HUD、常用菜单、教程文字和播放器见 docs/I18N.md。语言跟设备设置走，旧设置默认中文。
 - 用户要求后续更新同时做简中与自然美式英语。保留玩家输入，业务逻辑用稳定 ID。

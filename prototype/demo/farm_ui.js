@@ -21,7 +21,7 @@ const FarmUI = (() => {
   const icon = name => img(IC.icons[name]);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   function coinPill(balance) {
-    const p = el("span", "fu-coin"); p.append(icon("coin"), el("small", null, "我有"), el("b", null, coins(balance)), el("small", null, "丢丢币"));
+    const p = el("span", "fu-coin"); p.append(icon("coin"), el("small", null, uiLabel("我有")), el("b", null, coins(balance)), el("small", null, uiLabel("丢丢币")));
     p.setAttribute("aria-label", `我有 ${coins(balance)} 丢丢币`); return p;
   }
 
@@ -73,7 +73,7 @@ const FarmUI = (() => {
 
   // ---------------------------------------------------------------- house-sized sheets
   function sheet(title, cls) {
-    const s = openSocialSheet(title);
+    const s = openSocialSheet(uiLabel(title));
     s.classList.add("fu-sheet", ...(cls ? [cls] : []));
     s.style.setProperty("--fu-k", k2());
     return s;
@@ -94,8 +94,8 @@ const FarmUI = (() => {
     for (const a of list) {
       const b = el("button", a.primary ? "fu-btn fu-primary" : "fu-btn"); b.type = "button";
       if (a.icon) b.append(icon(a.icon));
-      b.append(el("span", null, a.label));
-      if (a.off) { b.disabled = true; b.title = a.off; b.append(el("small", "fu-why", a.off)); }
+      b.append(el("span", null, uiLabel(a.label)));
+      if (a.off) { b.disabled = true; b.title = uiLabel(a.off); b.append(el("small", "fu-why", uiLabel(a.off))); }
       if (a.on) b.onclick = a.on;
       row.append(b);
     }
@@ -156,45 +156,47 @@ const FarmUI = (() => {
     for (const [id, name, ic] of PC_TABS) {
       if (st.warehouseOnly && id !== "gift") continue;
       const b = el("button", id === tab ? "on" : ""); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", id === tab);
-      b.append(icon(ic), el("span", null, name)); b.onclick = () => computer(id, st); nav.append(b);
+      b.append(icon(ic), el("span", null, uiLabel(name))); b.onclick = () => computer(id, st); nav.append(b);
     }
     const main = el("div", "fu-main");
     ({ farm: pcFarm, coin: pcCoin, fund: pcFund, gift: pcGift })[tab](main, st);
     c.append(nav, main);
     return s;
   }
+  const quantity = value => buddyI18n.locale === 'en' && typeof value === 'string'
+    ? value.replace(/^约 /,'~').replace(/ (块|棵)$/,'').replace(/ 币$/, ' coins') : value;
   function pcFarm(m, st) {
     const f = st.farm;
-    m.append(el("h4", null, "农庄"));
+    m.append(el("h4", null, uiLabel("农庄")));
     const grid = el("div", "fu-stats");
     for (const [name, v, sub] of [["田地", `${f.fields} / 4 块`, f.nextField], ["果树", `${f.trees} / 2 棵`, ""],
       ["牲畜", f.animals, f.animalsSub || ""], ["家当", `约 ${f.assets} 币`, "田地、果树、牲畜"], ...(f.more || [])]) {
-      const d = el("div"); d.append(el("small", null, name), el("b", null, v)); if (sub) d.append(el("span", null, sub)); grid.append(d);
+      const d = el("div"); d.append(el("small", null, uiLabel(name)), el("b", null, quantity(v))); if (sub) d.append(el("span", null, uiLabel(sub))); grid.append(d);
     }
     m.append(grid);
   }
   function pcCoin(m, st) {
     const a = st.account, big = el("div", "fu-balance");
-    big.append(img(IC.icons.coin, "fu-ic fu-big"), el("b", null, coins(a.balance)), el("span", null, "丢丢币"));
-    const today = el("p", "fu-sub", `今天 ${signed(a.today)}`); today.classList.add(a.today >= 0 ? "fu-up" : "fu-down");
-    const list = el("ol", "fu-ledger"); list.setAttribute("aria-label", "最近记录");
+    big.append(img(IC.icons.coin, "fu-ic fu-big"), el("b", null, coins(a.balance)), el("span", null, uiLabel("丢丢币")));
+    const today = el("p", "fu-sub", `${uiLabel("今天")} ${signed(a.today)}`); today.classList.add(a.today >= 0 ? "fu-up" : "fu-down");
+    const list = el("ol", "fu-ledger"); list.setAttribute("aria-label", uiLabel("最近记录"));
     for (const r of a.ledger) {
-      const li = el("li"); li.append(icon(r.icon), el("span", null, r.text), el("time", null, r.when),
+      const li = el("li"); li.append(icon(r.icon), el("span", null, transactionDisplay(r.text)), el("time", null, transactionDisplay(r.when)),
         el("b", r.v >= 0 ? "fu-up" : "fu-down", signed(r.v)));
       list.append(li);
     }
-    m.append(big, today, el("h5", null, "最近记录"), list);
+    m.append(big, today, el("h5", null, uiLabel("最近记录")), list);
   }
   function pcFund(m, st) {
     const f = st.fund;
     const head = el("div", "fu-stats fu-mini");
     for (const [name, v] of [["持有", `${coins(f.held)} 币`], ["今天", `${f.pct > 0 ? "+" : ""}${f.pct}%`], ["还可投入", `${f.inLeft} 币`], ["还可赎回", `${f.outLeft} 币`]]) {
-      const d = el("div"); d.append(el("small", null, name), el("b", null, v)); if (name === "今天") d.classList.add(f.pct >= 0 ? "fu-up" : "fu-down"); head.append(d);
+      const d = el("div"); d.append(el("small", null, uiLabel(name)), el("b", null, quantity(v))); if (name === "今天") d.classList.add(f.pct >= 0 ? "fu-up" : "fu-down"); head.append(d);
     }
-    const chart = el("canvas", "fu-chart"); chart.setAttribute("role", "img"); chart.setAttribute("aria-label", "最近 14 天的走势");
+    const chart = el("canvas", "fu-chart"); chart.setAttribute("role", "img"); chart.setAttribute("aria-label", uiLabel("最近 14 天的走势"));
     const step = el("div", "fu-step");
-    const minus = el("button", "fu-btn", "−"), plus = el("button", "fu-btn", "+"), amt = el("b", null, `${f.amount} 币`);
-    minus.type = plus.type = "button"; minus.setAttribute("aria-label", "少一点"); plus.setAttribute("aria-label", "多一点");
+    const minus = el("button", "fu-btn", "−"), plus = el("button", "fu-btn", "+"), amt = el("b", null, quantity(`${f.amount} 币`));
+    minus.type = plus.type = "button"; minus.setAttribute("aria-label", uiLabel("少一点")); plus.setAttribute("aria-label", uiLabel("多一点"));
     step.append(minus, amt, plus);
     if (f.onStep) { minus.onclick = () => f.onStep(-1); plus.onclick = () => f.onStep(1); }
     const row = el("div", "fu-trade"); row.append(step, actions([{ label: "投入", primary: true, off: f.inOff ?? (f.inLeft ? "" : "今天投满了"), on: f.onIn },
@@ -229,7 +231,7 @@ const FarmUI = (() => {
     side.setAttribute("aria-live", "polite");
     const list = g.tab === "keep" ? g.keep : g.tab === "designs" ? g.designs : g.items;
     for (const [id, name] of g.tabs || [["gift", "礼物"], ["keep", "藏品"]]) {
-      const b = el("button", id === g.tab ? "on" : "", name); b.type = "button"; b.setAttribute("role", "tab");
+      const b = el("button", id === g.tab ? "on" : "", uiLabel(name)); b.type = "button"; b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", id === g.tab);
       b.onclick = () => { if(id !== g.tab) computer("gift", { ...st, gifts: { ...g, tab: id, sel: 0 } }); };
       tabs.append(b);
@@ -245,14 +247,14 @@ const FarmUI = (() => {
       g.sel=i; side.replaceChildren(); side.scrollTop=0;
       if (it && !it.locked) side.append(picture(it), el("h4", null, it.name), el("p", null, it.line),
         actions(it.actions || [{ label: g.tab === "keep" ? "摆到家里" : "送给…", primary: true }]));
-      else side.append(el("p", null, it ? "还没得到" : g.empty));
+      else side.append(el("p", null, uiLabel(it ? "还没得到" : g.empty)));
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
         side.animate([{opacity:.65,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:185,easing:'ease-out'});
     }
     list.forEach((it,i)=>{
       const b=el("button","fu-cell"+(it.locked?" fu-locked":"")); b.type="button";
       b.append(it.locked?el("span","fu-q","？"):picture(it)); if(it.n>1)b.append(el("small",null,"×"+it.n));
-      b.title=it.locked?"还没得到":it.name;b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed","false");
+      b.title=it.locked?uiLabel("还没得到"):it.name;b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed","false");
       b.onclick=()=>select(i);grid.append(b);
     });
     select(list[g.sel]?g.sel:0);

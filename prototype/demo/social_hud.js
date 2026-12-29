@@ -224,7 +224,7 @@ function startContactTalk(id,kind='text',incoming=false){
   if(playerCall&&!incoming)yieldAmbientSpeech();
   const who=c.family||'friend',item=chatItem(kind,who,kind==='video'?'phone':'call',id,incoming);
   item.how=incoming?'incoming':playerCall?'player':keepCallId===id?'keep':'self';
-  if(incoming)item.talk.start=`接听了${contactName(c)}的${kind==='video'?'视频':'电话'}。`;
+  if(incoming)item.talk.start=chatText(kind==='video'?'video.incoming':'call.incoming',{name:displayContact(c)});
   // This session accompanies daily life; it owns no route, action or needs lock.
   remoteSocial={item,i:0,wait:.5,said:[]};log(item.talk.start);
   return true;
@@ -295,21 +295,21 @@ function finishIncomingCall(accepted,automatic=false){
   gameAudio.phoneEnd(accepted);
   phoneCall.phase=accepted?'accepting':'declining';incomingCall.classList.add(phoneCall.phase);
   if(!accepted&&c&&!['visit','friend_home','gift'].includes(kind)){socialRejected(c,'的来电没能接通');}
-  if(!accepted&&c)log(automatic?`没来得及接听${contactName(c)}的来电。`:`暂时婉拒了${contactName(c)}的来电，晚点再联系。`);
+  if(!accepted&&c)log(chatText(automatic?'missed':'declined',{name:displayContact(c)}));
   phoneCall.exitTimer=setTimeout(()=>{
     phoneCall.phase='idle';phoneCall.contactId=null;incomingCall.hidden=true;moodTalk.classList.remove('phone-active');
     if(phoneCall.returnFocus?.isConnected&&!phoneCall.returnFocus.closest('[inert]'))phoneCall.returnFocus.focus({preventScroll:true});
     const thanks=kind==='gift'?giftCalls.shift():null;
     if(accepted){
       if(thanks&&c){
-        const name=contactName(c);
-        remoteSocial={i:0,wait:0,said:[],item:{contactId:id,how:'gift',vars:{},talk:{kind:'call',name,lines:thanks.lines,end:`和${name}说完了礼物的事。`}}};
-        log(`接听了${name}的答谢电话。`);
+        const name=displayContact(c),lines=typeof displayGiftThanksLines==='function'?displayGiftThanksLines(thanks.lines):thanks.lines;
+        remoteSocial={i:0,wait:0,said:[],item:{contactId:id,how:'gift',vars:{},talk:{kind:'call',name,lines,end:chatText('gift.end',{name})}}};
+        log(chatText('gift.incoming',{name}));
       }else if(kind==='friend_home'){if(c)finishFriendVisitInvitation(c);}
       else if(kind==='visit'){if(c)showVisitOffer(c,null,true);}
       else if(kind==='farewell'){if(c)showFarewellOffer(c);}
       else if(kind==='heartCall'&&c&&window.loveBook?.respond(c,'call'))return;
-      else if(!startContactTalk(id,kind==='heartCall'?'call':kind,true)&&c){log(`记下了${contactName(c)}的来电，等忙完再回拨。`);}
+      else if(!startContactTalk(id,kind==='heartCall'?'call':kind,true)&&c){log(chatText('later',{name:displayContact(c)}));}
     }else if(!popSay.hidden&&performance.now()-sayShownAt<5200){popBubble(popSay,Math.max(600,5200-(performance.now()-sayShownAt)));}
   },reduceMotionUI?0:accepted?360:280);
 }
@@ -341,13 +341,17 @@ function tickSocial(dt,now){
   }
   if(remoteSocial&&speed&&!cardHolds()&&!wiping){
     const session=remoteSocial;
-    if(asleep()&&session.item.how!=='gift'||sim.mode==='down'){log(`和${session.item.talk.name}的联系暂时中断，等方便时再聊。`,null,session.said);remoteSocial=null;return;}
+    if(asleep()&&session.item.how!=='gift'||sim.mode==='down'){log(chatText('interrupted',{name:session.item.talk.name}),null,session.said);remoteSocial=null;return;}
     const privacy=contactPrivacyBreak();
     if(privacy){
-      if(!session.pausedFor){session.pausedFor=privacy;hidePeerSay();showSay(privacy==='洗澡'?'我先洗个澡，等会儿接着聊。':'我先去一下卫生间，等会儿接着说。','',null,session.item.talk.kind);log(`和${session.item.talk.name}的聊天暂时停一下，先${privacy}。`);}
+      if(!session.pausedFor){
+        const key=privacy==='洗澡'?'bath':'restroom';
+        session.pausedFor=privacy;hidePeerSay();showSay(chatText(key),'',null,session.item.talk.kind);
+        log(chatText(key+'.pause',{name:session.item.talk.name}));
+      }
       return;
     }
-    if(session.pausedFor){session.pausedFor=null;session.resumeWait=2.6;showSay('回来啦，咱们接着聊。','',null,session.item.talk.kind);log(`回来后，接着和${session.item.talk.name}聊刚才的话题。`);return;}
+    if(session.pausedFor){session.pausedFor=null;session.resumeWait=2.6;showSay(chatText('back'),'',null,session.item.talk.kind);log(chatText('resume',{name:session.item.talk.name}));return;}
     if(session.resumeWait>0){session.resumeWait=Math.max(0,session.resumeWait-dt);return;}
     session.wait-=dt;if(session.wait>0)return;
     const tk=session.item.talk;

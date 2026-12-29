@@ -1,0 +1,202 @@
+{
+  "stairs": {
+    "zh-CN": "第{floor}层还没有楼梯",
+    "en": "Add stairs to floor {floor}"
+  },
+  "putAway": {
+    "zh-CN": "上面放着{items}，一起收起？",
+    "en": "Put away everything on top too? ({items})"
+  },
+  "unlock": {
+    "zh-CN": "{path}。已永久解锁，可反复使用。",
+    "en": "{path}. Yours to use as often as you like."
+  },
+  "limited": {
+    "zh-CN": "{festival}限定",
+    "en": "{festival} Specials"
+  },
+  "stall": {
+    "zh-CN": "{festival}限定小铺",
+    "en": "{festival} Shop"
+  },
+  "balance": {
+    "zh-CN": "{amount} 丢丢币",
+    "en": "{amount} coins"
+  },
+  "price": {
+    "zh-CN": "{type} · {cost} 币",
+    "en": "{type} · {cost} coins"
+  },
+  "stock": {
+    "zh-CN": "现有 {count} 份",
+    "en": "In storage: {count}"
+  },
+  "buy": {
+    "zh-CN": "买下 · {amount} 币",
+    "en": "Buy · {amount} coins"
+  },
+  "short": {
+    "zh-CN": "还差 {amount} 币",
+    "en": "Short by {amount}"
+  },
+  "give": {
+    "zh-CN": "送礼 · {item}送给谁",
+    "en": "Gift · Who gets the {item}?"
+  },
+  "sell": {
+    "zh-CN": "卖 {count} 份",
+    "en": "Sell {count}"
+  },
+  "sellAll": {
+    "zh-CN": "全卖 {amount}",
+    "en": "Sell all · {amount}"
+  },
+  "sale": {
+    "zh-CN": "{info} 每份约 {price} 币。",
+    "en": "{info} About {price} coins each."
+  },
+  "cedar": {
+    "zh-CN": "{info} · 今天每份 {price} 币，每天限卖 5 份。",
+    "en": "{info} · {price} coins each today. Limit 5 per day."
+  },
+  "found": {
+    "zh-CN": "第 {day} 天第一次得到。{info}",
+    "en": "First found on day {day}. {info}"
+  },
+  "value": {
+    "zh-CN": "约值 {amount} 币",
+    "en": "Worth about {amount} coins"
+  },
+  "remaining": {
+    "zh-CN": "还有 {days} 天换季",
+    "en": "Days left: {days}"
+  },
+  "closest": {
+    "zh-CN": "最亲的：{name}",
+    "en": "Closest to you: {name}"
+  },
+  "fund": {
+    "zh-CN": "一只虚构的基金，每天变一次价。今天 {change}%。每天投入、赎回各最多 10 币，最多持有 60 币；今天投的明天才能赎回。不会欠钱。",
+    "en": "This fictional fund updates daily. Today: {change}%. You can invest and sell up to 10 coins each per day and hold up to 60. New investments unlock tomorrow. You can’t go into debt."
+  },
+  "giftLog": {
+    "zh-CN": "把{item}送给了{name}。",
+    "en": "Gave {name} the {item}."
+  },
+  "purchase": {
+    "zh-CN": "买了{item}，花了 {amount} 丢丢币。",
+    "en": "Bought {item} for {amount} coins."
+  },
+  "design": {
+    "zh-CN": "解锁了{item}，花了 {amount} 丢丢币。",
+    "en": "Unlocked {item} for {amount} coins."
+  },
+  "newField": {
+    "zh-CN": "可以整理第 {field} 块（{cost} 币）",
+    "en": "Open plot {field} for {cost} coins"
+  },
+  "waitField": {
+    "zh-CN": "再经营 {days} 天可整理第 {field} 块（{cost} 币）",
+    "en": "Days until plot {field} opens: {days}. Cost: {cost} coins."
+  },
+  "food": {
+    "zh-CN": "饱食 {fill} · {time}分钟",
+    "en": "Hunger +{fill} · {time} min"
+  },
+  "ledgerTime": {
+    "zh-CN": "第 {day} 天 {time}",
+    "en": "Day {day} · {time}"
+  },
+  "buyEntry": {
+    "zh-CN": "买下{item}",
+    "en": "Bought {item}"
+  },
+  "sellEntry": {
+    "zh-CN": "卖掉{item}",
+    "en": "Sold {item}"
+  },
+  "sellMany": {
+    "zh-CN": "卖掉{count} 份{item}",
+    "en": "Sold {item} × {count}"
+  },
+  "choice": {
+    "zh-CN": "「{title}」{option}——{outcome}",
+    "en": "{title} · {option} — {outcome}"
+  },
+  "autoChoice": {
+    "zh-CN": "「{title}」（{name}自己拿了主意）{option}——{outcome}",
+    "en": "{title} · {name} picked “{option}” — {outcome}"
+  },
+  "windowTitle": {
+    "zh-CN": "{name}的小屋",
+    "en": "{name}’s Home"
+  },
+  "minutes": {
+    "zh-CN": "{time}分钟",
+    "en": "{time} min"
+  },
+  "more": {
+    "zh-CN": "还有 {count} 个",
+    "en": "+{count} more"
+  },
+  "friend0": {
+    "zh-CN": "阿梨",
+    "en": "Li"
+  },
+  "friend1": {
+    "zh-CN": "小满",
+    "en": "Man"
+  },
+  "friend2": {
+    "zh-CN": "豆豆",
+    "en": "Doudou"
+  },
+  "friend3": {
+    "zh-CN": "阿柚",
+    "en": "You"
+  },
+  "friend4": {
+    "zh-CN": "糯米",
+    "en": "Nomi"
+  },
+  "friend5": {
+    "zh-CN": "小鹿",
+    "en": "Lu"
+  },
+  "friend6": {
+    "zh-CN": "七七",
+    "en": "Qiqi"
+  },
+  "friend7": {
+    "zh-CN": "阿树",
+    "en": "Shu"
+  },
+  "friend8": {
+    "zh-CN": "橙子",
+    "en": "Cheng"
+  },
+  "friend9": {
+    "zh-CN": "团团",
+    "en": "Tuantuan"
+  },
+  "friend10": {
+    "zh-CN": "小葵",
+    "en": "Sunny"
+  },
+  "friend11": {
+    "zh-CN": "阿芒",
+    "en": "Mango"
+  },
+  "socksHint": {
+    "zh-CN": "现在穿的{item}会盖住袜子，换成短裤或短裙就能看见啦。",
+    "en": "{item} covers your socks. Try shorts or a short skirt to show them off."
+  },
+  "nameHint": {
+    "zh-CN": "给{who}起个名字",
+    "en": "Name your {who}"
+  },
+  "preview": {
+    "zh-CN": "{name} 预览",
+    "en": "Preview of {name}"
+  }
+}

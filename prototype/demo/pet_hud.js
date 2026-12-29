@@ -4,20 +4,33 @@
 // status card styled like the needs panel: four bars springing up one after
 // another (饱腹 / 精力 / 陪伴 / 亲密), the pet's name in a title pill on top
 // (click it to rename). Both follow the pet while open.
-const petHud=document.createElement('section');petHud.id='petHud';petHud.className='pet-card';petHud.hidden=true;petHud.setAttribute('aria-label','宠物状态');
+const petHud=document.createElement('section');petHud.id='petHud';petHud.className='pet-card';petHud.hidden=true;
 const petHudState={open:false,closeTimer:0,raf:0};
-const petNameButton=petButton('',()=>{closePetHud();petNaming(null,true);},'pc-name');petNameButton.setAttribute('aria-label','给宠物改名');
+const petNameButton=petButton('',()=>{closePetHud();petNaming(null,true);},'pc-name');
 const petStats=petNode('div',undefined,'pc-stats'),petStatNodes=new Map();
-[['hunger','饱腹','hunger'],['energy','精力','energy'],['company','陪伴','smile'],['affinity','亲密',null]].forEach(([key,label,icon],i)=>{
- const column=petNode('div',undefined,'pc-stat');column.style.setProperty('--i',i);column.dataset.stat=key;column.setAttribute('role','meter');column.setAttribute('aria-label',label);column.setAttribute('aria-valuemin','0');column.setAttribute('aria-valuemax','100');
+[['hunger','hunger'],['energy','energy'],['company','smile'],['affinity',null]].forEach(([key,icon],i)=>{
+ const column=petNode('div',undefined,'pc-stat');column.style.setProperty('--i',i);column.dataset.stat=key;column.setAttribute('role','meter');column.setAttribute('aria-valuemin','0');column.setAttribute('aria-valuemax','100');
  const well=petNode('span',undefined,'pc-well'),fill=petNode('i',undefined,'pc-fill'),val=petNode('b',undefined,'pc-val');well.append(fill,val);
  let pic;
  if(icon==='smile'){pic=petNode('canvas');pic.width=20;pic.height=20;const ctx=pic.getContext('2d');ctx.fillStyle='#d49438';ctx.fillRect(5,2,10,16);ctx.fillRect(2,5,16,10);ctx.fillStyle='#ffdc78';ctx.fillRect(5,4,10,12);ctx.fillRect(4,6,12,8);ctx.fillStyle='#503540';ctx.fillRect(6,7,2,2);ctx.fillRect(12,7,2,2);ctx.fillRect(6,11,2,2);ctx.fillRect(8,13,4,2);ctx.fillRect(12,11,2,2);}
  else if(icon){pic=petNode('img');pic.alt='';pic.src=D.needIcons[icon];}
  else{pic=petNode('canvas');pic.width=20;pic.height=20;const ctx=pic.getContext('2d'),img=emoteCanvas('heart');ctx.imageSmoothingEnabled=false;ctx.drawImage(img,0,0,img.width,img.height,0,0,20,20);}
- pic.classList.add('pc-icon');const name=petNode('span',label,'pc-label');
- column.append(well,pic,name);petStats.append(column);petStatNodes.set(key,{column,fill,val,label});
+ pic.classList.add('pc-icon');const name=petNode('span','','pc-label');
+ column.append(well,pic,name);petStats.append(column);petStatNodes.set(key,{column,fill,val,name});
 });
+function refreshPetHudLabels(){
+ petHud.setAttribute('aria-label',petLabel('status'));
+ petNameButton.setAttribute('aria-label',petLabel('renameButton'));
+ petNameButton.title=petLabel('renameTip',{name:petNameButton.textContent});
+ for(const [key,stat] of petStatNodes){
+  stat.label=petLabel('stat_'+key);
+  stat.name.textContent=stat.label;
+  stat.column.setAttribute('aria-label',stat.label);
+  stat.column.title=stat.label+' '+stat.val.textContent;
+ }
+}
+refreshPetHudLabels();
+window.addEventListener('buddy:language',refreshPetHudLabels);
 petHud.append(petNameButton,petStats);document.body.append(petHud);
 petHud.style.setProperty('--pc-bar-clip',roundClip(7,1));petHud.style.setProperty('--need-stripes',`url("${D.uiIcons.stripes}")`);
 function petRings(){
@@ -61,7 +74,7 @@ function fitPetHud(){
  if(!petCanSee()||wiping||phoneHolds()||card||wardrobeOpen||!petPanel.hidden||!(ringAt==='pet'&&ringOf)){closePetHud();return;}
  const p=petState.pet,v=view.getBoundingClientRect(),growth=Math.max(0,Math.min(1,(v.width-342)/1026));
  petHud.style.setProperty('--pc-fs',Math.round(12+growth*3)+'px');petHud.style.setProperty('--pc-col',Math.round(34+growth*8)+'px');
- if(petNameButton.textContent!==p.name){petNameButton.textContent=p.name;petNameButton.title='点击给'+p.name+'改名';}
+ if(petNameButton.textContent!==p.name){petNameButton.textContent=p.name;petNameButton.title=petLabel('renameTip',{name:p.name});}
  for(const [key,{column,fill,val,label}]of petStatNodes){
   const value=Math.round(key==='affinity'?(p.affinity??30):p.needs[key]);
   if(column.getAttribute('aria-valuenow')!==String(value)){column.setAttribute('aria-valuenow',value);column.title=label+' '+value;val.textContent=value;fill.style.setProperty('--v',value/100);

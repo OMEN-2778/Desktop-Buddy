@@ -68,3 +68,7 @@ clip-path:polygon(0 12px,2px 12px,2px 8px,4px 8px,4px 4px,8px 4px,8px 2px,12px 2
  #studio .st-thumb,.picker .pk-item{transition:transform 180ms var(--ui-spring)}
  #studio .st-thumb:hover,.picker .pk-item:hover{transform:translateY(-2px)}
 }
+:root:lang(en) .social-sheet.fu-pc.fu-pc .fu-nav button span{white-space:normal;overflow-wrap:anywhere}
+:root:lang(en) .fu-detail :is(h4,p),:root:lang(en) .town-shop :is(h4,b,small){white-space:normal;overflow-wrap:anywhere}
+:root:lang(en) .fu-actions .fu-btn{white-space:normal;min-width:0;overflow-wrap:anywhere}
+:root:lang(en) .town-tile{height:auto;min-width:0}
