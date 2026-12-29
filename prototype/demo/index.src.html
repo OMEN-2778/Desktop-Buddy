@@ -27,7 +27,7 @@
         </div>
         <div class="diary" id="diary">
           <div class="diary-pop" id="diaryPop" hidden><ol id="diaryList" aria-label="最近发生的事"></ol></div>
-          <button type="button" class="diary-box" id="diaryBox" aria-expanded="false" aria-controls="diaryPop" title="看看最近发生的事"><i class="diary-ico"><img alt="日记" id="diaryImg" width="28" height="28"></i><span></span></button>
+          <button type="button" class="diary-box" id="diaryBox" aria-expanded="false" aria-controls="diaryPop" title="看看最近发生的事"><i class="diary-ico"><img alt="日记" id="diaryImg" width="28" height="28"></i><i class="diary-copy"><span></span></i></button>
         </div>
         <section class="peer-hud" id="peerHud" role="region" aria-label="对方的对话" aria-hidden="true" hidden>
           <div class="peer-bubble" id="peerBubble" role="status" aria-live="polite"><i class="bg" aria-hidden="true"></i><i class="dot d1" aria-hidden="true"></i><i class="dot d2" aria-hidden="true"></i><span></span></div>
@@ -2585,11 +2585,13 @@ function speak(text, now = false) {
 }
 // Count rendered lines, not characters or the box's height. Two small
 // lines can fit inside the same 48px row as one large line.
-function textWraps(span, contentHeight=span.scrollHeight) {
-  return contentHeight > Math.ceil(parseFloat(getComputedStyle(span).lineHeight)) + 1;
+function textWraps(span, contentHeight=span.scrollHeight, lines=1) {
+  return contentHeight > Math.ceil(parseFloat(getComputedStyle(span).lineHeight)*lines) + 1;
 }
 function fitTextFrame(box, span, height, tail, outVar, inVar) {
-  const multi = textWraps(span), glass = box.classList.contains('remote-chat');
+  // Only the compact diary summary gets two lines inside a capsule.
+  const multi = textWraps(span,span.scrollHeight,box===diaryBox?2:1);
+  const glass = box.classList.contains('remote-chat');
   const steps = multi ? 6 : Math.floor(height/4);
   const [outer, inner, rim] = sayClip(height, glass ? 0 : tail, steps, steps, 2, 0, glass);
   box.classList.toggle('two', multi);
@@ -2621,7 +2623,8 @@ function fitText(box, span, base, tail, H0, outVar, inVar) {
   box.style.height='';
   if(box.hidden)return 0;
   const H=Math.max(H0,Math.ceil((span.scrollHeight+16)/4)*4);
-  box.style.height=H+'px';
+  // The diary fills its parent, whose height and lift animate together.
+  if(box!==diaryBox) box.style.height=H+'px';
   fitTextFrame(box,span,H,tail,outVar,inVar);
   return H-H0;
 }
@@ -2672,8 +2675,13 @@ function fitDiary() {
     diaryBox.querySelector("span").style.whiteSpace = "nowrap"; liftDiary(); return;
   }
   if (diaryBox.offsetWidth < 80) { clearTimeout(fitDiary._t); fitDiary._t = setTimeout(fitDiary, 250); return; }   // not laid out yet (a panel over it)
+  const copy = diaryBox.querySelector(".diary-copy");
+  if (di.classList.contains("measure")) {
+    // The text keeps this final width while the book unfolds around it.
+    copy.style.setProperty("--diary-copy-width",getComputedStyle(copy).width);
+  }
   const diarySize = autoDesktopFont() ? Math.max(12, SAY_FS() - 4) : SAY_FS() - 4;
-  diaryGrow = fitText(diaryBox, diaryBox.querySelector("span"), diarySize, 0, 48, "--clip-diary", "--clip-diary-in");
+  diaryGrow = fitText(diaryBox, copy.firstElementChild, diarySize, 0, 48, "--clip-diary", "--clip-diary-in");
   di.style.height = diaryGrow ? 48 + diaryGrow + "px" : "";   // it grows upward too
   liftDiary();
 }
@@ -5048,7 +5056,16 @@ function syncDiary() {
   const text = diaryBox.querySelector("span");
   const was = text.textContent;
   text.textContent = !li ? hudText("empty") : diaryDisplay(li.classList.contains("day") ? li.textContent : li.querySelector("span").textContent);
-  if (diaryPeekOk && was && text.textContent !== was) peekDiary(text.textContent);   // a new line: unfold it for a while
+  if (diaryPeekOk && was && text.textContent !== was) {
+    if (diaryEl.classList.contains("open") && !peerDiaryReserved() && !reduceMotionUI) {
+      // Restart only for new words, never for a resize or a repeated sync.
+      diaryBox.querySelector(".diary-ico").classList.remove("pop-open");
+      diaryBox.classList.remove("fresh");
+      void diaryBox.offsetWidth;
+      diaryBox.classList.add("fresh");
+    }
+    peekDiary(text.textContent);
+  }
   fitDiary();
   if (diaryOn) fillDiary();
 }
@@ -5073,6 +5090,14 @@ function setDiaryOpen(on) {
     if (!TAURI) diaryPop.style.setProperty("--diary-max", Math.max(140, Math.min(320, diaryBox.getBoundingClientRect().top - 48)) + "px");
     diaryPop.hidden = false; fillDiary();
     diaryPop.classList.remove("on"); void diaryPop.offsetWidth; diaryPop.classList.add("on");
+    // Reveal from the newest entry up. Do this once per opening so a new
+    // entry never interrupts scrolling or replays the entire history.
+    if (!reduceMotionUI && diaryList.animate) {
+      const rows=[...diaryList.children].slice(-5).reverse();
+      rows.forEach((row,i)=>row.animate([
+        {opacity:0,translate:"0 7px"}, {opacity:1,translate:"0 0"}
+      ],{duration:210,delay:45+i*28,easing:"cubic-bezier(.18,.8,.25,1)",fill:"backwards"}));
+    }
     makeRoom();
   } else {
     diaryPop.classList.remove("on");
@@ -5085,6 +5110,7 @@ function setDiaryOpen(on) {
 function diaryShouldOpen() { return diaryHover || diaryOn || (!peerDiaryReserved() && performance.now() < diaryPeekUntil); }
 function setDiaryUnfolded(on) {
   if (on === diaryEl.classList.contains("open")) { if (on) fitDiary(); return; }
+  diaryBox.classList.remove("fresh");
   const ico = diaryEl.querySelector(".diary-ico");
   ico.classList.remove("pop-open", "pop-close"); void ico.offsetWidth; ico.classList.add(on ? "pop-open" : "pop-close");
   if (on) {   // measure at full width first, then unfold from the round button
@@ -5106,6 +5132,9 @@ function peekDiary(text) { if (peerDiaryReserved()) { diaryMissed = true; return
   for (const el of [diaryEl, document.getElementById("peerHud"), document.getElementById("settings")]) { el.addEventListener("pointerenter", into); el.addEventListener("pointerleave", out); }
   diaryBox.addEventListener("focus", into); diaryBox.addEventListener("blur", out);
 }
+diaryEl.addEventListener("transitionend", e => {
+  if (e.target===diaryEl && e.propertyName==="width" && diaryEl.classList.contains("open")) fitDiary();
+});
 diaryBox.addEventListener("click", () => setDiaryOpen(!diaryOn));
 document.addEventListener("pointerdown", e => { if (diaryOn && !diaryEl.contains(e.target)) setDiaryOpen(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && diaryOn) { setDiaryOpen(false); diaryBox.focus(); } });

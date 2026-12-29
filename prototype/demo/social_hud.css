@@ -280,7 +280,7 @@ html:not(.m) .house-col > .studio-slot{
 .split-hud .mood-talk{margin-right:calc(50% + 8px)}
 .split-hud .peer-hud{right:calc(50% + 8px)}
 .split-hud .diary{top:2px;left:calc(50% + 70px)}
-.split-hud .diary.open{width:calc(50% - 70px);transition-timing-function:ease,ease,var(--hud-settle),var(--hud-settle)}
+.split-hud .diary.open{width:calc(50% - 70px);transition-timing-function:ease,var(--hud-settle),var(--hud-settle),var(--hud-settle)}
 .split-hud .settings{left:calc(50% + 70px)}
 .split-hud .set-pop{width:clamp(340px,calc(var(--house-w) / 2 - 128px),440px)}
 .stack-settings .set-pop{position:absolute;bottom:56px;right:calc(118px - var(--house-w) / 2);width:calc(var(--house-w) / 2 - 8px)}

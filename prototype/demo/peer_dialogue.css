@@ -48,3 +48,11 @@
   background:var(--chat-badge) center / contain no-repeat;
   filter:drop-shadow(1px 1px 0 #fffdf8) drop-shadow(-1px -1px 0 #fffdf8);
 }
+/* The channel marker follows the handset by a beat, once per call. */
+@media (prefers-reduced-motion:no-preference) {
+  .peer-hud.on .peer-avatar::after { animation:peer-badge-in .32s .12s var(--ui-spring) backwards; }
+}
+@keyframes peer-badge-in {
+  from { opacity:0; transform:translate(3px,3px) scale(.5); }
+  65% { opacity:1; transform:translate(-1px,-1px) scale(1.08); }
+}

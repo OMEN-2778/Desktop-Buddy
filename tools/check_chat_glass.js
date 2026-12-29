@@ -88,8 +88,23 @@ const assert = require('node:assert/strict');
       local(); surface(peerBubble,false); surface(popSay,false);
       hidePeerSay(true); setDiaryUnfolded(true);
       const entry=diaryBox.querySelector('span');
+      // The smaller journal type can fit two lines in a normal row.
+      for(const zoom of [25,50,75,100]){
+        setScale(zoom); fit();
+        for(const lines of [1,2,3,2,1]){
+          entry.textContent=Array(lines).fill('日记 / Journal').join('\n');
+          fitDiary();
+          shape(diaryBox,lines>2);
+          check(entry.scrollHeight<=diaryBox.clientHeight,'Clipped diary summary');
+        }
+      }
+      setScale(25); fit();
+      entry.textContent='和阿布约好明天去公园散步。早上九点在门口碰头，顺路买两杯豆浆。';
+      fitDiary(); shape(diaryBox,false);
+      check(textWraps(entry) && !textWraps(entry,entry.scrollHeight,2),'Natural two-line entry');
       entry.textContent=long.repeat(3); fitDiary(); shape(diaryBox,true);
       entry.textContent='hi'; fitDiary(); shape(diaryBox,false);
+      setScale(50); fit();
       const npc=makeNpcPill(widget);
       npc.style.maxWidth='110px'; npc.textContent=long;
       await frame(); await frame(); check(npc.classList.contains('two'),'NPC paragraph');

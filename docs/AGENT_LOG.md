@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 日记摘要前两行保留胶囊，增加翻页与逐条展开动效（开发分支，已完成）
+- 仅日记摘要三行起切换圆角矩形。展开前按最终宽度排字，框高与上移同步，修复长记录一度遮住下方对白的问题。保留日夜主题和其他文本框原有换行规则。
+- 日记有新内容时轻翻书页，打开列表时最近五条依次出现，手机角标随后弹出。支持减少动态效果。[实机动图，使用演示记录](https://github.com/OMEN-2778/Desktop-Buddy/blob/bfec1225ccffc60b01c5a4232f371f57ada40b0a/map-gallery/diary-motion.gif)。
+- 桌面和手机构建、两种语言、四档缩放、聊天交接、日记展开及手机横屏主界面和日记检查通过。分栏与任务面板并行检查各有一次位置断言失败，单独复测均通过。未实测 Win/macOS 原生窗口、手机真机，未发正式版。
+
 ## 2026-12-29 · Codex · 手机聊天实时毛玻璃，单行胶囊、多行圆角矩形（开发分支，已完成）
 - 消息、语音、视频用白色和浅绿色实时毛玻璃，头像和文字保持清晰。任务、选项、当面聊天和独白用普通白底，来电中的二选一保留手机图标。日记仍跟随原主题。
 - 各行独立按实际换行调整外框，包含日记摘要、选项、NPC、航天气泡、任务回顾和更新提示。[六组实机效果](https://github.com/OMEN-2778/Desktop-Buddy/blob/1fed3dde4bfea6c8505eb527097cffdee668543f/map-gallery/chat-capsules.png)。

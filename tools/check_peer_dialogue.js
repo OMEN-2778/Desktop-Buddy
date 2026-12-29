@@ -55,6 +55,29 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  await page.evaluate(()=>{hidePeerSay();showSay('我换到这里继续说。','妈妈：',contactFor('mom'));});await page.waitForTimeout(450);assert.equal(await page.evaluate(()=>peerSpeech.phase),'visible');assert.equal(await page.locator('#diary').evaluate(e=>+getComputedStyle(e).opacity),0);
  await page.evaluate(()=>{sayShownAt=-Infinity;requestIncomingCall('dad');tickSocial(0,performance.now());});assert.equal(await page.locator('#peerHud').isHidden(),true);await page.locator('.call-decline').click();await page.waitForTimeout(350);
  await page.evaluate(()=>{showSay('这句不会混进恢复后的存档。','阿布：');restoreSocial(socialSnapshot());});await page.waitForTimeout(300);assert.equal(await page.locator('#peerHud').isHidden(),true);assert.equal(await page.evaluate(()=>peerSpeech.phase),'idle');
+ // The text is already laid out when the diary unfolds. Adding a third
+ // line should grow the frame upward without ever covering Buddy's speech.
+ await page.evaluate(async()=>{
+  setScale(25);fit();showSay('我先定个闹钟');clearTimeout(popSay._t);
+  diaryPeekUntil=0;diaryHover=false;setDiaryOpen(false);syncDiaryFold();
+  const settle=async()=>Promise.all(diaryEl.getAnimations().map(a=>a.finished));
+  await settle();
+  diaryHover=true;diaryPeekOk=true;
+  log('明早九点在公园门口见。阿布带包子，我带两杯豆浆。');
+  const text=diaryBox.querySelector('span'),width=text.clientWidth;
+  await settle();
+  if(!width||text.clientWidth!==width||diaryBox.classList.contains('two'))throw Error('Diary reflowed during reveal');
+  const gap=()=>popSay.getBoundingClientRect().top-diaryBox.getBoundingClientRect().bottom;
+  const expected=gap();
+  for(const n of [3,2]){
+   log(Array(n).fill('公园门口见').join('\n'));
+   if(diaryBox.classList.contains('two')!==(n>2))throw Error('Wrong diary shape');
+   do {
+    if(expected<2||Math.abs(gap()-expected)>1)throw Error('Diary shifted toward the speech row');
+    await new Promise(requestAnimationFrame);
+   }while(diaryEl.getAnimations().some(a=>a.playState==='running'));
+  }
+ });
  await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.waitForFunction(()=>booted);await page.waitForTimeout(1500);await page.evaluate(()=>{lifeFlags.peoplePending=false;document.querySelector('dialog.kin[open]')?.close();closeGuide();speed=0;sim.mode='idle';sim.act=null;sim.talk=null;sim.windup=null;sim.idleUntil=Infinity;showSay('减少动态时也能正确分开显示。','爸爸：',contactFor('dad'));});await page.waitForTimeout(50);
  assert.equal(await page.evaluate(()=>peerSpeech.phase),'visible');assert.equal(await page.locator('#peerBubble').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
  await page.evaluate(()=>hidePeerSay());assert.equal(await page.evaluate(()=>peerSpeech.phase),'idle');assert.deepEqual(errors,[]);
