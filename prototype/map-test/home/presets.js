@@ -15,7 +15,7 @@ function homePresets(assets,paint) {
       r.role.startsWith('kitchen')?['tile','tile']:
       r.role.endsWith('stair')?['stripe','plain']:papers[h.theme]}));
   }
-  function makePlan(base,rooms,fixtures,extras){
+  function makePlan(base,rooms,fixtures,extras,castShadow=true){
     const floors=Math.round((base.height-4)/58);
     const plan={version:2,floors,items:[],walls:[],stairs:[],rooms};
     const catalog=Object.create(assets.catalog);
@@ -36,7 +36,7 @@ function homePresets(assets,paint) {
       s.drawImage(img,0,0);
       s.globalCompositeOperation='source-in';
       s.drawImage(base,-x,-y);
-      catalog[kind]={w:img.width,h:img.height,layer:'floor',role:id};
+      catalog[kind]={w:img.width,h:img.height,layer:'floor',role:id,castShadow};
       const stamp=put(kind,x,y+img.height);
       stamp.image=shape;
       g.globalCompositeOperation='destination-out';g.drawImage(img,x,y);
@@ -98,11 +98,12 @@ function homePresets(assets,paint) {
       .map(t=>({...t,x:t.x-dx,y:t.y-dy}));
     const extras={
       spring:[['trip_scroll',12,39]],
-      summer:[['trip_pineapple',173,20]],
+      summer:[],
       autumn:[['trip_board_map',158,84],['trip_files',104,108],['trip_plum',125,108]],
       hotel:[['trip_cases',90,49],['trip_keys',184,84],['trip_bell',155,94],['trip_palm',130,108]]
     };
-    const result=makePlan(base,[],fixtures,extras[id]);
+    // The bay lodge already has its shadows painted into the original pixels.
+    const result=makePlan(base,[],fixtures,extras[id],id!=='summer');
     cache.set(base,result);
     return result;
   }

@@ -187,9 +187,8 @@ def street(s):
         s.vline(px, top, y0 - 1, WALL[4]).vline(px + 5, top, y0 - 1, WALL[1]).vline(px + 4, top, y0 - 1, WALL[2])
     for x in range(14, MW, 64):                                       # terracotta pots on the cap
         s.rect(x, top - 4, 6, 4, ROOF[3]).vline(x + 5, top - 4, top - 1, ROOF[2]).hline(x, x + 5, top - 4, ROOF[4]).set(x, top - 3, ROOF[4])
-        s.hline(x, x + 5, top - 5, CYP[2]).hline(x + 1, x + 5, top - 6, CYP[3])
-        for k in (0, 2, 4):
-            s.set(x + k, top - 6, BOUG[3]).set(x + k + 1, top - 7, BOUG[4])
+        for k in range(5):
+            s.set(x + k + (k % 2), top - 6 - (k % 2), BOUG[3] if k % 2 else P.leaf[3])
     # cobbles in perspective: rows 2px tall at the wall, 6px in front
     y, row = y0, 0
     while y < MH:
@@ -231,39 +230,6 @@ def arch(s):
     for k in range(5):
         s.hline(x0 + 12 - k, x0 + 32 + k, 30 + k, DOME[3] if k < 3 else DOME[2])
     s.set(x0 + 22, 27, WHITE[3]).vline(x0 + 22, 24, 26, P.mustard[3])
-    # An open belfry under a blue-tile dome.
-    c, gold = x0 + 22, P.cedar_honey
-    s.ellipse(c, 35, 13, 10, DOME[1]).ellipse(c, 34, 12, 9, DOME[2])
-    s.ellipse(c - 3, 33, 8, 8, DOME[3]).hline(c - 6, c - 2, 27, DOME[4])
-    s.hline(x0 - 1, x0 + 44, 34, WHITE[4]).hline(x0, x0 + 43, 35, WHITE[1])
-    s.rect(c - 11, 36, 23, 21, WHITE[4]).frame(c - 10, 36, 21, 20, WHITE[2])
-    s.ellipse(c, 46, 7, 7, DOME[1]).rect(c - 7, 46, 15, 9, DOME[1])
-    s.vline(c, 39, 45, gold[2]).rect(c - 3, 45, 7, 6, gold[2])
-    s.rect(c - 2, 44, 4, 7, gold[3]).hline(c - 4, c + 4, 51, gold[4])
-    s.hline(c - 4, c + 4, 52, gold[1]).set(c, 53, gold[3]).vline(c - 2, 46, 48, gold[4])
-    s.rect(x0, 56, 44, 6, DOME[2]).hline(x0, x0 + 43, 56, DOME[4])
-    for x in range(x0 + 2, x0 + 43, 5):
-        s.hline(x - 1, x + 1, 59, WHITE[4]).vline(x, 58, 60, WHITE[4]).set(x, 59, DOME[3])
-    for j in range(2):
-        x = x0 + j * 34
-        s.rect(x, 80, 11, 3, WHITE[2]).hline(x, x + 10, 80, WHITE[4])
-        s.rect(x, 99, 11, 5, WHITE[2]).hline(x, x + 10, 99, WHITE[4])
-        s.vline(x + 2, 83, 98, WHITE[4]).vline(x + 9, 83, 98, WHITE[1])
-    # Bougainvillea climbs one pier and spills over the tiled ledge.
-    for i, (x, y) in enumerate(((9, 78), (7, 69), (8, 61), (10, 55), (7, 50), (11, 45),
-                                (7, 38), (12, 35), (17, 37), (22, 36), (29, 36))):
-        s.ellipse(x, y, 5, 6, CYP[1]).ellipse(x - 2, y - 2, 3, 4, CYP[2])
-        for dx, dy in ((-2, -3), (1, 1), (2, -2)):
-            x1, y1 = x + dx + i % 2, y + dy
-            s.ellipse(x1, y1, 2, 2, BOUG[2]).hline(x1 - 1, x1, y1 - 1, BOUG[4])
-            s.set(x1 + 1, y1, BOUG[3])
-    for x in (15, 35):
-        s.vline(x, 65, 72, WHITE[2]).vline(x + 1, 65, 72, WHITE[4])
-    for i in range(13):
-        x = c - 12 + i * 2
-        y = 79 - round(13 * max(0, 1 - ((x - c) / 13) ** 2) ** .5)
-        s.hline(x - 1, x + 1, y, WHITE[2]).set(x, y - 1, WHITE[4])
-    s.rect(5, 80, 9, 8, ROOF[2]).rect(4, 79, 11, 3, ROOF[3]).vline(6, 82, 86, ROOF[4])
     for y in range(FEET, FEET + 3):                                   # shadow at its foot
         s.hline(x0 + 44, x0 + 47 - (y - FEET), y, STONE[1])
 
@@ -293,29 +259,19 @@ def awning_stall(R, goods) -> Sprite:
     base = H - 1
     for x in (4, W - 6):
         s.rect(x, 10, 2, base - 10 + 1, P.wood[2]).vline(x + 1, 10, base, P.wood[1])
-    for k in range(8):
-        C = R if k % 2 == 0 else WHITE
-        for t in range(8):
-            x = 24 + (k - 4) * 5 + round((k - 4) * t / 7)
-            w = 5 + round((k - 3) * t / 7) - round((k - 4) * t / 7)
-            s.rect(x, 3 + t, w, 1, C[4 if t < 2 else 3]).set(x + w - 1, 3 + t, C[2])
-        x = k * 6
-        s.hline(x, x + 5, 11, C[2]).hline(x + 1, x + 4, 12, C[2])
-        s.hline(x + 1, x + 4, 13, C[1])
-    s.hline(4, W - 5, 2, R[1]).hline(0, W - 1, 10, R[1])
-    for x in (4, W - 6):
-        s.hline(x - 1, x + 2, 15, P.oak[1]).hline(x - 1, x + 2, 16, P.oak[3])
+    for y in range(4, 12):                                            # striped canvas awning
+        for x in range(1, W - 1):
+            stripe = (x // 4) % 2
+            c = (R if stripe == 0 else P.facade_white)[3 if y < 8 else 2]
+            s.set(x, y, c)
+    for x in range(1, W - 1, 4):                                      # scalloped edge
+        s.hline(x, x + 2, 12, (R if (x // 4) % 2 == 0 else P.facade_white)[1])
+    s.hline(1, W - 2, 3, R[0]).vline(0, 3, 12, R[0]).vline(W - 1, 3, 12, R[0])
     top = base - 15
     s.rect(2, top, W - 4, 3, P.oak[3]).hline(2, W - 3, top, P.oak[4]).hline(2, W - 3, top - 1, P.oak[0])
     s.rect(3, top + 3, W - 6, base - top - 2, P.oak[1])
     for x in range(4, W - 4, 6):
         s.vline(x, top + 3, base, P.oak[0])
-    for x in (5, 26):
-        s.rect(x, top + 4, 17, 10, P.oak[2]).frame(x, top + 4, 17, 10, P.oak[0])
-        s.line(x + 1, top + 12, x + 15, top + 5, P.oak[1])
-        s.line(x + 1, top + 11, x + 14, top + 5, P.oak[3])
-        s.set(x + 2, top + 6, P.oak[1]).set(x + 14, top + 11, P.oak[1])
-    s.hline(3, W - 4, top + 3, P.oak[3]).hline(3, W - 4, base, P.oak[0])
     goods(s, top)
     return s
 
@@ -335,7 +291,7 @@ def fish_goods(s, top):
     s.rect(6, top - 3, 36, 3, P.facade_blue[3]).hline(6, 41, top - 3, P.facade_blue[4])   # tray of ice
     for k in range(5):
         x = 8 + k * 7
-        s.hline(x, x + 5, top - 4, P.sea[3]).set(x + 5, top - 5, P.sea[2]).set(x + 5, top - 3, P.sea[2]).set(x, top - 4, P.ink[0])
+        s.hline(x, x + 4, top - 4, P.sea[3]).set(x + 5, top - 5, P.sea[2]).set(x + 5, top - 3, P.sea[2]).set(x, top - 4, P.ink[0])
 
 
 def hat_goods(s, top):
@@ -372,7 +328,7 @@ def fountain() -> Sprite:
     for y in range(H - 6, H):                                         # cast shadow on the cobbles
         for x in range(8, W):
             t = ((x - cx - 6) / (rx + 2)) ** 2 + ((y - (H - 4)) / 3.2) ** 2
-            if t <= 1:
+            if t <= 1 and ((x + y) % 2 or t < .6):
                 s.set(x, y, STONE[1])
     def tone(x):                                                      # a drum lit from the left
         u = (x - (cx - rx)) / (2 * rx)
@@ -411,23 +367,8 @@ def fountain() -> Sprite:
     s.hline(cx - brx + 2, cx + brx - 2, by, P.sea[3]).hline(cx - 6, cx - 2, by, P.sea[4])
     for i, c in enumerate((WALL[4], WALL[3], WALL[1])):                # spout column
         s.vline(cx - 1 + i, by - 7, by - 1, c)
-    s.hline(cx - brx, cx + brx, by + 1, WALL[2])
-    # Raised dolphin fin, curved back and two-pronged tail.
-    T = P.teal
-    s.ellipse(cx - 1, 4, 5, 3, T[2]).ellipse(cx - 2, 3, 4, 2, T[3])
-    s.hline(cx - 4, cx - 1, 2, T[4]).hline(cx - 8, cx - 4, 5, T[3])
-    s.set(cx - 4, 4, T[0]).line(cx + 1, 0, cx - 1, 2, T[2])
-    s.line(cx + 3, 4, cx + 5, 7, T[2]).hline(cx + 3, cx + 7, 7, T[2])
-    s.set(cx + 7, 6, T[3]).set(cx + 3, 8, T[3])
-    for a, w in ((15, 9), (18, 7), (29, 9), (31, 13)):
-        s.hline(cx - w // 2, cx + w // 2, a, WALL[1])
-        s.hline(cx - w // 2, cx + w // 2 - 2, a - 1, WALL[4])
-    for x in range(cx - 26, cx + 27):
-        y = round(rim + ry * (1 - ((x - cx) / rx) ** 2) ** .5)
-        s.set(x, y + 2, DOME[3]).set(x, y + 6, DOME[2])
-        if (x - cx) % 6 == 0:
-            s.hline(x - 1, x + 1, y + 4, DOME[2]).vline(x, y + 3, y + 5, DOME[2])
-            s.set(x, y + 4, WALL[4])
+    s.hline(cx - 3, cx + 3, by - 9, P.teal[3]).hline(cx - 2, cx + 2, by - 10, P.teal[4]).set(cx + 3, by - 11, P.teal[3])
+    s.hline(cx - 3, cx + 3, by - 8, P.teal[2]).set(cx - 4, by - 9, P.teal[2])   # dolphin
     return s
 
 
@@ -475,26 +416,17 @@ def cafe() -> Sprite:
     base = H - 1
     for cx in (26, 70):
         s.vline(cx, 8, base, P.steel[2])                              # umbrella pole
-        s.vline(cx + 1, 12, base, P.steel[1]).vline(cx, 1, 5, P.oak[3])
-        for k in range(10):
-            hw = round(3 + 16 * (k / 9) ** .67)
-            for i in range(-hw, hw + 1):
-                C = DOME if round(i * 3 / hw) % 2 else WHITE
-                s.set(cx + i, 4 + k, C[4 if k < 2 else 3 if i < 2 else 2])
-        for j in range(-3, 4):
-            C = DOME if j % 2 else WHITE
-            x = cx + 5 * j
-            s.hline(x - 2, x + 2, 14, C[2]).hline(x - 1, x + 1, 15, C[1])
-        for d in (-1, 1):
-            x = cx + 16 * d
-            s.rect(x, 33, 2, 17, P.oak[1]).vline(x, 33, 47, P.oak[3])
-            for y in (34, 37, 42):
-                s.hline(x, x - 5 * d, y, P.oak[1]).hline(x, x - 5 * d, y - 1, P.oak[3])
-            s.vline(x - 5 * d, 42, base, P.oak[1])
-        s.rect(cx - 9, base - 10, 19, 3, WHITE[2]).hline(cx - 9, cx + 9, base - 10, WHITE[4])
-        s.hline(cx - 8, cx + 8, base - 8, DOME[2]).hline(cx - 3, cx + 3, base, P.steel[1])
-        s.rect(cx - 5, 36, 3, 3, P.clay[2]).hline(cx - 5, cx - 3, 36, WHITE[4])
-        s.rect(cx + 4, 34, 3, 5, P.mustard[3]).set(cx + 5, 33, P.coral[2])
+        for k in range(8):                                            # blue/white umbrella
+            hw = 4 + k * 2
+            for x in range(cx - hw, cx + hw + 1):
+                stripe = ((x - cx + hw) // 4) % 2
+                s.set(x, 4 + k, (DOME if stripe == 0 else WHITE)[3 if k < 4 else 2])
+        s.hline(cx - 19, cx + 19, 12, DOME[1])
+        s.rect(cx - 9, base - 9, 18, 2, WHITE[3]).hline(cx - 9, cx + 8, base - 9, WHITE[4])   # table top
+        s.vline(cx, base - 7, base, P.steel[1]).hline(cx - 3, cx + 3, base, P.steel[1])
+        s.set(cx - 4, base - 10, P.coral[3]).set(cx + 3, base - 11, P.mustard[3]).set(cx + 3, base - 10, P.porcelain[3])   # cups
+        for sx in (cx - 15, cx + 12):                                  # chairs
+            s.rect(sx, base - 6, 4, 1, P.wood[3]).vline(sx, base - 12, base, P.wood[2]).vline(sx + 3, base - 6, base, P.wood[2])
     s.rect(44, base - 16, 8, 12, P.slate[1]).rect(45, base - 15, 6, 9, P.slate[0])   # menu board
     s.hline(46, 50, base - 13, P.porcelain[3]).hline(46, 49, base - 11, P.porcelain[2]).hline(46, 50, base - 9, P.porcelain[2])
     s.vline(45, base - 4, base, P.wood[2]).vline(50, base - 4, base, P.wood[2])
@@ -502,7 +434,6 @@ def cafe() -> Sprite:
 
 
 def board():
-    import summer_stall as stalls
     s = Sprite(MW, MH + 60)
     s.blit(sky_layer(), 0, 0)
     s.blit(sky_layer(), 342, 0)
@@ -512,8 +443,6 @@ def board():
     for spr, x, y in ((fruit_stall(), 96 - 24, FEET - 44 + 1), (fish_stall(), 168 - 24, FEET - 44 + 1), (fountain(), 336 - 35, FEET - 48 + 1),
                       (hat_stall(), 508 - 24, FEET - 44 + 1), (cafe(), 600 - 48, FEET - 50 + 1)):
         s.blit(spr, x, y)
-    for spr, cx in ((stalls.flower_stall(), 240), (stalls.hero_stall(), 432)):
-        s.blit(spr, cx - spr.w // 2, FEET - spr.h + 1)
     return s
 
 

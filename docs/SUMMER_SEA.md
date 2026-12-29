@@ -1,5 +1,11 @@
 # 夏 · 夏威夷海岛 + 海底: hand-off
 
+## 2026-12-29 画面定稿
+
+用户决定草帽湾沿用重绘前的原画（607ed4d），含市集、旅舍内外、更衣室、岸边、海底、摊位。见[草帽湾实机图册](https://github.com/OMEN-2778/Desktop-Buddy/blob/2e4ee2deeaa14cfa48e58f804ad495cbf6dedf3d/map-gallery/bay/README.md)。旅舍仍用固定预设，保留原边框及装饰，避免多画一层家具阴影。英语和玩家可用的旅行家具保留。`tools/check_residence_presets.js` 按像素比较旅舍和原图。
+
+## 历史记录
+
 State on 2026-10-31: **art only**, round 3 (sea), waiting for the owner's review. The owner
 will also draw their own scene sketches; follow them when they arrive. Nothing is
 in the game yet. Shared rules: `AGENTS.md`. The model for this doc is `docs/SPRING_FARM.md`.

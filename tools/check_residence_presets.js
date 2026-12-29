@@ -27,7 +27,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       const source=art.season;
       art.season=(id,img)=>{
         const result=source(id,img);
-        if(result!==img)remember(id,result);
+        if(result!==img){
+          if(id==='summer'&&!out[id]){
+            const raw=art.paint.canvas(img.width,img.height);
+            raw.getContext('2d').drawImage(img,0,0);
+            const pixels=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            const orig=pixels(raw),painted=pixels(result);
+            if(orig.length!==painted.length||orig.some((v,i)=>v!==painted[i]))
+              throw Error('Original bay lodge art changed');
+          }
+          remember(id,result);
+        }
         return result;
       };
       for(const k of ['spring','summer','autumn','hotel']){

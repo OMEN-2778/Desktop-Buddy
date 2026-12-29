@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 草帽湾恢复原画（开发分支）
+- 用户选用 607ed4d 的海岸、市集和水下画面，旅舍保留预设，去掉新增摆件和重复阴影。自家旅行家具及中英文保留。
+- 核对嵌入的 29 项场景数据、14 处旅舍交互、海底移动和存档恢复，PC 测试页旅舍与原图逐像素一致。未在原生客户端运行。
+- 固定住宅沿用房壳中原有楼梯，与自家建筑模组的独立楼梯不同，本次未改。
+
 ## 2026-12-29 · Codex · 地图、住宅与双语（开发分支）
 - 日常外出、茵菲谷、草帽湾、栗尾市与固定住宅见 [图册](https://github.com/OMEN-2778/Desktop-Buddy/blob/7c3e66c3511f2a4f7ba70fd6511d4ee66170095a/map-gallery/README.md)。用户已确认茵菲谷画面，保留家门口、雪松镇、航天和自家布局。
 - 远山与林带轻微视差。30 套好友家和四处季节住处用建筑模组渲染固定预设，17 件旅行家具免费开放给玩家。

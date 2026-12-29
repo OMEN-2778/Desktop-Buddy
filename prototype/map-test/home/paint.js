@@ -289,7 +289,7 @@ function homeWorkshopPainter(assets,m) {
     const pic=native||sprite(item);if(!pic)return;
     const y=model.top(plan,item),a=model.spec(item);
     ctx.save();ctx.globalAlpha=alpha;
-    if(a.layer!=='rug'){
+    if(a.layer!=='rug'&&a.castShadow!==false){
       if(!forms.has(pic)){
         const c=canvas(pic.width,pic.height),cx=c.getContext('2d');
         cx.drawImage(pic,0,0);cx.globalCompositeOperation='source-in';cx.fillStyle='#56473c';cx.fillRect(0,0,c.width,c.height);forms.set(pic,c);

@@ -12,7 +12,7 @@ from pixelkit import P, Sprite
 
 PREVIEW_SCALE = 6
 
-STRAW = P.cedar_honey          # thatch
+STRAW = P.oat          # thatch
 WOOD = P.oak
 BAMBOO = P.wood
 FLAG = P.porcelain
@@ -60,20 +60,12 @@ def hero_stall() -> Sprite:
         if x % 2 == 0:
             s.set(x, 16, STRAW[1])
         if x % 3 == 0:
-            s.vline(x, 16, 17, STRAW[1])
+            s.set(x, 17, STRAW[1])
     s.hline(10, W - 11, 5, STRAW[0])
     for k in range(10):                                   # roof outline sides
         hw = 14 + k * 1.3
         s.set(int(W // 2 - hw) - 1 if int(W // 2 - hw) > 0 else 0, 6 + k, STRAW[0])
         s.set(min(W - 1, int(W // 2 + hw) + 1), 6 + k, STRAW[0])
-    for y, span in ((8, 17), (12, 22)):
-        s.hline(cx - span, cx + span, y, STRAW[1]).hline(cx - span, cx + span, y + 1, STRAW[3])
-        for x in range(cx - span + 2, cx + span, 5):
-            s.vline(x, y, y + 2, STRAW[2]).set(x + 1, y + 1, STRAW[4])
-    s.hline(4, W - 5, front + 1, WOOD[2])
-    for x in (6, W - 8):
-        s.vline(x, front, base, WOOD[3]).vline(x + 1, front, base, WOOD[1])
-        s.set(x, front + 1, WOOD[0]).set(x, base - 1, WOOD[0])
     # flag pole + flag with a straw hat on it
     px = W // 2 + 9
     s.vline(px, 0, 6, WOOD[1])
@@ -90,11 +82,8 @@ def hero_stall() -> Sprite:
     s.hline(9, 13, top - 8, P.porcelain[3]).hline(9, 12, top - 6, P.porcelain[2]).hline(9, 13, top - 4, P.porcelain[2])
     s.set(14, top - 6, P.coral[3])
     # string of little shells under the roof
-    for x in range(6, W - 6):
-        y = 17 + round(3 * (1 - ((x - cx) / 20) ** 2))
-        s.set(x, y, WOOD[2])
-        if x % 4 == 0:
-            s.set(x, y + 1, P.porcelain[3]).set(x + 1, y + 1, P.blossom[3])
+    for x in range(9, W - 9, 4):
+        s.set(x, 18, P.reef_pearl[3] if hasattr(P, 'reef_pearl') else P.porcelain[3])
     return s
 
 
@@ -132,13 +121,6 @@ def flower_stall() -> Sprite:
             s.set(x, y, BAMBOO[2] if (x // 3) % 2 == 0 else BAMBOO[3])
         s.set(x, base, BAMBOO[1])
     s.vline(2, top + 2, base, BAMBOO[0]).vline(W - 3, top + 2, base, BAMBOO[0])
-    for x in range(3, W - 4, 6):
-        s.vline(x + 1, top + 3, base - 1, BAMBOO[4])
-        s.set(x, top + 6, BAMBOO[2]).set(x + 2, top + 10, BAMBOO[1])
-    for y in (top + 3, base - 2):
-        s.hline(2, W - 3, y, BAMBOO[1]).hline(2, W - 3, y - 1, BAMBOO[3])
-    for x in (8, 20, 32):
-        s.line(x, 5, x - 5, 12, G[3]).line(x + 1, 5, x - 4, 13, G[1])
     # leis hanging across the front (two swags), flowers in pink / yellow / white
     flowers = [P.blossom, P.mustard, P.porcelain, P.coral]
     for row, (y0, sag) in enumerate(((16, 5), (20, 4))):

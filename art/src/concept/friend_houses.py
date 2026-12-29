@@ -76,6 +76,8 @@ THEMES={
 
 def draw_plan(plan,night=False,collect=None):
  id,name,w,description,theme,rows=plan;h=len(rows)*58+4
+ # The bay lodge reuses this shell under its own original room art.
+ outline=P.frame[0] if id=="lodge" else P.frame[1]
  wall,accent,pattern=THEMES[theme];accent=P.oat if theme=='library' else accent;timber=P.maple_shade if theme in ('retro','music','library') else P.ash if theme in ('mint','slate','garden') else P.oak;s=Sprite(w,h);front=Sprite(w,h);rooms=[];placed=[];seats=[];entry=None
  def put(sprite,x,bottom,role,foreground=False):
   target=front if foreground else s;y=bottom-sprite.h
@@ -87,7 +89,7 @@ def draw_plan(plan,night=False,collect=None):
   top=level*58+5;fl=top+45
   for role,x,rw in row:
    rr=P.plaster_bath if role in ('bath','laundry') else wall
-   s.rect(x-4,top-5,rw+8,56,P.frame[1]).rect(x-3,top-4,rw+6,54,P.frame[2]).hline(x-2,x+rw+1,top-3,P.frame[3])
+   s.rect(x-4,top-5,rw+8,56,outline).rect(x-3,top-4,rw+6,54,P.frame[2]).hline(x-2,x+rw+1,top-3,P.frame[3])
    H.back_wall(s,x,rw,top,fl,rr);H.floor_band(s,x,rw,fl,'tile' if role in ('bath','kitchen','kitchenette','laundry') else 'wood')
    s.rect(x-4,fl+6,rw+8,6 if level==len(rows)-1 else 2,P.frame[0]).hline(x-3,x+rw+2,fl+6,P.frame[1])
    if pattern=='stripe' and role!='bath':
