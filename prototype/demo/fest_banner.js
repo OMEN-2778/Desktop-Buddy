@@ -78,7 +78,7 @@ Object.assign(FB_SHAPES, {
 function fbActIcon(label, kind, what) {
   if (kind === "place") return { park: "tree", beach: "boat", mall: "bag", disco: "ball", front: "house" }[what] || "star";
   if (kind === "act") return { cook: "pot", sleep: "zz", read: "book", dance: "note" }[what] || "star";
-  return /市集|礼物/.test(label) ? "bag" : /节日历/.test(label) ? "book" : /信/.test(label) ? "mail" : /彩票/.test(label) ? "ticket" : /面具/.test(label) ? "pumpkin" : "star";
+  return /市集|礼物/.test(label) ? "bag" : /节日(?:日)?历/.test(label) ? "book" : /信/.test(label) ? "mail" : /彩票/.test(label) ? "ticket" : /面具/.test(label) ? "pumpkin" : "star";
 }
 const FB_MOTIFS = {
   元宵节: ["lantern", "moon", "star"], 赖床节: ["zz", "moon", "star"], 春分: ["flower", "star"], 写信日: ["mail", "heart", "star"],
@@ -117,13 +117,15 @@ function fbPlace() {
   const width=split?view.offsetWidth/2-8:view.offsetWidth;
   fbEl.style.left=(view.offsetLeft+view.offsetWidth-width)+'px';
   fbEl.style.width=width+'px';
+  // At 25% on high-DPI displays the full desktop HUD can be just 171 CSS pixels.
+  fbEl.classList.toggle('fb-narrow',width<300 && typeof mobileScale!=='function');
   const h=fbEl.offsetHeight;
   fbEl.style.top=(view.offsetTop-h-4)+'px';
   host.style.setProperty('--festival-space',(h+9)+'px');
   if (h && h !== fbEl._clipH) {
     fbEl._clipH = h;
-    fbEl.style.setProperty("--fb-clip", roundClip(Math.max(3, Math.floor(h / 4)), 2));
-    fbEl.style.setProperty("--fb-pill-clip", roundClip(Math.max(3, Math.floor((h - 12) / 4)), 2));
+    fbEl.style.setProperty("--fb-clip", roundClip(Math.max(3, Math.min(10, Math.floor(h / 4))), 2));
+    fbEl.style.setProperty("--fb-pill-clip", roundClip(Math.max(3, Math.min(7, Math.floor((h - 12) / 4))), 2));
   }
 }
 function fbFollow() {
@@ -136,7 +138,8 @@ function fbFollow() {
 function fbShow(f) {
   const [a, b, line, ...acts] = FEST_BAR[f.name] || ["#e1725b", "#f6a487", pick(f.say || ["节日快乐"])];
   fbEl.style.setProperty("--fb-a", a); fbEl.style.setProperty("--fb-b", b);
-  fbEl.querySelector(".fb-name").textContent = uiLabel(f.chip || f.name);
+  const title = fbEl.querySelector(".fb-name");
+  title.textContent = title.title = uiLabel(f.chip || f.name);
 
   fbDeco(f.name);
   const box = fbEl.querySelector(".fb-acts"), n = acts.length + 1;
@@ -150,10 +153,11 @@ function fbShow(f) {
     btn.addEventListener("click", e => { e.stopPropagation(); fbGo(kind, what, btn); });
     box.appendChild(btn);
   });
+  const hint = typeof line === "function" ? line() : uiLabel(line);
   const say = document.createElement("span");
-  say.className = "fb-pill fb-act fb-say"; say.tabIndex = 0; say.setAttribute("aria-label", uiLabel(line));   // folded too (user): a speech-bubble icon
+  say.className = "fb-pill fb-act fb-say"; say.tabIndex = 0; say.setAttribute("aria-label", hint); say.title=hint;   // folded too (user): a speech-bubble icon
   say.innerHTML = `<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path d="${FB_SHAPES.bubble}"/></svg><span class="fb-lab"></span>`;
-  say.querySelector(".fb-lab").textContent = uiLabel(line); say.style.setProperty("--i", acts.length); say.style.setProperty("--n", n);
+  say.querySelector(".fb-lab").textContent = hint; say.style.setProperty("--i", acts.length); say.style.setProperty("--n", n);
   box.appendChild(say);
   clearTimeout(fbTimer);
   fbEl.hidden = false; fbEl.className = "fest-bar"; void fbEl.offsetWidth;

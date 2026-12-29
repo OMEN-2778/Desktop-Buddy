@@ -382,6 +382,9 @@ and white translucent rims, with track-driven accents (see docs/IDLE.md).
 - The expanded needs HUD shares the player's translucent white material
   and transparent-center pixel rim. Preserve the colored fills and staggered
   bounce. Use near-opaque white with reduced transparency or no blur support.
+- Cedar Town map labels name the place (钟楼 / Clock Tower). Use the
+  destination panel for its function (节日日历 / Festival Calendar). Leave
+  out the normal-day direction caption. Keep the event goal on event days.
 - The ring-menu buttons and Buddy's speech bubble get BIG
   round corners — pixel-stepped quarter circles in 2px steps with 2px
   outlines (`roundClip()` in the demo, clip-path on an outline layer + a

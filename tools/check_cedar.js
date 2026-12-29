@@ -58,7 +58,21 @@ const {chromium}=require('playwright');
    assert.equal(result.count,count);assert(result.restored);
    assert(result.en.includes(example));assert.doesNotMatch(result.en,/\p{Script=Han}|signsTravel\./u);
   };
-  await ring('map');await signs(23,'North Slope');await press('北坡');
+  await ring('map');
+  const note=page.locator('.cedar-sheet .social-sheet-content > p');
+  const destinations=page.locator('.cedar-sheet .cedar-grid .fu-btn');
+  assert.equal(await note.count(),0);
+  await signs(23,'North Slope');
+  for(const [lang,names] of [
+   ['en',['Clock Tower','Old Pier','Lake Cabin','North Slope Ski Area','Pinecone Market','Cedar Woods']],
+   ['zh-CN',['钟楼','老栈桥','湖边小屋','北坡滑雪场','松果集市','雪松林']]
+  ]){
+   await ev(lang=>buddyI18n.apply(lang),lang);
+   const places=await destinations.allTextContents();
+   for(const name of names)assert(places.includes(name),name);
+   assert.equal(await note.count(),0);
+  }
+  await press('北坡');
   const walk=()=>ev(()=>{const c=cedarTown;for(let i=0;i<10&&c.state.target;i++)c.tick(9,.01);});
   await walk();
   assert(await page.locator('.cedar-game').isVisible());
@@ -74,7 +88,14 @@ const {chromium}=require('playwright');
   }
   await close();await ev(()=>{prefs.scale=50;fit();});
   const go=async id=>{await close();await ev(id=>cedarTown.visit(id),id);await walk();};
-  await go('tower');await signs(10,'Crescent Lake Lantern Night');
+  await ring('map');await destinations.filter({hasText:/^钟楼$/}).click();await walk();
+  assert.equal(await page.locator('.cedar-sheet h3').textContent(),'节日日历');
+  await signs(10,'Crescent Lake Lantern Festival');
+  assert.equal(await page.locator('.cedar-event-copy').count(),20);
+  assert.equal(await note.count(),0);
+  await go('fair');assert.equal(await note.count(),0);
+  await signs(4,'Clock Tower Plaza');
+  await close();
   const save=()=>ev(()=>JSON.parse(JSON.stringify(snapshot())));
   await go('wood');await go('wood');assert.equal(await ev(()=>springFarm.X.F.inv.cedar_0),2);
   await ev(()=>{springFarm.state.unlocked=false;});
@@ -117,6 +138,8 @@ const {chromium}=require('playwright');
    await ev(day=>{sim.t=day*1440+720;cedarTown.tick(0);},day);
    assert.equal(await ev(()=>festToday()?.name||''),({49:'平安夜市集',50:'圣诞节市集'})[day]||'');
    if(day===49){
+    await ring('map');assert.match(await note.textContent(),/平安夜市集.*包好/);
+    await signs(23,'Christmas Eve Market');await close();
     await ev(()=>fbTick());await page.locator('#festBanner [aria-label="去市集"]').click();
     await walk();
    }
@@ -156,6 +179,23 @@ const {chromium}=require('playwright');
   }
   assert.equal(await ev(()=>springFarm.X.F.inv.cedar_28),3);
   console.log('PASS four scores, two market days, no double claims');
+  // The longest English event must leave room for every action at 25%.
+  await ev(()=>{sim.t=54*1440+720;cedarTown.tick(0);prefs.scale=25;fit();buddyI18n.apply('en');fbTick();});
+  await wait(()=>fbEl.querySelector('.fb-name').textContent==='Crescent Lake Lantern Festival');
+  await page.waitForTimeout(800);
+  assert(await ev(()=>{
+   const title=fbEl.querySelector('.fb-name'),r=fbEl.getBoundingClientRect();
+   return title.scrollWidth<=title.clientWidth+1 && !/\p{Script=Han}/u.test(fbEl.textContent) &&
+    [...fbEl.querySelectorAll('.fb-act')].every(b=>b.getBoundingClientRect().right<=r.right);
+  }));
+  await ev(()=>{prefs.scale=50;fit();buddyI18n.apply('zh-CN');});
+  // Simulate the claim record from before the sign was renamed. The
+  // calendar and the grant path must agree, even if the action is replayed.
+  await ev(()=>{sim.t=10*1440+720;cedarTown.tick(0);lifeFlags.cedar.events['驯鹿散步日']=10;});
+  await ring('map');assert.equal(await note.textContent(),'驯鹿日 · 已领取');
+  const badges=await ev(()=>springFarm.X.F.inv.cedar_33||0);
+  await go('sled');assert.equal(await ev(()=>springFarm.X.F.inv.cedar_33||0),badges);
+  await ev(()=>{sim.t=51*1440+720;cedarTown.tick(0);});
   await go('fish');await press('开始');
   const game=page.locator('.cedar-game');
   // The fishing cooldown advances in rendered game time (dt capped at

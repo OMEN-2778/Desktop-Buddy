@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 雪松镇地名与节日日历（开发分支，已完成）
+- 按用户意见移除平日指路说明，地图只标「钟楼」，打开后显示「节日日历」。精简中英文地名、节庆和物品来源，保留日期、奖励和旧档领奖键。
+- 日历分行显示日期与奖励，修复英文节日条在 25% 和高 DPI 下的按钮越界。[地图、日历与手机气泡对照](https://github.com/OMEN-2778/Desktop-Buddy/blob/9de35b00ccb0cc01a7e53af2fd6e72067a27f71e/map-gallery/cedar-map-chat.png)。聊天气泡只做对比预览，游戏仍用白底。
+- 通过 Chromium 双语切换、旧档防重复领奖、四档缩放、雪松镇玩法与居民、居家 UI 和词库检查。未测原生客户端和真机功耗，未发正式版。
+
 ## 2026-12-29 · Codex · 同心圆角与需求毛玻璃（开发分支）
 - 命运重来器外框半径 24px，内距和按钮半径各 12px。调整人脉、社交、商场、装修、宠物和季节弹窗，清除按钮方底和压字的键盘焦点框。
 - 需求面板与播放器共用半透明白色材质和像素描边，保留需求色和错峰回弹。减少透明度或不支持模糊时提高底色不透明度。[截图](https://github.com/OMEN-2778/Desktop-Buddy/blob/bc7df02eaf499f5da12caad6c1af7f0f10b64ba3/map-gallery/ui.md)

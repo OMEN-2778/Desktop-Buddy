@@ -60,28 +60,29 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
   if(hovered()===o&&!cardHolds())drawObjectHover(ctx,img,x,y);
  }
  function add(id,name,x,y,pic,w,h,r=0){objects.push({id,name,x,y,pic,w,h,r});}
- add('beacon','西岬灯塔',-464,170,'beacon',66,102,26);
- add('quay','老栈桥 · 钓鱼',-412,271,'quay',92,56);
- add('inn','红莓旅店',477,133,'house0',82,77,42);
- add('work','木匠工坊',393,127,'house1',67,67,34);
- add('tower','钟楼门上的日历',568,124,'house2',75,92,38);
- add('post','海湾邮局',651,130,'house3',64,64,33);
- add('bakery','肉桂面包房',733,127,'house4',78,69,39);
- add('guide','问路小屋',818,134,'house5',68,78,34);
- add('tree','广场雪松',601,193,'fir3',65,94,10);
- add('fish','湖边小屋 · 垂钓',749,281,'house6',67,67,35);
- add('ski','北坡 · 滑雪场',1152,164,'gate',65,42,0);
- add('ice','月牙湖',887,291,'lake',198,86);
- add('market','松果集市 · 出售',514,224,'stall0',48,43,24);
- add('cafe','热饮车',686,219,'stall1',48,43,24);
- add('fair','钟楼广场',764,204,'stall2',48,43,24);
- add('meadow','山脚花圃',321,299,'meadow',68,35);
- add('wood','雪松林 · 捡松果',167,193,'fir3',65,94,10);
- add('field','白桦雪原',98,300,'scope',35,36,8);
- add('rock','采石坡',1053,222,'rock',45,23,13);
- add('sled','驯鹿围场',281,148,'deer0',48,42,14);
- add('camp','篝火营地',439,304,'fire',45,38,12);
- add('view','极光台',1220,308,'scope',35,36,8);
+ const place=(id,...args)=>add(id,cedarSign('spot.'+id,{},'zh-CN'),...args);
+ place('beacon',-464,170,'beacon',66,102,26);
+ place('quay',-412,271,'quay',92,56);
+ place('inn',477,133,'house0',82,77,42);
+ place('work',393,127,'house1',67,67,34);
+ place('tower',568,124,'house2',75,92,38);
+ place('post',651,130,'house3',64,64,33);
+ place('bakery',733,127,'house4',78,69,39);
+ place('guide',818,134,'house5',68,78,34);
+ place('tree',601,193,'fir3',65,94,10);
+ place('fish',749,281,'house6',67,67,35);
+ place('ski',1152,164,'gate',65,42,0);
+ place('ice',887,291,'lake',198,86);
+ place('market',514,224,'stall0',48,43,24);
+ place('cafe',686,219,'stall1',48,43,24);
+ place('fair',764,204,'stall2',48,43,24);
+ place('meadow',321,299,'meadow',68,35);
+ place('wood',167,193,'fir3',65,94,10);
+ place('field',98,300,'scope',35,36,8);
+ place('rock',1053,222,'rock',45,23,13);
+ place('sled',281,148,'deer0',48,42,14);
+ place('camp',439,304,'fire',45,38,12);
+ place('view',1220,308,'scope',35,36,8);
  for(const [i,[id,x,y]] of [['pine',190,224],['deer',250,174],['ella',506,159],['tom',366,151],
   ['noa',661,157],['ing',797,231],['lin',728,299],['bo',939,234],['leif',1116,188],['jo',411,325],
   ['sia',299,315],['kai',1220,325]].entries())add(id,people[i].name,x,y,'npc',20,29,7);
@@ -105,9 +106,10 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
   add('wild'+n++,'野外采集',x,y,'wild',24,17);
  for(const [x,y] of [[-432,157],[-315,203],[-147,170],[-45,309]])add('buoy'+coast++,'',x,y,'lamp',12,34,4);
  for(const [x,y] of [[-414,193],[-264,199],[-120,203],[-61,278]])add('wildCoast'+coast++,'沿岸采集',x,y,'wild',24,17);
- add('find_print','石缝里有个金球',-443,191,'ornament',14,14);
- add('find_globe','雪里透着一线光',994,319,'ornament',14,14);
- add('find_bells','沾了雪的铃铛',1101,338,'ornament',14,14);
+ const ornament=cedarSign('spot.ornament',{},'zh-CN');
+ add('find_print',ornament,-443,191,'ornament',14,14);
+ add('find_globe',ornament,994,319,'ornament',14,14);
+ add('find_bells',ornament,1101,338,'ornament',14,14);
  const sites=Object.fromEntries(objects.map(o=>[o.id,o]));
  const fences=[[-437,142,43],[-265,167,43],[-135,317,36],[11,265,76],[146,278,80],[382,202,62],[490,270,68],[692,341,72],[835,211,65],[995,166,86],[1024,270,42],[1225,284,47]];
  const fence=(x,y)=>fences.some(([l,t,w])=>Math.abs(y-t)<=4&&x>=l-5&&x<=l+w+5);

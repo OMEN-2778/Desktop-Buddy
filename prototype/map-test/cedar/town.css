@@ -8,6 +8,12 @@
 .cedar-sheet canvas { display:block;width:100%;max-width:600px;height:auto;image-rendering:pixelated;margin-inline:auto; }
 .cedar-sheet .cedar-game { touch-action:none;cursor:crosshair; }
 .cedar-sheet strong { display:block;text-align:center; }
+.cedar-sheet .social-sheet-content .cedar-event {
+ justify-content:flex-start; gap:10px; padding-inline:10px; text-align:left;
+}
+.cedar-sheet .cedar-event-copy { display:block; }
+.cedar-sheet .cedar-event-copy + .cedar-event-copy { margin-top:2px; font-weight:500; font-size:max(12px,var(--ui-font-caption)); }
+.cedar-sheet .social-sheet-content .cedar-event:disabled { opacity:.82; }
 
 /* At 25% on Retina displays the house may be only 171 × 98 CSS pixels.
    Give the sheet its own legible minimum, centred on the house. */

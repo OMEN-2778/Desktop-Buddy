@@ -910,6 +910,23 @@ html.dark-ui .diary-pop ol { scrollbar-color: #5b566e transparent; }
   font-family:inherit; letter-spacing:normal; padding-inline:4px; white-space:normal;
   overflow-wrap:anywhere; line-height:1.25; min-width:0;
 }
+/* Leave the action icons visible when a long name or a hover label expands. */
+:root:lang(en):not(.m) .fest-bar .fb-name {
+ flex-shrink:1;min-width:0;padding-inline:10px;letter-spacing:normal;
+ display:block;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+:root:lang(en):not(.m) .fest-bar .fb-acts {flex-shrink:0;max-width:calc(100% - 58px)}
+:root:lang(en):not(.m) .fest-bar .fb-act {flex-shrink:1}
+:root:lang(en):not(.m) .fest-bar .fb-lab {text-overflow:ellipsis}
+/* Keep all controls on their own row on very narrow desktop windows. */
+.fest-bar.fb-narrow {flex-direction:column;gap:4px}
+#festBanner.fb-narrow .fb-name {
+ align-self:stretch;justify-content:center;text-align:center;padding:6px 9px;
+ white-space:normal;overflow-wrap:anywhere;line-height:1.3;height:auto;
+}
+#festBanner.fb-narrow .fb-acts {width:100%;max-width:100%;justify-content:center;gap:4px}
+#festBanner.fb-narrow .fb-act {flex-shrink:1;min-width:0}
+#festBanner.fb-narrow .fb-lab {text-overflow:ellipsis}
 :root:lang(en) .need-label {font-size:min(var(--ui-font-label),12px)}
 :root:lang(en) :is(.ring,.contact-actions,.quest-panel,.incoming-call) button {font-family:inherit;letter-spacing:normal}
 :root:lang(en):not(.m) #needsPanel {

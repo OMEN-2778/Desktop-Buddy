@@ -1,9 +1,10 @@
 // 雪松镇 · seasonal preview only. Coordinates/routes are transient. All rewards use
 // the game's existing travel inventory and ledger. The guide and board share goals.
-function cedarSign(key,vars){return buddyI18n.text('signsTravel.'+key,vars);}
+function cedarSign(key,vars,lang){return buddyI18n.text('signsTravel.'+key,vars,lang);}
 // Only translate the displayed name. Quests and NPC sprites use the original name.
 function cedarSpot(o){
  if(!o?.name)return '';
+ if(o.pic==='ornament')return cedarSign('spot.ornament');
  const id=o.id.startsWith('wildCoast')?'coast':o.id.startsWith('wild')?'wild':o.id;
  return cedarSign('spot.'+id);
 }
@@ -21,17 +22,26 @@ function makeCedar(drawHero){
  }
  const seasons=['春','夏','秋','冬'];
  // A year is 56 game days. The two market days share the setting but have separate gifts.
+ // Keep the third field as the original save key even when the sign changes.
  const days=[
-  [0,4,'融冰钓会','fish','fish',1,'白桦鱼漂','冰刚裂开，林姨就把折椅搬出去了。','钓上 1 条鱼'],[0,11,'驯鹿散步日','sled','sled',1,'鹿角胸针','鹿从山上来了。把围巾系紧些。','喂一次驯鹿'],
-  [1,3,'鼠尾草花节','meadow','meadow',1,'花冠','街角的花店今天歇业。老板娘自己也去摘花了。','去花圃采花'],[1,10,'午夜太阳节','field','field',1,'太阳石','太阳不肯下山，镇上人把晚饭带去了雪原。','去雪原看白夜'],
-  [2,5,'松果丰收会','work','craft',1,'木刻小狐','托米把长凳搬出来了。今天谁都能试试手艺。','在工坊做一件东西'],[2,12,'第一盏灯','camp','camp',1,'提灯','傍晚四点，乔在营地点了今年第一盏灯。','烤一串棉花糖'],
-  [3,5,'北坡公开赛','ski','ski',7,'金雪板','莱夫一早就上了山。他说今天可不能再摔了。','一趟滑过 7 道旗门'],[3,8,'平安夜市集','fair','gift',1,'平安夜铃铛','邮车就要开了，还有几个包裹没系上彩带。','一局包好 1 份礼物'],
-  [3,9,'圣诞节市集','fair','gift',2,'圣诞水晶球','钟楼敲过了。树下还有一堆礼物，来搭把手吧。','一局包好 2 份礼物'],[3,13,'冰上灯会','ice','ice',6,'冰晶星章','湖边亮灯了。波波说，冰上的星星也算一盏。','一趟捡 6 颗星']
+  [0,4,'融冰钓会','fish','fish',1,'白桦鱼漂'],
+  [0,11,'驯鹿散步日','sled','sled',1,'鹿角胸针'],
+  [1,3,'鼠尾草花节','meadow','meadow',1,'花冠'],
+  [1,10,'午夜太阳节','field','field',1,'太阳石'],
+  [2,5,'松果丰收会','work','craft',1,'木刻小狐'],
+  [2,12,'第一盏灯','camp','camp',1,'提灯'],
+  [3,5,'北坡公开赛','ski','ski',7,'金雪板'],
+  [3,8,'平安夜市集','fair','gift',1,'平安夜铃铛'],
+  [3,9,'圣诞节市集','fair','gift',2,'圣诞水晶球'],
+  [3,13,'冰上灯会','ice','ice',6,'冰晶星章']
  ];
- const festivalTitle=e=>({'融冰钓会': '开河第一竿', '驯鹿散步日': '鹿群下山的早晨', '鼠尾草花节': '鼠尾草开了', '午夜太阳节': '白夜野餐', '松果丰收会': '木匠铺开门日', '第一盏灯': '点灯的傍晚', '北坡公开赛': '北坡杯', '冰上灯会': '月牙湖灯夜'})[e[2]]||e[2];
+ const eventSign=(e,k,lang)=>cedarSign('event.'+e[0]+'.'+e[1]+'.'+k,{},lang);
+ // Stable Chinese labels for item sources and the festival registry. Resolve
+ // player-facing text separately so changing language keeps the active event.
+ const festivalNames=new Map(days.map(e=>[e,eventSign(e,'title','zh-CN')]));
  function date(){
   const {i,day}=seasonOf(sim.t),event=days.find(a=>a[0]===i&&a[1]===day),fest=i===3&&(day===8||day===9);
-  return {i,day,event,fest,title:event?festivalTitle(event):('雪松镇 · '+seasons[i]+day),mode:fest?'noel':i===1?'bloom':'snow'};
+  return {i,day,event,fest,title:event?festivalNames.get(event):('雪松镇 · '+seasons[i]+day),mode:fest?'noel':i===1?'bloom':'snow'};
  }
  const people=['松子','尤里','艾拉','托米','诺拉','英格','林姨','波波','莱夫','乔','西娅','凯',
    '菲恩','伊达','苏','山姆','茵茵','帕特','晴','罗伊','琪琪'].map((name,i)=>{
@@ -49,7 +59,7 @@ function makeCedar(drawHero){
   ['风景邮票',2,'海湾邮局'],['星空底片',3,'极光台 · 夜间'],['雪板徽章',3,'极速滑雪'],['冰花',3,'滑冰摘星'],
   ['松枝花环',5,'木匠工坊'],['小木鹿',6,'木匠工坊'],['雪松香膏',7,'木匠工坊'],['蓝晶吊坠',8,'木匠工坊'],
   ['手绘明信片',6,'木匠工坊'],['越橘果酱',5,'木匠工坊'],['姜饼人',4,'圣诞市集'],['彩带',2,'圣诞市集'],
-  ['驯鹿礼盒',9,'木匠工坊'],['北境相册',9,'木匠工坊'],...days.map(e=>[e[6],7,festivalTitle(e)])
+  ['驯鹿礼盒',9,'木匠工坊'],['北境相册',9,'木匠工坊'],...days.map(e=>[e[6],7,festivalNames.get(e)])
  ];
  // Inventory IDs persist across saves. Append new goods or events at the end of
  // their table and migrate this list explicitly if the catalogue changes.
@@ -92,7 +102,7 @@ function makeCedar(drawHero){
  const commissions={pine:'stocking',deer:'wreath',ella:'table',tom:'chair',noa:'hearts',ing:'clock',
   lin:'rug',bo:'flake',leif:'lights',jo:'hearth',sia:'bouquet',kai:'star'};
  const shopPrices={fir:8,bed:10,sofa:9,door:7,shelf:6,boxes:4,pine:4};
- const secrets={print:'西岬灯塔下的石头旁',globe:'月牙湖东岸的雪堆边',bells:'北坡缆车的山脚下'};
+ const secrets={print:'西岬灯塔旁',globe:'月牙湖东岸',bells:'北坡滑雪场南边'};
  const {paint,catalog}=workshop.interiors;
  const design=k=>catalog['yule_'+k];
  const titleOf=k=>design(k)?.name||paint.patterns['yule_'+k]+'墙纸';
@@ -153,7 +163,7 @@ function makeCedar(drawHero){
   b.count[key]=(b.count[key]||0)+n;
   if(e&&key===e[4]&&n>=e[5]&&b.events[e[2]]!==today()){
    b.events[e[2]]=today();gain(e[6]);sfx('gift');
-   log(festivalTitle(e)+'，收到了'+e[6]+'！');return e[6];
+   log(festivalNames.get(e)+'，收到了'+e[6]+'！');return e[6];
   }
  }
  function panel(title,desc){
@@ -172,11 +182,10 @@ function makeCedar(drawHero){
  function navigate(id){questBoard.close();closeSocialSheet();visit(id);}
  // Keep the current map, scroll position, button focus and handlers across language changes.
  const signLabels=new WeakMap();
- const eventSign=(e,k)=>cedarSign('event.'+e[0]+'.'+e[1]+'.'+k);
  function signPanel(title,desc){
-  const body=panel(title(),desc()),sheet=body.parentElement;
+  const body=panel(title()),sheet=body.parentElement;
   signLabels.set(sheet.querySelector('h3'),title);
-  signLabels.set(body.querySelector('p'),desc);
+  if(desc)signLabels.set(line(body,desc()),desc);
   signLabels.set(sheet.querySelector('.social-sheet-close'),()=>uiLabel('关闭'));
   return body;
  }
@@ -189,14 +198,15 @@ function makeCedar(drawHero){
   if(!active())return;
   canvas.title=cedarSpot(hover);
   view.title=canvas.title;
-  for(const el of socialSheet.querySelectorAll('h3,p,button')){
+  for(const el of socialSheet.querySelectorAll('h3,p,button,.cedar-event-copy')){
    const label=signLabels.get(el);
    if(label)el.lastChild.nodeValue=label();
   }
  });
  function guide(){
-  const d=date(),body=signPanel(()=>cedarSign('map.title',{season:uiLabel(seasons[d.i]),day:d.day}),
-   ()=>d.event?eventSign(d.event,'hint'):cedarSign('map.hint'));
+  const d=date(),e=d.event,claimed=e&&lifeFlags.cedar?.events?.[e[2]]===today();
+  const body=signPanel(()=>cedarSign('map.title',{season:uiLabel(seasons[d.i]),day:d.day}),
+   e?()=>eventSign(e,'title')+' · '+(claimed?cedarSign('calendar.claimed'):eventSign(e,'task')):null);
   const map=document.createElement('canvas');map.width=300;map.height=72;map.className='cedar-map';body.append(map);
   const g=map.getContext('2d');land.overview(g,d.mode);
   const mx=x=>Math.round((x-land.west)*300/land.wide),my=y=>Math.round(y*72/land.high);
@@ -306,13 +316,24 @@ function makeCedar(drawHero){
    if(k)button(sources,'找'+name,()=>navigate(k),false,name);
   }
  }
+ function eventReward(e){
+  return cedarSign('calendar.reward',{task:eventSign(e,'task'),prize:goodsName(key(e[6]),e[6])});
+ }
  function calendar(){
-  const d=date(),body=signPanel(()=>cedarSpot(sites.tower),()=>cedarSign('calendar.hint'));
+  const d=date(),body=signPanel(()=>cedarSign('fair.calendar'));
   for(const e of days){
    const now=e===d.event,won=book().events[e[2]]===today();
-   signButton(body,()=>(now?cedarSign('calendar.today'):'')+
-    cedarSign('calendar.day',{season:uiLabel(seasons[e[0]]),day:e[1],title:eventSign(e,'title')})+'\n'+
-    (won?cedarSign('calendar.claimed'):eventSign(e,'task')+' · '+goodsName(key(e[6]),e[6])),()=>navigate(e[3]),!now,e[6]);
+   const b=button(body,'',()=>navigate(e[3]),!now,e[6]);
+   b.classList.add('cedar-event');
+   const copy=document.createElement('span');b.append(copy);
+   for(const label of [
+    ()=>cedarSign(now?'calendar.today':'calendar.day',{season:uiLabel(seasons[e[0]]),day:e[1],title:eventSign(e,'title')}),
+    ()=>won?cedarSign('calendar.claimed'):eventReward(e)
+   ]){
+    const row=document.createElement('span');
+    row.className='cedar-event-copy';row.textContent=label();copy.append(row);
+    signLabels.set(row,label);
+   }
   }
  }
 
@@ -404,7 +425,7 @@ function makeCedar(drawHero){
    case 'fish':case 'ski':case 'ice':return activity(id);
    case 'fair':case 'tree':{
     const body=signPanel(()=>fest?cedarSign('fair.name'):event?eventSign(event,'title'):cedarSpot(sites.fair),
-     ()=>event?eventSign(event,'hint')+(fest?cedarSign('fair.bonus'):''):cedarSign('fair.hint'));
+     event?()=>eventSign(event,'hint')+(fest?cedarSign('fair.bonus'):''):null);
     const box=grid(body);
     if(fest)signButton(box,()=>cedarSign('fair.wrap'),()=>activity('gift'),false,'驯鹿礼盒');
     else if(event)signButton(box,()=>cedarSign('fair.join'),()=>navigate(event[3]),false,event[6]);
@@ -620,14 +641,17 @@ function makeCedar(drawHero){
   festToday=function(){
    if(!active())return oldToday();
    const d=date();
-   return d.event?{name:d.title,season:d.i,day:d.day,island:true,announce:()=>log(d.title+' · '+d.event[7])}:null;
+   return d.event?{name:d.title,season:d.i,day:d.day,island:true,
+    get chip(){return eventSign(d.event,'title');},
+    announce:()=>log(d.title+' · '+eventSign(d.event,'hint','zh-CN'))}:null;
   };
   for(const e of days){
-   const [season,,,place,task,,prize]=e,name=festivalTitle(e),market=place==='fair';
+   const [season,,,place,task]=e,name=festivalNames.get(e),market=place==='fair';
    const action=(label,fn)=>[label,'fn',()=>{if(active()&&date().event===e)fn();}];
    FB_MOTIFS[name]=market?['tree','star','snow']:season===1?['flower','star']:['snow','star'];
    FEST_BAR[name]=[...(market?['#99445c','#d56b59']:season===1?['#397969','#62aca4']:['#40588a','#769dc2']),
-    e[8]+'，领'+prize,action(market?'去市集':tasks[task],()=>navigate(place)),
+    ()=>eventReward(e),
+    action(market?'去市集':tasks[task],()=>navigate(place)),
     ...(market?[action('拆礼物',()=>{questBoard.close();visit('tree',()=>{if(active()&&date().event===e)treeGift();});})]:[]),action('节日日历',calendar)];
   }
   const oldRing=openRing,oldPick=ringPick,oldCommand=command,oldChoose=chooseOutside,oldStart=startAct,oldHome=homeFor,oldRed=redNeed;
