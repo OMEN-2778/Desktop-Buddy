@@ -4629,11 +4629,13 @@ function chatItem(kind, who, via = "pc", contactId = null, incoming = false) {
   const long=ordinary.filter(i=>g.talks[i].lines?.length>=7);
   const everyday=long.length&&(!short.length||Math.random()<.10)?long:short;
   const i = pick(personal.length&&Math.random()<.12?personal:everyday.length?everyday:candidates), baseTalk = g.talks[i]||{title:"问个好",lines:[">没有急事，就是想问问你最近怎么样。","挺好的，你也照顾好自己。"]}, t = contact&&kind!=="forum"&&!baseTalk.early?{...baseTalk,lines:personalityTalk(baseTalk.lines,contact,kind)}:baseTalk, vars = { 主角:nameOf(),朋友: contact?contactName(contact):pick(T.fill.朋友) };
-  seen.push(i);if(contact)contact.lastTopic=t.title;
+  // Keep the pool key for eligibility and history. Use the actual subject in the diary.
+  const title=t.subject||t.title;
+  seen.push(i);if(contact)contact.lastTopic=title;
   const name = contact?contactName(contact):fill(g.name, vars);
-  return { vars, contactId:contact?.id, talk: { ...t, kind, who, name,
+  return { vars, contactId:contact?.id, talk: { ...t, title, kind, who, name,
     start: kind === "text" ? `拿起手机给${name}发消息。` : kind === "call" ? `拿起手机给${name}打电话。` : via === "phone" ? `拿起手机和${name}视频。` : kind === "video" ? `打开电脑，和${name}视频聊天。` : `打开电脑，${g.verb}。`,
-    end: kind === "text" ? `和${name}发消息：${t.title}。` : kind === "call" ? `和${name}打电话：${t.title}。` : kind === "video" ? `和${name}视频：${t.title}。` : `${g.verb}：${t.title}。` } };
+    end: kind === "text" ? `和${name}发消息：${title}。` : kind === "call" ? `和${name}打电话：${title}。` : kind === "video" ? `和${name}视频：${title}。` : `${g.verb}：${title}。` } };
 }
 function playTalk(dt) {
   if (!sim.item || !sim.item.talk || !CHAT_ACT[sim.act]) { sim.talk = null; return; }   // she was sent off to do something else

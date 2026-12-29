@@ -81,8 +81,8 @@ function socialRejected(c,reason){
   const day=Math.floor(sim.t/1440);if(c.rejectDay!==day){c.rejectDay=day;c.rejectLoss=0;}
   const loss=Math.min(1,2-(c.rejectLoss||0));if(loss<=0)return;c.rejectLoss=(c.rejectLoss||0)+loss;
   c.affinity=Math.max(0,c.affinity-loss);contactsSig='';
-  log(`${contactName(c)}${reason}，彼此的联系淡了一点。`);
-  if(c.affinity<=0)removeSocialContact(c,'最近总没能联系上，彼此渐渐失去了联系。');
+  log(`${contactName(c)}${reason}，这次没聊上。`);
+  if(c.affinity<=0)removeSocialContact(c,'好久没联系了。');
 }
 function removeSocialContact(c,reason){
   if(c.kin){c.affinity=Math.max(1,c.affinity);return;}

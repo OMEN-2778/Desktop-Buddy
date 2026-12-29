@@ -29,7 +29,7 @@ function discoverPersonality(c,gain=0){
  const axes=[...PERSONALITY_AXES].sort((a,b)=>Math.abs(personalityOf(c)[b[0]])-Math.abs(personalityOf(c)[a[0]]));
  for(const axis of axes.slice(0,count))if(!c.personalitySeen.includes(axis[0])){
   c.personalitySeen.push(axis[0]);const label=personalityLabel(axis,personalityOf(c)[axis[0]]),examples=SOCIAL_DIALOGUE.discovery[label];
-  const text=`相处下来，发现${contactName(c)}${pick(examples)}。`;log(text);addSocialMemory(c,'更了解彼此 · '+label,text);contactsSig='';
+  const text=`${contactName(c)}${pick(examples)}。`;log(text);addSocialMemory(c,'更了解彼此 · '+label,text);contactsSig='';
  }
 }
 function personalityCallFactor(c){return 1-personalityOf(c).social*.004;}
@@ -39,12 +39,12 @@ function personalityChoices(score){const p=heroPersonality;for(const key of ['ph
 function personalityConversationPool(c,context='call'){
  const axis=[...PERSONALITY_AXES].sort((a,b)=>Math.abs(personalityOf(c)[b[0]])-Math.abs(personalityOf(c)[a[0]]))[0][0];
  const kind=personalityKind(c,axis),stage=personalityUnderstanding(c,axis);
- return SOCIAL_DIALOGUE.everydayPersonality[kind][stage].map((t,i)=>({...t,id:`persona_${context}_${kind}_${stage}_${i}`,personalityTopic:true}));
+ return SOCIAL_DIALOGUE.everydayPersonality[kind][stage].map((t,i)=>({...t,title:t.subject||t.title,id:`persona_${context}_${kind}_${stage}_${i}`,personalityTopic:true}));
 }
 function personalityLines(c,context='meet'){return pick(personalityConversationPool(c,context)).lines.slice(0,2);}
 // Routine exchanges start with their own subject, not a personality biography.
 function personalityTalk(lines){return [...lines];}
-function personalityVisitReason(c){const k=personalityKind(c,'care');if(k==='balanced')return ['想找你坐坐','在家吗？我想过去待会儿，方便不？','来呗','今天有点忙，下回吧'];return k==='thoughtful'?['想先约个方便的时间','想过去坐坐，你现在忙不忙？不方便咱就改天。',"来吧，我给你倒水",'今天有点忙，咱们另约时间']:['临时起意的散步终点','我出来溜达，突然想去你家坐会儿。你在家吧？',"来吧，刚好有空","今天不方便，改天来吧"];}
+function personalityVisitReason(c){const k=personalityKind(c,'care');if(k==='balanced')return ['想找你坐坐','在家吗？我想过去待会儿，方便不？','来呗','今天有点忙，下回吧'];return k==='thoughtful'?['有空吗','想过去坐坐，你现在忙不忙？不方便咱就改天。',"来吧，我给你倒水",'今天有点忙，咱们另约时间']:['正好路过','我出来溜达，突然想去你家坐会儿。你在家吧？',"来吧，刚好有空","今天不方便，改天来吧"];}
 function showPersonality(id=null,selection=null){
  const c=id?socialState.contacts.find(c=>c.id===id):null;if(id&&!c)return;
  if(!c&&!wardrobeOpen){showHint('请在更衣室里修改性格。');return;}

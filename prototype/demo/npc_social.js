@@ -101,7 +101,7 @@ function chooseNpcTalk(n){
   if(!n.kid&&(!c||c.affinity<20)&&SOCIAL_DIALOGUE.earlyMeet[scene]){
     const rows=SOCIAL_DIALOGUE.earlyMeet[scene],key=scene+'_early_'+n.personId,history=lifeFlags.npcChatSeen||={};
     const seen=Array.isArray(history[key])?history[key]:(history[key]=[]),row=nextGuestText(rows,seen);
-    return {title:row[0],lines:row.slice(1),early:true,id:'adult_early_'+scene+'_'+rows.indexOf(row),scene};
+    return {title:SOCIAL_DIALOGUE.earlyMeetSubjects?.[scene]?.[row[0]]||row[0],lines:row.slice(1),early:true,id:'adult_early_'+scene+'_'+rows.indexOf(row),scene};
   }
   if(c&&!n.kid&&Math.random()<.25){const t=pick(socialTalkPool('meet',c));return{title:t.title,lines:t.lines,id:null,scene};}
   const rows=NPC_TALK_TEXT[scene]?.[n.kid?'kid':'adult'];
@@ -153,7 +153,7 @@ function advanceNpcTalk(dt){
   q.wait-=dt;if(q.wait>0)return;
   if(q.i>=q.lines.length){
     if(q.id){const ids=(lifeFlags.npcChatSeen||={})[q.scene]||=[];if(!ids.includes(q.id))ids.push(q.id);}
-    const name=npcTalkName(q.n);log(`和${name}聊起「${q.title}」，散步时多了一段小故事。`,null,q.said);
+    const name=npcTalkName(q.n);log(`和${name}聊起了「${q.title}」。`,null,q.said);
     sim.needs.social=clamp(sim.needs.social+2);const contact=meetWorldNpc(q.n);
     if(contact){contact.lastTopic=q.title;addSocialMemory(contact,'路上聊起'+q.title,`在${sim.place==='park'?parkLayout().name:({front:'家门口',mall:'商场长廊',beach:'码头',bar:'酒吧'})[sim.place]}聊起「${q.title}」。`);}
     stopNpcTalk();life.chatNext=realClock+12+Math.random()*12;return;

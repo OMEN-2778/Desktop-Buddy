@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 初见与日常聊天（开发分支）
+- 改写 915 组。初识消息、语音和视频 179 组，九处碰面 270 组，四档日常 279 组，性格 163 组，初次做客 24 组。另修来访、留宿与性格描述。对照见 [20 段对白](story/FIRST_CHATS.md)。
+- 保留原始标题、说话人、条件和去重记录。日记使用具体话题。自定义普通联系人不再被六段短对白覆盖，亲属和农庄特例保留。
+- 开发版 Chromium 八项检查通过，新增 check_first_conversations。旧测试按已有可变句数、实际条数和已完成教程的状态校正。未实测原生客户端，未发布。
+
 ## 2026-12-28 · Codex · 正式版航天起飞修复
 - 从 0.5.0 单独发布航天窗口修复。orbit_bounds 仅拦截 BUDDY_TRIAL，正式版和两种测试包均可展开，预览版更新策略不变。
 - 已用 Rust 提取实际分支测试四种标识，未在 Windows/macOS 实机操作。开发分支的音乐与挂机内容继续留在测试阶段。

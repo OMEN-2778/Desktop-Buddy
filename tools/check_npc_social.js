@@ -5,7 +5,7 @@ const dir='/workspace/artifacts/npc-social';fs.mkdirSync(dir,{recursive:true});
  const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(process.argv[2]||'http://127.0.0.1:8786/');await page.waitForFunction(()=>booted);await page.waitForTimeout(1500);
  await page.evaluate(()=>{
-  closeGuide();closePicker();hidePeerSay(true);cardMoment=()=>false;rollCard=()=>false;rollEvents=()=>false;socialState.nextCall=socialState.nextVisit=1e9;weather.force=weather.kind='clear';
+  lifeFlags.peoplePending=false;closeGuide();closePicker();hidePeerSay(true);cardMoment=()=>false;rollCard=()=>false;rollEvents=()=>false;socialState.nextCall=socialState.nextVisit=1e9;weather.force=weather.kind='clear';
   window.npcTestAt=(scene,role=null)=>{
    stopNpcTalk('',false);closePicker();closeSocialSheet();hidePeerSay(true);speed=0;sim.place=scene.startsWith('park_')?'park':scene;sim.t=scene==='bar'?1200:720;
    sim.park=sim.place==='park'?{zone:scene.slice(5),seated:false,goal:null}:null;sim.bar=null;sim.mode='idle';sim.act=null;sim.windup=null;sim.chosen=null;sim.item=null;sim.talk=null;sim.queue=[];sim.down=null;sim.outBack=null;sim.idleUntil=Infinity;
@@ -21,9 +21,14 @@ const dir='/workspace/artifacts/npc-social';fs.mkdirSync(dir,{recursive:true});
   };
   window.npcTestPoint=()=>{const n=testNpc,[f,pose]=npcFrame(n),cv=npcCanvas(n,f,pose,n.back),shape=outlineShape(cv);const points=[...shape.inside].map(s=>s.split(',').map(Number)).sort((a,b)=>(Math.abs(a[0]-10)+Math.abs(a[1]-8))-(Math.abs(b[0]-10)+Math.abs(b[1]-8)));return {x:Math.round(npcX(n)-DW/2)+points[0][0],y:Math.round(npcFeet(n)-DH+1)+points[0][1]};};
   window.npcTestBeside=()=>{const n=testNpc;if(sim.place==='mall')mallS.x+=npcX(n)-MALL.at-16;else{sim.route=[[npcX(n)-16,OUT[sim.place].feet]];sim.s=sim.target=0;}};
-  for(const [key,groups]of Object.entries(NPC_TALK_TEXT)){
+  for(const key of Object.keys(SOCIAL_DIALOGUE.earlyMeet)){
+   const groups=NPC_TALK_TEXT[key];
    const entries=[...groups.adult,...groups.kid];if(entries.length!==60||new Set(entries.map(e=>JSON.stringify(e))).size!==60)throw Error('Scene text count/duplicates '+key);
-   for(const e of entries)for(const pair of ['mm','mf','fm','ff']){const line=v=>typeof v==='string'?v:v[pair];if(e.length!==5||e.slice(1).some(v=>!line(v))||!line(e[2]).startsWith('>')||!line(e[4]).startsWith('>'))throw Error('Dialogue turns '+key+'/'+pair);}
+   for(const e of entries)for(const pair of ['mm','mf','fm','ff']){
+    const lines=e.slice(1).map(v=>typeof v==='string'?v:v[pair]);
+    const turns=lines.map(v=>v?.startsWith('>')?'N':'P').join('');
+    if(!['PNPN','NPN','NPNP'].includes(turns)||lines.some(v=>!v?.replace(/^>/,'').trim()))throw Error('Dialogue turns '+key+'/'+pair);
+   }
   }
  });
  const scenes=['front','park_gazebo','park_lakeside','park_central','park_meadow','park_grove','mall','beach','bar'];
@@ -49,7 +54,7 @@ const dir='/workspace/artifacts/npc-social';fs.mkdirSync(dir,{recursive:true});
  }
  await page.evaluate(()=>{npcTestAt('front');const upper=makeNpc('walker',{x:250,feet:107,layer:'front',dir:-1,v:10});life.npcs.push(upper);if(npcAt(250,92)!==upper)throw Error('Overlapping NPC hit order disagrees with paint order');});
  // Exercise all four gender pairings through the actual speaking runner.
- await page.evaluate(()=>{const original=look;for(const scene of Object.keys(NPC_TALK_TEXT)){
+ await page.evaluate(()=>{const original=look;for(const scene of Object.keys(SOCIAL_DIALOGUE.earlyMeet)){
    const spoken=[];for(const [heroGender,npcGender]of [['m','m'],['m','f'],['f','m'],['f','f']]){
     npcTestAt(scene);setLook({...look,gender:heroGender});testNpc.look=doll.normalize({...testNpc.look,gender:npcGender});
     const row=NPC_TALK_TEXT[scene].adult[scene==='bar'?30:24];npcTestBeside();startNpcTalk(testNpc);

@@ -82,6 +82,9 @@ const peopleStories=(()=>{
     if(c.family)return voice(c,'local').map(t=>t.replace(/^>/,''));
     const g=group(c);
     const key=local&&talk[g+'Local']?g+'Local':sim.place==='spring_test'&&!local&&Math.random()<.35?'farm':g;
+    // Custom acquaintances and friends already drew a channel-specific conversation.
+    // Only override it for a story scene. Keep the short local/holiday exchanges.
+    if(!local && (key==='new'||key==='friend'))return null;
     const pool=talk[key],seen=((lifeFlags.talkSeen||={})['kin_'+c.id+'_'+key]||=[]);
     const i=pick(pool.map((_,i)=>i).filter(i=>!seen.includes(i)));
     seen.push(i);if(seen.length>=pool.length)seen.splice(0,Math.ceil(pool.length/2));
@@ -248,7 +251,9 @@ const peopleStories=(()=>{
   chatItem=function(kind,who,via,id,incoming){
     const item=originalChat.apply(this,arguments),c=socialState.contacts.find(p=>p.id===item.contactId);
     if(!c||!['call','text','video'].includes(kind)||(!c.kin&&!(orchard()&&c.family)))return item;
-    const lines=c.family?voice(c,kind):exchange(c),title=lines[0].replace(/^>/,'').slice(0,12);
+    const lines=c.family?voice(c,kind):exchange(c);
+    if(!lines)return item;
+    const title=lines[0].replace(/^>/,'').slice(0,12);
     item.talk.end=item.talk.end.replace(item.talk.title,title);
     Object.assign(item.talk,{title,lines:c.family?lines:lines.map((s,i)=>i%2?s:'>'+s),id:c.family?reason(c,0):null,mood:null});
     c.lastTopic=title;return item;
