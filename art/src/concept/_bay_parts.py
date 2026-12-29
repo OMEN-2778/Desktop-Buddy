@@ -9,7 +9,7 @@ import numpy as np
 
 from pixelkit import P
 
-G = P.green          # broadleaf: 0 outline, 1 shade, 2 body, 3 lit, 4 highlight
+G = (P.cedar_summer[1], P.green[2], P.cedar_summer[2], P.green[3], P.leaf[4])
 B = P.oak            # bamboo
 T = P.mustard        # thatch
 
@@ -130,6 +130,15 @@ def mountains(s, x0, x1, foot, peaks, seed, far=False):
                     col = SH
             _set(s, x, y, col)
         _set(s, x, top, RIM if lit_face else LIT)
+    # Group individual flutes into broader ledges. Broken blue faces
+    # alternate with a few pale side spurs low down in the sea haze.
+    if far:
+        for i,x in enumerate(range(x0,x1)):
+            h=round(H[i+1])
+            if h<9:continue
+            lo=int(foot-h*.55+2*math.sin(x*.083))
+            s.vline(x,lo,foot-1,P.sky_soft[1] if x%32<20 else P.sky_soft[0])
+            s.set(x,lo,P.sky_soft[2])
     # mist at the foot: an irregular pale band
     for x in range(x0, x1):
         if H[x - x0 + 1] < 4:
@@ -270,11 +279,13 @@ def cabana3d(s, x0, x1, base, doors):
             s.set(x, deck - 25, C[1])
         s.vline(cx - 8, deck - 25, deck - 2, C[1])
         s.hline(cx - 10, cx + 9, deck - 27, P.walnut[2])
-        sy = deck - 31
-        s.ellipse(cx, sy, 5, 4, P.walnut[2]).ellipse(cx, sy, 4, 3, P.oat[3])
-        direction=1 if key=='bikini' else -1  # left enters, right exits
-        s.vline(cx,sy-2,sy+2,P.walnut[0])
-        s.line(cx,sy+direction*2,cx-2,sy,P.walnut[0]).line(cx,sy+direction*2,cx+2,sy,P.walnut[0])
+        for j in range(-8,8):
+            u=cx+j
+            s.vline(u,deck-6,deck-4,C[1] if j%4>1 else C[2])
+            s.set(u,deck-5,P.sand[4])
+            if j%4==0:s.set(u,deck-2,C[0])
+        s.vline(cx,deck-22,deck-2,C[1])
+        s.rect(cx-11,deck-1,22,2,P.walnut[1]).hline(cx-11,cx+10,deck-1,B[4])
     # Timber feet and a sand contact shadow join the deck to the beach.
     s.rect(x0-4,deck+3,x1-x0+9,3,P.walnut[1])
     s.hline(x0-6,x1+8,base+3,P.sand[1])
@@ -302,6 +313,47 @@ def cabana3d(s, x0, x1, base, doors):
         yb = wall_top + 2 - max(0, x - ex1) * dy // dx
         for k in range(rnd.randint(1, 3)):
             _set(s, x, yb + k, T[1] if k else T[2])
+    # Bound courses of palm thatch follow the eaves, tapering up the hip.
+    for k in (4,10,16,22):
+        a,b=ex0+26-k,ex1-26+k
+        for x in range(a,b+1):
+            y=top+k+int((x//5)%3==1)
+            s.set(x,y,T[1]).set(x,y-1,T[3])
+            if (x-a)%5<3:
+                s.vline(x,y-3,y-1,T[3]).set(x,y,T[2])
+        s.line(b,top+k,b+dx,top+k-dy,T[0])
+    # Keep both direction signs clear of the roof. Red and blue ceramic
+    # surrounds tie them to the two curtains even from across the beach.
+    for key,cx in doors.items():
+        C=P.coral if key=='bikini' else P.hydrangea
+        sy=deck-24
+        s.rect(cx-6,sy-4,13,9,P.walnut[0])
+        s.rect(cx-5,sy-3,11,7,C[1]).rect(cx-4,sy-3,9,6,C[2])
+        s.hline(cx-5,cx+5,sy-4,B[4])
+        direction=1 if key=='bikini' else -1
+        s.vline(cx,sy-2,sy+2,P.linen[3])
+        s.line(cx,sy+direction*2,cx-2,sy,P.linen[3]).line(cx,sy+direction*2,cx+2,sy,P.linen[3])
+    # Rope knots, potted ti leaves and a woven mat by the middle post.
+    for u in (x0+3,x1-4):
+        for k in (0,3,8,11):
+            s.hline(u-2,u+2,deck-20+k,P.sand[3]).hline(u-2,u+2,deck-19+k,P.walnut[1])
+    cx=(x0+x1)//2
+    s.rect(cx-5,deck-7,11,7,P.walnut[1]).rect(cx-4,deck-6,9,5,P.clay[2])
+    s.hline(cx-5,cx+5,deck-7,P.sand[3]).hline(cx-4,cx+4,deck-4,P.terracotta[3])
+    for j,dx0 in enumerate((7,-6,4,-3,1)):
+        tip=deck-13-j*2
+        s.line(cx,deck-8,cx+dx0,tip,P.teal[0])
+        s.line(cx-1,deck-8,cx+dx0-1,tip,P.cedar_summer[3])
+        s.line(cx+1,deck-8,cx+dx0+1,tip,P.cedar_summer[1])
+        if j in (1,2,4):
+            s.ellipse(cx+dx0,tip-1,2,2,P.coral[2]).set(cx+dx0,tip-2,P.mustard[4])
+    # Hanging garland, with a gap at each curtain.
+    for a,b in ((x0,x0+14),(x0+37,x1-36),(x1-14,x1)):
+        for i in range(a,b):
+            y=wall_top+6+round(4*math.sin(math.pi*(i-a)/(b-a)))
+            s.set(i,y,P.walnut[1])
+            if (i-a)%3==1:
+                s.rect(i-1,y+1,2,2,(P.coral,P.mustard,P.mint)[i%5%3][3]).set(i-1,y+1,P.sand[4])
     # cast shadow on the sand to the right
     for i in range(10):
         s.hline(x1 + dx + 1, x1 + dx + 1 + 10 - i, base - 1 - i // 4, P.sand[2])
@@ -331,7 +383,11 @@ def beach_chair(s, cx, base, C):
         s.vline(ax, seat - 3, base - 1, Wd[1])
     for k in range(4):                                               # crossed front legs
         s.set(cx - 5 + k * 3, seat + 2 + k // 2, Wd[2]).set(cx + 5 - k * 3, seat + 2 + k // 2, Wd[1])
-    s.hline(cx - 9, cx + 9, base - 1, Wd[0])
+    s.hline(cx-9,cx+9,base-1,Wd[0])
+    s.hline(cx-8,cx+8,top,Wd[1]).hline(cx-6,cx+6,top+1,C[1])
+    s.hline(cx-4,cx+4,top+3,P.porcelain[3]).hline(cx-3,cx+3,top+4,P.porcelain[2])
+    for u in (cx-8,cx+7):
+        s.set(u,seat-3,P.oak[4]).set(u,seat,P.mustard[3])
 
 
 # ------------------------------------------------------------- sea stack

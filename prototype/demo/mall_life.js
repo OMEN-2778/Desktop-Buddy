@@ -27,7 +27,7 @@ function mallChoose(kind,it){
 }
 function mallPlanVisit(kind,item=null,auto=false){
   if(sim.place!=='mall'||sim.mode==='down'||wiping||cardHolds())return;
-  if(mallS.toilet){showHint('先用完卫生间，再继续吧。');return;}
+  if(mallS.toilet){showHint(uiLabel('先用完卫生间，再继续吧。'));return;}
   let chosen=kind==='cinema'?MALL_FILMS[item?.id]:mallDishList().find(({d})=>d.name===item?.dish?.name)?.d;
   if(!chosen)chosen=kind==='cinema'?pick(MALL_LIFE.films):pick(mallDishList().filter(({d})=>sim.needs.hunger<35?d.fill>=45:true))?.d;
   if(!chosen)return;
@@ -49,7 +49,8 @@ function mallPlanVisit(kind,item=null,auto=false){
     film:kind==='cinema'?chosen.id:null,elapsed:0,served:0,sleeping:false,napped:false,nextEvent:8,nextCard:4,beat:-1,resumeDir:dir};
   mallS.goal={x:mallS.x+(itemX(it)-MALL.at),it};sim.mode='act';sim.act='mall';sim.actEnd=Infinity;
   log(kind==='restaurant'?`${auto?'肚子饿了，先在商场找餐厅':'选好菜品'}，去${MALL_RESTAURANTS[it.id].name}吃${chosen.name}。`:`选了《${chosen.name}》，朝电影院走去。`);
-  speak(kind==='restaurant'?pick(["先找家餐厅吃点吧。",'点一份'+chosen.name+'，慢慢吃。',"饿了，去餐厅吃点东西。"]):'今天就看《'+chosen.name+'》，把手机调成静音。',true);
+  const name=uiLabel(chosen.name);
+  speak(kind==='restaurant'?pick([uiLabel('先找家餐厅吃点吧。'),dailyText('order',{name}),uiLabel('饿了，去餐厅吃点东西。')]):dailyText('movie',{name}),true);
 }
 function mallRoomSetup(){
   clearNpcPills();life.npcs=[];
@@ -80,16 +81,16 @@ function mallVisitTalk(){
   const pool=MALL_LIFE[st.kind==='restaurant'?'restaurantTalks':'cinemaTalks'];
   const key='mallTalk_'+st.kind,seen=(lifeFlags[key]||=[]);let fresh=pool.map((_,i)=>i).filter(i=>!seen.includes(i));
   if(!fresh.length){seen.splice(0,seen.length);fresh=pool.map((_,i)=>i);}
-  const i=pick(fresh);seen.push(i);const lines=pool[i].map(s=>fill(s,mallVisitVars()));
-  const n=life.npcs[0];if(n)npcSay(n,(st.kind==='restaurant'?'服务员：':'邻座：')+lines[0]);
+  const i=pick(fresh);seen.push(i);const lines=dailyPair(st.kind,i,pool[i],mallVisitVars().食物);
+  const n=life.npcs[0];if(n)npcSay(n,(buddyI18n.locale==='en'?'':st.kind==='restaurant'?'服务员：':'邻座：')+lines[0]);
   speak(lines[1],true);sim.needs.social=clamp(sim.needs.social+2);
-  log(`在${st.kind==='restaurant'?'餐桌边':'放映厅里'}小声聊了两句：${lines[0]}`);
+  log(`在${st.kind==='restaurant'?'餐桌边':'放映厅里'}小声聊了两句：${fill(pool[i][0],mallVisitVars())}`);
 }
 function mallVisitEvent(){
   const st=mallS.visit;if(!st||st.sleeping||friendOutingActive())return;
   const pool=MALL_LIFE.events[st.kind],seen=(st.events||=[]);let fresh=pool.map((_,i)=>i).filter(i=>!seen.includes(i));
   if(!fresh.length){seen.length=0;fresh=pool.map((_,i)=>i);}
-  const i=pick(fresh),e=pool[i];seen.push(i);log(fill(e[0],mallVisitVars()));speak(e[1],true);
+  const i=pick(fresh),e=pool[i];seen.push(i);log(fill(e[0],mallVisitVars()));speak(uiLabel(e[1]),true);
   addMood(`mall_${st.kind}_event_${i}`,{words:false});
   for(const [k,v]of Object.entries(e[4]))sim.needs[k]=clamp(sim.needs[k]+v);
 }
@@ -97,13 +98,13 @@ function mallLeaveVisit(completed=false,transition=true){
   const st=mallS.visit;if(!st)return;
   if(st.kind==='cinema'){
     if(completed)sim.needs.fun=100;
-    if(completed){addMood('mall_film_'+st.film,{words:false});speak(mallFilm().reaction,true);}
+    if(completed){addMood('mall_film_'+st.film,{words:false});speak(uiLabel(mallFilm().reaction),true);}
     log(`从《${mallFilm().name}》的放映厅出来，${st.napped?'还在座位上补了一觉，':completed?'心里装着银幕上的故事，':'电影没看完，'}${completed?'娱乐值满满':'有点意犹未尽'}。`);
   }else if(completed){
     const d=mallDish();addMood('mall_dinner',{words:false});
     if(d?.moods?.length){const mood=weighted(d.moods);if(ML[mood])addMood(mood,{words:false});}
     for(const[k,v]of Object.entries(d?.plus||{}))if(k in sim.needs)sim.needs[k]=clamp(sim.needs[k]+v);
-    log(`坐着吃完了${st.dish}，向服务员道谢，带着饱足回到商场走廊。`);speak('吃得好舒服，接下来可以慢慢逛了。',true);
+    log(`坐着吃完了${st.dish}，向服务员道谢，带着饱足回到商场走廊。`);speak(uiLabel('吃得好舒服，接下来可以慢慢逛了。'),true);
   }else log('暂时离开餐桌，先照顾更着急的需要。');
   const exit=()=>{mallClearInteraction();mallS.visit=null;mallS.dir=st.resumeDir===1?1:-1;
     sim.route=[[MALL.at,MALL.feet]];sim.s=0;sim.target=0;sim.mode='act';sim.act='mall';sim.actEnd=Infinity;sim.player=false;npcSetup('mall');};
@@ -120,11 +121,11 @@ function mallTickVisit(dtGame,dtReal){
   }else{
     if(sim.needs.energy<20&&!st.sleeping){
       st.sleeping=true;st.napped=true;log(`《${mallFilm().name}》的配乐像摇篮曲，逛街的疲惫涌上来，在影院软椅上睡着了。`);
-      speak(pick(['眼皮撑不住了……就在这儿眯一会儿。','椅子好舒服，借着配乐睡一下。','电影还在放，我先充一小会儿电。']),true);
+      speak(uiLabel(pick(['眼皮撑不住了……就在这儿眯一会儿。','椅子好舒服，借着配乐睡一下。','电影还在放，我先充一小会儿电。'])),true);
     }
     if(st.sleeping){
       sim.needs.energy=clamp(sim.needs.energy+1.8*dtGame);
-      if(sim.needs.energy>=85){st.sleeping=false;addMood('mall_nap',{words:false});log('在放映厅里睡得很踏实，睁开眼时体力恢复了，继续坐着看电影。');speak('刚才补了一觉，好像重新充满电了。',true);}
+      if(sim.needs.energy>=85){st.sleeping=false;addMood('mall_nap',{words:false});log('在放映厅里睡得很踏实，睁开眼时体力恢复了，继续坐着看电影。');speak(uiLabel('刚才补了一觉，好像重新充满电了。'),true);}
     }
     const beat=Math.min(2,Math.floor(st.elapsed/mallFilm().duration*3));
     if(beat!==st.beat){st.beat=beat;if(!st.sleeping)log(`《${mallFilm().name}》：${mallFilm().beats[beat]}`);}

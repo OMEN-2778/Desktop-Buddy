@@ -9,7 +9,7 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function load(o){if(typeof o==='string'&&o.startsWith('data:image/')){if(!images.has(o)){const im=new Image();images.set(o,im);im.src=o;}return;}if(o&&typeof o==='object')Object.values(o).forEach(load);}
 function image(src){return images.get(src);}function paint(src,x=0,y=0){if(src)ctx.drawImage(image(src),Math.round(x),Math.round(y));}
 function current(){return DATA.scenes[state.scene];}
-function go(index,entry=80){state.scene=Math.max(0,Math.min(DATA.scenes.length-1,index));state.inside=false;state.door=null;state.x=entry;state.y=103;state.target=null;state.route=[];state.after=null;state.camera=Math.max(0,Math.min(current().width-342,state.x-171));updateUI();}
+function go(index,entry=80){depthView=null;state.scene=Math.max(0,Math.min(DATA.scenes.length-1,index));state.inside=false;state.door=null;state.x=entry;state.y=103;state.target=null;state.route=[];state.after=null;state.camera=Math.max(0,Math.min(current().width-342,state.x-171));updateUI();}
 function updateUI(){[...maps.children].forEach((b,i)=>b.setAttribute('aria-current',String(i===state.scene&&!state.inside)));status.textContent=state.inside?'农舍内部':current().id==='ranch'?(state.x<342?'果园':'牧场'):current().name;document.getElementById('prev').disabled=state.inside||state.scene===0;document.getElementById('next').disabled=state.inside||state.scene===DATA.scenes.length-1;document.getElementById('enter').hidden=state.inside||current().id!=='home';document.getElementById('exit').hidden=!state.inside;}
 function target(x,y=103,after=null){state.route=[];state.after=after;if(state.inside&&Math.abs(y-state.y)>10)state.route=[{x:61,y:state.y},{x:61,y},{x,y}];else state.route=[{x,y}];state.target=state.route.shift();}
 function enter(){target(182,103,()=>beginDoor(true));}
@@ -32,13 +32,47 @@ function move(dt){state.walk=false;if(state.paused||!state.loaded||state.door)re
  }else state.x=Math.max(37,Math.min(303,state.x));
  if(state.target&&((!state.inside&&((state.scene===0&&state.x<=10&&state.target.x<10)||(state.scene===DATA.scenes.length-1&&state.x>=current().width-10&&state.target.x>current().width-10)))||(state.inside&&((state.x<=37&&state.target.x<37)||(state.x>=303&&state.target.x>303))))){state.target=null;state.walk=false;}updateUI();}
 function actor(){const frame=state.walk?Math.floor(state.time*7)%4:0;ctx.save();ctx.translate(Math.round(state.x),Math.round(state.y));ctx.scale(state.facing,1);ctx.drawImage(image(DATA.hero),frame*20,0,20,28,-10,-28,20,28);ctx.restore();}
+// Depth is visual only. Farm fixtures, doorway hits, actors and the near
+// bank all stay in the unmodified world coordinate system.
+let depthView=null;
+function landscape(scene,t){
+ const {depth,width}=scene;
+ const frame=scene.wind?Math.floor(t/.04)%72:0;
+ const bottom=image(scene.wind||scene.bg);
+ if(!depth || reduced || (typeof reduceMotionUI!=='undefined'&&reduceMotionUI)){
+  depthView=null;
+  if(!scene.wind){paint(scene.bg);return;}
+  ctx.drawImage(bottom,frame*342,58,342,60,0,58,342,60);
+  ctx.drawImage(image(scene.bg),0,0,342,58,0,0,342,58);
+  return;
+ }
+ if(depthView?.scene!==scene){
+  depthView={scene,origin:state.x,camera:state.camera,time:t,far:0,mid:0};
+ }
+ const d=depthView;
+ const pan=state.camera-d.camera;
+ // On a single screen, walk past the landscape. In the two-screen
+ // pasture, compensate for part of the camera pan to keep hills farther away.
+ const stride=state.x-d.origin-pan;
+ const ease=1-Math.exp(-Math.min(.1,Math.max(0,t-d.time))*7);
+ d.time=t;
+ d.far+=(Math.max(-15,Math.min(15,pan*.044-stride*.014))-d.far)*ease;
+ d.mid+=(Math.max(-12,Math.min(12,pan*.022-stride*.034))-d.mid)*ease;
+ const edge=image(depth.fixed),h=edge.height;
+ for(const [src,dx] of [[depth.hills,d.far],[depth.grove,d.mid]]){
+  const layer=image(src);
+  ctx.drawImage(layer,(layer.width-width)/2-Math.round(dx),0,width,h,0,0,width,h);
+ }
+ ctx.drawImage(edge,0,0);
+ ctx.drawImage(bottom,frame*342,h,width,118-h,0,h,width,118-h);
+}
 function draw(){ctx.clearRect(0,0,342,120);ctx.fillStyle='#eee8dd';ctx.fillRect(0,0,342,120);if(!state.loaded)return;
- if(state.inside){paint(DATA.inside,27,0);actor();exitArrow();fx.transition(ctx,state.door,342,120);return;}
+ if(state.inside){const lodging=globalThis.workshop?.interiors?.season('spring',image(DATA.inside))||image(DATA.inside);ctx.drawImage(lodging,27,0);actor();exitArrow();fx.transition(ctx,state.door,342,120);return;}
  const s=current(),t=reduced?0:state.time,w=s.width;ctx.save();ctx.translate(-state.camera,0);
  paint(s.sky);
  // Sky -> drifting clouds -> mountains/fields -> trees/buildings -> people.
  for(const offset of [0,-w,w])paint(s.clouds,(t*1.5)%w+offset,0);
- if(s.wind){const f=reduced?0:Math.floor(t/.04)%72;ctx.drawImage(image(s.wind),f*342,0,342,118,0,0,342,118);ctx.drawImage(image(s.cleanTop),0,0,342,58,0,0,342,58);}else paint(s.bg);
+ landscape(s,t);
  if(s.id==='tulip'){const f=Math.floor(t/.04)%144;ctx.drawImage(image(DATA.sails),f*50,0,50,50,211,2,50,50);}
  if(s.id==='home'&&!state.noHerd)for(const [x,y,f,r]of DATA.coop)paint(DATA.chickens[(r?2:0)+(Math.floor(t*3+f)%2)],x+Math.sin(t*.6+x)*2,y-11);
  if(s.id==='ranch'&&!state.noHerd)for(const [kind,x,y,f]of DATA.herd){const im=DATA.animals[kind][Math.floor(t*1.4+f)%4];paint(im,342+x+Math.sin(t*.5+x)*2,y-image(im).height);}

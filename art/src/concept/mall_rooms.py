@@ -40,15 +40,22 @@ def chair(s,x,y,ramp):
     s.vline(x+4,y-20,y-10,ramp[0]).hline(x-4,x+3,y-9,ramp[0])
     poly(s,[(x-6,y-7),(x+5,y-7),(x+8,y-3),(x-8,y-3)],ramp[3])
     s.hline(x-7,x+7,y-2,ramp[0])
+    for dx in (-3,2):
+        s.set(x+dx,y-17,ramp[1]).set(x+dx+1,y-17,ramp[3])
     for dx in [-6,6]:s.vline(x+dx,y-1,y+3,P.walnut[1]).set(x+dx,y+3,P.walnut[0])
 
 
 def table(s,x,y,shadow=True,shadow_color=None):
-    if shadow:poly(s,[(x-22,y+16),(x+21,y+14),(x+31,y+21),(x-15,y+24)],shadow_color or P.oak[1])
+    if shadow:
+        poly(s,[(x-22,y+16),(x+21,y+14),(x+31,min(y+21,111)),(x-15,min(y+24,111))],shadow_color or P.oak[1])
     poly(s,[(x-23,y),(x+20,y),(x+27,y+9),(x-27,y+9)],P.walnut[1])
-    s.rect(x-22,y+8,3,13,P.walnut[1]).rect(x+20,y+8,3,13,P.walnut[0])
+    leg_length=min(13,112-(y+8))
+    s.rect(x-22,y+8,3,leg_length,P.walnut[1]).rect(x+20,y+8,3,leg_length,P.walnut[0])
+    s.vline(x-22,y+10,y+7+leg_length,P.walnut[3]).vline(x+20,y+9,y+7+leg_length,P.walnut[2])
     poly(s,[(x-22,y-3),(x+18,y-3),(x+27,y+5),(x-27,y+5)],P.ash[3])
     s.hline(x-26,x+26,y+6,P.ash[1]).hline(x-20,x+17,y-3,P.ash[4])
+    s.hline(x-24,x+24,y+5,P.ash[4])
+    s.hline(x-24,x+23,y+8,P.walnut[2])
     s.rect(x-16,y-1,11,5,P.oat[4]).hline(x-14,x-7,y+1,P.oat[2])
     s.ellipse(x+12,y+1,5,2,P.porcelain[0]).ellipse(x+12,y,4,2,P.porcelain[3])
     s.rect(x-12,y-8,3,7,P.glass[1]).rect(x-11,y-7,1,5,P.glass[3])
@@ -75,6 +82,58 @@ def restaurant_front(kind='diner',x=0,w=96,s=None):
     s.rect(x+80,85,2,3,P.steel[4]).hline(x+60,x+87,104,P.steel[4])
     s.rect(x+48,78,8,19,P.walnut[0]).rect(x+49,79,6,15,P.oat[4])
     for yy in [82,86,90]:s.hline(x+50,x+53,yy,r[1])
+    # Shared detailing is drawn on both fixed and randomly relocated stores.
+    # Keep the same 37..104 footprint and center of the live door.
+    s.hline(x+9,x+w-7,51,P.ash[1]).hline(x+9,x+w-7,52,P.ash[2])
+    for dx in (10,69):
+        s.hline(x+dx+2,x+dx+15,45,r[2]).hline(x+dx+5,x+dx+12,47,r[1])
+        s.set(x+dx,45,P.light[0]).set(x+dx+17,45,P.light[0])
+    # Glazed door with inset panel, little hanging placard and brass handle.
+    s.hline(x+65,x+81,77,r[3]).vline(x+82,59,76,r[0])
+    s.line(x+67,68,x+72,63,P.glass[3]).line(x+67,70,x+71,66,P.glass[3])
+    s.frame(x+65,80,17,20,r[0]).hline(x+66,x+80,98,r[2])
+    s.vline(x+66,82,97,r[2]).vline(x+80,82,96,r[0])
+    s.rect(x+80,85,2,4,P.oak[0]).vline(x+80,85,87,P.mustard[3]).set(x+80,85,P.mustard[4])
+    s.line(x+73,66,x+69,70,r[0]).line(x+73,66,x+77,70,r[0])
+    s.rect(x+69,70,9,5,r[0]).rect(x+70,70,7,4,P.ash[4])
+    s.hline(x+71,x+75,72,r[1])
+    # Visible table setting and a flower through the front window.
+    for dx in (19,35):
+        s.vline(x+dx,70,79,r[0]).hline(x+dx,x+dx+6,70,r[3])
+        s.hline(x+dx,x+dx+6,78,r[1]).hline(x+dx,x+dx+6,79,r[0])
+    s.rect(x+31,76,3,4,P.teal[2]).vline(x+32,73,75,P.leaf[1])
+    s.hline(x+31,x+33,73,P.coral[3]).set(x+32,72,P.blossom[3])
+    for dx in (20,36):
+        s.rect(x+dx,77,3,3,P.oat[4]).set(x+dx+3,78,P.oat[2])
+    s.hline(x+15,x+46,95,P.oak[2]).hline(x+10,x+49,97,P.walnut[2])
+    s.vline(x+11,55,95,P.walnut[2])
+    if kind=='diner':
+        # Red tassels hanging beside warm cloth lanterns.
+        for dx in (16,43):
+            s.vline(x+dx,53,68,P.walnut[1])
+            s.ellipse(x+dx,60,4,5,P.coral[1]).ellipse(x+dx-1,60,3,4,P.coral[3])
+            s.hline(x+dx-3,x+dx+3,60,P.coral[2]).vline(x+dx-2,58,62,P.sand[3])
+            s.hline(x+dx-1,x+dx+1,55,P.walnut[0]).hline(x+dx-1,x+dx+1,65,P.walnut[0])
+            s.hline(x+dx-1,x+dx+1,68,P.coral[2])
+        for u in (23,26,32,35):
+            s.vline(x+u,57,66,P.ash[1])
+    elif kind=='bistro':
+        # Pale striped scalloped awning and a trailing window box.
+        for j in range(10):
+            u=x+10+j*4
+            c=P.oat if j%2 else P.teal
+            s.rect(u,54,4,6,c[2]).hline(u,u+3,55,c[3]).hline(u+1,u+2,60,c[1])
+        s.rect(x+13,94,34,5,P.oak[1]).hline(x+13,x+46,94,P.ash[3])
+        for u in range(x+15,x+46,5):
+            s.ellipse(u,92,3,2,P.sage[1]).hline(u-2,u,91,P.sage[3])
+            s.set(u,91,P.blossom[4]).set(u,92,P.blossom[2])
+    else:
+        for j in range(4):
+            u=x+12+j*9
+            s.rect(u,54,8,11,r[1]).vline(u,54,64,r[3])
+            s.hline(u+2,u+5,59,r[3]).hline(u+3,u+4,60,P.light[0])
+            s.hline(u,u+7,64,r[0])
+        s.hline(x+9,x+49,54,P.walnut[1])
     return s
 
 
@@ -83,6 +142,77 @@ def dining_furniture(kind):
     for x,y in [(83,85),(160,99),(182,99),(262,101)]:chair(s,x,y,r)
     for x,y in [(83,76),(171,94),(262,90)]:table(s,x,y,shadow_color=P.pave[1] if kind=='bistro' else P.oak[1])
     return s
+
+
+def kitchen_finish(s,kind):
+    """Back counter at y=58. Copper trim, crockery, and a distinct short
+    service line for each restaurant; the tables keep their own front layer.
+    """
+    r=RESTAURANTS[kind]
+    # Recessed ceiling, wood wainscot panels, lit pendant contours.
+    s.hline(25,302,16,P.ash[1]).hline(25,302,17,P.ash[2])
+    for u in range(31,302,35):
+        s.hline(u,u+10,13,P.ash[3]).hline(u+2,u+8,14,P.light[1])
+    for u in range(216,293,13):
+        s.frame(u,64,11,8,r[0]).hline(u+1,u+9,65,r[2]).set(u+5,66,P.ash[3])
+    s.hline(214,293,61,P.ash[1]).hline(215,293,62,r[0])
+    for u in (113,197,270):
+        s.hline(u-2,u+2,18,P.walnut[1]).vline(u,12,17,P.walnut[1])
+        s.hline(u-4,u+4,25,r[2]).hline(u-4,u+4,26,P.light[0])
+        s.line(u-4,20,u-6,24,r[3]).hline(u-2,u+2,27,P.light[1])
+    # A real picture within the bevel. Foreground ridges, chimney,
+    # horizon and reflection all fit within the original 44x20 px frame.
+    s.hline(118,163,24,P.ash[3]).vline(118,24,45,P.ash[2])
+    s.hline(120,162,40,r[1]).rect(120,41,43,4,r[2])
+    s.hline(146,152,41,P.ash[4]).hline(149,153,43,P.ash[3])
+    s.line(125,38,133,29,r[3]).line(133,29,141,38,r[1])
+    s.line(144,38,153,31,r[3]).line(153,31,159,39,r[1])
+    s.hline(129,136,33,P.oat[4]).hline(132,134,31,P.oat[4])
+    s.rect(125,37,6,3,P.ash[4]).hline(124,131,36,P.clay[1]).hline(125,130,35,P.clay[2])
+    s.vline(128,38,39,P.walnut[2])
+    for u in (34,78):
+        s.line(u,32,u+5,27,P.sky_soft[3]).line(u+2,33,u+6,29,P.sky_soft[3])
+    # Task lighting and inset shelf.
+    s.hline(217,290,45,P.ash[3]).hline(217,290,47,P.walnut[0])
+    s.hline(221,284,50,P.ash[2]).hline(243,261,51,P.light[0])
+    s.hline(235,274,33,P.steel[1]).hline(239,256,34,P.steel[4])
+    for u in (223,231,280):
+        s.hline(u,u+3,43,P.cedar_teal[2]).vline(u+4,41,43,P.porcelain[1])
+    for u in range(248,268,5):
+        s.vline(u,37,41,P.steel[1]).rect(u-1,41,3,3,P.steel[2]).set(u-1,41,P.steel[4])
+    # Teapot and saucers.
+    for dx,dy in ((0,0),(1,-2),(0,-4)):
+        s.hline(277+dx,285+dx,57+dy,P.snow[0]).hline(276+dx,286+dx,56+dy,P.snow[3])
+    if kind=='noodle':
+        for u in range(215,294,16):
+            s.hline(u,u+12,31,r[0]).hline(u+4,u+9,27,P.ash[4])
+            s.hline(u+5,u+8,28,P.ash[3]).hline(u+6,u+7,29,P.ash[4])
+        for u in (224,237,250):
+            s.hline(u,u+9,53,P.walnut[1]).hline(u+1,u+8,54,P.snow[3])
+            s.rect(u+2,55,6,3,P.snow[2]).hline(u+2,u+7,56,P.coral[2])
+            s.hline(u+3,u+6,52,P.mustard[3]).set(u+4,51,P.green[2])
+        for u in range(31,92,10):s.vline(u,24,50,P.ash[1])
+    elif kind=='bistro':
+        for u in (222,229,237):
+            s.rect(u,51,5,7,P.green[0]).vline(u+1,52,56,P.mint[2])
+            s.rect(u+1,48,2,4,P.green[1]).hline(u+1,u+2,48,P.clay[2])
+            s.rect(u+1,54,3,2,P.ash[4])
+        s.hline(26,199,10,P.leaf[1])
+        for u in range(28,199,12):
+            s.line(u,10,u+3,18,P.leaf[1]).ellipse(u+4,17,3,2,P.leaf[2])
+            s.hline(u+2,u+4,16,P.leaf[4]).set(u+2,17,P.blossom[3])
+    else:
+        for u in (222,238):
+            for j in range(3):
+                yy=56-j*3
+                s.rect(u,yy,12,3,P.oak[1]).rect(u+1,yy,9,2,P.oak[3])
+                s.hline(u+1, u+10,yy,P.ash[4]).set(u+2,yy+1,P.oak[2])
+            s.hline(u+1,u+10,49,P.ash[2]).rect(u+4,47,4,2,P.oak[0])
+        for u in (28,92):
+            s.ellipse(u,28,5,6,P.coral[1]).ellipse(u-1,27,4,5,P.coral[3])
+            s.hline(u-4,u+4,27,P.coral[2]).vline(u-2,24,30,P.sand[3])
+            s.hline(u-2,u+2,22,P.walnut[1]).hline(u-2,u+2,33,P.walnut[1])
+            s.vline(u,34,37,P.coral[2])
 
 
 def restaurant(kind='diner',furnish=True):
@@ -136,6 +266,7 @@ def restaurant(kind='diner',furnish=True):
         for y in [33,37,41]:s.hline(183,190,y,P.sage[1])
     if kind=='bistro':
         for x in range(24,198,25):s.ellipse(x,13,8,4,P.sage[1]).ellipse(x+3,15,5,3,P.sage[2])
+    kitchen_finish(s,kind)
     return s
 
 
@@ -148,6 +279,7 @@ def cinema_seat(s,x,y,back=False):
     s.ellipse(x,y+4,10,2,P.slate[0]);s.rect(x-8,y-22,16,19,P.coral[0])
     s.rect(x-7,y-21,14,15,P.coral[1]).hline(x-6,x+6,y-21,P.coral[2])
     s.vline(x-6,y-19,y-8,P.coral[2]);s.rect(x-8,y-6,17,4,P.coral[2])
+    s.hline(x-5,x+5,y-19,P.coral[2]).vline(x+6,y-20,y-8,P.coral[0])
     s.hline(x-5,x+5,y-13,P.coral[0]).hline(x-5,x+5,y-12,P.coral[1])
     s.rect(x-10,y-7,3,5,P.slate[1]).rect(x+8,y-7,3,5,P.slate[1]).hline(x+8,x+10,y-7,P.steel[3])
 
@@ -156,6 +288,12 @@ def cinema():
     s=Sprite(W,H,P.slate[0]);s.rect(5,5,332,107,P.slate[1])
     poly(s,[(5,9),(43,17),(43,69),(5,80)],P.slate[0]);poly(s,[(299,17),(337,9),(337,80),(299,69)],P.slate[0])
     for x in [13,24,35,306,317,328]:s.vline(x,13,83,P.coral[0]).vline(x+2,15,80,P.coral[1])
+    for x in (16,28):
+        # Side-wall light, with thin satin pinstripes in the theatre curtains.
+        s.vline(x+4,15,67,P.coral[0]).vline(x+5,15,66,P.coral[1])
+        s.rect(x-1,37,7,10,P.slate[2]).rect(x,38,5,7,P.ash[2])
+        s.hline(x,x+4,38,P.light[0]).hline(x,x+4,43,P.ash[4])
+        s.vline(x+4,39,44,P.oak[1])
     for x in [48,284]:
         s.rect(x,21,10,32,P.slate[0]).rect(x+2,23,6,28,P.slate[2])
         for y in range(25,50,4):s.hline(x+3,x+6,y,P.slate[1])
@@ -164,6 +302,13 @@ def cinema():
     for yy in [77,92,110]:s.hline(42,298,yy,P.slate[2]).hline(43,297,yy+1,P.slate[0])
     for x in [50,289]:
         for yy in [75,88,103]:s.rect(x,yy,3,1,P.teal[3])
+    for x in (48,284):
+        for y in (30,44):
+            s.ellipse(x+5,y,3,4,P.slate[0]).ellipse(x+5,y,2,3,P.slate[1])
+            s.ellipse(x+5,y,1,1,P.slate[2])
+    for yy in (80,95,110):
+        s.hline(43,67,yy,P.slate[1]).hline(273,298,yy,P.slate[1])
+        s.hline(55,59,yy,P.ash[3]).hline(280,284,yy,P.ash[3])
     for x in [101,128,155,182,209,236]:cinema_seat(s,x,89,True)
     for x in [85,113,141,169,197,225,253]:cinema_seat(s,x,110)
     exit_door(s);s.hline(6,335,5,P.slate[3])

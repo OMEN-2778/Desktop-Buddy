@@ -24,6 +24,7 @@ import random
 from pixelkit import P, Sprite, Anim
 
 import park as PK
+import _valley_landscape as valley
 import front_yard as FY
 from _park_facilities import poly
 
@@ -32,7 +33,7 @@ HZ = PK.HORIZON
 PATH = PK.PATH
 SEASON = "spring"
 PREVIEW_SCALE = 4
-G = P.leaf_spring
+G = [P.cedar_summer[1], P.cedar_summer[2], P.leaf_spring[2], P.cedar_summer[3], P.green[4]]
 ST = P.pave
 
 ZONES = [
@@ -54,50 +55,7 @@ ZONES = [
 
 # ------------------------------------------------------------- far away
 
-def hills(s, zone):
-    """Two hazy ridges behind the tree line, the near one greener."""
-    off = {"brook": 0, "rape": 90, "tulip": 170, "home": 220, "farm": 260, "orchard": 40, "pasture": 40 + W}[zone["id"]]
-    for k, (base, amp, R) in enumerate(((HZ - 10, 9, P.sky_soft), (HZ - 5, 7, P.mint))):
-        for x in range(W):
-            u = (x + off + 137 * k) / W * math.tau
-            top = int(base - amp * (0.55 + 0.45 * math.sin(u * 1.3 + k)) - 3 * math.sin(u * 3.1 + 2 * k))
-            s.vline(x, top, HZ - 1, R[2])
-            s.set(x, top, R[3])
-            if k == 0 and x % 2 == 0:
-                s.set(x, top + 1, R[3])
-        if k == 1:                                         # a few pink and white blooming crowns on the near ridge
-            rnd = random.Random(zone["id"] + "ridge")
-            for _ in range(14):
-                x = rnd.randrange(W)
-                c = rnd.choice((P.blossom[3], P.linen[3], P.leaf_spring[3]))
-                y = HZ - 4 - rnd.randint(0, 4)
-                s.ellipse(x, y, 2.5, 1.6, c).set(x - 1, y - 1, P.blossom[4] if c == P.blossom[3] else c)
-
-
-def clouds(s, zone):
-    rnd = random.Random(zone["id"] + "cl")
-    for _ in range(2):
-        x, y = rnd.randint(30, W - 60), rnd.randint(8, 22)
-        for dx, r in ((0, 6), (8, 8), (18, 6), (25, 4)):
-            s.ellipse(x + dx, y, r, r * 0.55, P.linen[3])
-        s.hline(x - 5, x + 28, y + 3, P.sky_day[3])
-
-
-def lawn(s, zone):
-    """Soft rolling lawn (no mowing stripes: this is country, not a park)."""
-    width = s.w
-    s.rect(0, HZ, width, PATH[0] - HZ, G[2])
-    for cx, cy, rx, ry in ((60 * width / W, 86, 90 * width / W, 18), (250 * width / W, 88, 110 * width / W, 16)):
-        s.ellipse(cx + 4, cy + 3, rx, ry, G[2])
-        s.ellipse(cx - 6, cy - 4, rx - 8, ry - 5, G[3])
-    s.hline(0, width - 1, HZ, G[1])
-    rnd = random.Random(zone["id"] + "lawn")
-    for _ in range(round(420 * width / W)):
-        x, y = rnd.randrange(width), rnd.randint(HZ + 1, PATH[0] - 1)
-        s.set(x, y, G[rnd.choice((1, 2, 4))])
-    for _ in range(round(70 * width / W)):                   # daisies, dandelions, violets
-        x, y = rnd.randrange(width), rnd.randint(HZ + 3, PATH[0] - 2)
-        s.set(x, y, rnd.choice((P.linen[3], P.linen[3], P.mustard[4], P.lilac[3])))
+clouds = valley.clouds
 
 
 def petals(s, y0, y1, n, seed, x0=0, x1=W):
@@ -130,11 +88,21 @@ def brook_center(y):
 def brook(s):
     rnd = random.Random(31)
     Wt = P.sea
+    # Downstream light catches blades by the bank, then leaves the
+    # waterline in broken shadow. Avoid a continuous pair of stone rails.
+    verge = valley.grass(SEASON)
+    bank = random.Random(133)
     for y in range(HZ, H):
         cx, hw = brook_center(y), brook_half(y)
         a, b = round(cx - hw), round(cx + hw)
-        s.hline(a - 2, b + 2, y, G[1])                     # damp bank edge
-        s.hline(a - 1, a, y, ST[2]).hline(b, b + 1, y, ST[1])   # pebbly banks
+        for side, edge in ((-1, a), (1, b)):
+            outer = edge+side*bank.randint(2,5)
+            s.hline(min(edge,outer),max(edge,outer),y,verge[1])
+            s.set(edge,y,verge[0])
+            if y>HZ+3 and bank.random()<.47:
+                s.set(edge+side,y-1,verge[3]).set(edge+side*2,y-1,verge[4])
+            if y>HZ+9 and bank.random()<.16:
+                s.set(edge,y,ST[2]).set(edge+side,y,ST[3]).set(edge+side,y+1,ST[1])
         depth = (y - HZ) / (H - HZ)
         s.hline(a + 1, b - 1, y, Wt[2] if depth > 0.15 else Wt[3])
         if b - a > 8:
@@ -147,12 +115,12 @@ def brook(s):
             continue
         x = int(cx + rnd.uniform(-hw + 2, hw - 4))
         s.hline(x, x + rnd.randint(1, 3), y, Wt[4] if rnd.random() < 0.4 else Wt[3])
-    petals(s, HZ + 6, H - 1, 0, 0)
-    for _ in range(40):                                    # petals drifting on the water
+
+    for _ in range(25 if SEASON in ("spring", "autumn") else 0):
         y = rnd.randint(HZ + 8, H - 1)
         cx, hw = brook_center(y), brook_half(y)
         x = int(cx + rnd.uniform(-hw + 1, hw - 1))
-        s.set(x, y, rnd.choice((P.blossom[3], P.blossom[4])))
+        s.set(x, y, rnd.choice((P.blossom if SEASON=="spring" else P.autumn)[3:]))
     for _ in range(26):                                    # bank stones
         y = rnd.randint(HZ + 10, PATH[0] - 2)
         cx, hw = brook_center(y), brook_half(y)
@@ -164,8 +132,8 @@ def brook(s):
             cx, hw = brook_center(y), brook_half(y)
             x = int(cx + side * (hw + 2 + rnd.randint(0, 5)))
             h = rnd.randint(4, 9)
-            s.vline(x, y - h, y, P.green[rnd.choice((1, 2, 3))])
-            if k % 3 == 0:
+            s.vline(x, y - h, y, (P.oak if SEASON=="winter" else P.green)[rnd.choice((1, 2, 3))])
+            if k % 3 == 0 and SEASON!="winter":
                 s.rect(x - 1, y - h - 1, 2, 2, P.lilac[2]).set(x, y - h - 2, P.lilac[3]).set(x - 1, y - h, P.mustard[4])
 
 
@@ -188,6 +156,10 @@ def bridge(s):
         s.rect(x, y0 - 8, 3, 8, ST[2]).vline(x, y0 - 8, y0 - 1, ST[3]).vline(x + 2, y0 - 8, y0 - 1, ST[1])
         s.rect(x, y0 - 10, 3, 2, ST[3])
     s.hline(x0, x1 + 2, y0 - 6, ST[3]).hline(x0, x1 + 2, y0 - 5, ST[1])
+    for x in range(x0,x1+1,8):
+        s.hline(x-1,x+3,y0-9,ST[1]).hline(x-1,x+3,y0-10,ST[4])
+        s.hline(x,x+2,y0-11,ST[3]).set(x+1,y0-12,ST[4])
+        s.hline(x,x+2,y0-1,ST[0]).set(x+1,y0-4,ST[0])
     # front face and the arch over the water
     s.rect(x0 - 2, y1, x1 - x0 + 5, H - y1, ST[2])
     s.hline(x0 - 2, x1 + 2, y1, ST[4]).hline(x0 - 2, x1 + 2, y1 + 1, ST[3])
@@ -202,9 +174,17 @@ def bridge(s):
         a = math.pi / 2 + k * 0.25
         x, y = cx + math.cos(a) * 21, H + 4 - math.sin(a) * 14
         s.set(int(x), int(y) - 1, ST[1])
-    for x in range(x0, x1, 7):                             # coursed stone on the face
-        s.vline(x, y1 + 2, y1 + 5, ST[1])
-    s.hline(x0 - 2, x1 + 2, y1 + 6, ST[1])
+    for x in range(x0,x1,7):
+        if abs(x-cx)>=20:
+            s.vline(x,y1+2,y1+5,ST[1])
+    for a,b in ((x0-2,cx-20),(cx+20,x1+2)):
+        s.hline(a,b,y1+6,ST[1]).hline(a,b,y1+7,ST[3])
+    for yy in (y1+6,y1+9):
+        s.hline(cx-10,cx-2,yy,P.sea[2]).hline(cx-8,cx-5,yy,P.sea[3])
+    for u in (139,145,196,200):
+        s.vline(u,y1+1,y1+(u%5)+4,G[1])
+        for j in range(u%4+1):
+            s.hline(u-2*(j%2),u+1,y1+1+j,G[3])
 
 
 # ------------------------------------------------------------- fields
@@ -229,50 +209,37 @@ def field(s, vx, top, y_end, far, near, pick, seed, wind_frame=None):
             if d < 0.12:                                   # far off: a soft band of colour
                 c = R[3] if (x + y) % 3 else G[3]
             elif f < 0.08 + 0.12 * (1 - d):
-                c = G[1] if d > 0.3 else G[2]
+                c = G[1] if d > 0.67 else G[2]
             elif f < 0.3:
                 c = R[3]
             elif f < 0.78:
                 c = R[2] if d < 0.45 else R[3]
             else:
-                c = R[1] if d > 0.6 else R[2]
+                c = R[1] if d > 0.87 else R[2]
             s.set(x, y, c)
-        if d > 0.3:                                        # blooms near us
-            for _ in range(int(d * 34)):
-                x = rnd.randint(int(lo), int(hi) - 1)
-                u = (x - vx) / (d * 60 + 0.01)
-                if (u - math.floor(u)) > 0.25:
-                    R = pick(math.floor(u), y)
-                    if wind_frame is None:
-                        s.set(x, y, R[4]).set(x, y - 1, R[3])
-                    else:
-                        # A travelling gust, staggered by depth and position. The
-                        # stalk base stays fixed; only its connected flower head
-                        # bends 1–2px. Never scroll the ground or the whole scene.
-                        phase = math.tau * wind_frame / WIND_FRAMES - x / 48 - y / 13
-                        lean = round(math.sin(phase) * (0.55 + d * 1.1))
-                        lift = int(d > .65 and math.cos(phase) > .6)
-                        sx = max(0, min(W - 1, x + lean))
-                        s.line(x, y, sx, y - 1 - lift, R[2])
-                        s.set(sx, y - 1 - lift, R[4]).set(sx, y - 2 - lift, R[3])
         for x in (int(lo) - 1, int(hi)):                   # grass tufts along the edges
             s.set(x, y, G[3]).set(x + rnd.choice((-1, 1)), y, G[2])
     for x in range(near[0] - 2, near[1] + 2):             # a grassy bund at the near edge
         s.set(x, y_end, G[1]).set(x, y_end + 1, G[3] if x % 3 else G[4])
 
 
+    valley.bloom_rows(s, vx, top, y_end, pick, wind_frame, SEASON, seed == 73)
+
+
 def wildflowers(s, patches, seed):
     """Loose drifts of small flowers in the lawn: (cx, cy, rx, ry, ramp)."""
     rnd = random.Random(seed)
     for cx, cy, rx, ry, R in patches:
-        for _ in range(int(rx * ry * 0.9)):
+        for _ in range(int(rx * ry * 0.30)):
             u, v = rnd.uniform(-1, 1), rnd.uniform(-1, 1)
             if u * u + v * v > 1:
                 continue
             x, y = int(cx + u * rx), int(cy + v * ry)
-            s.set(x, y + 1, G[1]).set(x, y, R[3] if rnd.random() < 0.6 else R[4])
-            if rnd.random() < 0.3:
-                s.set(x + 1, y, R[2])
+            s.line(x,y,x+1,y+2,G[1]).set(x,y+1,G[3])
+            if rnd.random()<.26:
+                valley.bouquet(s,x,y,R)
+            else:
+                s.hline(x,x+1,y,R[3]).set(x,y-1,R[4])
 
 
 def farmhouse(s, x, base, w=22):
@@ -320,12 +287,18 @@ def windmill(s, cx, base, draw_sails=True):
         t = (y - top) / (base - top)
         hw = int(5 + 4 * t)
         s.hline(cx - hw, cx + hw, y, Wl[3])
-        s.set(cx - hw, y, Wl[3]).set(cx + hw, y, Wl[1]).set(cx + hw - 1, y, Wl[2])
+        s.hline(cx+hw-3,cx+hw,y,Wl[2])
+        s.set(cx-hw,y,Wl[1]).set(cx+hw,y,Wl[0]).set(cx+hw-1,y,Wl[1])
+        if y%5==0:
+            s.hline(cx+hw-5,cx+hw-3,y,Wl[1]).hline(cx-hw+2,cx-hw+3,y,Wl[2])
     s.rect(cx - 2, base - 7, 4, 7, P.walnut[1]).hline(cx - 2, cx + 1, base - 8, P.walnut[2])
     s.rect(cx - 1, top + 10, 2, 3, P.sea[1]).rect(cx - 2, top + 20, 2, 3, P.sea[1])
     s.hline(cx - 9, cx + 9, base - 14, P.walnut[2]).hline(cx - 9, cx + 9, base - 13, P.walnut[1])   # gallery
     for x in range(cx - 9, cx + 10, 3):
         s.vline(x, base - 17, base - 14, P.walnut[1])
+    s.hline(cx-10,cx+10,base-17,P.walnut[1]).hline(cx-10,cx+10,base-18,P.oak[3])
+    for side in (-1,1):
+        s.line(cx+side*9,base-13,cx+side*6,base-10,P.walnut[1])
     for k in range(6):                                     # cap
         s.hline(cx - 6 + k, cx + 6 - k, top - k, P.terracotta[2] if k else P.terracotta[1])
     s.hline(cx - 4, cx, top - 3, P.terracotta[3])
@@ -347,13 +320,13 @@ def sails(s, hx, hy, phase=0.0):
                 px, py = x + nx * w, y + ny * w
                 edge = w == 5 or r in (7, 24)
                 bar = r % 4 == 0
-                c = P.walnut[1] if edge else P.walnut[2] if bar else (P.linen[3] if ny < 0 else P.linen[2])
+                c = P.walnut[2] if edge else P.oak[1] if bar else (P.oat[4] if ny < 0 else P.oat[3])
                 s.set(int(round(px)), int(round(py)), c)
         for r in range(2, 25):                                 # the spar, 2px
             x, y = hx + ca * r, hy - sa * r
-            s.set(int(round(x)), int(round(y)), P.walnut[0])
+            s.set(int(round(x)), int(round(y)), P.walnut[1])
             s.set(int(round(x - nx)), int(round(y - ny)), P.walnut[1])
-    s.rect(hx - 2, hy - 2, 5, 5, P.walnut[0]).rect(hx - 1, hy - 1, 3, 3, P.walnut[2])
+    s.rect(hx - 2, hy - 2, 5, 5, P.walnut[1]).rect(hx - 1, hy - 1, 3, 3, P.walnut[2])
 
 
 def tulip_pick(i, y):
@@ -380,10 +353,13 @@ def plot(s, x, y, w, h):
     for yy in range(y, y + h, 3):                          # furrows: lit ridge, dark trench
         s.hline(x, x + w - 1, yy, SOIL[3]).hline(x, x + w - 1, yy + 2, SOIL[1])
     rnd = random.Random(x * 7 + y)
-    for _ in range(w * h // 8):
-        s.set(rnd.randint(x, x + w - 1), rnd.randint(y, y + h - 1), SOIL[rnd.choice((1, 3, 4))])
-    for px in range(x - 1, x + w + 1, 12):                 # edging posts
-        s.vline(px, y - 2, y + h + 1, P.oak[2]).set(px, y - 2, P.oak[4])
+    for _ in range(w * h // 16):
+        xx,yy=rnd.randint(x,x+w-3),rnd.randint(y,y+h-1)
+        s.hline(xx,xx+rnd.randint(1,2),yy,SOIL[rnd.choice((1,2,3))])
+    s.hline(x,x+w-1,y+h,P.oak[3])
+    for px in (x-1,x+w-1):
+        s.rect(px,y-1,2,h+3,P.oak[1]).vline(px,y,y+h,P.oak[3])
+        s.hline(px,px+1,y-1,P.oak[4]).set(px,y+h,P.wood[0])
 
 
 def crop(s, kind, stage, x, base):
@@ -500,7 +476,7 @@ def orchard(s):
     for _, x, _, base, rx, _ in ORCHARD:                  # mown circles under the trees
         s.ellipse(x + 2, base + 1, rx * 0.7 + 3, 2.5, G[3])
     rnd = random.Random(81)
-    for _, x, _, base, rx, _ in ORCHARD:                  # fallen petals round each trunk
+    for _, x, _, base, rx, _ in (ORCHARD if SEASON=="spring" else ()):
         for _ in range(int(rx * 1.5)):
             s.set(x + rnd.randint(-rx, rx), base + rnd.randint(-1, 3), rnd.choice((P.blossom[3], P.porcelain[3])))
     for x, y in PITS:
@@ -511,7 +487,12 @@ def orchard(s):
     for x in range(0, W, 2):                                       # a mown aisle along the front row
         s.set(x, 93, G[3])
     for bx in (104, 116):
-        s.rect(bx, 87, 9, 6, P.oak[2]).hline(bx, bx + 8, 87, P.oak[4]).hline(bx, bx + 8, 90, P.oak[1])
+        s.rect(bx,87,10,6,P.oak[1]).rect(bx+1,88,8,4,P.oak[3])
+        s.hline(bx,bx+9,87,P.oak[4]).hline(bx+1,bx+8,90,P.oak[1])
+        if SEASON in ("summer","autumn"):
+            for j in range(3):
+                R=P.coral if bx==104 else P.mustard
+                s.rect(bx+1+j*3,85-j%2,2,2,R[2]).set(bx+1+j*3,85-j%2,R[4])
 
 
 def ladder(s, x, base):
@@ -531,7 +512,8 @@ def fruit_tree(kind, frame, at, stage=3):
     if stage == 1:
         return FY.tree("linden", SEASON, frame, at=(x, base - 14, base, 6, 5))
     if stage == 2:
-        s = FY.tree(kind, SEASON, frame, at=at)
+        s = Sprite(W,H)
+        valley.street_tree(s,kind,SEASON,frame,at)
         if kind == "orange":                               # citrus: small white flowers among dark leaves
             rnd = random.Random("orangeflower" + str(x))
             for _ in range(int(rx * ry / 6)):
@@ -540,14 +522,17 @@ def fruit_tree(kind, frame, at, stage=3):
                     fx, fy = int(x + u * rx), int(cy + v * ry)
                     s.set(fx, fy, P.porcelain[3]).set(fx + 1, fy, P.linen[2])
         return s
-    s = FY.tree("fruit", SEASON, frame, at=at)
+    s = Sprite(W,H)
+    valley.street_tree(s,kind if SEASON!="spring" else "fruit",SEASON,frame,at)
     rnd = random.Random(kind + str(x))
     F = FRUIT[kind]
-    for _ in range(int(rx * ry / 12)):
+    for _ in range(int(rx * ry / 19)):
         u, v = rnd.uniform(-0.8, 0.8), rnd.uniform(-0.6, 0.8)
         if u * u + v * v < 0.7:
             fx, fy = int(x + u * rx), int(cy + v * ry)
-            s.rect(fx, fy, 2, 2, F[2]).set(fx, fy, F[4]).set(fx + 1, fy + 1, F[1])
+            fx += int(frame and v<.15)
+            s.rect(fx,fy,2,3,F[1]).rect(fx,fy,2,2,F[2]).set(fx,fy,F[4])
+            s.set(fx+1,fy-1,P.green[1]).set(fx+2,fy-1,P.green[4])
     return s
 
 
@@ -604,9 +589,9 @@ def homestead(s):
 def pasture(s):
     """The pasture half of the ranch: barn, silo, hay, cart, trough."""
     rnd = random.Random(91)
-    for _ in range(160):
-        x, y = rnd.randrange(W), rnd.randint(HZ + 4, PATH[0] - 3)
-        s.set(x, y, G[rnd.choice((1, 4))])
+    for x in range(32,142,11):
+        s.rect(x,61,2,7,P.oak[1]).vline(x,61,66,P.oak[3])
+        s.hline(x,x+10,63,P.oak[3]).hline(x,x+10,64,P.oak[2])
     s.ellipse(190, 84, 70, 4, P.oat[1])                            # trodden earth by the barn
     FS.grain_bin(s, 252, 84)
     FS.granary(s, 150, 84)
@@ -633,27 +618,11 @@ def animal(kind, frame):
 # ------------------------------------------------------------- scenes
 
 def background(zone, wind_frame=None, mill_sails=True, with_clouds=True):
-    s = Sprite(W, H)
-    PK.sky(s)
-    if with_clouds:
-        clouds(s, zone)
-    hills(s, zone)
-    PK.treeline(s, SEASON)
-    lawn(s, zone)
     zid = zone["id"]
-    if zone.get("long") == "ranch":
-        # Render shared terrain across 684px, then crop. No restarted tree line
-        # or duplicated lawn mound at the orchard/pasture join.
-        terrain = Sprite(W * 2, H)
-        for i, key in enumerate(("orchard", "pasture")):
-            half = Sprite(W, H)
-            PK.sky(half)
-            clouds(half, {"id": key})
-            hills(half, {"id": key})
-            terrain.blit(half, i * W, 0)
-        PK.treeline(terrain, SEASON, width=W * 2)
-        lawn(terrain, {"id": "ranch"})
-        s = terrain.crop(0 if zid == "orchard" else W, 0, W, H)
+    terrain = valley.distance(zone.get("long", zid), SEASON, with_clouds)
+    # Only the left/right crop changes at the ranch join. Moving clouds and
+    # the separately animated sails are excluded from game backgrounds.
+    s = terrain.crop(W if zid == "pasture" else 0, 0, W, H).copy()
     patches = {"brook": [(60, 80, 26, 5, P.lilac), (120, 70, 18, 3, P.mustard), (270, 78, 30, 5, P.blossom),
                          (300, 88, 20, 3, P.mustard), (40, 66, 22, 3, P.blossom)],
                "rape": [(20, 72, 18, 4, P.lilac)],
@@ -681,13 +650,13 @@ def background(zone, wind_frame=None, mill_sails=True, with_clouds=True):
         pasture(s)
     if zid == "orchard":
         orchard(s)
-    PK.path(s, SEASON)
+    valley.lane(s, SEASON, zid)
     petals(s, PATH[0] + 2, PATH[1] - 2, 50 if zid in ("brook", "orchard") else 22, zid + "pp")
     if zid == "brook":
         bridge(s)
         petals(s, PATH[0] + 2, PATH[1] - 2, 18, "br", 138, 202)
     for _, x, _, base, rx, _ in zone["trees"]:            # tree shadows
-        s.ellipse(x + 10, base + 3, rx + 2, 3, G[1])
+        valley.tree_shadow(s, x, base, rx, SEASON)
     bushes = {"brook": [("hydrangea", 60, 10, 8, 93), ("box", 290, 9, 7, 93)],
               "rape": [("box", 316, 10, 8, 93)],
               "tulip": [("hydrangea", 22, 12, 9, 93)],
@@ -699,8 +668,7 @@ def background(zone, wind_frame=None, mill_sails=True, with_clouds=True):
         s.blit(FY.bush(kind, cx, hw, ht, SEASON, base=base), 0, 0)
     if zid == "rape":
         beehives(s, 92, 93)
-    border = Sprite(W, H)
-    FS.shrub_border(border, seed=zid)
+    border = valley.hedgerow(zid, SEASON).copy()
     if zid == "brook":
         border.px[:, 136:205] = 0
     s.blit(border, 0, 0)
@@ -713,7 +681,8 @@ def trees(zone, frame):
         for i, (kind, x, cy, base, rx, ry) in sorted(enumerate(ORCHARD), key=lambda t: t[1][3]):
             s.blit(fruit_tree(kind, frame, (x, cy, base, rx, ry), stage=YOUNG.get(i, 2)), 0, 0)
     for kind, x, cy, base, rx, ry in sorted(zone["trees"], key=lambda t: t[3]):
-        tr = FY.tree(kind, SEASON, frame, at=(x, cy, base, rx, ry))
+        tr = Sprite(W, H)
+        valley.meadow_tree(tr, kind, SEASON, frame, (x, cy, base, rx, ry))
         if x + rx >= W - 2:                                # the outline pass wraps round the edge
             tr.px[:, :2] = 0
         if x - rx <= 1:
@@ -796,7 +765,7 @@ def build():
             # Full replacement background frames, beneath existing tree/live
             # layers. Keep the static picture as the reduced-motion fallback.
             out[f"spring_{zone['id']}_wind"] = Anim(
-                [background(zone, f) for f in range(WIND_FRAMES)], WIND_MS)
+                [background(zone, f, mill_sails=False, with_clouds=False) for f in range(WIND_FRAMES)], WIND_MS)
             out[f"spring_{zone['id']}_wind_preview"] = Anim(
                 [preview(zone, wind_frame=f) for f in range(WIND_FRAMES)], WIND_MS)
     out["spring_panorama"] = pano
@@ -805,7 +774,7 @@ def build():
         for suffix in ("", "_preview", "_tree_0", "_tree_1"):
             out.pop(f"spring_{key}{suffix}", None)
     halves = [z for z in ZONES if z.get("long") == "ranch"]
-    for suffix, make in (("", background), ("_tree_0", lambda z: trees(z, 0)), ("_tree_1", lambda z: trees(z, 1)), ("_preview", preview), ("_front", front)):
+    for suffix, make in (("", lambda z: background(z, with_clouds=False)), ("_tree_0", lambda z: trees(z, 0)), ("_tree_1", lambda z: trees(z, 1)), ("_preview", preview), ("_front", front)):
         long = Sprite(W * 2, H)
         for i, z in enumerate(halves):
             long.blit(make(z), i * W, 0)

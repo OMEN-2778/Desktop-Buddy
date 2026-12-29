@@ -254,33 +254,53 @@ def lodge(s):
     floor = LANE[0] - 8
     wall_top = floor - 30
     R = P.clay
-    # roof: hip roof with corrugations, overhanging the lanai
+    # Raised seams on the painted tin and a cool reflected strip under the
+    # overhang. A little louvered dormer sits forward of the main ridge.
     for k in range(18):
         a, b = x0 - 8 + k, x1 + 8 - k
         y = wall_top - 2 - k
-        s.hline(a, b, y, R[2] if k % 2 else R[3])
-        for x in range(a, b, 3):
-            s.set(x, y, R[1])
-        s.set(a, y, R[1]).set(b, y, R[0])
-    s.hline(x0 - 9, x1 + 9, wall_top - 1, R[1]).hline(x0 - 9, x1 + 9, wall_top, P.porcelain[3])
-    s.rect((x0 + x1) // 2 - 6, wall_top - 26, 13, 7, P.mint[3]).hline((x0 + x1) // 2 - 6, (x0 + x1) // 2 + 6, wall_top - 26, R[3])   # little vent dormer
-    for xx in range((x0 + x1) // 2 - 4, (x0 + x1) // 2 + 5, 2):
-        s.vline(xx, wall_top - 25, wall_top - 21, P.mint[1])
+        s.hline(a,b,y,R[3] if k>8 else R[2])
+        for x in range(a+1,b,6):
+            s.hline(x,min(x+3,b),y,R[2] if k>7 else R[1])
+            s.set(x,y,R[4] if k>7 else R[3]).set(x+1,y,R[2])
+        s.set(a,y,R[1]).set(a+1,y,R[4]).set(b,y,R[0])
+        if k in (1,8):
+            s.hline(a,b,y,R[1]).hline(a+1,b-2,y-1,R[3])
+    s.hline(x0+7,x1-7,wall_top-20,R[1]).hline(x0+8,x1-8,wall_top-21,R[4])
+    s.hline(x0-9,x1+9,wall_top-1,R[0]).hline(x0-9,x1+9,wall_top,P.porcelain[3])
+    mx, my = (x0+x1)//2,wall_top-26
+    s.rect(mx-9,my+1,19,10,P.teal[1]).rect(mx-8,my,17,10,P.porcelain[3])
+    for vent in (mx-6,mx+1):
+        s.rect(vent,my+1,5,7,P.teal[1])
+        for offset in (2,4,6):
+            s.hline(vent,vent+4,my+offset,P.mint[2])
+    for k in range(6):
+        s.hline(mx-2*k,mx+2*k,my-5+k,R[2])
+        s.set(mx-2*k,my-5+k,R[4]).set(mx+2*k,my-5+k,R[1])
+    s.hline(mx-11,mx+11,my+1,R[0]).hline(mx-10,mx+9,my,R[3])
+    # Weather vane. Low enough to clear the top of the bay viewport.
+    s.vline(mx,my-11,my-5,P.walnut[1])
+    s.hline(mx-5,mx+5,my-9,P.cedar_honey[2]).rect(mx+3,my-10,3,3,P.cedar_honey[3])
+    s.vline(mx-4,my-10,my-8,P.cedar_honey[4])
     # walls
     Wl = P.mint
     s.rect(x0, wall_top + 1, x1 - x0, floor - wall_top - 1, Wl[3])
     for x in range(x0 + 2, x1, 4):
         s.vline(x, wall_top + 1, floor - 1, Wl[2])
     s.vline(x0, wall_top + 1, floor - 1, P.porcelain[3]).vline(x1 - 1, wall_top + 1, floor - 1, P.porcelain[2])
-    s.hline(x0, x1 - 1, wall_top + 1, Wl[1])                        # shade under the eave
+    s.rect(x0,wall_top+1,x1-x0,3,Wl[2]).hline(x0,x1-1,wall_top+1,Wl[1])
     for wx in (x0 + 12, x0 + 38, x1 - 54, x1 - 28):                 # louvred windows with white trim
         if abs(wx + 7 - LODGE_DOOR) < 14:
             continue
+        s.rect(wx-2,wall_top+6,18,17,P.teal[1])
         s.rect(wx - 1, wall_top + 7, 16, 15, P.porcelain[3])
         s.rect(wx + 1, wall_top + 9, 12, 11, P.glass[1])
         for y in range(wall_top + 9, wall_top + 20, 2):
             s.hline(wx + 1, wx + 12, y, P.glass[3] if y % 4 == 1 else P.glass[2])
-        s.vline(wx + 7, wall_top + 9, wall_top + 19, P.porcelain[2])
+        s.line(wx+1,wall_top+14,wx+6,wall_top+9,P.sky_soft[3])
+        s.line(wx+3,wall_top+14,wx+6,wall_top+11,P.mint[4])
+        s.vline(wx+7,wall_top+9,wall_top+19,P.porcelain[2])
+        s.hline(wx+1,wx+12,wall_top+14,P.porcelain[2])
         s.rect(wx - 2, wall_top + 22, 18, 2, P.porcelain[3]).hline(wx - 2, wx + 15, wall_top + 23, P.porcelain[1])
         hb = wall_top + 24                                          # window box with orchids
         s.rect(wx - 1, hb, 16, 3, WOOD[2]).hline(wx - 1, wx + 14, hb, WOOD[3])
@@ -290,7 +310,12 @@ def lodge(s):
     s.rect(dx - 1, wall_top + 5, 16, floor - wall_top - 5, P.porcelain[3])
     s.rect(dx + 1, wall_top + 7, 12, floor - wall_top - 7, P.teal[2])
     s.rect(dx + 2, wall_top + 8, 10, 12, P.slate[1]).hline(dx + 2, dx + 11, wall_top + 8, P.slate[2])
-    s.hline(dx + 1, dx + 12, wall_top + 21, P.porcelain[3]).set(dx + 11, wall_top + 24, P.mustard[3])
+    s.hline(dx+1,dx+12,wall_top+21,P.porcelain[3]).set(dx+11,wall_top+24,P.mustard[3])
+    s.rect(dx+2,wall_top+9,10,11,P.cedar_teal[1])
+    s.line(dx+2,wall_top+15,dx+8,wall_top+9,P.cedar_teal[2])
+    s.line(dx+2,wall_top+17,dx+10,wall_top+9,P.cedar_teal[3])
+    s.vline(dx+6,wall_top+8,wall_top+19,P.teal[0])
+    s.hline(dx+2,dx+11,wall_top+14,P.teal[0])
     # sign board over the door: a koa plank with a carved hibiscus
     s.rect(dx - 6, wall_top + 1, 26, 4, P.walnut[2]).hline(dx - 6, dx + 19, wall_top + 1, P.walnut[3])
     s.rect(dx + 5, wall_top + 2, 3, 2, P.coral[3]).set(dx + 6, wall_top + 2, P.mustard[4])
@@ -298,6 +323,9 @@ def lodge(s):
     s.rect(x0 - 6, floor, x1 - x0 + 12, 3, WOOD[3]).hline(x0 - 6, x1 + 5, floor, WOOD[4]).hline(x0 - 6, x1 + 5, floor + 2, WOOD[1])
     for px in range(x0 - 5, x1 + 6, 22):
         s.rect(px, wall_top + 1, 3, floor - wall_top - 1, P.porcelain[3]).vline(px + 2, wall_top + 1, floor - 1, P.porcelain[1])
+        s.hline(px-1,px+3,wall_top+2,P.linen[3])
+        s.hline(px-1,px+3,wall_top+3,P.oat[2])
+        s.line(px+2,wall_top+7,px+6,wall_top+3,P.linen[3])
     for x in range(x0 - 5, x1 + 6):
         if abs(x - LODGE_DOOR) < 9:
             continue
@@ -314,12 +342,27 @@ def lodge(s):
             if (x + y) % 4 == 0 or (x - y) % 4 == 0:
                 if not any(px <= x < px + 6 for px in range(x0 - 4, x1 + 4, 18)):
                     s.set(x, y, WOOD[2])
+    # Keep the central steps clear of the footing lattice.
+    for k in range(3):
+        s.rect(dx-2-k,floor+3+2*k,18+2*k,2,P.walnut[1])
+        s.hline(dx-2-k,dx+14+k,floor+3+2*k,P.sand[3])
+    for xx in (x0+38,x1-54):
+        s.rect(xx,floor-9,14,6,P.teal[0]).rect(xx+1,floor-8,12,4,P.teal[2])
+        s.hline(xx-1,xx+14,floor-9,P.teal[3])
+        for i in range(5):
+            u,v=xx+i*3,floor-10-i%2
+            s.ellipse(u,v,2,2,P.cedar_summer[1]).hline(u-2,u,v-1,P.cedar_summer[3])
+            R=P.coral if i%2==0 else P.mustard
+            s.vline(u,v-3,v-1,R[2]).hline(u-1,u+1,v-2,R[3]).set(u,v-2,P.sand[4])
     # rattan chairs, a little table with a pineapple, surfboards, ukulele, lei
     for cx in (x0 + 6, x1 - 22):
         s.rect(cx, floor - 9, 14, 3, P.oak[3]).hline(cx, cx + 13, floor - 9, P.oak[4])
         for k in range(10):
             s.set(cx + k // 2, floor - 12 - k, P.oak[2])
-        s.ellipse(cx + 3, floor - 15, 4, 6, P.oak[3])
+        s.ellipse(cx+3,floor-15,5,7,P.walnut[1]).ellipse(cx+3,floor-15,4,6,P.oak[3])
+        for r in range(3):
+            s.hline(cx,cx+6,floor-18+r*2,P.oak[1])
+            s.hline(cx+1,cx+3,floor-19+r*2,P.oak[4])
         s.rect(cx + 4, floor - 11, 8, 2, P.coral[2]).set(cx + 6, floor - 11, P.mustard[4])   # cushion with a flower print
         s.vline(cx + 1, floor - 6, floor - 1, P.oak[1]).vline(cx + 12, floor - 6, floor - 1, P.oak[1])
     tx = x0 + 24
@@ -334,6 +377,8 @@ def lodge(s):
             s.hline(bx - hw, bx + hw, y, C[2])
             s.set(bx - hw, y, C[3]).set(bx + hw, y, C[1])
         s.vline(bx, floor - 30 + k * 3, LANE[0] - 3, P.porcelain[3])
+        for j in (0,3):
+            s.line(bx-2,floor-20+j+k*3,bx+2,floor-22+j+k*3,P.oat[4])
     ux = dx + 19
     s.ellipse(ux, floor - 14, 2.5, 3, P.walnut[3]).vline(ux, floor - 24, floor - 16, P.walnut[1]).set(ux, floor - 14, P.walnut[0])
     for k in range(9):                                              # lei draped on a post
@@ -517,31 +562,45 @@ def palm2(s, x, base, h, lean=1, frame=0, seed=0):
     for k in range(4):
         cx, cy = tx - 3 + k * 2 + (k % 2), ty + 3 + (k % 2)
         s.ellipse(cx, cy, 1.8, 1.8, P.green[1] if k % 2 else P.walnut[2]).set(cx - 1, cy - 1, P.green[3] if k % 2 else P.walnut[3])
-    sway = 1 if frame else 0
-    fronds = [(-3.0, 24), (-2.65, 26), (-2.25, 22), (-1.85, 16), (-1.57, 11), (-1.3, 16), (-0.9, 22), (-0.5, 26), (-0.15, 24), (0.35, 18), (-3.5, 18)]
-    for a, L in fronds:
-        a += rnd.uniform(-0.06, 0.06)
-        side = 1 if math.cos(a) >= 0 else -1
-        droop = 0.65 if abs(math.cos(a)) > 0.4 else 0.25
-        prev = None
-        for j in range(L):
-            t = j / L
-            fx = tx + math.cos(a) * j + (sway * t * t * 2 if t > 0.6 else 0)
-            fy = ty + math.sin(a) * j + (t ** 2) * L * droop
-            top_side = math.sin(a) < -0.3
-            rib = LEAF[3] if top_side else LEAF[2]
-            s.set(int(fx), int(fy), rib)
-            if j > 1:
-                n = int(1 + 4 * math.sin(math.pi * min(1, t * 1.15)))
-                for d in range(1, n + 1):                            # leaflets both sides, hanging
-                    lx1, ly1 = int(fx + side * d * 0.5), int(fy + d)
-                    lx2, ly2 = int(fx - side * d * 0.3), int(fy + d * 0.8)
-                    s.set(lx1, ly1, LEAF[2 if d < n else 1])
-                    if j % 2 == 0:
-                        s.set(lx2, ly2, LEAF[1 if not top_side else 2])
-                if j % 3 == 0 and top_side:
-                    s.set(int(fx), int(fy) - 1, LEAF[4])
-    s.ellipse(tx, ty, 2.5, 2, LEAF[3]).set(tx - 1, ty - 1, LEAF[4])
+    # Silhouette first, then six distinct curling sunlit sprays. A sliver
+    # of sky between pairs of leaflets makes the tips read at native scale.
+    for i in range(4,h-8,6):
+        px,py=map(round,pts[i])
+        s.hline(px-2,px+1,py,P.walnut[2]).hline(px-1,px+1,py-1,P.oak[3])
+        s.set(px-2,py-1,P.oak[4])
+    F=(P.cedar_summer[1], P.green[2], P.cedar_summer[2], P.green[3], P.green[4])
+    scale=min(1,.46+h/115)
+    for j,(width,rise,drop) in enumerate(((-19,4,18),(20,3,20),(-26,13,15),
+                                          (25,15,15),(-17,19,9),(14,21,9),
+                                          (-28,10,20),(30,10,19),(-12,6,15),(12,5,17))):
+        width=round(width*scale)+rnd.randint(-2,2)
+        rise=rise*scale+rnd.randint(-2,2)
+        side=1 if width>0 else -1
+        n=abs(width)
+        trail=[]
+        for i in range(n+1):
+            q=i/n
+            u=tx+side*i+round(frame*2*q*q)
+            v=ty+round(-rise*q*(2-q)+drop*scale*q*q)
+            trail.append((u,v))
+        for i,(u,v) in enumerate(trail):
+            q=i/n
+            length=round(math.sin(math.pi*q)**.68*(6 if j<8 else 4))
+            if i<2 or not length:continue
+            dv=length+(i%3==0)
+            s.line(u,v,u+side*2,v+dv,F[0])
+            if i%4!=0:
+                s.line(u,v-1,u+side*2,v+dv-1,F[1 if j<2 or j>7 else 2])
+                if i%3==1:s.line(u,v-1,u+side,v+dv-2,F[3])
+        for i,((a,b),(u,v)) in enumerate(zip(trail,trail[1:])):
+            s.line(a,b-1,u,v-1,F[0])
+            s.line(a,b,u,v,F[4 if j in (2,4,5,6) and i%7<5 else 3])
+            if j in (4,5) and 1<i<n-1:
+                s.line(a-side,b+1,u+side,v+1,F[2])
+    for k in range(3):
+        cx,cy=tx-3+k*3,ty+3+k%2*2
+        s.ellipse(cx,cy,2,2,P.walnut[0]).ellipse(cx,cy-1,1,1,P.oak[1])
+        s.set(cx-1,cy-2,P.oak[3])
 
 
 def banana(s, x, base, h=26, seed=0):
@@ -617,16 +676,21 @@ def lounger(s, x, base, C=P.hydrangea, towel=True):
 def umbrella(s, x, base, R=P.coral, R2=None):
     R2 = R2 or [P.porcelain[0], P.porcelain[1], P.porcelain[2], P.porcelain[3], P.porcelain[3]]
     s.vline(x, base - 30, base, WOOD[2]).vline(x + 1, base - 30, base, WOOD[1])
-    for k in range(8):
-        y = base - 34 + k
-        hw = 3 + k * 2
-        for xx in range(x - hw, x + hw + 1):
-            seg = int((xx - x + hw) / max(1, hw * 2 + 1) * 6)
-            Rr = R if seg % 2 == 0 else R2
-            s.set(xx, y, Rr[3] if k < 3 else Rr[2])
-    for xx in range(x - 17, x + 18, 2):
-        s.set(xx, base - 26, R[1])
-    s.hline(x - 16, x + 16, base - 27, R[1])
+    # Shaded panels curve over a scalloped valance. Leave both seat backs clear.
+    crown=base-38
+    s.vline(x,crown-2,crown+2,P.wood[1]).set(x,crown-2,P.mustard[4])
+    for i in range(11):
+        radius=round(21*math.sqrt(1-(1-i/11)**2))
+        for j in range(-radius,radius+1):
+            panel=int(7*(j+radius)/(2*radius+1))
+            cloth=R if panel%2==0 else R2
+            s.set(x+j,crown+i,cloth[3 if i<7 and j<6 else 2])
+        s.set(x-radius,crown+i,R[1]).set(x+radius,crown+i,R[1])
+    for i in range(7):
+        u=x-21+6*i
+        cloth=R if i%2==0 else R2
+        s.rect(u,crown+11,6,2,cloth[1]).hline(u+1,u+4,crown+13,cloth[1])
+        s.hline(u+1,u+4,crown+12,cloth[2])
     s.ellipse(x + 3, base + 1, 14, 1.5, P.sand[1])
 
 
@@ -852,10 +916,13 @@ def lodge_inside(masks=None):
     K = P.walnut                    # koa
     R = P.oak                       # rattan
     import _furniture as F
+    import _travel_furniture as trip
+    import _residence_trim as trim
 
     def room(x, w, floor="wood", wall=P.plaster_kitchen):
         HS.back_wall(s, x, w, top, fl, wall)
         HS.floor_band(s, x, w, fl, floor)
+        trim.island(s, x, w, top, fl, wall)
 
     def louvre(x, y, w=18, h=14):
         """Louvred window: white frame, sky and a palm frond outside, slats."""
@@ -881,25 +948,6 @@ def lodge_inside(masks=None):
                     s.set(xx, yy, R[3])
                 elif (xx - yy) % 4 == 0:
                     s.set(xx, yy, R[1])
-
-    def basket_plant(x, base, kind="palm"):
-        weave(x, base - 7, 9, 7)
-        s.hline(x, x + 8, base - 7, R[4]).hline(x, x + 8, base - 1, R[0])
-        if kind == "palm":
-            for a in (-2.6, -2.1, -1.57, -1.0, -0.5):
-                for j in range(12):
-                    px_, py_ = int(x + 4 + math.cos(a) * j), int(base - 8 + math.sin(a) * j + j * j * 0.04)
-                    s.set(px_, py_, P.green[3])
-                    if j % 2:
-                        s.set(px_, py_ + 1, P.green[1])
-        else:
-            for a, L in ((-2.4, 9), (-1.7, 11), (-1.0, 9), (-1.35, 6)):
-                ex, ey = int(x + 4 + math.cos(a) * L), int(base - 8 + math.sin(a) * L)
-                s.line(x + 4, base - 8, ex, ey, P.green[2])
-                s.ellipse(ex, ey, 3, 2.2, P.green[2]).set(ex - 1, ey - 1, P.green[3]).set(ex, ey, P.green[1])
-
-    def hibiscus_dot(x, y, F=P.coral):
-        s.set(x, y, F[3]).set(x - 1, y, F[2]).set(x + 1, y, F[2]).set(x, y - 1, F[2]).set(x, y + 1, F[1])
 
     room(6, 72, wall=P.plaster_bed)
     room(82, 82)
@@ -942,29 +990,14 @@ def lodge_inside(masks=None):
     s.set(ns + 6, fl - 16, P.light[0])
     s.rect(ns + 1, fl - 12, 3, 2, P.porcelain[3]).set(ns + 2, fl - 13, P.blossom[3])   # a shell
     traced.start("print")
-    s.rect(43, top + 9, 13, 10, K[1]).rect(44, top + 10, 11, 8, P.sea[3])     # framed print: a wave
-    s.hline(44, 54, top + 15, P.porcelain[3]).hline(46, 52, top + 14, P.sea[4]).rect(44, top + 16, 11, 2, P.sand[3])
-
+    s.blit(trip.wave(), 41, top + 6)
     traced.start()
     # ---- living room (owner 2026-11-06: 客厅改成沙发电视): a two-seat rattan sofa with hibiscus cushions and a koa
     #      coffee table on the left, the home's TV on a low koa cabinet on the right, surfboard and ukulele on the walls
     louvre(118, top + 7, 22, 13)
     traced.start("sofa")
-    sx, sw = 90, 31
-    weave(sx, fl - 20, sw, 9)                                                  # backrest
-    s.hline(sx, sx + sw - 1, fl - 20, R[4]).hline(sx, sx + sw - 1, fl - 21, R[1])
-    for ax in (sx - 3, sx + sw):                                               # rolled arms
-        weave(ax, fl - 15, 4, 8)
-        s.ellipse(ax + 2, fl - 15, 2, 1.5, R[3])
-    s.rect(sx, fl - 11, sw, 4, P.teal[2]).hline(sx, sx + sw - 1, fl - 11, P.teal[4]).hline(sx, sx + sw - 1, fl - 8, P.teal[1])   # seat cushion
-    for k in range(2):
-        cx = sx + 2 + k * 15
-        s.rect(cx, fl - 18, 12, 7, P.porcelain[3]).hline(cx, cx + 11, fl - 12, P.porcelain[1]).vline(cx + 11, fl - 18, fl - 12, P.porcelain[2])
-        hibiscus_dot(cx + 4, fl - 15, (P.coral, P.blossom)[k])
-        s.set(cx + 8, fl - 14, P.green[3]).set(cx + 9, fl - 15, P.green[2])
-    s.vline(sx + 15 - 1, fl - 11, fl - 8, P.teal[1])
-    for lx in (sx, sx + sw - 2):
-        s.rect(lx, fl - 7, 2, 7, R[1])
+    sx = 90
+    s.blit(trip.rattan(), sx-3, fl-21)
     traced.start("table")
     tx = sx + 6                                                                # koa coffee table, glass bowl of limes
     s.rect(tx, fl - 5, 19, 2, K[3]).hline(tx, tx + 18, fl - 5, K[4]).hline(tx, tx + 18, fl - 4, K[1])
@@ -984,22 +1017,16 @@ def lodge_inside(masks=None):
     s.blit(F.tv(), cbx + 2, fl - 9 - 15)                                        # the home's TV (lit by the game when on)
     s.ellipse(cbx + cbw - 3, fl - 11, 1.5, 1.5, P.coral[3]).set(cbx + cbw - 3, fl - 13, P.green[3])   # a little potted hibiscus
     traced.start("board")
-    for y in range(top + 5, top + 32):                                         # surfboard on the wall
-        t = (y - top - 5) / 27
-        hw = int(2.6 * math.sin(math.pi * t) + 0.4)
-        s.hline(87 - hw, 87 + hw, y, P.hydrangea[3])
-        s.set(87 - hw, y, P.hydrangea[4]).set(87 + hw, y, P.hydrangea[1])
-    s.vline(87, top + 7, top + 30, P.porcelain[3])
+    s.blit(trip.board(), 83, top+4)
     traced.start("uke")
-    ux, uy = 151, top + 4                                                       # ukulele, over the TV
-    s.ellipse(ux, uy + 10, 3, 3.5, K[3]).ellipse(ux, uy + 6, 2.5, 2.5, K[3]).set(ux, uy + 9, K[0])
-    s.vline(ux, uy - 2, uy + 4, K[1]).rect(ux - 1, uy - 4, 3, 2, K[2])
-    s.vline(ux - 1, uy + 3, uy + 12, P.oat[3])
-
+    s.blit(trip.uke(), 147, top+2)
     traced.start()
     # ---- kitchen (owner 2026-11-06): the home's dining table and a chair on the left; koa cabinets with a sink and a
     #      two-burner stove with a kettle on the right; louvred window over the table, open shelf with bananas
     louvre(186, top + 6, 14, 9)
+    # Separate the fruit from the meal area and from the chair animation.
+    s.rect(170, top+15, 14, 2, R[2]).hline(170, 183, top+15, R[4])
+    s.hline(171, 182, top+17, R[1])
     traced.start("dine")
     HS.on_floor(s, F.chair("right"), 172, 1, 1)
     HS.on_floor(s, F.dining_table(), 181, 1, 1)

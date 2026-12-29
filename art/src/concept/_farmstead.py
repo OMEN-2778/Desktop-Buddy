@@ -283,21 +283,30 @@ def cn_roof(s, x0, x1, top, eave, lift=3, overhang=8):
     """A grey-tiled roof from the long side: vertical tile runs, a row of
     round end tiles at the eave, a heavy ridge whose ends curl upward, and
     eaves that lift a little at the corners."""
-    T = P.slate
+    T = P.cedar_slate
     a0, b0 = x0 - overhang, x1 + overhang
-    for y in range(top, eave + 1):
-        t = (y - top) / max(1, eave - top)
-        a, b = int(x0 + 10 - (10 + overhang) * t), int(x1 - 10 + (10 + overhang) * t)
-        s.hline(a, b, y, T[2])
-        for x in range(a + 1, b, 3):                               # tile runs: lit crest, dark trough
-            s.set(x, y, T[3]).set(x + 1, y, T[2]).set(x + 2, y, T[1])
-        s.set(a, y, T[1]).set(b, y, T[0])
-    for x in range(a0, b0 + 1):                                    # lifted eave line
-        d = min(x - a0, b0 - x)
-        up = max(0, lift - d // 4)
-        s.set(x, eave + 1 - up, T[1])
-        if (x - a0) % 3 == 1:
-            s.set(x, eave + 2 - up, T[3]).set(x, eave + 3 - up, T[1])   # 瓦当
+    # Long parallel half-round tiles flanked by two hipped planes. The
+    # troughs turn up at both edges. Only the sunward cap catches the sky.
+    for x in range(a0, b0+1):
+        d = min(x-a0, b0-x)
+        tip = max(0, lift-d//4)
+        first = top + round((eave-top)*max(0, (10+overhang-d)/(10+overhang)))
+        last = eave-tip
+        first = min(last,first-tip)
+        s.vline(x,first,last+2,T[0])
+        for y in range(first,last+1):
+            t = (y-top)/(eave-top)
+            tile = (x+round((x-(x0+x1)/2)*(.035*(1-t)))) % 4
+            joint = (y+tip+(x//4)%2)%5
+            tone = (3,2,2,1)[tile]
+            if joint==4 and tile in (1,2): tone-=1
+            if tile==0 and joint==0: tone+=1
+            if d < 10+overhang and x > x1-9: tone=max(1,tone-1)
+            s.set(x,y,T[tone])
+        if d < 10+overhang:
+            s.set(x,first,T[4] if x<x0+10 else T[3]).set(x,first+1,T[1])
+        if (x-a0)%4==1:
+            s.hline(x-1,x+1,last+1,T[2]).set(x,last+1,T[4]).set(x,last+2,T[1])
     for k in range(lift + 1):
         s.set(a0 - k // 2, eave - k, T[1]).set(b0 + k // 2, eave - k, T[1])
     s.rect(x0 + 8, top - 3, x1 - x0 - 16, 3, T[1]).hline(x0 + 8, x1 - 9, top - 3, T[3])   # ridge
@@ -349,8 +358,9 @@ def chili_string(s, x, y, n=7, kind="chili"):
 def cn_farmhouse(s, masks=None):
     """A two-storey Chinese farmhouse: grey brick base, white walls with a
     dark timber band, a wooden balcony upstairs, grey tile roofs with curled
-    ridge ends, lattice windows, red double doors with couplets, lanterns,
+    ridge ends, lattice windows, red double doors with couplets, planters,
     chillies and corn hung to dry."""
+    timber = (P.walnut[1], P.walnut[2], P.oak[1], P.ash[1])
     x0, x1 = HOUSE
     base = LANE - 1
     plinth = base - 6
@@ -361,24 +371,36 @@ def cn_farmhouse(s, masks=None):
     # upper storey
     plaster(s, x0 + 2, eave + 4, x1 - x0 - 4, up - eave - 4, P.linen, 21)
     s.hline(x0 + 2, x1 - 3, eave + 4, P.linen[1]).hline(x0 + 2, x1 - 3, eave + 5, P.linen[2])
-    for wx in (x0 + 18, x0 + 52, x1 - 66, x1 - 32):
-        lattice(s, wx, eave + 9, 14, 9)
-    s.rect(x0 - 2, up - 7, x1 - x0 + 4, 2, DARK[2]).hline(x0 - 2, x1 + 1, up - 7, DARK[3])   # balcony rail
+    for post in (x0+3,x0+42,x1-45,x1-6):
+        s.rect(post,eave+3,3,up-eave-3,timber[1]).vline(post,eave+3,up-1,timber[3])
+        s.hline(post-2,post+4,eave+4,timber[2]).hline(post-1,post+3,eave+5,timber[3])
+    for wx in (x0+17,x0+51,x0+69,x1-32):
+        lattice(s, wx, eave + 9, 14, 9, timber, P.porcelain)
+    s.rect(x0 - 2, up - 7, x1 - x0 + 4, 2, timber[2]).hline(x0 - 2, x1 + 1, up - 7, timber[3])   # balcony rail
     for x in range(x0, x1, 4):
-        s.vline(x, up - 5, up - 1, DARK[2])
+        s.vline(x, up - 5, up - 1, timber[2])
         if (x // 4) % 2:
-            s.set(x + 2, up - 3, DARK[1])
-    s.rect(x0 - 3, up, x1 - x0 + 6, 3, DARK[2]).hline(x0 - 3, x1 + 2, up, DARK[3]).hline(x0 - 3, x1 + 2, up + 2, DARK[0])
-    for bx in range(x0 + 4, x1, 20):                               # brackets under the balcony
-        s.line(bx, up + 3, bx + 3, up + 6, DARK[1])
+            s.set(x + 2, up - 3, timber[1])
+    s.rect(x0 - 3, up, x1 - x0 + 6, 3, timber[2]).hline(x0 - 3, x1 + 2, up, timber[3]).hline(x0 - 3, x1 + 2, up + 2, timber[0])
+    # Small pots behind the rail and creepers drooping down over the wood.
+    for bx in (x0+13,x1-22):
+        s.rect(bx,up-8,10,4,P.clay[1]).rect(bx,up-8,9,2,P.clay[3])
+        for j in range(5):
+            u=bx+2*j
+            s.ellipse(u,up-9-j%2,2,1,P.green[2]).set(u-1,up-10,P.green[4])
+            s.set(u,up-11,P.coral[3] if j%2 else P.mustard[4])
+    for bx in range(x0 + 4, x1, 20):
+        s.line(bx, up + 3, bx + 3, up + 6, timber[1])
     # ground storey
     plaster(s, x0, up + 3, x1 - x0, plinth - up - 3, P.linen, 23)
-    s.hline(x0, x1 - 1, up + 3, P.linen[1])
+    s.hline(x0, x1 - 1, up + 3, P.linen[1]).hline(x0,x1-1,up+4,P.linen[2])
+    for bx in range(x0+5,x1-6,20):
+        s.rect(bx,up+2,3,3,timber[2]).vline(bx+2,up+2,up+4,timber[1])
     s.vline(x1 - 1, up + 3, plinth, P.linen[1])
     for px in (x0, x1 - 3):
-        s.rect(px, up + 3, 3, plinth - up - 3, DARK[2]).vline(px, up + 3, plinth - 1, DARK[3])
+        s.rect(px, up + 3, 3, plinth - up - 3, timber[2]).vline(px, up + 3, plinth - 1, timber[3])
     for wx in (x0 + 14, x0 + 40, x1 - 54, x1 - 28):
-        lattice(s, wx, up + 8, 13, 10, pattern="grid")
+        lattice(s, wx, up + 8, 13, 10, timber, P.porcelain)
     # door
     masks = SceneMasks(s, masks)
     masks.start("door")
@@ -436,6 +458,9 @@ def granary(s, x, base):
     s.vline(cx, base - 24, base - 1, DARK[0])
     for yy in (base - 20, base - 6):
         s.hline(cx - 14, cx + 14, yy, P.steel[1])
+    for dx in (-5,3):
+        s.rect(cx+dx,base-15,3,4,DARK[0]).frame(cx+dx,base-16,3,3,P.cedar_honey[2])
+        s.hline(cx+dx,cx+dx+1,base-16,P.cedar_honey[4])
     for k in range(5):                                             # 福 diamond
         s.hline(cx - k, cx + k, base - 33 + k, RED[2]).hline(cx - k, cx + k, base - 25 - k, RED[2])
     s.set(cx, base - 29, P.mustard[3]).set(cx - 1, base - 28, P.mustard[3]).set(cx + 1, base - 30, P.mustard[3])
@@ -768,11 +793,14 @@ def cn_farmhouse_inside(masks=None):
         y = HS.on_floor(s, sprite, x, storey, depth)
         traced.add(id, sprite, x, y)
 
+    import _travel_furniture as trip
+    import _residence_trim as trim
     D = DARK
 
     def room(x, w, top, fl, floor="wood", wall=P.plaster_living):
         HS.back_wall(s, x, w, top, fl, wall)
         HS.floor_band(s, x, w, fl, floor)
+        trim.valley(s, x, w, top, fl, wall)
         for jx in range(x + 4, x + w - 2, 18):                      # ceiling joists
             s.rect(jx, top, 5, 3, D[1]).hline(jx, jx + 4, top, D[3])
 
@@ -790,6 +818,7 @@ def cn_farmhouse_inside(masks=None):
     place("bed", canopy_bed(46, P.sage), 54, 1)
     place("wardrobe", wardrobe_cn(), 114, 1)
     HS.on_floor(s, side_table(14), 100, 1, 1)
+    HS.place(s, trip.plum(), 99, 21)
     # bath: wooden tub, washstand, toilet
     place("bath", bath_tub(), 146, 1)
     import _furniture as F
@@ -804,6 +833,8 @@ def cn_farmhouse_inside(masks=None):
     top, fl = GROUND_TOP, GROUND_FL
     room(x0, x1 - x0, top, fl)
     wainscot(x0, x1 - x0, fl)
+    HS.place(s, trip.lantern(), x0 + 3, top + 2)
+    HS.place(s, trip.lantern(), x0 + 98, top + 2)
     HS.place(s, moon_window(10), x0 + 18, top + 9)
     HS.place(s, scroll(12, 26, "fu"), x0 + 54, top + 6)
     # owner 2026-11-14: a sofa for three and a television in place of the settee, tea table and bamboo
@@ -828,9 +859,7 @@ def cn_farmhouse_inside(masks=None):
     kx = x1 - 82
     place("stove", stove(), kx, 0)
     place("jar", water_jar(), kx + 44, 0)
-    s.rect(kx + 46, top + 14, 30, 3, D[2]).hline(kx + 46, kx + 75, top + 14, D[3])
-    for k, C in enumerate((P.porcelain, P.teal, P.clay, P.porcelain)):
-        s.rect(kx + 48 + k * 7, top + 8, 5, 6, C[2]).hline(kx + 48 + k * 7, kx + 52 + k * 7, top + 8, C[3])
+    HS.place(s, trip.tea_shelf(), kx + 47, top + 5)
     for k, x in enumerate(range(kx + 60, kx + 78, 5)):
         chili_string(s, x, top + 18, 6, "chili" if k % 2 == 0 else "corn")
     s.rect(kx + 60, fl - 22, 18, 3, D[2]).hline(kx + 60, kx + 77, fl - 22, D[3])

@@ -27,9 +27,9 @@ function startFriendHouseAction(action,selected=null,item=null){
  if(action==='chat'){friendVisitWalk({x:Math.min(W-12,v.host.x+17),y:v.host.y},action,40);v.objectId=v.seatId=null;return true;}
  let object=selected,seat=null,duration=25,target=null;
  if(action==='sleep'){
-  if(!v.stay){showHint('先点击朋友，问问今晚能不能借住吧。');return false;}
+  if(!v.stay){showHint(uiLabel('先点击朋友，问问今晚能不能借住吧。'));return false;}
   const bed=choose(['bed']);
-  if(selected?.kind==='bed'&&selected.id!==bed?.id){showSay('那间是家里人住的，我给你安排这边吧。',contactName(visitingFriend())+'：',visitingFriend());object=choose(['sofa'])||bed;}
+  if(selected?.kind==='bed'&&selected.id!==bed?.id){showSay(uiLabel('那间是家里人住的，我给你安排这边吧。'),contactName(visitingFriend())+'：',visitingFriend());object=choose(['sofa'])||bed;}
   else object=selected&&['sofa','reading_sofa','bed'].includes(selected.kind)?selected:choose(['sofa'])||bed;
   duration=720;
  }else if(action==='tv'){
@@ -55,7 +55,7 @@ function startFriendHouseAction(action,selected=null,item=null){
   object=selected&&['sofa','reading_sofa','chair','bed'].includes(selected.kind)?selected:choose(['sofa','reading_sofa','chair','bed']);seat=object;duration=30;
  }else if(action==='window'){duration=14;}
  else if(['water','music','art','inspect','laundry'].includes(action)){duration=action==='water'?12:action==='music'?35:20;}
- if(!object){showHint('这间屋里暂时没有能这样使用的家具。');return false;}
+ if(!object){showHint(uiLabel('这间屋里暂时没有能这样使用的家具。'));return false;}
  const room=friendObjectRoom(object);
  target=seat?friendSeat(seat):{x:off+object.x+object.w/2,y:room.floor};
  friendVisitWalk(target,action,duration,!!seat||action==='toilet');
@@ -70,7 +70,7 @@ function onFriendHouseActionStart(){
  const texts={tv:v.tvShow?'和朋友坐在沙发上看《'+v.tvShow+'》。':'在朋友家的沙发上坐好，一起看电视。',computer:'借用了一会儿朋友的电脑。',read:'挑了本书，找个位置坐下慢慢看。',eat:'在朋友家吃了'+food+'。',cook:'借用朋友家的厨房，准备'+food+'。',toilet:'借用了朋友家的卫生间。',bath:'在朋友家洗了个澡。',wash:'在洗手台洗了洗手和脸。',towel:'拿干净的小毛巾擦了擦手。',water:'帮朋友照看了一下绿植。',music:'在朋友家试着弹了一小段。',art:'看了看朋友挑选的画和摆设。',laundry:'帮朋友把洗衣机里的衣服转起来。',inspect:o.kind==='wardrobe'?'看了看朋友的衣柜，没有翻动里面的衣服。':'看了看朋友屋里的小物件。'};
  if(texts[v.action])log(texts[v.action]);
  if(v.action==='window'){
-  const line=weather.kind==='snow'?'外头的雪还在下，窗边看得特别清楚。':weather.kind==='storm'?'外头雨可真大，先在屋里待着吧。':weather.kind==='rain'?'雨还没停呢，先坐着，别急着走。':duskState().strength?'你看窗外，这会儿的天还挺好看。':'从这儿能看见外面，站窗边透透气也不错。';showSay(line,contactName(c)+'：',c);
+  const line=weather.kind==='snow'?'外头的雪还在下，窗边看得特别清楚。':weather.kind==='storm'?'外头雨可真大，先在屋里待着吧。':weather.kind==='rain'?'雨还没停呢，先坐着，别急着走。':duskState().strength?'你看窗外，这会儿的天还挺好看。':'从这儿能看见外面，站窗边透透气也不错。';showSay(uiLabel(line),contactName(c)+'：',c);
  }
 }
 function finishFriendHouseAction(){
@@ -86,7 +86,7 @@ function interactFriendFurniture(f){
  const v=friendVisit,kind=f.kind,action=FRIEND_OBJECT_ACTION[kind]||'inspect';
  if(action==='lamp'){
   gameAudio.sound('switch',.6);
-  v.lamps||={};v.lamps[f.id]=!v.lamps[f.id];showSay(v.lamps[f.id]?'把灯打开了，窗边暖和了点。':'把这盏灯关上了。');return true;
+  v.lamps||={};v.lamps[f.id]=!v.lamps[f.id];showSay(uiLabel(v.lamps[f.id]?'把灯打开了，窗边暖和了点。':'把这盏灯关上了。'));return true;
  }
  if(['snack','cook','read','tv'].includes(action)){
   if(kind==='sofa'&&!friendObjects(['tv'],f).some(tv=>tv.room===f.room))return startFriendHouseAction('sit',f);

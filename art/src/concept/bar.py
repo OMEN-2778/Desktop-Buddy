@@ -54,12 +54,18 @@ def glass(s, x, y):
 
 
 def lamp(s, x):
-    s.vline(x, 9, 25, P.steel[0])
+    s.vline(x,9,25,P.steel[0])
+    s.rect(x-1,10,3,2,P.walnut[0]).hline(x-2,x+2,12,P.oak[3])
+    s.hline(x-1,x+1,24,P.cedar_honey[3])
     s.rect(x - 2, 25, 5, 2, P.steel[0])
     s.hline(x - 4, x + 4, 27, P.steel[1]).rect(x - 6, 28, 13, 3, P.steel[1])
     s.hline(x - 5, x + 5, 28, P.steel[4]).hline(x - 6, x + 6, 31, P.walnut[0]).hline(
         x - 4, x + 4, 32, P.light[0]
     )
+
+
+    s.hline(x-4,x-2,29,P.ash[3]).hline(x-3,x+2,30,P.walnut[2])
+    s.hline(x-5,x+5,31,P.cedar_honey[2]).hline(x-2,x+2,33,P.ash[3])
 
 
 def plant(s, x, y):
@@ -85,7 +91,10 @@ def booth(s):
     s.rect(18, 89, 3, 4, P.walnut[0]).rect(62, 89, 3, 4, P.walnut[0])
     for x in (23, 48):
         soft(s, x, 69, 12, 8, P.teal)
-        s.set(x + 6, 73, P.teal[0])
+        s.set(x+6,73,P.teal[0]).set(x+5,72,P.teal[4])
+        s.hline(x+2,x+8,69,P.teal[3])
+    s.hline(17,65,80,P.teal[3]).hline(18,32,81,P.teal[4])
+    s.hline(18,64,85,P.oak[1])
 
 
 def counter_body(s):
@@ -95,7 +104,15 @@ def counter_body(s):
     box(s, 84, 68, 145, 21, P.walnut, top=3)
     for x in [89, 124, 159, 194]:
         s.frame(x, 75, 29, 10, P.walnut[0])
-        s.hline(x + 1, x + 27, 76, P.walnut[3])
+        s.hline(x+1,x+27,76,P.walnut[3]).hline(x+2,x+26,83,P.walnut[1])
+        s.hline(x+5,x+22,80,P.walnut[1])
+        s.ellipse(x+14,80,3,2,P.walnut[1]).ellipse(x+14,80,2,1,P.oak[2])
+        s.set(x+13,79,P.ash[3]).set(x+14,80,P.walnut[2])
+        for dx in (2,26):s.set(x+dx,80,P.ash[2])
+    for xx in (86,120,155,190,225):
+        s.vline(xx,74,86,P.walnut[1]).vline(xx+1,74,86,P.walnut[3])
+        s.hline(xx-1,xx+2,74,P.oak[2]).hline(xx-1,xx+2,86,P.walnut[0])
+    s.hline(86,227,72,P.walnut[0]).hline(86,227,73,P.oak[1])
     s.hline(87, 225, 88, P.oak[2])
     s.hline(88, 225, 90, P.mustard[1])
     glass(s, 107, 63)
@@ -128,6 +145,37 @@ def stage_detail(s):
     s.vline(260, 53, 71, P.oat[3]).ellipse(260, 66, 1, 1, P.walnut[0]).hline(
         258, 262, 72, P.walnut[0]
     )
+    # Swagged velvet curtains and gold tiebacks behind the live performer.
+    for side in (-1,1):
+        edge=248 if side<0 else 319
+        for i in range(36):
+            xx=edge-i*side
+            drop=round(7*(1-i/36)**2)
+            s.vline(xx,23,25+drop,P.lilac[1])
+            s.set(xx,25+drop,P.lilac[2]).set(xx,26+drop,P.ash[2])
+        for y in range(30,73):
+            w=round(4+abs(y-53)*.18)
+            for j in range(w):
+                c=P.lilac[2 if j in (1,w-2) else 1]
+                s.set(edge-j*side,y,c)
+        for y in (52,53):
+            s.hline(min(edge,edge-side*5),max(edge,edge-side*5),y,P.mustard[2 if y==53 else 4])
+        s.vline(edge-side*5,54,58,P.mustard[2])
+        s.hline(edge-side*5-1,edge-side*5+1,58,P.mustard[3])
+    # Brass light housings, pinpoints and a short row of amber footlights.
+    for xx in (265,302):
+        s.vline(xx,25,29,P.steel[0]).rect(xx-2,29,5,3,P.steel[2])
+        s.hline(xx-2,xx+2,32,P.ash[2]).hline(xx-1,xx+1,33,P.light[0])
+    for xx,yy in ((266,42),(276,50),(299,39),(305,52)):
+        s.hline(xx-1,xx+1,yy,P.lilac[2]).vline(xx,yy-1,yy+1,P.lilac[3])
+        s.set(xx,yy,P.ash[4])
+    s.frame(272,25,29,11,P.walnut[1]).hline(275,297,25,P.oak[2])
+    text(s, "LIVE", 278, 28, P.lilac[4])
+    for u in range(248,320,10):
+        s.hline(u,u+4,78,P.walnut[0]).hline(u+1,u+3,78,P.cedar_honey[3]).set(u+2,78,P.light[0])
+    s.ellipse(311,68,4,5,P.steel[0]).ellipse(311,68,3,4,P.steel[1])
+    s.ellipse(311,68,1,1,P.steel[2]).hline(309,65,311,P.steel[2])
+    s.vline(292,54,72,P.steel[3])
 
 
 def counter_taps(s):
@@ -171,6 +219,36 @@ def restroom_door(s):
     s.rect(326,24,4,2,P.porcelain[3]).hline(326,329,26,P.steel[1])
 
 
+def finishing_touches(s):
+    # Soft reflections in the back mirror and subtle picture lights.
+    for x in (95,185):
+        s.hline(x,x+28,23,P.slate[2])
+        s.hline(x+2,x+9,24,P.ash[2]).hline(x+3,x+8,24,P.light[0])
+        s.hline(x,x+27,41,P.cedar_timber[1])
+    for x in (121,189):
+        s.line(x,26,x+5,31,P.glass[1]).line(x+3,25,x+6,28,P.cedar_teal[1])
+    for x in (96,114,183,200,213):
+        s.hline(x,x+4,54,P.oak[2])
+    s.hline(135,179,23,P.ash[3]).hline(136,178,34,P.walnut[2])
+    s.hline(138,176,35,P.ash[2])
+    for x in (95,119,179,207):
+        s.hline(x,x+9,56,P.ash[2]).hline(x+3,x+5,57,P.oak[2])
+    s.hline(69,82,23,P.ash[3]).hline(71,80,22,P.slate[1])
+    s.hline(74,76,28,P.steel[2]).set(74,29,P.steel[2])
+    # A clipped ivy trailing down the wooden window jamb.
+    for x,y in ((21,61),(25,62),(29,61),(32,63),(34,65)):
+        s.ellipse(x,y,3,2,P.leaf[1]).hline(x-2,x,y-1,P.leaf[3]).set(x+1,y,P.leaf[2])
+    s.rect(13,60,10,5,P.clay[0]).rect(14,61,8,3,P.clay[2])
+    s.hline(12,22,59,P.clay[3]).vline(15,61,63,P.clay[3])
+    s.hline(11,26,65,P.walnut[0]).hline(12,25,64,P.oak[2])
+    for x,y in ((15,55),(21,54),(25,57)):
+        s.ellipse(x,y,4,3,P.leaf[1]).hline(x-1,x+1,y-1,P.leaf[3])
+        s.vline(x-2,y,y+1,P.leaf[2])
+    for x in (75,236):
+        s.rect(x-2,9,5,2,P.walnut[1]).hline(x-3,x+3,11,P.oak[2])
+        s.hline(x-1,x+1,17,P.walnut[3])
+
+
 def scene(night=False):
     s = Sprite(W, H)
     # Cutaway outline, ceiling, plaster and quiet vertical wooden panelling.
@@ -203,6 +281,11 @@ def scene(night=False):
         s.rect(x, 53 - h, 7, h, P.slate[1] if night else P.slate[2])
         for yy in range(54 - h, 52, 5):
             s.set(x + 2, yy, P.oak[3] if night else P.slate[0])
+    for xx,yy in ((25,25),(32,31),(37,24),(44,27),(56,35)):
+        if night:s.set(xx,yy,P.ash[4])
+    for xx in (23,35,46):
+        s.hline(xx,xx+3,49,P.oak[2] if night else P.sky_soft[2])
+        s.vline(xx,46,48,P.slate[0])
     s.vline(39, 20, 54, P.walnut[1]).hline(17, 62, 38, P.walnut[1])
     s.rect(16, 20, 5, 34, P.clay[1]).vline(17, 21, 52, P.clay[3])
     s.rect(59, 20, 5, 34, P.clay[1]).vline(60, 21, 52, P.clay[2])
@@ -249,6 +332,7 @@ def scene(night=False):
         s.line(x, 43, x + 2, 47, P.oat[2])
         s.line(x + 4, 43, x + 2, 47, P.oat[2])
         s.vline(x + 2, 47, 50, P.oat[2]).hline(x, x + 4, 51, P.oat[2])
+    finishing_touches(s)
     lamp(s, 111)
     lamp(s, 202)
     counter_body(s)
@@ -268,7 +352,10 @@ def scene(night=False):
         s.rect(x - 1, y - 7, 3, 5, P.porcelain[2]).set(x, y - 8, P.mustard[3]).set(
             x, y - 9, P.light[0]
         )
-        glass(s, x + 7, y - 6)
+        glass(s,x+7,y-6)
+        s.hline(x-9,x-4,y-1,P.sand[4]).hline(x-8,x-5,y,P.ash[2])
+        s.vline(x-1,y-6,y-4,P.light[0]).set(x-1,y-9,P.mustard[3])
+        s.hline(x+4,x+9,y+1,P.oak[2])
     plant(s, 77, 91)
     counter_taps(s)
     for x, y in ((19, 98), (83, 107), (161, 97), (222, 109), (302, 88)):

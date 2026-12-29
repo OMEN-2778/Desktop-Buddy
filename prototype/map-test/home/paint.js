@@ -1,5 +1,5 @@
 function homeWorkshopPainter(assets,m) {
-  const textures=new Map(), images={}, forms=new Map();
+  const textures=new Map(), images={}, forms=new WeakMap();
   const swatches={sage:'#83957a',clay:'#b0674f',oak:'#b48a62',blue:'#a3bdd8',rose:'#c59c9b',linen:'#bab7c9',teal:'#4f9f97',slate:'#656e82',walnut:'#6b4a37',white:'#dfdfda',gray:'#868888',graphite:'#4a4d50'};
   const papers={warm:['奶油灰泥','#eee4d1','#dfd3bd'],rose:['蔷薇粉','#ece2d9','#dccfc5'],
     leaf:['鼠尾草','#e3e6d5','#d3d6c3'],cool:['雾蓝','#e2e8e4','#cfd7d4'],tile:['瓷白','#e9e6de','#cbc8c0'],
@@ -285,16 +285,16 @@ function homeWorkshopPainter(assets,m) {
     ctx.drawImage(images.rail,x,feet-72,w,images.rail.height);
     ctx.restore();
   }
-  function furniture(ctx,plan,item,alpha=1){
-    const pic=sprite(item);if(!pic)return;
-    const y=m.top(plan,item),a=m.spec(item);
+  function furniture(ctx,plan,item,alpha=1,native=null,model=m){
+    const pic=native||sprite(item);if(!pic)return;
+    const y=model.top(plan,item),a=model.spec(item);
     ctx.save();ctx.globalAlpha=alpha;
     if(a.layer!=='rug'){
       if(!forms.has(pic)){
         const c=canvas(pic.width,pic.height),cx=c.getContext('2d');
         cx.drawImage(pic,0,0);cx.globalCompositeOperation='source-in';cx.fillStyle='#56473c';cx.fillRect(0,0,c.width,c.height);forms.set(pic,c);
       }
-      ctx.globalAlpha=alpha*.16;ctx.drawImage(forms.get(pic),item.x+2,y+1);ctx.globalAlpha=alpha;
+      ctx.globalAlpha=alpha*(native ? .09 : .16);ctx.drawImage(forms.get(pic),item.x+2,y+1);ctx.globalAlpha=alpha;
     }
     ctx.drawImage(pic,item.x,y);ctx.restore();
   }
@@ -311,5 +311,5 @@ function homeWorkshopPainter(assets,m) {
     const list=m.ordered(plan).map(i=>({item:i,img:sprite(i),x:i.x,y:m.top(plan,i)}));
     return sceneTargetAt(list,x,y)?.item;
   }
-  return {canvas,load,sprite,shell,flight,furniture,twinkle,hit,papers,patterns,paperSample,swatches,images,windowWeather,outside,windowView};
+  return {canvas,load,sprite,shell,flight,furniture,twinkle,hit,wallpaper,papers,patterns,paperSample,swatches,images,windowWeather,outside,windowView};
 }

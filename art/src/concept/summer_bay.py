@@ -20,6 +20,7 @@ import numpy as np
 import summer_isle as SI
 import summer_sea as SS
 import _bay_parts as BP
+import _bay_deep as DE
 import beach as BE
 import sea_life as SL
 import reef as RF
@@ -182,12 +183,15 @@ def sailboat(s, x, y):
         s.hline(x - 1 - k // 2, x - 1, y - 4 - (12 - k), P.porcelain[3])
         s.hline(x + 1, x + 1 + k // 3, y - 4 - (12 - k), P.porcelain[2])
     s.vline(x, y - 18, y - 2, P.slate[0])
+    s.hline(x + 1, x + 5, y - 18, P.coral[2]).hline(x + 1, x + 3, y - 17, P.coral[3])
+    s.hline(x - 5, x - 1, y - 7, P.coral[3]).hline(x - 7, x + 6, y - 2, P.oak[3])
+    s.hline(x - 13, x - 4, y + 1, P.porcelain[3]).hline(x + 2, x + 9, y + 1, P.sea[4])
 
 
 # ------------------------------------------------------------- land
 
 STRATA = [(0, P.sand[4]), (1, P.sand[3]), (5, P.sand[2]), (9, P.clay[3]), (17, P.clay[2]),
-          (24, P.walnut[2]), (40, P.walnut[1]), (70, P.walnut[0])]
+          (24, P.oak[1]), (40, P.walnut[2]), (70, P.oak[0])]
 
 
 EARTH = np.zeros((GH, GW), bool)    # cut-open earth: stays warm, no water fog
@@ -197,39 +201,29 @@ def strata(s):
     """The cut-open land: wavy bands that follow the ground and dip under the
     sea and run on under the whole seabed (owner: no hard line between earth
     and reef). Where the seabed is steep the skin is bare rock, not sand."""
-    rnd = random.Random(7)
-    for x in range(GW):
-        g = GROUND[x]
-        steep = abs(GROUND[min(GW - 1, x + 3)] - GROUND[max(0, x - 3)]) / 6
-        wob = 2 * math.sin(x * 0.045) + 1.5 * math.sin(x * 0.13 + 1)
-        for y in range(g, GH):
-            d = y - g
-            noise=x*374761393+y*668265263
-            noise=(noise^(noise>>13))*1274126177
-            grain=(noise^(noise>>16)) & 65535
-            jitter=(grain/65535-.5)*5 + 1.8*math.sin(x*.73+y*.31)
-            k = 0
-            for i, (dd, _) in enumerate(STRATA):
-                if d + (jitter if d>3 else jitter*.25) >= dd + (wob if i > 2 else 0):
-                    k = i
-            col = STRATA[k][1]
-            if d < 3 and x < 470 - 30 * SS.BAYER[y % 4, x % 4]:     # lawn round the lodge, fading into sand
-                col = (P.grass[3], P.grass[2], P.grass[1])[d]
-            if x >= LAND:
-                if y > WL and k < 3:                                 # wet sand one shade darker
-                    col = P.sand[max(0, P.sand.index(col) - 1)]
-                if steep > 1.2 and d < 7:                            # bare rock skin on steep faces
-                    col = (P.sea_grey[3], P.sea_grey[2], P.sea_grey[2], P.sea_grey[1], P.sea_grey[1], P.walnut[1], P.walnut[1])[d]
-            # Fine stone grains and warm/cool flecks, never a flat striped fill.
-            if d>4 and grain%41==0 and k>0:col=STRATA[k-1][1]
-            elif d>8 and grain%59==0 and k<len(STRATA)-1:col=STRATA[k+1][1]
-            s.set(x, y, col)
-            EARTH[y, x] = True
-        if x >= LAND:
-            continue
-        for _ in range(2):                                           # pebbles and roots in the earth
-            y = g + rnd.randint(26, GH - g - 1)
-            s.set(x, y, P.walnut[0] if y - g < 60 else P.walnut[1])
+    EARTH[:] = np.arange(GH)[:, None] >= np.asarray(GROUND)[None, :]
+    for x, g in enumerate(GROUND):
+        steep = abs(GROUND[min(GW - 1, x + 3)] - GROUND[max(0, x - 3)]) > 7
+        wob = round(2 * math.sin(x * .045) + 1.5 * math.sin(x * .13 + 1))
+        for k, (depth, col) in enumerate(STRATA):
+            y = g + depth
+            if k > 2:
+                y += wob + round(1.6 * math.sin(x * .21 + k))
+            elif k == 2:
+                y += round(1.4 * math.sin(x * .17))
+            if x >= LAND and y > WL and k < 3:
+                col = P.sea_grey[3 - k] if steep else P.sand[3 - k]
+            s.px[y:, x] = rgba(col)
+        if x < 470 - 30 * SS.BAYER[g % 4, x % 4]:
+            for d in range(3):
+                s.set(x, g + d, P.grass[3 - d])
+        if x % 17 == 2 and not steep and g < GH - 9:
+            s.hline(x, x + 2, g + 3, P.sand[4] if x < LAND else P.sand[2])
+        if x % 23 == 1 and g < GH - 15 and not steep:
+            s.hline(x, x + 4, g + 11, P.clay[2]).hline(x + 1, x + 3, g + 10, P.sand[2])
+        if x % 31 == 7 and not steep:
+            y = g + 23 + (x * 7) % 9
+            s.ellipse(x, y, 4, 2, P.walnut[2]).hline(x - 2, x, y - 2, P.clay[2])
 
 
 def boulder(s, cx, base, w, h, seed=0):
@@ -419,7 +413,7 @@ def hexrgb(h):
 
 
 WATER_STOPS = [(WL, P.sea[4]), (WL + 70, P.sea[3]), (WL + 170, P.sea[2]), (WL + 270, P.sea[1]), (WL + 470, P.sea[0]),
-               (GH, P.reef_night[0])]       # the deepest trench goes nearly black-blue (owner)
+               (GH, P.reef_night[1])]       # the deepest trench goes nearly black-blue (owner)
 
 
 def water_rgb(y):
@@ -434,14 +428,21 @@ def water_rgb(y):
 WROWS = np.array([water_rgb(y) for y in range(GH)])
 
 
-def islands(s):
+def islands(s, factor=1):
     """The distant islands standing on the far sea (远景)."""
     for cx, w, h in ISLANDS:
+        cx = lay(cx, factor)
         for x in range(cx - w // 2, cx + w // 2):
             u = (x - cx) / (w / 2)
             top = int(WL - 7 - h * max(0.0, 1 - u * u) ** 0.7 - 1.5 * math.sin(x * 0.3))
-            for y in range(top, WL - 7):
-                s.set(x, y, P.sky_soft[2] if u < -0.1 or y - top < 2 else P.sky_soft[1])
+            top -= round(max(0, 1 - u * u) * (3 * math.sin(x * .19) + math.cos(x * .95)))
+            if top >= WL - 7:
+                continue
+            lit = u < -.18 or math.sin(x * .22) < -.7
+            s.vline(x, top, WL - 8, P.sky_soft[1 if lit else 0])
+            s.vline(x, top, min(top + 2, WL - 8), P.sky_soft[2 if lit else 1])
+            if abs(u) < .8:
+                s.set(x, WL - 8, P.sky_soft[2])
 
 
 FAR_K, MID_K = 0.35, 0.65   # how fast each layer scrolls with the camera (the page uses the same numbers)
@@ -456,12 +457,7 @@ def far_layer():
     """远景 (owner 2026-11-06: near / mid / far scroll at different speeds): pale mountains + distant islands."""
     s = Sprite(GW, GH)
     BP.mountains(s, 0, lay(PRE + 250, FAR_K) + 260, WL - 8, [(lay(x, FAR_K), w, h) for x, w, h in FAR_PEAKS], 5, far=True)
-    for cx, w, h in ISLANDS:
-        for x in range(lay(cx, FAR_K) - w // 2, lay(cx, FAR_K) + w // 2):
-            u = (x - lay(cx, FAR_K)) / (w / 2)
-            top = int(WL - 7 - h * max(0.0, 1 - u * u) ** 0.7 - 1.5 * math.sin(x * 0.3))
-            for y in range(top, WL - 7):
-                s.set(x, y, P.sky_soft[2] if u < -0.1 or y - top < 2 else P.sky_soft[1])
+    islands(s, FAR_K)
     return s
 
 
@@ -570,6 +566,7 @@ def calm_decor():
         put(SL.seagrass(x % 2), x, 2)
     put(RF.clown_home, 330)
     SS.shipwreck(d, 446, F[500] + 2)                                 # the wreck in its kelp
+    DE.wreck(d, 446, F[500] + 2)
     for x in (420, 432, 560, 574, 588):
         SS.tall_weed(d, x, F[x] + 1, 40 + (x * 7) % 25, P.teal, seed=x)
     SS.anchor(d, 610, F[610] + 1)
@@ -685,7 +682,7 @@ def fog(s):
     f = np.where((EARTH & ~top)[WL:, :, None], 0.0, f)
     s.px[WL:, :, :3] = (px * (1 - f) + WROWS[WL:, None, :] * f).astype(np.uint8)
     # 最深海沟 (owner 2026-11-03): below the old basins everything, earth included, sinks into the dark
-    deep = np.clip((np.arange(GH) - WL - 470) / 150, 0, 0.8)[:, None, None]
+    deep = np.clip((np.arange(GH) - WL - 470) / 220, 0, 0.48)[:, None, None]
     night = np.array(rgba(P.reef_night[0])[:3], float)
     s.px[:, :, :3] = (s.px[:, :, :3] * (1 - deep) + night * deep).astype(np.uint8)
 
@@ -710,6 +707,7 @@ def bay(frame=0, clouds=True, life=True, plants=True, structures=True, sun=True,
         m = mask_layer.px[..., 3] > 0
         reg = s.px[SKY:, LAND:, :3]
         reg[m] = (WROWS[SKY:, None, :].repeat(SEA_W, 1)[m] * k).astype(np.uint8)
+    DE.shoals(s, LAND, WL, GROUND, WROWS)
     for x in range(GW):                                              # surface seen from below
         s.set(x, WL, P.porcelain[3])
         s.set(x, WL + 1, P.sea[4])
@@ -727,6 +725,7 @@ def bay(frame=0, clouds=True, life=True, plants=True, structures=True, sun=True,
     rp.px[EARTH] = 0
     if sun:SS.blend_into(s, rp, 0.10)
     fog(s)
+    DE.abyss(s, LAND + SPLIT + 1130, GROUND)
     shore(s)
     return s
 

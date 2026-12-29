@@ -506,11 +506,12 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
     }
     return [];
   }
-  const placeName = (k) => where(scenes[k].loc)?.name || "家门口";
+  const placeName = (k) => liweiLabel(where(scenes[k].loc)?.name || "家门口");
+  const chapterTitle = (k) => liweiText("chapter." + k);
   const objective = () =>
     next()
-      .map((k) => scenes[k].title + " · " + placeName(k))
-      .join(" / ") || "栗尾市主线完结";
+      .map((k) => chapterTitle(k) + " · " + placeName(k))
+      .join(" / ") || liweiLabel("栗尾市主线完结");
   const display = document.createElement("div");
   display.className = "liwei-controls";
   toolbar.after(display);
@@ -521,7 +522,6 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
   const frontBtn = document.createElement("button");
   frontBtn.type = "button";
   frontBtn.className = "liwei-jian";
-  frontBtn.setAttribute("aria-label", "与阿简交谈");
   frontBtn.hidden = true;
   view.parentElement.append(frontBtn);
   const style = document.createElement("style");
@@ -644,18 +644,19 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
   function button(parent, label, fn) {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = label;
+    b.textContent = liweiLabel(label);
     b.onclick = fn;
     parent.append(b);
     return b;
   }
   function refresh() {
+    frontBtn.setAttribute("aria-label", liweiLabel("与阿简交谈"));
     frontBtn.hidden = !jianAtDoor();
     frontBtn.disabled = active;
     display.replaceChildren();
     if (active) return;
     if (p.chapter) {
-      button(display, "继续 · " + scenes[p.chapter].title, () =>
+      button(display, liweiText("resume", {quest:chapterTitle(p.chapter)}), () =>
         begin(p.chapter, true),
       );
       return;
@@ -663,7 +664,7 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
     if (inCity()) {
       for (const k of next())
         if (where(scenes[k].loc))
-          button(display, scenes[k].title + " · " + placeName(k), () =>
+          button(display, chapterTitle(k) + " · " + placeName(k), () =>
             guide(k),
           );
       if (p.ending === "A" && p.done.includes("S12A"))
@@ -877,7 +878,7 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
   function facilityChoices(id) {
     const options = [];
     const k = next().find(k => scenes[k].loc === id || (id === "reeds" && k === "S08A"));
-    if (k) options.push([scenes[k].title, () => begin(k)]);
+    if (k) options.push([chapterTitle(k), () => begin(k)]);
     if (id === "canteen" && p.ending === "A" && p.done.includes("A1"))
       options.push(["查看当月公示", showAccounts]);
     return options;
@@ -1056,15 +1057,15 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
     const lines = [], selected = p.choices[k] ?? (k === "S11" && p.ending ? Number(p.ending === "B") : undefined);
     for (const row of rows(k, selected)) {
       if (row.choices) {
-        lines.push([row.speaker || "选择", row.prompt || "你怎么说？"]);
+        lines.push([liweiLabel(row.speaker || "选择"), liweiLabel(row.prompt || "你怎么说？")]);
         const picked = row.choices[selected];
-        if (picked) lines.push([">", picked]);
+        if (picked) lines.push([">", liweiLabel(picked)]);
       } else if (!row.startsWith("!")) {
         const [label, words] = dialogue(row);
         lines.push([label === "我" ? nameOf() : label, words]);
       }
     }
-    return lines.length ? [{ day: p.completedDays[k], title: "对话记录", lines }] : [];
+    return lines.length ? [{ day: p.completedDays[k], title: liweiLabel("对话记录"), lines }] : [];
   }
   function advance() {
     if (!active) return;
@@ -1094,11 +1095,11 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
     };
     confirmChoice = confirm;
     applyHeroMood("focused");
-    speech.show(speaker, row.confirm?.[i] || "确定" + row.choices[i] + "？", {
+    speech.show(liweiLabel(speaker), liweiLabel(row.confirm?.[i]) || liweiText("confirm", {choice:liweiLabel(row.choices[i])}), {
       asNpc: true,
       choices: [
-        { label: row.confirm ? "是的" : "确认", on: confirm },
-        { label: row.confirm ? "我再想想" : "再想想", on: () => {
+        { label: liweiLabel(row.confirm ? "是的" : "确认"), on: confirm },
+        { label: liweiLabel(row.confirm ? "我再想想" : "再想想"), on: () => {
           if (confirmChoice === confirm) show();
         }},
       ],
@@ -1138,10 +1139,10 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
     if (row.choices) {
       speaker = row.speaker || "";
       face = "";
-      speech.show(row.speaker || "选择", row.prompt || "你怎么说？", {
+      speech.show(liweiLabel(row.speaker || "选择"), liweiLabel(row.prompt || "你怎么说？"), {
         asNpc: true,
         choices: row.choices.map((label, i) => ({
-          label,
+          label: liweiLabel(label),
           on: () => choose(row, i),
         })),
       });
@@ -1347,7 +1348,7 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
         jian.affinity = Math.max(jian.affinity, 50);
         addSocialMemory(jian, "漫长的告别", "一起走过了栗尾市。");
       }
-      showHint("与阿简的好感度达到 50 · 已解锁侦探条纹大衣");
+      showHint(liweiLabel("与阿简的好感度达到 50 · 已解锁侦探条纹大衣"));
     }
     sayQueue.length = 0;
     sayBusy = Math.max(sayBusy, realClock + 3);
@@ -1648,11 +1649,11 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
     if (active) return;
     if (dest === "autumn_test") {
       if (!unlocked()) {
-        showHint("先去家门口见阿简");
+        showHint(liweiLabel("先去家门口见阿简"));
         return;
       }
       if (!world.loaded) {
-        showHint(city.loadError ? "栗尾市加载失败，请重启游戏后重试。" : "栗尾市正在加载，请稍后再试。");
+        showHint(liweiLabel(city.loadError ? "栗尾市加载失败，请重启游戏后重试。" : "栗尾市正在加载，请稍后再试。"));
         return;
       }
     }
@@ -1719,29 +1720,30 @@ const LIWEI_CHAT_OPENING_REVISIONS = new Map([
   questBoard.add(() => {
     if (!p.enrolled) return [];
     const completed = p.done.filter(k => scenes[k]).map(k => ({
-      id: "liwei-" + k, group: "liwei", title: scenes[k].title,
-      place: "栗尾市", done: true, end: "已完成",
+      id: "liwei-" + k, group: "liwei", title: chapterTitle(k),
+      place: liweiLabel("栗尾市"), done: true, end: liweiLabel("已完成"),
       get log() { return chapterLog(k); },
     }));
     const current = p.done.includes("S14") ? [] : next();
     return current.map((k) => ({
           id: "liwei-" + k,
           group: "liwei",
-          title: scenes[k].title,
-          step: "前往" + placeName(k),
-          place: "栗尾市",
+          title: chapterTitle(k),
+          step: liweiText("visit", {place:placeName(k)}),
+          place: liweiLabel("栗尾市"),
           log: p.evidence.map((title) => ({
             day: Math.floor(sim.t / 1440),
             title,
             lines: [],
           })),
           go: () => {
-            if (active) return "正在对话";
+            if (active) return liweiLabel("正在对话");
             guide(k);
             return true;
           },
         })).concat(completed);
   });
+  window.addEventListener("buddy:language", refresh);
   window.liweiStory = {
     locked,
     facilityChoices,

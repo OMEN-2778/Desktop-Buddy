@@ -5,6 +5,12 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 地图、住宅与双语（开发分支）
+- 日常外出、茵菲谷、草帽湾、栗尾市与固定住宅见 [图册](https://github.com/OMEN-2778/Desktop-Buddy/blob/7c3e66c3511f2a4f7ba70fd6511d4ee66170095a/map-gallery/README.md)。用户已确认茵菲谷画面，保留家门口、雪松镇、航天和自家布局。
+- 远山与林带轻微视差。30 套好友家和四处季节住处用建筑模组渲染固定预设，17 件旅行家具免费开放给玩家。
+- 离线词表每种语言 10,043 项，剧情、恋爱和自由文本日记等仍有中文，见 I18N.md。
+- PC 测试页用 Chromium 验证 24 组视差、住宅与双语互动。没有实测原生桌面或移动客户端，没有发布正式包。
+
 ## 2026-12-29 · Codex · 物品、装修、宠物、部分通讯和旅行双语（开发分支）
 - 物品、家具、墙纸、账本、造型室、活动菜单、机场和航天接入离线词表，保留 ID 和存档。进度见 docs/I18N.md。
 - 917 句独白及玩家互动、372 段通讯与答谢、宠物日常、部分需求与机会卡已接入。剧情、其他通讯和任务等仍有中文。

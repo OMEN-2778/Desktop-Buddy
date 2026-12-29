@@ -1,5 +1,15 @@
 # 春 · 茵菲谷（原春日花溪 / 春季农庄）: hand-off
 
+## 2026-12-29 确认稿与视差
+
+用户确认了[溪桥、农舍与雪天溪桥的画面](https://github.com/OMEN-2778/Desktop-Buddy/blob/7c3e66c3511f2a4f7ba70fd6511d4ee66170095a/map-gallery/spring.png)。保留现有配色、树、草地和建筑。景观树沿用公园的树形，主干基本竖直，边缘略有起伏。地面保留不规则的草丛、花点和明暗。果园种植树有独立生长帧，不能套用景观树。
+
+- 绘制见 `art/src/concept/_valley_landscape.py`。构建时 `tools/make_spring_preview.py` 的 `depth_planes` 从地平线上方分出远山、中景林带与村落、固定遮挡。左右各留 16 像素。
+- `prototype/spring/viewer.js` 根据小人的水平位移平缓移动远中景。双屏牧场补偿镜头平移。桥、地面、农舍、互动点和路径保持世界坐标。开启系统减少动态效果后使用原始静态背景。
+- 用 `python tools/check_valley_depth.py` 检查四季各六处的静止画面与两端边界。用 `node tools/check_valley_motion.js <PC 测试页地址> [输出目录]` 检查行走、暂停、折返、换区、跨牧场和减少动态效果，指定目录会额外导出过桥帧。
+
+## 早期记录
+
 2026-11-02 用户：春季农庄全部改名「茵菲谷」；丢丢电脑改名「丢丢平板电脑」。界面文字已改，代码注释与旧文档里的旧名不再追改。
 
 State on 2026-10-31: **art + isolated walk-through**. Nothing is wired into the main game. The owner reviews every

@@ -5,9 +5,28 @@ const friendHouseNote=document.getElementById('friendHouseNote');
 const friendHouseAnchor=document.createComment('friend house preview controls');friendHouseControls.before(friendHouseAnchor);
 const friendHouseKeys=Object.keys(D.friendHouses);
 let friendHouseAnimations=[];
-for(const [i,id]of friendHouseKeys.entries()){
- const h=D.friendHouses[id],o=document.createElement('option');o.value=id;o.textContent=`${String(i+1).padStart(2,'0')} · ${h.name} · ${Math.round((h.h-4)/58)}层`;friendHouseSelect.append(o);
+function localizeFriendHomes(){
+ const select=friendHouseSelect,menu=friendHouseControls;
+ const current=select.value;
+ select.replaceChildren(new Option(uiLabel('选择房屋样式（30种）'),''));
+ for(const [i,id]of friendHouseKeys.entries()){
+  const h=D.friendHouses[id],n=Math.round((h.h-4)/58);
+  const size=buddyI18n.text('visits.'+(n===1?'floor':'floors'),{n});
+  select.add(new Option(`${String(i+1).padStart(2,'0')} · ${uiLabel(h.name)} · ${size}`,id));
+ }
+ select.value=current;
+ select.setAttribute('aria-label',uiLabel('选择朋友房屋'));
+ menu.setAttribute('aria-label',uiLabel('朋友房屋样式预览'));
+ friendHouseAnchor.previousElementSibling.textContent=uiLabel('朋友房屋样式预览');
+ for(const [id,label]of [['Prev','上一间'],['Next','下一间'],['Exit','退出预览']])
+  document.getElementById('friendHouse'+id).textContent=uiLabel(label);
+ for(const [id,label]of [['Night','夜景'],['Figures','人物比例']])
+  document.getElementById('friendHouse'+id).nextSibling.textContent=uiLabel(label);
+ if(friendHousePreview)syncFriendHousePreview();
+ else friendHouseNote.textContent=uiLabel('预览不会启动做客、改变进度或写入存档。');
 }
+localizeFriendHomes();
+window.addEventListener('buddy:language',localizeFriendHomes);
 function housePreviewRects(){return [moodrow,document.querySelector('.status-row')].map(el=>[el,el.getBoundingClientRect().top]);}
 function animateHousePreviewLayout(old,oldBottom,oldHeight){
  const timing={duration:620,easing:'cubic-bezier(.22,.8,.24,1)',fill:'none'};
@@ -19,8 +38,8 @@ function animateHousePreviewLayout(old,oldBottom,oldHeight){
 }
 function openFriendHousePreview(id){
  if(!Object.hasOwn(D.friendHouses,id))return false;
- if(friendVisit){showHint('先结束拜访，再查看房屋预览吧。');return false;}
- if(wiping||phoneHolds()||card){showHint('先处理完眼前的事情，再看看房屋吧。');return false;}
+ if(friendVisit){showHint(uiLabel('先结束拜访，再查看房屋预览吧。'));return false;}
+ if(wiping||phoneHolds()||card){showHint(uiLabel('先处理完眼前的事情，再看看房屋吧。'));return false;}
  const old=housePreviewRects(),r=view.getBoundingClientRect();
  friendHouseAnimations.forEach(a=>a.cancel());friendHouseAnimations=[];
  closeGuide();closePicker();closeRing();closeWardrobe();closeSocialSheet();setContactsOpen(false);setNeedsOpen(false);showMoodTip(false);setDiaryOpen(false);setSettingsOpen(false);
@@ -35,21 +54,21 @@ function openFriendHousePreview(id){
 function syncFriendHousePreview(){
  const p=friendHousePreview;if(!p)return;const h=D.friendHouses[p.id];
  document.getElementById('friendHouseNight').checked=p.night;document.getElementById('friendHouseFigures').checked=p.figures;
- friendHouseNote.textContent=`${h.name} · ${h.w}×${h.h}像素｜${h.description} ${p.night?'夜景，室内开灯。':''}仅预览样式，时间暂停，不写入存档。`;
+ friendHouseNote.textContent=buddyI18n.text('visits.preview',{home:uiLabel(h.name),w:h.w,h:h.h,desc:uiLabel(h.description),night:p.night?buddyI18n.text('visits.night'):''});
 }
 function closeFriendHousePreview(){
  if(!friendHousePreview)return;
  const old=housePreviewRects(),r=view.getBoundingClientRect(),wasConsole=friendHousePreview.wasConsole;
  friendHouseAnimations.forEach(a=>a.cancel());friendHouseAnimations=[];
  friendHousePreview=null;friendHouseAnchor.after(friendHouseControls);friendHouseControls.classList.remove('friend-house-active');
- document.getElementById('widget').classList.remove('house-preview');view.style.pointerEvents='';friendHouseSelect.value='';friendHouseNote.textContent='预览不会启动做客、改变进度或写入存档。';
+ document.getElementById('widget').classList.remove('house-preview');view.style.pointerEvents='';friendHouseSelect.value='';friendHouseNote.textContent=uiLabel('预览不会启动做客、改变进度或写入存档。');
  document.querySelector('.console').open=wasConsole;fit();makeRoom();render();animateHousePreviewLayout(old,r.bottom,r.height);fitWindow();
 }
 function renderFriendHousePreview(){
  const p=friendHousePreview;if(!p)return false;
  const h=D.friendHouses[p.id],imgs=IMG.friendHouses[p.id],x=(W-h.w)/2;
  vctx.save();vctx.setTransform(1,0,0,1,0,0);vctx.clearRect(0,0,view.width,view.height);vctx.scale(devPx,devPx);vctx.imageSmoothingEnabled=false;
- vctx.drawImage(p.night?imgs.night:imgs.day,x,0);
+ vctx.drawImage(workshop?.interiors?.friend(p.id,p.night) || (p.night?imgs.night:imgs.day),x,0);
  if(p.figures){
   const c=contactFor('friend','abu')||contactFor('mom'),[hx,hy]=h.host;
   const n=p.npc||={look:c.look,ramps:doll.rampsOf(c.look),cache:new Map(),kid:false};

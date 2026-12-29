@@ -21,7 +21,7 @@ def controller(name,data):
     source=source.replace('dt*42','dt*opts.walkSpeed').replace('Math.abs(dy)>0?27:42','Math.abs(dy)>0?opts.walkSpeed*.7:opts.walkSpeed').replace('inSea()?30:42','inSea()?opts.walkSpeed*1.15:opts.walkSpeed')
     source=source.replace("const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),images=new Map();","const canvas=document.getElementById('scene'),images=new Map();let ctx=canvas.getContext('2d');")
     exported='springPreview' if name=='spring' else 'summerPreview'
-    if name=='spring':source=source.replace('paint(DATA.inside,27,0);actor();','paint(DATA.inside,27,0);peopleRenderer?.(ctx,{region:-1,inside:true,time:state.time});actor();')
+    if name=='spring':source=source.replace('ctx.drawImage(lodging,27,0);actor();','ctx.drawImage(lodging,27,0);peopleRenderer?.(ctx,{region:-1,inside:true,time:state.time});actor();')
     extra="actor=()=>opts.drawHero(ctx,state.x,state.y,state,null);" if name=='spring' else "hero=(x,y)=>{if(state.inCabana)return;opts.drawHero(ctx,x,y,state,{under:under(),floating:floating(),sheet:img(DATA.heroes[state.gender][state.suit]),cell:cell()});};"
     # a door always finishes, even while the map is paused (a phone call answered mid-door froze it half black, owner 2026-11-05)
     ticks='if(!state.paused)state.time+=realDt;advanceDoor(realDt);move(dt);draw();' if name=='spring' else 'if(!state.paused)fx.tickWater(realDt);if(!state.paused)state.time+=realDt;advanceDoor(realDt);move(dt);camera(realDt);prepare();draw();updateUI();'
@@ -75,7 +75,8 @@ def infei_seasons(spring):
             else:
                 bg=Image.open(art/(pre+key+'.png'));trees=[SP.uri(art/(pre+key+'_trees_'+str(f)+'.png')) for f in (0,1)];front=None
             sky=Image.open(__import__('io').BytesIO(__import__('base64').b64decode(sp['sky'].split(',')[1])))
-            scenes.append({**{k:sp[k] for k in ('sky','id','name','width','clouds')},'bg':SP.uri(masked(bg,sky)),'trees':trees,'front':front})
+            bg=masked(bg,sky)
+            scenes.append({**{k:sp[k] for k in ('sky','id','name','width','clouds')},'bg':SP.uri(bg),'depth':SP.depth_planes(key,season,bg),'trees':trees,'front':front})
         out[season]=scenes
     return out
 
@@ -160,7 +161,7 @@ def main():
     if not MOBILE:
         from workshop_assets import catalogue, ui_skin, tool_icons
         workshop_dir = ROOT / 'prototype/map-test/home'
-        workshop_src = '\n'.join((workshop_dir / (name + '.js')).read_text() for name in ('model','paint','editor','activities','runtime'))
+        workshop_src = '\n'.join((workshop_dir / (name + '.js')).read_text() for name in ('model','paint','presets','editor','activities','runtime'))
         # Instantiate after the base game has declared its DOM and geometry, before boot loads art.
         page = page.replace('/*__FREE_HOME__*/', workshop_src)
         home_assets=dict(catalogue(),icons=tool_icons())

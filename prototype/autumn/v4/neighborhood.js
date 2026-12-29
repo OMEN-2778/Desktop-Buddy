@@ -53,7 +53,18 @@
   const status = q => state.jobs[q.id];
   const current = q => q.steps[status(q)?.step || 0];
   const taskDay = q => current(q)?.[5] ? (status(q)?.day ?? day())+current(q)[5] : -1;
-  const titleAt = id => placeLabels[id] || landmark(id)?.name || "栗尾市";
+  const titleAt = id => liweiLabel(placeLabels[id] || landmark(id)?.name || "栗尾市");
+  const questTitle = q => liweiText("side." + q.id);
+  const stepTitle = (q, i) => liweiText("side." + q.id + "." + i);
+  function recap(q, entries) {
+    // Old saves may contain steps from a previous revision. Never assign
+    // a different headline to an unmatched entry or rewrite recorded dialogue.
+    if (!entries?.length || buddyI18n.locale !== "en") return entries;
+    return entries.map(entry => {
+      const index = q.steps.findIndex(step => step[1] === entry.title);
+      return index < 0 ? entry : {...entry, title:stepTitle(q, index)};
+    });
+  }
   function offers() {
     if (!enabled() || state.since == null) return [];
     return all.filter(q=>day()>=state.since+q.day || status(q));
@@ -62,8 +73,8 @@
     return offers().filter(q => current(q)?.[0]===id && day()>=taskDay(q));
   }
   function safeToPlay() {
-    if (sim.mode==="down") return "先长按叫醒小人";
-    if (wiping || story.active || storySpeechOpen() || phoneHolds() || talking) return "等这段过完";
+    if (sim.mode==="down") return liweiLabel("先长按叫醒小人");
+    if (wiping || story.active || storySpeechOpen() || phoneHolds() || talking) return liweiLabel("等这段过完");
     return null;
   }
   function element(tag, className="", text="") {
@@ -174,7 +185,7 @@
     headText.textContent=title;
     overlay.classList.toggle("rw-counter",counter);
     closeButton.setAttribute("aria-label",counter?"收摊":"关上维修台");
-    closeButton.title=counter?"收摊":"关闭";
+    closeButton.title=liweiLabel(counter?"收摊":"关闭");
     overlay.hidden=false;
     position();
     closeButton.focus({preventScroll:true});
@@ -253,7 +264,7 @@
       speech.show(who==="我"?nameOf():who,line,{asNpc:who!=="我",variant:who===""?"event":null,last:index===rows.length,advance:next});
     }
     next();
-    if (speech.waiting) showHint("这段联系结束后会继续支线。");
+    if (speech.waiting) showHint(liweiLabel("这段联系结束后会继续支线。"));
     if (scene) persist();
   }
   function completeStep(q, rows, step) {
@@ -271,7 +282,8 @@
       if (q.item) X.addItem(q.item);
       sound("success",.45);
       const item=X.ITEMS[q.item]?.name || products[q.item];
-      showHint(journal+(q.coin?"　+"+q.coin+" 丢丢币":item?"　获得 "+item:""));
+      const reward=q.coin?liweiText(q.coin===1?"oneReward":"reward",{amount:q.coin}):item?liweiText("received",{item:liweiLabel(item)}):"";
+      showHint(liweiText("complete",{title:questTitle(q)}) + reward);
     }
     persist();
   }
@@ -724,7 +736,7 @@
       };
       const normal=activities[id];
       city.panel(titleAt(id),"",[
-        ...tasks.map(q=>[q.title,()=>doStep(q),"quest"]),
+        ...tasks.map(q=>[questTitle(q),()=>doStep(q),"quest"]),
         ...(normal?[[normal,()=>{ignoreSite=true;try{city.interact(id);}finally{ignoreSite=false;}},"activity"]]:[]),
         ["先离开",null,"leave"],
       ],{taskChoice:true});
@@ -736,26 +748,26 @@
     const wait=safeToPlay();
     if (wait) return wait;
     const step=current(q);
-    if (!step) return "这件事已经做完";
-    if(day()<taskDay(q)) return "明天再去吧";
+    if (!step) return liweiLabel("这件事已经做完");
+    if(day()<taskDay(q)) return liweiLabel("明天再去吧");
     const id=step[0], dest=travelers[id] || "autumn_test";
     questBoard.close();
     if(sim.place!==dest){
       if(sim.place==="airport_test") {
-        if(dest==="summer_test" && ![1,2].includes(seasonOf(sim.t).i)) return "草帽湾航班在夏、秋两季开放";
+        if(dest==="summer_test" && ![1,2].includes(seasonOf(sim.t).i)) return liweiLabel("草帽湾航班在夏、秋两季开放");
         throughDoor(dest);
-        return {say:"搭航班去"+titleAt(id)};
+        return {say:liweiText("fly",{place:titleAt(id)})};
       }
-      if(seasonMapTest.active()) return "请先从本地机场或返程入口回家";
+      if(seasonMapTest.active()) return liweiLabel("请先从本地机场或返程入口回家");
       throughDoor("airport_test");
-      return {say:"先去机场"};
+      return {say:liweiLabel("先去机场")};
     }
     taskWalk={quest:q,id};
     if(dest!=="autumn_test") {
-      if(atHandoff(id)){taskWalk=null;doStep(q);return {say:"找到"+step[2]};}
-      if(goElsewhere(id))return {say:"去找"+step[2]};
+      if(atHandoff(id)){taskWalk=null;doStep(q);return {say:liweiText("found",{name:liweiLabel(step[2])})};}
+      if(goElsewhere(id))return {say:liweiText("meet",{name:liweiLabel(step[2])})};
       taskWalk=null;
-      return "等转场和眼前的动作结束";
+      return liweiLabel("等转场和眼前的动作结束");
     }
     window.autumnHome?.cancelActivity();
     city.playerInput();
@@ -763,10 +775,10 @@
     if (city.state.inside) {
       taskWalk.leaving=true;
       city.leave();
-      return {say:"先出门"};
+      return {say:liweiLabel("先出门")};
     }
-    if(!city.visit(id)){taskWalk=null;return "这会儿过不去";}
-    return {say:"前往"+titleAt(id)};
+    if(!city.visit(id)){taskWalk=null;return liweiLabel("这会儿过不去");}
+    return {say:liweiText("visit",{place:titleAt(id)})};
   }
   function goElsewhere(id) {
     seasonMapTest.state.autoAt=sim.t+90;
@@ -819,7 +831,7 @@
       doStep(quest);
     } else if (!goElsewhere(id)) {
       taskWalk=null;
-      showHint("这会儿过不去，请稍后重试。");
+      showHint(liweiLabel("这会儿过不去，请稍后重试。"));
     }
   }
   setInterval(()=>{
@@ -869,7 +881,7 @@
       const x=store.x-16,y=store.y-38;
       ctx.fillStyle="#342331";ctx.fillRect(x,y,32,10);
       ctx.fillStyle=(state.upgrades.sign||state.owned.includes("display"))?"#f7b85e":"#a76542";ctx.fillRect(x+1,y+1,30,8);
-      ctx.font="7px sans-serif";ctx.textAlign="center";ctx.fillStyle="#fff1c5";ctx.fillText(service?.order?"营业中":"维修摊",x+16,y+7);
+      ctx.font="7px sans-serif";ctx.textAlign="center";ctx.fillStyle="#fff1c5";ctx.fillText(liweiLabel(service?.order?"营业中":"维修摊"),x+16,y+7,29);
       if (state.upgrades.decor) {
         ctx.fillStyle="#362b35";ctx.fillRect(x-7,y+4,5,8);ctx.fillRect(x+34,y+4,5,8);
         ctx.fillStyle="#c77769";ctx.fillRect(x-6,y+5,3,5);ctx.fillRect(x+35,y+5,3,5);
@@ -901,10 +913,10 @@
   }
   questBoard.add(()=>offers().map(q=>{
     const job=status(q), done=!current(q), loc=current(q)?.[0];
-    return {id:"liwei-neighborhood-"+q.id,group:q===special?"liwei-special":"side",title:q.title,kind:q.kind,theme:q===special?"liwei-repair":null,
-      isNew:!job,offer:q!==special&&!job,done,place:loc?titleAt(loc):"栗尾市",
-      end:q===special?"拿到了维修铺的钥匙":q.coin?"收到 "+q.coin+" 枚丢丢币":q.item?"获得街坊送的小礼物":"完成了",
-      step:current(q)?.[1],log:job?.log,go:()=>go(q)};
+    return {id:"liwei-neighborhood-"+q.id,group:q===special?"liwei-special":"side",title:questTitle(q),kind:q.kind,theme:q===special?"liwei-repair":null,
+      isNew:!job,offer:q!==special&&!job,done,place:loc?titleAt(loc):liweiLabel("栗尾市"),
+      end:q.coin?liweiText(q.coin===1?"coin":"coins",{amount:q.coin}):liweiLabel(q===special?"拿到了维修铺的钥匙":q.item?"获得街坊送的小礼物":"完成了"),
+      step:done?undefined:stepTitle(q,job?.step||0),get log(){return recap(q,job?.log);},go:()=>go(q)};
   }));
   const previousSnapshot=snapshot;
   snapshot=function(){const save=previousSnapshot();save.liweiNeighborhood=JSON.parse(JSON.stringify(state));return save;};
@@ -945,7 +957,8 @@
     }
     return out;
   };
-  const control=element("button","liwei-repair-entry","栗尾维修铺");
+  const control=element("button","liwei-repair-entry",liweiLabel("栗尾维修铺"));
+  window.addEventListener("buddy:language",()=>{control.textContent=liweiLabel("栗尾维修铺");});
   control.type="button";
   control.hidden=true;
   control.onclick=()=>{const wait=safeToPlay();if(wait)return showHint(wait);go(shopAccess);};
@@ -1048,7 +1061,7 @@
       return {img:stallArt,x:plot.x-26,y:y-stallArt.height+3,depth:y};
     },
     site:id=>!ignoreSite&&site(id),
-    choices:id=>ignoreSite?[]:activeAt(id).map(q=>[q.title,()=>doStep(q)]),
+    choices:id=>ignoreSite?[]:activeAt(id).map(q=>[questTitle(q),()=>doStep(q)]),
     drawOutdoor,drawAway,
     music:()=>!overlay.hidden?"BGM/liwei/repair-after-hours.mp3":null,
   };

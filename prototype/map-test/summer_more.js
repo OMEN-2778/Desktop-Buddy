@@ -38,7 +38,11 @@
  const WHEN2={day:'白天',night:'夜里才有',rain:'下雨天才有',dawn:'清晨才有',dusk:'傍晚才有',rare:'偶尔出现',vrare:'极其罕见'};
  const NEW2=k=>(C()?.data?.life||[]).find(c=>c.k===k)?.when;
  const nameK=k=>RARE[k]?.[0]||NAMES[k]||((C().lifeText?.[k]||'').match(/遇到了(.+?)，/)||[])[1]||k;
- const lineK=k=>RARE[k]?.[2]||C().lifeText?.[k]||'';
+ const displayFish=k=>valleyLabel(nameK(k));
+ const lineK=k=>{const line=RARE[k]?.[2]||C().lifeText?.[k]||'';
+  if(buddyI18n.locale!=='en')return line;
+  const key='summerUI.fish.'+k;
+  return buddyI18n.has(key)?buddyI18n.text(key):bayText('observe',{name:displayFish(k)});};
  const PAGES=[['浅滩',['turtle','jelly','school','clownfish','yellow_tang','anthias','convict','bait_ball','eagleray','glow_jelly','glow_shrimp']],
   ['珊瑚花园',['butterflyfish','tang','regal_tang','flame_angel','moorish_idol','lionfish','boxfish','triggerfish']],
   ['沉船与拱门',['manta','rain_manta','ulua','bluestripe','grouper','shark','pufferfish','saddle_wrasse']],
@@ -65,7 +69,7 @@
  function flash(){const v=document.getElementById('view');const f=el('div','bay-flash');f.style.cssText=`left:${v.offsetLeft}px;top:${v.offsetTop}px;width:${v.offsetWidth}px;height:${v.offsetHeight}px`;v.parentElement.append(f);setTimeout(()=>f.remove(),500);}
  let cardT=0;
  function card(k,shot,first,n){document.querySelector('.bay-photo')?.remove();const v=document.getElementById('view'),c=el('button','bay-photo');c.type='button';
-  const im=new Image();im.src=shot;c.append(im,el('b',null,(first?'新发现 · ':'')+nameK(k)),el('small',null,first?lineK(k):`拍了第 ${n} 张`));c.onclick=()=>{c.remove();openDex(pageOf(k));};
+  const im=new Image();im.src=shot;c.append(im,el('b',null,first?bayText('new',{name:displayFish(k)}):displayFish(k)),el('small',null,first?lineK(k):bayText('shot',{n})));c.onclick=()=>{c.remove();openDex(pageOf(k));};
   c.style.left=(v.offsetLeft+v.offsetWidth-196)+'px';c.style.top=(v.offsetTop+v.offsetHeight-118)+'px';v.parentElement.append(c);clearTimeout(cardT);cardT=setTimeout(()=>c.remove(),4200);}
  const pageOf=k=>Math.max(0,PAGES.findIndex(p=>p[1].includes(k)));
  function snap(k,cx,cy){const b=M();flash();const shot=crop(cx,cy,k==='humpback'?2.5:1),first=!b.dex[k];b.dex[k]=(b.dex[k]||0)+1;if(first||!b.album[k]||k==='humpback')b.album[k]=shot;
@@ -134,7 +138,7 @@
   {const [rx,ry]=RARE_AT.deep_octopus[0];if(Math.hypot(x-rx,y-ry+3)<9)return ['deep_octopus',rx,ry-3];}
   return null;}
  hooks.click.push((x,y)=>{const t=C().state.time||realClock,h=rareHit(x,y,t);if(!h)return false;const [k]=h;
-  if(!swim()){toast('那是'+nameK(k)+'，换上泳装才能游过去拍。');return true;}
+  if(!swim()){toast(bayText('photo',{name:displayFish(k)}));return true;}
   C().goTo(h[1],'dive',h[2]+8,()=>{const [k2,rx,ry]=rareHit(C().state.x,C().state.y-8,C().state.time||realClock)||h;snap(k2,rx,ry);});return true;});
 
  function openDex(page=0){const b=M(),s=FarmUI.sheet('草帽湾图鉴','fu-stall');s.classList.add('fu-big-sheet','bay-dex');const c=socialContent(s);
@@ -142,15 +146,15 @@
   const total=PAGES.reduce((a,p)=>a+p[1].length,0),got=PAGES.reduce((a,p)=>a+p[1].filter(k=>b.dex[k]).length,0);
   const names=[...PAGES.map(p=>p[0]),'地点'];
   const show=i=>{[...tabs.children].forEach((x,j)=>x.classList.toggle('on',j===i));body.replaceChildren();
-   if(i<PAGES.length){const [name,ks]=PAGES[i],n=ks.filter(k=>b.dex[k]).length;body.append(el('p','dex-sum',`${name} · 拍到 ${n}/${ks.length}${b.pages[i]?' · 已集满 ✦':' · 集满奖励 3 丢丢币'}`));
+   if(i<PAGES.length){const [name,ks]=PAGES[i],n=ks.filter(k=>b.dex[k]).length;body.append(el('p','dex-sum',bayText(b.pages[i]?'complete':'incomplete',{name:valleyLabel(name),n,total:ks.length})));
     const g=el('div','dex-grid');for(const k of ks){const t=el('div','dex-tile'+(b.dex[k]?'':' dex-no'));
      if(b.dex[k]&&b.album[k]){const im=new Image();im.src=b.album[k];t.append(im);}else t.append(el('span','dex-q','?'));
-     t.append(el('b',null,b.dex[k]?nameK(k):'？？？'),el('small',null,b.dex[k]?`拍了 ${b.dex[k]} 张`:(RARE[k]?.[1]||WHEN2[NEW2(k)]||'在这片海里')));if(b.dex[k])t.title=lineK(k);g.append(t);}body.append(g);}
-   else{const hs=C().hotspots||[],found=C().state.found||new Set(),n=hs.filter(h=>found.has(h.id)).length;body.append(el('p','dex-sum',`地点 · 去过 ${n}/${hs.length}`));
-    const g=el('div','dex-grid dex-places');for(const h of hs){const ok=found.has(h.id),t=el('div','dex-tile dex-place'+(ok?'':' dex-no'));t.append(el('b',null,ok?h.name:'？？？'),el('small',null,ok?h.text:'还没去过'));g.append(t);}body.append(g);}
+     t.append(el('b',null,b.dex[k]?displayFish(k):'？？？'),el('small',null,b.dex[k]?bayText('taken',{n:b.dex[k]}):valleyLabel(RARE[k]?.[1]||WHEN2[NEW2(k)]||'在这片海里')));if(b.dex[k])t.title=lineK(k);g.append(t);}body.append(g);}
+   else{const hs=C().hotspots||[],found=C().state.found||new Set(),n=hs.filter(h=>found.has(h.id)).length;body.append(el('p','dex-sum',bayText('visit',{n,total:hs.length})));
+    const g=el('div','dex-grid dex-places');for(const h of hs){const ok=found.has(h.id),t=el('div','dex-tile dex-place'+(ok?'':' dex-no'));t.append(el('b',null,ok?valleyLabel(h.name):'？？？'),el('small',null,ok?bayPlaceInfo(h):valleyLabel('还没去过')));g.append(t);}body.append(g);}
    body.scrollTop=0;};
-  names.forEach((n,i)=>{const t=el('button','dex-tab',n);t.type='button';t.onclick=()=>show(i);tabs.append(t);});
-  c.append(el('p','dex-head',`已经拍到 ${got}/${total} 种`),tabs,body);show(page);requestAnimationFrame(()=>{fitBig(s);scrollBar(s,c);});}
+  names.forEach((n,i)=>{const t=el('button','dex-tab',valleyLabel(n));t.type='button';t.onclick=()=>show(i);tabs.append(t);});
+  c.append(el('p','dex-head',bayText('pages',{n:got,total})),tabs,body);show(page);requestAnimationFrame(()=>{fitBig(s);scrollBar(s,c);});}
  const oldOpen=openRing;openRing=function(which,at){
   if(which==='away'&&inBay()){const keep=RINGS.away;RINGS.away=[keep[0],['bay:dex','草帽湾图鉴'],...keep.slice(1)];try{return oldOpen(which,at);}finally{RINGS.away=keep;}}
   return oldOpen(which,at);};
@@ -276,7 +280,7 @@
  const QICON={whistle:'note',surf:'star',coco:'basket',turtle:'lens',bucket:'gift',bottle:'letter',paint:'fish',lamp:'lantern',castle:'house',deep:'map'};
  const zoneAt=x=>{let n='草帽湾';for(const [zx,name]of C()?.data?.zones||[])if(x>=zx)n=name;return n;};
  if(typeof questBoard!=='undefined')questBoard.add(()=>Object.entries(Q).filter(([id])=>st(id).step>0).map(([id,q])=>{const s=st(id);
-  return {id:'bay_'+id,title:q.title,kind:QICON[id]||'scroll',place:q.market?'海棠集市':zoneAt(q.x),done:!!s.done,step:s.done?'':(GOAL[id]||''),end:'委托完成了',isNew:false,log:s.log||[],go:()=>bayGo(id)};}));
+  return {id:'bay_'+id,title:valleyLabel(q.title),kind:QICON[id]||'scroll',place:valleyLabel(q.market?'海棠集市':zoneAt(q.x)),done:!!s.done,step:s.done?'':valleyLabel(GOAL[id]||''),end:valleyLabel('委托完成了'),isNew:false,log:s.log||[],go:()=>bayGo(id)};}));
  // 任务 panel (owner 2026-11-10): click a commission → she heads to the giver; if it can't be done now, why not
  function bayWalk(x,market){const c=C(),t0=Date.now();window.seasonAuto?.cancel?.();seasonMapTest.state.autoAt=sim.t+90;closeRing();
   const step=()=>{if(!inBay()||Date.now()-t0>60000||L.isBusy())return;const s=c.state;
@@ -298,7 +302,7 @@
   }
   if(!q.market&&!present(id)){const lt=q.late;return `${P_.name}现在不在，请等到 ${lt?'7–23':'8–19'} 点`;}
   bayWalk(q.market?null:q.x-14,!!q.market);return {say:q.market?'去海棠集市':`去找${P_.name}`};}
- const goalHint=id=>{const s=st(id);if(s.step&&!s.done&&GOAL[id])showHint(`委托「${Q[id].title}」：${GOAL[id]}`);};
+ const goalHint=id=>{const s=st(id);if(s.step&&!s.done&&GOAL[id])showHint(bayText('goal',{title:valleyLabel(Q[id].title),goal:valleyLabel(GOAL[id])}));};
  async function talk(id){const q=Q[id],s=st(id),P_=whoP(id),N=P_.name,me=nameOf();
   if(s.done){await say(N,IDLE[id][today()%2]);return;}
   if(id==='whistle'){if(!s.step){if(await ask(N,'哎，你会潜水吧？我的哨子早上掉海里了，退潮的时候浅滩那边能看见。帮我捞一下？',['我去找找','下次吧'])===0){s.step=1;await say(me,'退潮是早上和傍晚吧，我留意着。');}return;}

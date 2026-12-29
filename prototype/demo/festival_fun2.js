@@ -55,7 +55,7 @@ function answerRiddle(item) {
   if (n.day !== festDay()) Object.assign(n, { day: festDay(), right: 0, all: 0 });
   n.all++; if (ok) n.right++;
   log(ok ? `猜中了一个灯谜：「${R.q}」，谜底是「${R.options[R.answer]}」。` : `灯谜「${R.q}」没猜中，谜底原来是「${R.options[R.answer]}」。`);
-  speak(ok ? pick(["猜中啦！", "就知道是这个", "我真是天才", "再来一个！"]) : pick(["啊？居然是这个", "被绕进去了", "这谁猜得到啊", "不服，再来"]), true);
+  speak(uiLabel(ok ? pick(["猜中啦！", "就知道是这个", "我真是天才", "再来一个！"]) : pick(["啊？居然是这个", "被绕进去了", "这谁猜得到啊", "不服，再来"])), true);
   sim.needs.fun = clamp(sim.needs.fun + 4);
 }
 
@@ -69,7 +69,7 @@ function lottoWin(text) {
 }
 function festScratch(clerk) {
   const b = festLottoBuys();
-  if (b.scratch >= LOTTO_MAX) { speak("今天刮够了，见好就收"); return; }
+  if (b.scratch >= LOTTO_MAX) { speak(uiLabel("今天刮够了，见好就收")); return; }
   b.scratch++;
   if (clerk) npcSay(clerk, pick(FEST_TEXT2.lottery.clerk));
   speak(pick(FEST_TEXT2.lottery.buyShop));
@@ -83,7 +83,7 @@ function festScratch(clerk) {
 function festLottoOnline() {
   if (festName() !== "彩票日") return;
   const b = festLottoBuys();
-  if (b.tickets.filter(t => t.day === festDay()).length >= 3) { speak("今天买三注了，够了够了"); return; }
+  if (b.tickets.filter(t => t.day === festDay()).length >= 3) { speak(uiLabel("今天买三注了，够了够了")); return; }
   b.tickets.push({ day: festDay(), at: festDay() * 1440 + 20 * 60 });
   speak(pick(FEST_TEXT2.lottery.buyOnline));
   log(hour() < 20 ? "在网上买了一注彩票，晚上 8 点开奖。" : "在网上买了一注彩票，明晚 8 点开奖。");

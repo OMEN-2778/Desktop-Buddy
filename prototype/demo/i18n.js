@@ -90,7 +90,31 @@ function activityDisplay(line) {
     return systemText(choice[2]?'autoChoice':'choice',{title:uiLabel(choice[1]),name:choice[2],
       option:uiLabel(choice[3]),outcome:uiLabel(choice[4])});
   }
-  return moodDiary(line) || uiLabel(line);
+  return visitDiary(line) || moodDiary(line) || uiLabel(line);
+}
+
+// Localize only the game's templates. Preserve names, nicknames and diary records.
+const visitDiaryEntries = [
+  [/^到了(.+)家，(.+)里收拾得挺舒服。$/,'arrive','name','home'],
+  [/^准备去(.+)家做客。$/,'depart','name'],
+  [/^在(.+)家聊起「(.+)」。$/,'talk','name','topic'],
+  [/^问(.+)能不能借住一晚，对方答应了。$/,'stay','name'],
+  [/^(.+)今晚不太方便留宿，约好到点再回家。$/,'decline','name'],
+  [/^(.+)打电话邀请我去家里坐坐。$/,'invited','name'],
+  [/^想去(.+)家坐坐，对方正在休息，约好晚点再联系。$/,'rest','name'],
+  [/^和(.+)道别，接着去(.+)家坐坐。$/,'switch','from','to'],
+  [/^在朋友家吃了(.+)。$/,'eat','food'],
+  [/^借用朋友家的厨房，准备(.+)。$/,'cook','food'],
+  [/^和朋友坐在沙发上看《(.+)》。$/,'tv','show']
+];
+function visitDiary(line) {
+  for (const [pattern,key,first,second] of visitDiaryEntries) {
+    const match=pattern.exec(line);
+    if (!match) continue;
+    const args={[first]:first==='food'||first==='show'?uiLabel(match[1]):match[1]};
+    if(second)args[second]=second==='to'?match[2]:uiLabel(match[2]);
+    return buddyI18n.text('visits.'+key,args);
+  }
 }
 
 // Old saves contain rendered diary entries. Match only known mood sentences

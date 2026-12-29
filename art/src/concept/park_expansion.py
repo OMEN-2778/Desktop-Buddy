@@ -7,6 +7,7 @@ Sage foliage, slate roofs, oak wood, muted clay picnic cloths, teal lake.
 """
 from __future__ import annotations
 
+import math
 import random
 import numpy as np
 from pixelkit import P, Sprite
@@ -35,30 +36,55 @@ ZONES = [
 
 
 def distant_grove(s, zone, season):
-    """Small, hazy crowns read behind the larger, dark-edged living trees."""
-    colors = P.blossom if season == "spring" and zone["id"] == "grove" else PK.FAR[season][0]
-    for i, x in enumerate(range(9, W, 29)):
-        cy = 45 + i % 3 * 2
-        s.rect(x, cy + 3, 2, 12, P.pave[2])
-        s.ellipse(x, cy, 10 + i % 3, 9, colors[2])
-        s.ellipse(x - 3, cy - 3, 7, 6, colors[min(3,len(colors)-1)])
-
-
-def ground(s, zone, season):
-    if zone["id"] == "central":
-        PK.lawn(s, season)  # Keep the original perspective mowing stripes in area 3.
-        return
-    r = PK.G[season]
-    s.rect(0,PK.HORIZON,W,36,r[2])
-    # Rounded banks and low slopes, rather than a uniformly striped plane.
-    for cx,cy,rx,ry in [(52,83,80,23),(247,84,108,22),(157,91,95,16)]:
-        s.ellipse(cx+4,cy+4,rx,ry,r[1])
-        s.ellipse(cx,cy,rx,ry,r[2])
-        s.ellipse(cx-6,cy-5,rx-6,ry-5,r[3])
-    rnd = random.Random(114)
-    for _ in range(170):
-        x,y = rnd.randrange(W),rnd.randint(61,92)
-        s.hline(x,x+1,y,r[rnd.choice((2,3,4))])
+    """Staggered tree groups, peeks of mountains & small breaks in the skyline."""
+    phase = ZONES.index(zone) * 11
+    rng = random.Random(581 + phase)
+    # 30..58. A pale ridge with occasional roofs below the treetops.
+    for x in range(W):
+        d = x + phase
+        y = round(41 + 5*math.sin(d/43) + 2*math.sin(d/13) + math.sin(d/5))
+        s.vline(x,y,57,P.facade_blue[2])
+        s.vline(x,y+5,57,P.sky_soft[1])
+    if zone["id"] == 'central':
+        PK.skyline(s)
+    else:
+        for x, y in [(53+phase,39),(70+phase,42),(247-phase,43)]:
+            s.rect(x, y, 13, 8, P.oat[3]).rect(x+10, y-6, 2, 6, P.ash[2])
+            for i in range(5):
+                s.hline(x-1+i, x+13-i, y-i, P.ash[2])
+            for u in (x+2, x+6, x+9):
+                s.rect(u,y+2,2,3,P.sky_soft[0])
+    # Lighter back row silhouettes, shadowed base under the nearer canopy.
+    a = {'spring':P.mint, 'summer':P.sage, 'autumn':P.ash, 'winter':P.snow}[season]
+    b = P.blossom if season == 'spring' and zone['id']=='grove' else a
+    for x in range(0,W+20,9):
+        y = rng.randint(41,50)
+        s.ellipse(x, y+7, 10, 9, a[2])
+        s.ellipse(x-2, y+3, 6, 5, a[3])
+    for x in range(0,W+20,17):
+        cy = rng.randint(41,50)
+        h = rng.randint(5,8)
+        c = b if rng.randrange(4) else a
+        if season == 'winter' or rng.randrange(6)==0:
+            # Tapered fir with a scalloped silhouette.
+            for dx in (-3,3):
+                for j in range(17):
+                    w=1+j//4+j%5//2
+                    s.hline(x+dx-w,x+dx+w,cy+j-5,P.sage[2])
+                    s.hline(x+dx-w,x+dx-1,cy+j-5,P.sage[3])
+            continue
+        s.vline(x,cy,57,P.sage[1])
+        for dx,dy in ((0,4),(5,2),(-5,1),(0,-2)):
+            s.ellipse(x+dx,cy+dy,h,h-1,c[2])
+            s.ellipse(x+dx-2,cy+dy-2,h-2,h-3,c[3])
+            s.hline(x+dx-3,x+dx-1,cy+dy-3,c[4])
+    PK.treeline(s,season)
+    for x in range(0,W,12):
+        y = rng.randint(51,54)
+        s.ellipse(x+3,55,8,3,a[1])
+        s.ellipse(x,y,6,3,a[2])
+        s.hline(x-3,x,y-2,a[3])
+    s.hline(0,W-1,57,a[1])
 
 
 def access_path(s, zone):
@@ -73,10 +99,18 @@ def access_path(s, zone):
         s.hline(cx-half,cx+half,y,P.pave[2])
 
 
-def cast_shadows(s, zone):
+def cast_shadows(s, zone, season):
     for _,x,_,base,rx,_ in zone["trees"]:
-        s.ellipse(x+12,base+3,rx+4,4,P.grass[1])
-        s.ellipse(x+7,base+2,rx//2,2,P.grass[0])
+        if base < PK.HORIZON:
+            continue
+        # Short broken shadows under the trees, fading at the tips.
+        edge = P.sage[1] if season == "winter" else P.leaf[2]
+        core = P.sage[0] if season == "winter" else P.leaf[1]
+        for row, (a,b) in enumerate(((0,.65),(-.23,.89),(-.4,1),(-.25,.8),(.12,.58))):
+            y = base-1+row
+            s.hline(x+round(rx*a),x+round(rx*b),y,edge)
+            s.hline(x+round(rx*b)+3,x+round(rx*b)+6,y,edge)
+        s.hline(x-3,x+rx//2,base+1,core).hline(x-1,x+rx//4,base+2,core)
     s.ellipse(zone["bench"]+6,93,27,3,P.pave[1])
 
 
@@ -85,7 +119,7 @@ def foreground(zone, season):
     s = Sprite(W,H)
     r = P.blossom if zone["id"] == "grove" and season == "spring" else PK.G[season]
     for x in (-3,W+2):
-        s.ellipse(x+3,114,21,7,P.grass[0])
+        s.ellipse(x+3,114,21,7,P.leaf[2])
         s.ellipse(x,112,18,6,r[1])
         s.ellipse(x-3,110,13,4,r[2])
         s.ellipse(x-5,109,8,3,r[3])
@@ -141,7 +175,14 @@ def natural_lake_mask(geometry):
               (.73,.61),(.51,.97),(.14,.78),(-.12,1.04),(-.51,.9),(-.77,.56),(-.96,.4)]
     s = Sprite(W,H)
     poly(s,[(round(cx+x*rx),round(cy+y*ry)) for x,y in points],P.sea[2])
-    return s.px[...,3] > 0
+    mask = s.px[...,3] > 0
+    if geometry == ZONES[0]["pond"]:
+        # Leave the original maple on a low promontory of the far bank.
+        for y,(a,b) in enumerate(((223,294),(226,293),(230,292),(231,287),
+                                   (237,284),(239,283),(242,280),(244,278),
+                                   (245,279),(248,280),(251,276),(254,270)),56):
+            mask[y,a:b] = False
+    return mask
 
 
 def natural_lake(s, season, geometry):
@@ -168,18 +209,29 @@ def natural_lake(s, season, geometry):
                 if y+1<H and mask[y+1,x]: s.set(x,y,P.walnut[1])
                 if y>0 and mask[y-1,x]: s.set(x,y,PK.G[season][3])
     rnd=random.Random(107)
-    # Soft, broken vertical reflections below the far-bank shrubs.
     if season != "winter":
-        for x in range(max(0,cx-rx+6),W,19):
+        # Reflections break up in the ripples below clusters of shoreline trees.
+        for x in range(max(0,cx-rx+6),W,20):
             ys=np.flatnonzero(mask[:,x])
             if not len(ys): continue
             top=int(ys[0])
-            for d in range(2,10):
-                for dx in range(-max(1,4-d//3),max(1,4-d//3)+1):
-                    xx=x+dx+(d%3-1);yy=top+d
-                    if 0<=xx<W and yy<H and mask[yy,xx] and (xx+d)%3:
-                        s.set(xx,yy,P.sea[0] if d<6 else P.sea[1])
-    for _ in range(54):
+            for d in (1,2,4,6):
+                width=8-d+rnd.randrange(2)
+                mid=x+rnd.randrange(-3,3)
+                for u in range(max(0,mid-width),min(W,mid+width)):
+                    if mask[top+d,u]:
+                        s.set(u,top+d,P.sea[1] if d<5 else P.sea[2])
+    if season != "winter":
+        # Bands of reflected sky taper into the center. Slightly offset
+        # breaks follow the direction of the ripples instead of stippling.
+        for x in range(max(4,cx-rx+10),min(W-19,cx+rx-12),17):
+            y=cy+rnd.randrange(-1,4)
+            for j in range(3):
+                dx=rnd.randrange(8)
+                for u in range(x+dx,x+dx+rnd.randrange(4,11)):
+                    if mask[y+j*2,u]:
+                        s.set(u,y+j*2,P.sea[3] if j<2 else P.sea[4])
+    for _ in range(38):
         x=rnd.randrange(max(0,cx-rx+4),W-9);y=rnd.randint(cy-ry+3,cy+ry-2)
         for dx in range(rnd.randint(2,9)):
             if mask[y,x+dx]: s.set(x+dx,y,water[rnd.choice((2,3,3))])
@@ -219,35 +271,59 @@ def pavilion(s):
     # Back rail, open central bay and wood columns with stone feet.
     for a, b in ((x - 43, x - 23), (x + 24, x + 45)):
         s.rect(a, 71, b - a, 3, P.walnut[2]).hline(a, b, 71, P.oak[3])
-        s.hline(a, b, 83, P.walnut[0])
+        s.hline(a, b, 83, P.oak[0])
         for xx in range(a + 3, b, 6):
             s.rect(xx, 74, 2, 9, P.walnut[1])
     for xx in (x - 47, x - 24, x + 24, x + 47):
         s.rect(xx - 2, 46, 5, 39, P.walnut[1]).vline(xx - 2, 46, 84, P.oak[3])
         s.rect(xx - 4, 84, 9, 3, P.pave[2]).hline(xx - 4, xx + 4, 84, P.pave[4])
         s.rect(xx - 3, 48, 7, 3, P.oak[1])
-    for yy in range(y, 46):
-        half = int(5 + (yy - y) * 1.9)
-        s.hline(x - half, x + half, yy, P.slate[1 if yy % 5 == 0 else 2])
-        s.hline(x - half, x - max(1, half // 3), yy, P.slate[3])
-    for dx in (-37, -18, 18, 37):
-        s.line(x, y + 2, x + dx, 45, P.slate[1])
-    s.hline(x - 59, x + 59, 46, P.slate[0]).hline(x - 61, x + 61, 45, P.slate[3])
-    s.hline(x - 56, x + 56, 48, P.walnut[0])
-    for side in (-1, 1):
-        s.line(x + side * 50, 44, x + side * 62, 40, P.slate[2])
-        s.line(x + side * 50, 43, x + side * 62, 39, P.slate[4])
-    s.vline(x, y - 7, y, P.slate[0]).rect(x - 2, y - 4, 5, 2, P.slate[3])
-    poly(s,[(101,21),(151,44),(162,44),(101,19)],P.slate[1])
-    s.line(101,20,151,44,P.slate[3])
+    # Octagonal roof in three values. Clay tiles sit under raised seams,
+    # then a double cornice and dovetail brackets below the eaves.
+    for yy in range(y,46):
+        half = round(3 + (yy-y)*1.6 + max(0,yy-33)**2*.055)
+        edge = round(half*.56)
+        for a,b,v in [(-half,-edge,3),(-edge,edge,2),(edge,half,1)]:
+            s.hline(x+a,x+b,yy,P.slate[v])
+            if yy%4==0:
+                for u in range(x+a+2,x+b-1,5):
+                    s.hline(u,u+2,yy,P.slate[v+1]).set(u+3,yy,P.slate[v-1])
+    for dx in (-57,-32,32,57):
+        for yy in range(y,46):
+            d=yy-y
+            off=round((3 + d*1.6 + max(0,d-14)**2*.055)*dx/57)
+            s.hline(x+off-1,x+off+1,yy,P.slate[0]).set(x+off-1,yy,P.slate[4])
+    for side in (-1,1):
+        for j in range(13):
+            u=x+side*(48+j)
+            v=45-(j*j)//23
+            s.vline(u,v,46,P.slate[2])
+            s.set(u,v,P.slate[4]).set(u,v+1,P.slate[1])
+    s.rect(x-56,46,113,4,P.oak[0]).hline(x-60,x+60,46,P.slate[0])
+    s.hline(x-58,x+58,47,P.oak[3]).hline(x-57,x+57,48,P.walnut[2])
+    for xx in range(x-54,x+55,6):
+        s.hline(xx-1,xx+1,45,P.slate[3]).set(xx-1,45,P.slate[4])
+    for xx in (x-47,x-24,x+24,x+47):
+        for k in range(5):
+            s.hline(xx-6+k,xx+6-k,50+k,P.walnut[1]).set(xx-6+k,50+k,P.oak[2])
+        s.hline(xx-5,xx+5,52,P.oak[2]).vline(xx-1,54,82,P.walnut[3])
+        s.vline(xx+2,54,83,P.oak[0])
+        s.hline(xx-3,xx+3,81,P.oak[2]).hline(xx-3,xx+3,83,P.oak[0])
+    s.vline(x, y-7, y, P.slate[0]).ellipse(x,y-3,2,2,P.slate[1]).set(x-1,y-4,P.slate[4])
+    s.hline(x-5,x+5,y,P.slate[1]).hline(x-4,x+4,y-1,P.slate[3])
+    s.rect(x-10,49,21,8,P.oak[0]).frame(x-9,50,19,6,P.birch[2])
+    s.hline(x-6,x+6,53,P.ash[2]).ellipse(x,53,2,2,P.mustard[2])
+    s.hline(x-1,x+1,52,P.mustard[4]).set(x,54,P.mustard[1])
     poly(s,[(144,86),(163,79),(163,87),(144,94)],P.pave[0])
     for xx in range(52,149,11): s.line(xx,85,xx+11,80,P.oak[1])
     # Two little lanterns tucked under the eaves.
     for xx in (x - 35, x + 35):
-        s.vline(xx, 48, 53, P.walnut[0])
+        s.vline(xx, 48, 53, P.oak[0])
         s.rect(xx - 3, 54, 7, 8, P.clay[1]).rect(xx - 2, 55, 5, 5, P.mustard[2])
         s.hline(xx - 2, xx + 2, 54, P.oak[0]).hline(xx - 2, xx + 2, 61, P.oak[0])
-        s.vline(xx, 62, 65, P.clay[2])
+        s.vline(xx, 62, 66, P.clay[2])
+        s.vline(xx-1,55,59,P.mustard[4]).vline(xx+2,55,59,P.coral[2])
+        s.hline(xx-2,xx+2,60,P.coral[1]).hline(xx-1,xx+1,65,P.coral[2])
 
 
 def bridge(s):
@@ -292,10 +368,10 @@ def picnic(s, woodland=False):
         for xx in (191, 239):
             s.line(xx, 72, xx - 8, 88, P.walnut[1]).line(xx + 1, 72, xx + 9, 88, P.oak[1])
             s.hline(xx - 8, xx + 9, 85, P.oak[2])
-        s.rect(180, 66, 72, 5, P.oak[2]).hline(180, 251, 66, P.oak[4]).hline(180, 251, 70, P.walnut[0])
+        s.rect(180, 66, 72, 5, P.oak[2]).hline(180, 251, 66, P.oak[4]).hline(180, 251, 70, P.oak[0])
         for xx in range(183, 249, 9):
             s.vline(xx, 67, 69, P.oak[1])
-        s.rect(176, 79, 80, 3, P.oak[3]).hline(176, 255, 82, P.walnut[0])
+        s.rect(176, 79, 80, 3, P.oak[3]).hline(176, 255, 82, P.oak[0])
         for xx in (182, 247):
             s.vline(xx, 82, 89, P.walnut[1])
         s.rect(200, 66, 24, 4, P.clay[2]).hline(200, 223, 66, P.linen[3])
@@ -322,6 +398,24 @@ def picnic(s, woodland=False):
             s.hline(211, 211 + half // 2, yy, P.sage[2])
             s.hline(211 - half, 211 - half // 2, yy, P.sage[3])
         s.hline(187, 235, 48, P.sage[0]).set(211, 33, P.oak[1])
+        s.vline(212,49,71,P.walnut[1])
+        for j in range(4):
+            xx=187+j*12
+            s.hline(xx,xx+11,48,P.sage[1]).hline(xx+2,xx+9,49,P.sage[2])
+            s.hline(xx+3,xx+8,50,P.sage[3] if j%2 else P.linen[2])
+        s.line(210,35,190,47,P.sage[1]).line(212,35,234,47,P.sage[1])
+        s.hline(209,213,34,P.walnut[1]).set(211,32,P.oak[4])
+        # A thermos, fruit, jam and two cups on the woven blanket.
+        s.rect(145,68,6,10,P.teal[0]).rect(146,69,4,8,P.teal[2])
+        s.vline(146,71,75,P.teal[4]).hline(146,149,68,P.metal[4])
+        for xx in (119,151,208):
+            s.rect(xx,81,4,4,P.ash[1]).rect(xx,80,3,4,P.porcelain[3])
+            s.hline(xx,xx+2,80,P.oak[0]).set(xx+4,82,P.porcelain[1])
+        for xx,yy,col in [(112,69,P.coral),(109,68,P.mustard),(131,83,P.coral),(134,85,P.mustard),(218,71,P.coral)]:
+            s.ellipse(xx,yy,2,2,col[1]).ellipse(xx-1,yy-1,1,1,col[3])
+            s.set(xx-1,yy-2,col[4]).hline(xx,xx+1,yy-3,P.leaf[1])
+        s.rect(126,70,6,7,P.coral[1]).rect(127,71,4,5,P.coral[3]).hline(126,131,70,P.oak[0])
+        s.rect(127,73,4,2,P.linen[3]).set(128,73,P.coral[2])
 
 
 def props(zone, season):
@@ -345,18 +439,17 @@ def props(zone, season):
 def background(zone, season):
     s = Sprite(W, H)
     PK.sky(s)
-    if zone["id"] == "central": PK.skyline(s)
-    PK.treeline(s, season)
     distant_grove(s, zone, season)
-    ground(s, zone, season)
+    PK.lawn(s, season, variant=ZONES.index(zone)-2)
     if zone["pond"]:
         (lake if zone["id"] == "central" else natural_lake)(s, season, zone["pond"])
     access_path(s, zone)
     PK.path(s, season)
-    cast_shadows(s, zone)
+    cast_shadows(s, zone, season)
     for kind, x, hw, ht, base in (("hydrangea", 15, 13, 8, 92), ("box", 328, 12, 7, 92)):
         s.blit(FY.bush(kind, x, hw, ht, season, base=base), 0, 0)
     if zone["id"] == "central":
+        s.blit(PK.shrubs(season),0,0)
         s.blit(PK.hedge(season), 0, 0)
         PK.bin_(s)
     s.blit(props(zone, season), 0, 0)

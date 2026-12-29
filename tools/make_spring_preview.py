@@ -14,6 +14,29 @@ def uri(im):
     if isinstance(im,Path):im=Image.open(im)
     out=io.BytesIO();im.save(out,format='PNG');return 'data:image/png;base64,'+base64.b64encode(out.getvalue()).decode()
 
+def depth_planes(zone, season, background):
+    """Split the approved drawing at build time. Fixed buildings, including
+    anything above the horizon, must keep their original position and masks.
+    """
+    width, horizon, bleed = background.width, F.HZ, 16
+    hills = Sprite(width, F.H)
+    grove = Sprite(width, F.H)
+    F.valley.ridges(hills, zone, season, grove)
+    back = hills.px[:horizon]
+    mid = grove.px[:horizon]
+    original = np.array(background.crop((0, 0, width, horizon)).convert("RGBA"))
+    combined = np.where(mid[...,3:]>0, mid, back)
+    # A few sky-coloured pixels are knocked out by the dusk mask. They
+    # belong to the sky even where the hill palette happens to match.
+    holes = (original[...,3]==0) & (combined[...,3]>0)
+    mid[holes] = 0
+    back[holes] = 0
+    original[np.all(original==combined, axis=2)] = 0
+    def padded(pixels):
+        return uri(Image.fromarray(np.pad(pixels, ((0,0),(bleed,bleed),(0,0)),mode="reflect")))
+    return dict(hills=padded(back),grove=padded(mid),fixed=uri(Image.fromarray(original)))
+
+
 def runtime_data(bare_farm=False):
     """bare_farm: the game-shell test draws its own crops, so its farm background has empty beds."""
     art=ROOT/'art/out/concept';zones={z['id']:z for z in F.ZONES};scenes=[]
@@ -24,21 +47,22 @@ def runtime_data(bare_farm=False):
             front=uri(art/'spring_ranch_front.png');width=684;cloud=Sprite(684,118)
         else:
             z=zones[key];bg=F.background(z,mill_sails=False,with_clouds=False);tree=[uri(F.trees(z,i)) for i in (0,1)];front=None;width=342;cloud=Sprite(342,118)
-            F.clouds(cloud,z)
-            if key=='farm' and not bare_farm:
-                for i,(x,y,w,h) in enumerate(F.PLOTS):
-                    if i in (3,10):continue
-                    for j,(cx,base) in enumerate(F.plot_slots(x,y,w,h)):F.crop(bg,F.CROPS[i%len(F.CROPS)],(3,3,2,3,1,2)[(i+j)%6],cx,base)
+        F.clouds(cloud,{"id":key})
+        if key=='farm' and not bare_farm:
+            for i,(x,y,w,h) in enumerate(F.PLOTS):
+                if i in (3,10):continue
+                for j,(cx,base) in enumerate(F.plot_slots(x,y,w,h)):F.crop(bg,F.CROPS[i%len(F.CROPS)],(3,3,2,3,1,2)[(i+j)%6],cx,base)
         # Clear only the exact sky pixels from the opaque scenic plane.
-        sky=Sprite(width,118);F.PK.sky(sky)
+        sky=Sprite(width,118);F.valley.sky(sky)
         bp=np.array(bg.to_image() if isinstance(bg,Sprite) else bg.convert('RGBA'))
         mask=np.all(bp[:118,:,:3]==sky.px[:118,:,:3],axis=2)
         bp[:118,:,3][mask]=0;bg=Image.fromarray(bp)
         entry={'sky':uri(sky),'id':key,'name':{'brook':'溪桥樱堤','rape':'油菜花田','tulip':'风车花圃','home':'农舍','farm':'菜园','ranch':'果园与牧场'}[key],'width':width,'bg':uri(bg),'trees':tree,'front':front,'clouds':uri(cloud)}
+        entry['depth']=depth_planes(key,'spring',bg)
         if key in ('rape','tulip'):
             wind=np.array(Image.open(art/f'spring_{key}_wind.png').convert('RGBA'))
             wind[:,:,3][np.tile(mask,(1,wind.shape[1]//342))]=0
-            entry['wind']=uri(Image.fromarray(wind));entry['cleanTop']=uri(bg)
+            entry['wind']=uri(Image.fromarray(wind))
         scenes.append(entry)
     inside,_=F.FS.cn_farmhouse_inside()
     poses=['stand','walkL','stand','walkR'];hero=Image.new('RGBA',(80,28))

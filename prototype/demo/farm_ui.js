@@ -6,6 +6,24 @@
 // pixelkit art (art/src/concept/farm_icons.py); crop/tree stages and animals
 // are the farm map's own sprites. State comes in as plain data: this module
 // only draws; the farm rules (DIDI_CURRENCY.md) live elsewhere.
+// Only fixed game labels go through this bridge. Keep story text, player
+// names, item objects and the values used by command handlers untouched.
+const springText = (key, vars) => buddyI18n.text('springUI.' + key, vars);
+const bayText = (key, vars) => buddyI18n.text('summerUI.' + key, vars);
+function valleyLabel(label) {
+  if (!label || buddyI18n.locale !== 'en') return label;
+  if (buddyI18n.has('springUI.' + label)) return springText(label);
+  if (buddyI18n.has('summerUI.' + label)) return bayText(label);
+  return uiLabel(label);
+}
+function bayPlaceInfo(h) {
+  return h.id.startsWith('expanded_')
+    ? bayText('coast', {name:valleyLabel(h.name)})
+    : valleyLabel(h.text);
+}
+function valleyPrice(n) {
+  return springText(Number(n) === 1 ? 'oneCoin' : 'cost', {n});
+}
 const FarmUI = (() => {
   const IC = (typeof FARM_UI_ART !== "undefined" && FARM_UI_ART) || { icons: {}, stages: {}, animals: {} };
   const coins = v => (Math.round(v * 10) / 10).toFixed(Number.isInteger(Math.round(v * 10) / 10) ? 0 : 1);
@@ -22,7 +40,7 @@ const FarmUI = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   function coinPill(balance) {
     const p = el("span", "fu-coin"); p.append(icon("coin"), el("small", null, uiLabel("我有")), el("b", null, coins(balance)), el("small", null, uiLabel("丢丢币")));
-    p.setAttribute("aria-label", `我有 ${coins(balance)} 丢丢币`); return p;
+    p.setAttribute("aria-label", springText("balance", {n:coins(balance)})); return p;
   }
 
   // ---------------------------------------------------------------- rings
@@ -30,15 +48,15 @@ const FarmUI = (() => {
   let anchor = null;
   function ring(title, items, at) {
     anchor = at;
-    RINGS.farm = [["name", null, "label"], ...items.map(it => [it.id, it.label])];
+    RINGS.farm = [["name", null, "label"], ...items.map(it => [it.id, valleyLabel(it.label)])];
     openRing("farm", "farm");
     const [label, ...buttons] = ringEl.children;
-    label.textContent = title;
+    label.textContent = valleyLabel(title);
     buttons.forEach((b, i) => {
       const it = items[i];
       if (it.icon) b.prepend(img(IC.icons[it.icon], "fu-ring-ic"));
-      if (it.off) { b.classList.add("fu-off"); b.setAttribute("aria-disabled", "true"); b.title = it.off;
-        b.append(el("small", "fu-why", it.off)); }
+      if (it.off) { b.classList.add("fu-off"); b.setAttribute("aria-disabled", "true"); b.title = valleyLabel(it.off);
+        b.append(el("small", "fu-why", valleyLabel(it.off))); }
     });
     ringEl.classList.add("fu-ring");
     const settle = () => { layoutRing(); placeRing(); };
@@ -52,8 +70,20 @@ const FarmUI = (() => {
   // ---------------------------------------------------------------- shops (the pick-a-thing panel)
   // goods: [{group, items: [{id, name, icon|pic, cost, info, line, off}]}]
   function shop(act, title, balance, goods, from) {
-    PICK[act] = { title, groups: () => goods.map(g => ({ name: g.group, note: g.note, items: g.items.map(it => ({
-      title: it.name, icon: it.pic || IC.icons[it.icon], info: `售价 ${coins(it.cost)} 币${it.info ? " · " + it.info : ""}`, line: it.line || "", item: it })) })) };
+    const itemTitle = it => {
+      if (buddyI18n.locale !== 'en') return it.name;
+      const key = it.key || it.crop;
+      return key && it.name !== '胡萝卜 · 救急' ? goodsName(key, it.name) : valleyLabel(it.name);
+    };
+    const itemNote = it => {
+      if (buddyI18n.locale !== 'en') return it.line || "";
+      if (it.key) return goodsInfo(it.key, it) || "";
+      return valleyLabel(it.line) || "";
+    };
+    PICK[act] = { title:valleyLabel(title), groups: () => goods.map(g => ({ name:valleyLabel(g.group), note:valleyLabel(g.note), items: g.items.map(it => ({
+      title: itemTitle(it), icon: it.pic || IC.icons[it.icon],
+      info: (buddyI18n.locale === 'en' ? valleyPrice(coins(it.cost)) : `售价 ${coins(it.cost)} 币`) + (it.info ? " · " + valleyLabel(it.info) : ""),
+      line: itemNote(it), item: it })) })) };
     openPicker(act, from);
     const head = pickerEl.querySelector(".pk-head");
     head.querySelector(".fu-coin")?.remove();
@@ -62,7 +92,7 @@ const FarmUI = (() => {
     pickerEl.classList.add("fu-shop");
     const all = goods.flatMap(g => g.items), btns = [...pickerEl.querySelectorAll(".pk-item")];
     btns.forEach((b, i) => {
-      const it = all[i], why = it.off || (it.cost > balance ? `还差 ${coins(it.cost - balance)} 币` : "");
+      const it = all[i], why = valleyLabel(it.off) || (it.cost > balance ? springText("need", {n:coins(it.cost - balance)}) : "");
       b.querySelector("img").classList.add("fu-pic");
       if (why) { b.disabled = true; b.classList.add("fu-off"); b.setAttribute("aria-disabled", "true"); b.append(el("em", "fu-why", why)); }
     });
@@ -73,7 +103,7 @@ const FarmUI = (() => {
 
   // ---------------------------------------------------------------- house-sized sheets
   function sheet(title, cls) {
-    const s = openSocialSheet(uiLabel(title));
+    const s = openSocialSheet(valleyLabel(title));
     s.classList.add("fu-sheet", ...(cls ? [cls] : []));
     s.style.setProperty("--fu-k", k2());
     return s;
@@ -94,8 +124,8 @@ const FarmUI = (() => {
     for (const a of list) {
       const b = el("button", a.primary ? "fu-btn fu-primary" : "fu-btn"); b.type = "button";
       if (a.icon) b.append(icon(a.icon));
-      b.append(el("span", null, uiLabel(a.label)));
-      if (a.off) { b.disabled = true; b.title = uiLabel(a.off); b.append(el("small", "fu-why", uiLabel(a.off))); }
+      b.append(el("span", null, valleyLabel(a.label)));
+      if (a.off) { b.disabled = true; b.title = valleyLabel(a.off); b.append(el("small", "fu-why", valleyLabel(a.off))); }
       if (a.on) b.onclick = a.on;
       row.append(b);
     }
@@ -107,17 +137,18 @@ const FarmUI = (() => {
     const s = sheet(p.plot, "fu-plant"), c = socialContent(s);
     const top = el("div", "fu-plant-top"), pic = el("div", "fu-hero"); pic.append(img(IC.icons[p.produce], "fu-ic", () => Math.min(2, Math.max(1, Math.round(scale)))));
     const facts = el("div", "fu-facts");
-    facts.append(el("h4", null, p.name), el("p", "fu-sub", p.kind === "tree" ? p.cycle : `种下 ${p.total} 天成熟`));
+    const title = p.kind === "tree" ? valleyLabel(p.name) : goodsName(p.produce, p.name);
+    facts.append(el("h4", null, title), el("p", "fu-sub", p.kind === "tree" ? p.cycle : springText("plant", {n:p.total})));
     const stages = el("ol", "fu-stages");
     top.append(pic, facts, stages);
     p.stages.forEach((src, i) => { const li = el("li", i === p.stage ? "now" : i < p.stage ? "done" : ""); li.append(img(src, "fu-stage", houseK));
-      li.append(el("span", null, p.stageNames[i])); stages.append(li); });
+      li.append(el("span", null, valleyLabel(p.stageNames[i]))); stages.append(li); });
     const info = el("div", "fu-lines");
-    const water = el("p"); water.append(icon(p.waterIcon || "drop"), el("span", null, p.waterLine || (p.watered ? "今天浇过水了" : "今天还没浇水")));
+    const water = el("p"); water.append(icon(p.waterIcon || "drop"), el("span", null, valleyLabel(p.waterLine || (p.watered ? "今天浇过水了" : "今天还没浇水"))));
     if (!p.watered && !p.waterLine) water.classList.add("fu-warn");
-    const sell = el("p"); sell.append(icon("coin"), el("span", null, p.sellLine || `全部卖掉约 ${coins(p.sell)} 丢丢币`));
+    const sell = el("p"); sell.append(icon("coin"), el("span", null, p.sellLine || springText("sell", {n:coins(p.sell)})));
     info.append(water, sell);
-    c.append(top, info, bar(p.days / p.total, `第 ${p.days} 天 · 共 ${p.total} 天`));
+    c.append(top, info, bar(p.days / p.total, springText("days", {n:p.days, total:p.total})));
     s.append(actions(p.actions));
     return s;
   }

@@ -90,6 +90,7 @@ def catalogue():
             extra(key,friends.NAMES[key],group,actual,raised_coffee(art) if family=='coffee' else art,
                   'front' if family=='coffee' else 'floor',seats=(3 if key=='slipcover_sofa' else 2) if family=='sofa' else int(family=='chair'))
             if family=='coffee': sprites[key]['rise']=3
+            if family in ('plant','small_plant','planter') and key!='flower_vase': sprites[key]['ramp']=P.wicker
             if family=='small_plant': sprites[key]['tabletop']=True
     sprites['plant_living']['petPlant']=True
     sprites['plant_study']['petPlant']=True
@@ -143,6 +144,11 @@ def catalogue():
     sprites['stove'].update(ramp=P.steel,cabinetFinishes={k:cabinet_finish(c) for k,c in companions.items()})
     import workshop_atelier
     workshop_atelier.extend(sprites)
+    from _travel_furniture import collection as travel_collection
+    for key, name, group, role, layer, sprite, ramp, meta in travel_collection():
+        item = 'trip_' + key
+        extra(item, name, group, role, sprite, layer)
+        sprites[item].update(ramp=ramp, **meta)
     stairs=Sprite(house.W,house.H);house.stairs(stairs)
     rail=Sprite(house.W,house.H);house.stair_railing(rail)
     return dict(catalog=sprites, initial=initial, stairs=uri(stairs.crop(205,56,22,53)), rail=uri(rail.crop(205,37,22,15)),

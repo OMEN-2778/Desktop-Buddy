@@ -509,7 +509,7 @@ function makeHomeWorkshop(assets) {
   }
   const editor=makeWorkshopEditor(assets,m,paint);
   return {active,install,render,target,room,interact,resetActors,load:paint.load,
-    interiors:assets.seasonPatterns?{m,paint,catalog:assets.catalog}:null,
+    interiors:{m,paint,catalog:assets.catalog,...homePresets(assets,paint)},
     frame:activities.frame,finish:activities.finish,select,plantMenu:(r,at)=>choices(null,r,at),
     hasAir:()=>plan.items.some(i=>role(i).startsWith('win_')&&paneOpen(i.state)),
     windowSound(p){
@@ -519,7 +519,7 @@ function makeHomeWorkshop(assets) {
     },
     stuffy:()=>plan.items.some(i=>role(i).startsWith('win_')&&i.state==='drawn'&&sim.t-i.since>1440),
     listeningPlace,sleepLayer,
-    instrument:()=>byId(acting)?.kind==='acoustic_guitar'?'guitar':'keys',
+    instrument:()=>['acoustic_guitar','trip_uke'].includes(byId(acting)?.kind)?'guitar':'keys',
     hasCouch:()=>!!couch(),
     get retarget(){return picked && picked!==acting;},get hasPlan(){return !!plan;},get editing(){return editor.opened;},get height(){return plan?m.height(plan):H;},
     saved:()=>plan?{...structuredClone(plan),activity:{item:acting,table,tv,seat,pcOrigin}}:null,

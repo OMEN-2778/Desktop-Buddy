@@ -1,3 +1,12 @@
+// Resolve a line on demand, keeping dish IDs and conversation history in the source language.
+function dailyText(key, vars) { return buddyI18n.text('daily.' + key, vars); }
+function dailyPair(kind, i, source, food) {
+  return source.map((line, j) => {
+    const key = 'daily.' + kind + i + '.' + j;
+    return buddyI18n.has(key) ? buddyI18n.text(key, { food: uiLabel(food) })
+      : line.replaceAll('{料理}', food).replaceAll('{食物}', food);
+  });
+}
 // Five connected park areas; public services share the same walking routes,
 // scene wipes, needs, moods and save file as the rest of the game.
 const PARK_ZONES = OUT.park.zones;
@@ -30,10 +39,11 @@ for(const dir of [-1,1]){
 let parkNavigationSize='';
 function syncParkNavigation(){
   const route=activeDirections();parkNavigation.hidden=!route;if(!route)return;
-  parkNavigation.setAttribute('aria-label',route.name+'方向');
+  parkNavigation.setAttribute('aria-label',dailyText('directions',{name:uiLabel(route.name)}));
   for(const button of parkNavigation.children){
     const next=route.destination(+button.dataset.dir);button.hidden=!next;
-    if(next&&button.title!=='前往'+next){button.title='前往'+next;button.setAttribute('aria-label',button.title);}
+    const label=next&&dailyText('go',{name:uiLabel(next)});
+    if(next&&button.title!==label){button.title=label;button.setAttribute('aria-label',button.title);}
   }
   const size=[view.offsetWidth,view.offsetHeight,view.offsetLeft,view.offsetTop].join(':');
   if(size!==parkNavigationSize){parkNavigationSize=size;overHouse(parkNavigation);}
@@ -96,7 +106,7 @@ function parkRequest(goal, auto = false, dish = null) {
   stopNpcTalk("先照顾一下自己");closeRing(); sim.windup = null; sim.queue = []; sim.talk = null; sim.item = null; sim.player = !auto;
   sim.park = { ...parkState(), goal, seated: false,
     dish: goal === 'food' ? (PARK_DISHES[dish]?.id || (auto ? pick(PARK_FOOD.dishes).id : 'oden')) : null };
-  if (auto) speak(goal === 'toilet' ? '先去湖畔公厕，不用急着回家。' : '有点饿了，去樱花林的小摊吃份'+parkDish().name+'。');
+  if (auto) speak(goal === 'toilet' ? uiLabel('先去湖畔公厕，不用急着回家。') : dailyText('food',{name:uiLabel(parkDish().name)}));
   parkRouteGoal();
 }
 function parkHandleNeeds(run) {
@@ -125,7 +135,7 @@ function parkHandleNeeds(run) {
 function parkServiceArrive() {
   sim.mode = 'act'; sim.actEnd = sim.t + ACTS[sim.act].dur; sim.park.seated = false;
   if (sim.act === 'park_toilet') {
-    sim.park.goal = 'toilet'; log('走进湖畔公厕，先解决一下如厕需求。'); speak('找到公厕啦，稍等一会儿。');
+    sim.park.goal = 'toilet'; log('走进湖畔公厕，先解决一下如厕需求。'); speak(uiLabel('找到公厕啦，稍等一会儿。'));
   } else {
     sim.park.goal = 'food'; sim.park.dish = parkDish().id;
     log('坐在樱花林的小摊前，点了一份'+parkDish().name+'。');
@@ -136,7 +146,7 @@ function parkServiceFinish() {
   const food = parkEating();
   log(food ? parkDish().finish : '从公厕出来，整个人轻松多了。');
   addMood(food ? 'park_food_'+parkDish().id : 'park_relief',{words:false});
-  if (food) speak(parkDish().line);
+  if (food) speak(uiLabel(parkDish().line));
   sim.park.goal = null; sim.park.seated = false;
   sim.mode = 'idle'; sim.act = null; sim.player = false; sim.idleUntil = sim.t + 3;
   rollCard(lifeCtx(),food?'food':'toilet');
@@ -146,7 +156,7 @@ function parkFoodTalk() {
   let fresh = PARK_FOOD.dialogues.map((_,i)=>i).filter(i=>!seen.includes(i));
   if (!fresh.length) { seen.splice(0,Math.max(0,seen.length-3)); fresh=PARK_FOOD.dialogues.map((_,i)=>i).filter(i=>!seen.includes(i)); }
   const i=pick(fresh); seen.push(i);
-  const [vendor,buddy]=PARK_FOOD.dialogues[i].map(s=>s.replaceAll('{料理}',parkDish().name));
+  const [vendor,buddy]=dailyPair('park', i, PARK_FOOD.dialogues[i], parkDish().name);
   if (parkVendor) npcSay(parkVendor,vendor);
   speak(buddy,true); parkNextTalk=realClock+9+Math.random()*5;
 }
@@ -156,8 +166,8 @@ function parkClick(id, x, y) {
   if (card || guideOn || wiping || sim.mode === 'down') return;
   if (id === 'fest_riddle') { openRiddle(); return; }
   if (id === 'fest_stall') { const s = festStallAt(x, y); if (s) openFestStall(s); return; }
-  if (id === 'park_wc') { if (parkInsideToilet()) showHint('正在使用公厕，稍等一会儿。'); else parkRequest('toilet'); return; }
-  if (id === 'park_food') { if (parkEating()) showHint('正在慢慢吃'+parkDish().name+'。'); else openPicker('park_food',{x:177,y:72}); return; }
+  if (id === 'park_wc') { if (parkInsideToilet()) showHint(uiLabel('正在使用公厕，稍等一会儿。')); else parkRequest('toilet'); return; }
+  if (id === 'park_food') { if (parkEating()) showHint(dailyText('eating',{name:uiLabel(parkDish().name)})); else openPicker('park_food',{x:177,y:72}); return; }
   sim.park.goal = null;
   if (id === 'park_bench') { command('bench'); return; }
   sim.strollX = Math.round(Math.max(8, Math.min(W - 8, x)));

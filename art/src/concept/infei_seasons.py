@@ -26,9 +26,9 @@ PREVIEW_SCALE = 3
 W, H = F.W, F.H
 
 GROUND = {   # the lawn ramp (5 shades, dark -> light) per season
-    "spring": P.leaf_spring,
-    "summer": P.green,
-    "autumn": [P.walnut[1], P.grass[1], P.grass[2], P.mustard[2], P.mustard[3]],
+    "spring": F.G,
+    "summer": [P.cedar_summer[1], P.green[2], P.cedar_summer[2], P.leaf[3], P.leaf[4]],
+    "autumn": [P.walnut[1], P.leaf[2], P.sage[2], P.cedar_summer[3], P.cedar_honey[3]],
     "winter": [P.slate[3], P.porcelain[1], P.snow[1], P.snow[2], P.snow[3]],
 }
 FIELD = {   # what the two flower fields turn into: (rape rows, tulip rows)
@@ -52,25 +52,6 @@ def _season(season):
     F.rape_pick = lambda i, y: rape[i % len(rape)]
     F.tulip_pick = lambda i, y: tulip[i % len(tulip)]
 
-    def lawn(s, zone):
-        G = F.G
-        width = s.w
-        s.rect(0, F.HZ, width, F.PATH[0] - F.HZ, G[2])
-        for cx, cy, rx, ry in ((60 * width / W, 86, 90 * width / W, 18), (250 * width / W, 88, 110 * width / W, 16)):
-            s.ellipse(cx + 4, cy + 3, rx, ry, G[2])
-            s.ellipse(cx - 6, cy - 4, rx - 8, ry - 5, G[3])
-        s.hline(0, width - 1, F.HZ, G[1])
-        rnd = random.Random(zone["id"] + "lawn")
-        for _ in range(round(420 * width / W)):
-            x, y = rnd.randrange(width), rnd.randint(F.HZ + 1, F.PATH[0] - 1)
-            s.set(x, y, G[rnd.choice((1, 2, 4))])
-        dots = {"summer": (P.linen[3], P.mustard[4], P.green[4]), "autumn": (P.autumn[2], P.autumn[3], P.mustard[3], P.autumn[4]),
-                "winter": (P.snow[3], P.porcelain[1])}[season]
-        for _ in range(round((50 if season == "summer" else 110 if season == "autumn" else 60) * width / W)):
-            x, y = rnd.randrange(width), rnd.randint(F.HZ + 3, F.PATH[0] - 2)
-            s.set(x, y, rnd.choice(dots))
-    F.lawn = lawn
-
     def petals(s, y0, y1, n, seed, x0=0, x1=W):
         if season != "autumn":
             return
@@ -91,19 +72,6 @@ def _season(season):
             orig_wild(s, [(cx, cy, rx * 0.7, ry, P.autumn) for cx, cy, rx, ry, R in patches], seed)
     F.wildflowers = wildflowers
 
-    def hills(s, zone):
-        off = {"brook": 0, "rape": 90, "tulip": 170, "home": 220, "farm": 260, "orchard": 40, "pasture": 40 + W}[zone["id"]]
-        near = {"summer": P.sage, "autumn": P.clay, "winter": [P.slate[3], P.porcelain[0], P.porcelain[1], P.snow[2]]}[season]
-        for k, (base, amp, R) in enumerate(((F.HZ - 10, 9, P.sky_soft), (F.HZ - 5, 7, near))):
-            for x in range(W):
-                u = (x + off + 137 * k) / W * math.tau
-                top = int(base - amp * (0.55 + 0.45 * math.sin(u * 1.3 + k)) - 3 * math.sin(u * 3.1 + 2 * k))
-                s.vline(x, top, F.HZ - 1, R[2])
-                s.set(x, top, R[3])
-                if (k == 0 or snow) and x % 2 == 0:
-                    s.set(x, top + 1, R[3])
-    F.hills = hills
-
     def plot(s, x, y, w, h):
         _ORIG["plot"](s, x, y, w, h)
         if snow:                                             # the beds lie under snow, furrows just showing
@@ -117,7 +85,7 @@ def _season(season):
     F.plot = plot
 
 
-_ORIG = {k: getattr(F, k) for k in ("lawn", "petals", "wildflowers", "hills", "plot", "rape_pick", "tulip_pick", "G", "SEASON")}
+_ORIG = {k: getattr(F, k) for k in ("petals", "wildflowers", "plot", "rape_pick", "tulip_pick", "G", "SEASON")}
 
 
 def _restore():
@@ -169,13 +137,20 @@ def background(zone, season, **kw):
         if season == "winter":
             m = objects(zone, F.background(zone, mill_sails=True, with_clouds=False))
             rnd = random.Random(zone["id"] + "snow")
+            if zone["id"]=="brook":
+                # Open water, including the arch, stays clear of snow.
+                for y in range(F.HZ,F.H):
+                    x=int(F.brook_center(y))
+                    r=max(1,int(F.brook_half(y))-1)
+                    if y<F.PATH[0] or y>F.PATH[1]:
+                        m[y,x-r:x+r]=False
             snowcap(s, m, rnd)
-            slate = {tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in P.slate[1:]}
+            slate = {tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in P.cedar_slate[1:]}
             px = s.px
             for y in range(0, 64):                           # tiled roofs under a blanket, every third tile row showing
                 for x in range(W):
-                    if m[y, x] and tuple(px[y, x, :3]) in slate and y % 3:
-                        s.set(x, y, P.snow[3] if (x + y) % 5 else P.snow[2])
+                    if m[y, x] and tuple(px[y, x, :3]) in slate and y % 5:
+                        s.set(x, y, P.snow[3] if (x//4) % 3 else P.snow[2])
             ys, xs = np.nonzero(m[F.PATH[1] - 2:])              # the shrub strip under the lane: snow lying in the leaves
             for x, y in zip(xs, ys + F.PATH[1] - 2):
                 if rnd.random() < 0.45:
@@ -193,7 +168,7 @@ def trees(zone, season, frame):
             for i, (kind, x, cy, base, rx, ry) in sorted(enumerate(F.ORCHARD), key=lambda t: t[1][3]):
                 young = F.YOUNG.get(i)
                 if season == "winter":
-                    tr = FY.tree("fruit", "winter", frame, at=(x, cy, base, rx, ry)) if young is None else F.fruit_tree(kind, frame, (x, cy, base, rx, ry), stage=0)
+                    tr = F.fruit_tree(kind, frame, (x, cy, base, rx, ry), stage=2 if young is None else 0)
                 else:
                     tr = F.fruit_tree(kind, frame, (x, cy, base, rx, ry), stage=young if young is not None else 3)
                 s.blit(tr, 0, 0)
@@ -202,7 +177,7 @@ def trees(zone, season, frame):
         else:
             s = F.trees(zone, frame)
         if season == "winter":
-            snowcap(s, s.px[..., 3] > 0, random.Random(zone["id"] + "tsnow" + str(frame)))
+            snowcap(s, s.px[..., 3] > 0, random.Random(zone["id"] + "tsnow"))
         return s
     finally:
         _restore()
@@ -235,7 +210,7 @@ def build():
         pano = Sprite(W * len(F.ZONES), H)
         for i, zone in enumerate(F.ZONES):
             key = f"infei_{season}_{zone['id']}"
-            out[key] = background(zone, season)
+            out[key] = background(zone, season, with_clouds=False, mill_sails=False)
             for f in (0, 1):
                 out[f"{key}_trees_{f}"] = trees(zone, season, f)
             if zone["id"] == "pasture":

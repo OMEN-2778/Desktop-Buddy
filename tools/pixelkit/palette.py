@@ -11,6 +11,36 @@ reports any pixel whose color is not in this file.
 from types import SimpleNamespace
 
 RAMPS: dict[str, list[str]] = {
+    # The meadow has a cooler note at the stream and pale, warm seed heads.
+    "valley_meadow": ["#577a51","#729454","#88ac60","#9dbf6a","#b7cf7c"],
+    "valley_thicket": ["#527563","#658760","#7b9c68","#99b97c","#aec88b"],
+    "valley_hay": ["#847751","#a59864","#b3af6f","#c7bc79","#ded491"],
+    "valley_summer": ["#496f50","#588450","#729e54","#84ae5f","#a2c174"],
+    # Liwei after cleanup. Muted amber foliage over cool gray-green lawns.
+    "liwei_maple": ["#835954", "#a96756", "#cf8560", "#e8a873", "#f2ca92"],
+    "liwei_apricot": ["#90684e", "#af795a", "#d39660", "#eab978", "#f4d39d"],
+    "liwei_ginkgo": ["#88704e", "#ac8855", "#cda568", "#e3c27f", "#f2dcaa"],
+    "liwei_linden": ["#566a56", "#72885f", "#95a870", "#b4c583", "#d0dc9c"],
+    "liwei_alder": ["#4d635e", "#627e6b", "#7f9d77", "#9fbb8a", "#bed298"],
+    "liwei_lawn": ["#626f5e", "#829177", "#a3ac8a", "#b8c29a", "#cdd2ad"],
+    "liwei_straw": ["#80634d", "#9d805f", "#b29970", "#c9b183", "#dbc69c"],
+    "liwei_bark": ["#5f4a48", "#795953", "#986e58", "#b68a68", "#c9a47e"],
+    "liwei_brick": ["#804d47", "#a56556", "#c08068", "#d8977e", "#e6b69a"],
+    "liwei_slate": ["#495363", "#596579", "#6a7b90", "#8695a9", "#a9b6c6"],
+    "liwei_zinc": ["#53525c", "#686774", "#82808b", "#a2a0a5", "#c6c2c1", "#e0dbd7"],
+    "liwei_water": ["#315760", "#406d72", "#548a8b", "#76aa9d", "#a5caba"],
+    "liwei_patina": ["#4b6467", "#587b79", "#759995", "#90b3a1", "#b6c495"],
+    "liwei_marine": ["#455668", "#526b7d", "#637b8e", "#91a5ab", "#bdcbd1"],
+    "liwei_lamplight": ["#80543f", "#a56f49", "#cd9057", "#edb66e", "#f5d597"],
+    "liwei_boards": ["#67504a", "#865d4e", "#a7775c", "#c39871", "#ddb690"],
+    "liwei_stone": ["#8c8078", "#b4a89a", "#d0c5b7", "#e2d8cb", "#ece3d6"],
+    # Diffuse light through the greenhouse windows. Keep the accent leaves
+    # lighter than the window sash so the pots never form a dark silhouette.
+    "dusty_rose": ["#885e55", "#af7967", "#c9917a", "#e1ae92", "#f0ceb0"],
+    "sea_glass": ["#4a6969", "#62888a", "#80aba6", "#a1c5bc", "#c5dcce"],
+    "maple_shade": ["#674e43", "#826253", "#9e785e", "#bc9477", "#d4b08f"],
+    "glasshouse": ["#617e68", "#7f9c76", "#99b784", "#bad099", "#d9e3ae"],
+    "wicker": ["#886853", "#a67e64", "#c7a17c", "#dfbc92", "#ecd7ae"],
     # outlines / deepest shadow
     # Snow Cedar, coastal winter light
     "cedar_timber": ["#473246", "#72454a", "#aa6351", "#d98b5a", "#f5be77"],

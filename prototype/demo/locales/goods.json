@@ -414,5 +414,22 @@
   "town_bamboo": {"zh-CN": "竹影", "en": "Bamboo"},
   "town_rabbit": {"zh-CN": "月兔", "en": "Moon Rabbits"},
   "town_page": {"zh-CN": "翻页", "en": "Book Pages"},
-  "town_bat": {"zh-CN": "蝙蝠", "en": "Bats"}
+  "town_bat": {"zh-CN": "蝙蝠", "en": "Bats"},
+  "f_trip_red_lantern": {"zh-CN": "绛纱小灯笼", "en": "Silk Lantern"},
+  "f_trip_plum": {"zh-CN": "青瓷梅枝", "en": "Plum Blossom Vase"},
+  "f_trip_tea": {"zh-CN": "茶罐小架", "en": "Tea Tin Shelf"},
+  "f_trip_scroll": {"zh-CN": "远山挂轴", "en": "Mountain Scroll"},
+  "f_trip_elm": {"zh-CN": "铜环顶箱柜", "en": "Brass Ring Armoire"},
+  "f_trip_farm_stool": {"zh-CN": "榆木小板凳", "en": "Elm Stool"},
+  "f_trip_wave": {"zh-CN": "浪尖小画", "en": "Breakers Print"},
+  "f_trip_board": {"zh-CN": "条纹冲浪板", "en": "Striped Surfboard"},
+  "f_trip_uke": {"zh-CN": "海岛尤克里里", "en": "Island Ukulele"},
+  "f_trip_palm": {"zh-CN": "藤篮袖珍椰", "en": "Parlor Palm"},
+  "f_trip_rattan": {"zh-CN": "扶桑花藤椅", "en": "Hibiscus Loveseat"},
+  "f_trip_pineapple": {"zh-CN": "熟透的菠萝", "en": "Ripe Pineapple"},
+  "f_trip_cases": {"zh-CN": "旧城旅行箱", "en": "Vintage Suitcases"},
+  "f_trip_keys": {"zh-CN": "旅馆钥匙匣", "en": "Hotel Key Rack"},
+  "f_trip_bell": {"zh-CN": "黄铜前台铃", "en": "Brass Desk Bell"},
+  "f_trip_board_map": {"zh-CN": "侦探线索板", "en": "Detective’s Clue Board"},
+  "f_trip_files": {"zh-CN": "铁皮档案柜", "en": "Steel Filing Cabinet"}
 }

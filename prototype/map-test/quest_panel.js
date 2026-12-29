@@ -3,6 +3,7 @@
 // panel on the right, from above the diary row down to the house's bottom. Unfinished quests first:
 // a big title, then a small line with what to do now. Sources register with questBoard.add(fn).
 const questBoard=(function(){
+ const questText = (key, vars) => buddyI18n.text("quests." + key, vars);
  const sources=[];
  const css=`
 .quest-trigger{position:absolute;z-index:18;width:48px;height:48px;margin:0;padding:8px;border:0;background:none;box-shadow:none;border-radius:0;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;
@@ -110,7 +111,16 @@ const questBoard=(function(){
 .qb-say.me{margin-left:auto;align-items:flex-end}.qb-say.me b{margin:0 8px 1px 0}
 .qb-say.me span{background:#fff1c2}
 .qb-pick{margin:2px 0 6px auto;width:max-content;max-width:86%;padding:2px 10px;font-size:calc(12px * var(--fs,1));color:#b5452f;border:2px dashed #e0b58a}
-.qb-pick::before{content:"选了 "}
+/* Let English card copy use the full row. Keep icon and metadata
+   separately aligned on narrow desktop and touch displays. */
+:root:lang(en) .qb-card{height:auto;min-height:var(--qb-h,54px);padding-block:6px;grid-template-columns:var(--qb-ico,32px) minmax(0,1fr);grid-template-rows:auto auto auto;row-gap:3px}
+:root:lang(en) .qb-ico{grid-row:1/4}
+:root:lang(en) .qb-card :is(p,strong),:root:lang(en) .qb-dhead h4{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+:root:lang(en) .qb-tags{grid-area:3/2;flex-wrap:wrap;gap:4px}
+:root:lang(en) .qb-tags:empty{display:none}
+:root:lang(en) :is(.qb-tags,.qb-dhead) span{height:auto;white-space:normal;max-width:100%;box-sizing:border-box;text-align:center}
+:root:lang(en) .qb-dhead{flex-wrap:wrap;gap:4px 8px}
+:root:lang(en) .qb-dhead h4{flex-basis:45%}
 .qb-letter{position:relative;margin:6px 4px 10px;padding:8px 14px 10px;background:#fbf3dc repeating-linear-gradient(transparent 0 19px,#e6d6ae 19px 20px);background-position:0 6px;
  font:calc(13px * var(--fs,1))/20px var(--font);color:#4a3a28;white-space:pre-line;box-shadow:2px 2px 0 #d6c29a,inset 0 0 0 2px #e6d6ae;rotate:-.6deg}
 .qb-letter i{display:block;font-style:normal;font-size:calc(11px * var(--fs,1));color:#a4865a;margin-bottom:2px}
@@ -220,18 +230,18 @@ const questBoard=(function(){
  // ---------------------------------------------------------------- one quest, replayed: what happened, what was said, letters
  function detail(q){const me=typeof nameOf==='function'?nameOf():'我',E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
   detailEl.replaceChildren();const head=E('div','qb-dhead'),back=E('button','qb-back',uiLabel('‹ 返回'));back.type='button';back.onclick=()=>{panel.classList.remove('detail');list.querySelector('.qb-card')?.focus({preventScroll:true});};
-  head.append(back,iconCanvas(q.kind),E('h4',null,q.title));if(q.place)head.append(E('span',null,q.place));
+  head.append(back,iconCanvas(q.kind),E('h4',null,q.title));if(q.place)head.append(E('span',null,uiLabel(q.place)));
   const tl=E('div','qb-tl'),entries=q.log||[];let i=0;
-  for(const ent of entries){const box=E('section','qb-ent');box.style.setProperty('--i',i++);const h=E('h5');if(Number.isFinite(ent.day))h.append(E('small',null,`第 ${ent.day+1} 天`));if(ent.icon)h.append(iconCanvas(ent.icon));h.append(document.createTextNode(ent.title||''));box.append(h);
+  for(const ent of entries){const box=E('section','qb-ent');box.style.setProperty('--i',i++);const h=E('h5');if(Number.isFinite(ent.day))h.append(E('small',null,questText('day',{day:ent.day+1})));if(ent.icon)h.append(iconCanvas(ent.icon));h.append(document.createTextNode(ent.title||''));box.append(h);
    let last=null;for(const ln of ent.lines){
     if(ln.letter||ln[0]==='>')last=null;
     if(ln.letter){const l=E('div','qb-letter');l.append(E('i',null,ln.letter),document.createTextNode(ln.text));box.append(l);continue;}
-    if(ln[0]==='>'){box.append(E('div','qb-pick','「'+ln[1]+'」'));continue;}
+    if(ln[0]==='>'){box.append(E('div','qb-pick',questText('chose',{choice:ln[1]})));continue;}
     const row=E('div','qb-say'+(ln[0]===me?' me':''));if(ln[0]!==last)row.append(E('b',null,ln[0]));row.append(E('span',null,ln[1]));box.append(row);last=ln[0];}
    tl.append(box);}
-  if(!q.done){const now=E('section','qb-ent now');now.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,'现在'),document.createTextNode(q.step||''));now.append(h);tl.append(now);}
-  else{const end=E('section','qb-ent');end.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,'结局'),document.createTextNode(q.end||uiLabel('完成了')));end.append(h);tl.append(end);}
-  if(!entries.length)tl.prepend(E('p','qb-nolog','这件事还没留下对话记录。'));
+  if(!q.done){const now=E('section','qb-ent now');now.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,questText('now')),document.createTextNode(q.step||''));now.append(h);tl.append(now);}
+  else{const end=E('section','qb-ent');end.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,questText('outcome')),document.createTextNode(q.end||uiLabel('完成了')));end.append(h);tl.append(end);}
+  if(!entries.length)tl.prepend(E('p','qb-nolog',questText('noLog')));
   detailEl.append(head,tl);panel.classList.remove('detail');void panel.offsetWidth;panel.classList.add('detail');back.focus({preventScroll:true});
   requestAnimationFrame(()=>{tl.scrollTop=0;});}
  function badge(){const n=all().filter(q=>!q.done&&q.isNew).length;trigger.querySelector('b').textContent=n?String(n):'';}

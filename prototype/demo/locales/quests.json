@@ -1,0 +1,7 @@
+{
+  "day": {"zh-CN": "第 {day} 天", "en": "Day {day}"},
+  "chose": {"zh-CN": "选了 「{choice}」", "en": "You picked “{choice}”"},
+  "now": {"zh-CN": "现在", "en": "Up next"},
+  "outcome": {"zh-CN": "结局", "en": "How it ended"},
+  "noLog": {"zh-CN": "这件事还没留下对话记录。", "en": "No conversations to look back on yet."}
+}

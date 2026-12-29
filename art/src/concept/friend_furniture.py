@@ -39,29 +39,45 @@ def wood(s,x,y,w,h,r):
  s.rect(x,y,w,h,r[0]).rect(x+1,y+1,w-2,h-2,r[2]).hline(x+1,x+w-2,y+1,r[4]).vline(x+1,y+1,y+h-2,r[3]).vline(x+w-2,y+2,y+h-2,r[1])
 
 
-def pot(s,x,y,w=10,h=7):
- # The lip, soil, tapered sides and small foot stay distinct at1x.
- poly(s,[(x,y+1),(x+w-1,y+1),(x+w-3,y+h-1),(x+2,y+h-1)],P.clay[0])
- poly(s,[(x+1,y+1),(x+w-2,y+1),(x+w-3,y+h-2),(x+2,y+h-2)],P.clay[2])
- s.hline(x+2,x+w-4,y+2,P.clay[3]).vline(x+2,y+2,y+h-3,P.clay[3])
- s.rect(x,y,w,2,P.clay[1]).hline(x+1,x+w-2,y,P.clay[3]).hline(x+2,x+w-3,y+1,P.walnut[0]).hline(x+3,x+w-4,y+h-1,P.clay[1])
+def pot(s,x,y,w=10,h=7,r=P.clay):
+ poly(s,[(x,y+1),(x+w-1,y+1),(x+w-3,y+h-1),(x+2,y+h-1)],r[0])
+ poly(s,[(x+1,y+1),(x+w-2,y+1),(x+w-3,y+h-2),(x+2,y+h-2)],r[2])
+ s.hline(x+2,x+w-4,y+2,r[3]).vline(x+2,y+2,y+h-3,r[4])
+ s.rect(x,y,w,2,r[1]).hline(x+1,x+w-2,y,r[3]).hline(x+2,x+w-3,y+1,r[0]).hline(x+3,x+w-4,y+h-1,r[1])
 
 
 def leaf(s,x,y,rx,ry,side=1,split=False):
- s.ellipse(x,y,rx,ry,P.leaf[0]).ellipse(x-.5,y-.5,max(1,rx-1),max(1,ry-1),P.leaf[2])
- s.line(x-side*(rx-1),y-1,x+side*(rx-1),y+1,P.sage[3])
+ r=P.glasshouse
+ s.ellipse(x,y,rx,ry,r[0]).ellipse(x-.5,y-.5,max(1,rx-1),max(1,ry-1),r[2])
+ s.line(x-side*(rx-1),y-1,x+side*(rx-1),y+1,r[3])
  if split:
-  for dx,dy in [(-rx,1),(rx,-1)]:s.line(x+dx,y+dy,x+dx//2,y+dy,P.leaf[0])
+  for dx,dy in [(-rx,1),(rx,-1)]:s.line(x+dx,y+dy,x+dx//2,y+dy,r[1])
 
 
 def planter(w,kind='mixed_herb_box',accent=None,timber=None):
- r=timber or P.oak;s=Sprite(w,23);wood(s,0,16,w,7,r)
- s.hline(2,w-3,17,P.walnut[0]).hline(1,w-2,22,r[0]);s.set(2,19,r[4]).set(w-3,19,r[1])
- for i,x in enumerate(range(5,w-3,10)):
-  s.line(x,17,x+(i%3-1)*2,5+i%3,P.walnut[1]);leaf(s,x-2,11,3,2);leaf(s,x+2,7+i%2,3,3,-1)
-  if kind=='flower_trough':
-   s.ellipse(x,5,3,2,P.blossom[1]).hline(x-2,x+1,4,P.blossom[3]).set(x,5,P.mustard[3])
-  else:leaf(s,x,3+i%3,2,3)
+ # Alternate loose herb sprays and tiny flowers in a shallow cedar box.
+ # No stems under the large free-standing pot on the right.
+ r=P.wicker;g=P.glasshouse;s=Sprite(w,23)
+ wood(s,0,16,w,7,r)
+ s.hline(2,w-3,17,r[0]).hline(1,w-2,22,r[1]).hline(1,w-2,16,r[3])
+ for x in range(4,w-2,12):
+  s.vline(x,19,21,r[1]).set(x+1,19,r[3])
+ for i,x in enumerate(range(6,w-4,13)):
+  k=(i+int(kind=='flower_trough'))%4
+  base=(6,9,4,8)[k]
+  for dx,y in [(-4,base+3),(0,base),(4,base+2)]:
+   s.line(x,16,x+dx,y,g[1])
+   for j in range(y+2,16,3):
+    u=x+round(dx*(16-j)/(16-y))
+    sign=1 if (j+i)%2 else -1
+    s.line(u,j,u+2*sign,j-1,g[1]).line(u+sign,j-1,u+2*sign,j-2,g[2])
+    s.set(u+sign,j-2,g[3])
+   if k in (1,2) or kind=='flower_trough':
+    c=P.blossom if k%2 else P.sand
+    s.hline(x+dx-1,x+dx+1,y,c[2]).vline(x+dx,y-1,y+1,c[3]).set(x+dx,y,P.mustard[3])
+   else:
+    s.rect(x+dx-1,y,3,2,g[2]).hline(x+dx-1,x+dx,y-1,g[3])
+  s.set(x+2,16,g[1]).set(x+3,15,g[2])
  return s
 
 
@@ -70,40 +86,40 @@ def asset(key,accent=None,timber=None):
  if key in GROUPS['planter']:return planter(28,key,a,r)
  w,h=SIZES[key];s=Sprite(w,h)
  if key in GROUPS['plant']:
-  pot(s,3,23,10,7)
+  pot(s,3,23,10,7,P.wicker)
   if key=='monstera':
-   for x,y in [(3,7),(11,5),(5,15),(12,14)]:s.line(7,24,x,y+2,P.walnut[1]);leaf(s,x,y,4 if x>6 else 3,4,-1 if x>6 else 1,True)
+   for x,y in [(3,7),(11,5),(5,15),(12,14)]:s.line(7,24,x,y+2,P.wicker[0]);leaf(s,x,y,4 if x>6 else 3,4,-1 if x>6 else 1,True)
   elif key=='fiddle_leaf':
-   s.line(7,25,8,2,P.walnut[1]).vline(8,3,23,P.walnut[2])
+   s.line(7,25,8,2,P.wicker[0]).vline(8,3,23,P.wicker[1])
    for x,y in [(4,6),(11,3),(4,14),(11,12),(7,19)]:leaf(s,x,y,3,4)
   elif key=='fern':
    for endx,endy in [(1,10),(3,5),(7,3),(12,5),(14,11),(2,17),(13,17)]:
-    s.line(7,24,endx,endy,P.leaf[1])
+    s.line(7,24,endx,endy,P.glasshouse[1])
     for t in (.35,.55,.75,1):
-     xx=round(7+(endx-7)*t);yy=round(24+(endy-24)*t);s.line(xx-2,yy-1,xx+1,yy+1,P.sage[2]).set(xx-1,yy-1,P.sage[3])
+     xx=round(7+(endx-7)*t);yy=round(24+(endy-24)*t);s.line(xx-2,yy-1,xx+1,yy+1,P.glasshouse[3]).set(xx-1,yy-1,P.glasshouse[4])
   elif key=='palm':
    for ex,ey in [(0,9),(2,4),(7,1),(13,4),(15,9)]:
-    s.line(7,25,7,8,P.walnut[1]).line(7,8,ex,ey,P.leaf[1])
+    s.line(7,25,7,8,P.wicker[0]).line(7,8,ex,ey,P.glasshouse[1])
     for t in (.3,.6,.9):
-     xx=round(7+(ex-7)*t);yy=round(8+(ey-8)*t);s.line(xx,yy,xx-2,yy+5,P.leaf[2]).line(xx,yy,xx+2,yy+4,P.sage[2])
+     xx=round(7+(ex-7)*t);yy=round(8+(ey-8)*t);s.line(xx,yy,xx-2,yy+5,P.glasshouse[2]).line(xx,yy,xx+2,yy+4,P.glasshouse[3])
   elif key=='rubber_tree':
-   s.line(7,25,8,2,P.walnut[1])
-   for x,y in [(4,6),(11,10),(4,15),(11,19)]:s.line(8,y+2,x,y,P.walnut[1]);leaf(s,x,y,4,2,-1)
+   s.line(7,25,8,2,P.wicker[0])
+   for x,y in [(4,6),(11,10),(4,15),(11,19)]:s.line(8,y+2,x,y,P.wicker[0]);leaf(s,x,y,4,2,-1)
    leaf(s,8,2,2,2)
   else:
-   s.line(7,25,7,11,P.walnut[1]).line(7,16,3,9,P.walnut[1]);s.ellipse(7,9,7,8,P.leaf[0])
+   s.line(7,25,7,11,P.wicker[0]).line(7,16,3,9,P.wicker[0]);s.ellipse(7,9,7,8,P.glasshouse[0])
    for x,y in [(4,7),(10,5),(7,11),(12,12),(3,12)]:leaf(s,x,y,3,3)
    for x,y in [(4,9),(10,7),(8,14)]:s.rect(x,y,2,2,P.mustard[2]).set(x,y,P.mustard[4])
  elif key in GROUPS['small_plant']:
   if key=='flower_vase':
    s.ellipse(6,12,4,3,P.porcelain[0]).ellipse(5,11,3,3,P.porcelain[2]).rect(5,7,3,4,P.porcelain[3])
-   for x,y in [(2,3),(6,1),(10,4)]:s.line(6,8,x,y,P.leaf[1]);s.ellipse(x,y,2,2,P.blossom[2]).set(x,y,P.mustard[3])
+   for x,y in [(2,3),(6,1),(10,4)]:s.line(6,8,x,y,P.glasshouse[1]);s.ellipse(x,y,2,2,P.blossom[2]).set(x,y,P.mustard[3])
   else:
-   pot(s,1,10,10,6)
+   pot(s,1,10,10,6,P.wicker)
    if key=='succulent':
     for x,y in [(3,7),(7,5),(8,8)]:leaf(s,x,y,3,2)
-   elif key=='bonsai':s.line(6,11,5,4,P.walnut[1]).line(5,6,9,3,P.walnut[1]);s.ellipse(3,5,3,2,P.sage[1]).ellipse(8,3,3,2,P.leaf[2]).hline(6,9,2,P.sage[3])
-   else:s.rect(3,2,5,9,P.leaf[0]).rect(4,2,3,8,P.sage[2]).vline(4,3,9,P.sage[3]).rect(8,5,2,4,P.leaf[2]).set(5,1,P.blossom[3])
+   elif key=='bonsai':s.line(6,11,5,4,P.wicker[0]).line(5,6,9,3,P.wicker[0]);s.ellipse(3,5,3,2,P.sage[1]).ellipse(8,3,3,2,P.glasshouse[2]).hline(6,9,2,P.glasshouse[4])
+   else:s.rect(3,2,5,9,P.glasshouse[0]).rect(4,2,3,8,P.glasshouse[3]).vline(4,3,9,P.glasshouse[4]).rect(8,5,2,4,P.glasshouse[2]).set(5,1,P.blossom[3])
  elif key in GROUPS['bed'] or key=='layered_futon':
   if key=='layered_futon':
    wood(s,0,11,48,6,r)

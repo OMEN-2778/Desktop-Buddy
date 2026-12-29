@@ -51,6 +51,8 @@ function recoverBayPosition(){
  state.x=nx;state.y=ny;state.vy=0;state.moveSpeed=0;state.walk=false;
 }
 let sayTimer=0;
+// The standalone art preview runs without game localization.
+const beachLabel = value => typeof valleyLabel === 'function' ? valleyLabel(value) : value;
 function toast(text,sec=3.2){say.textContent=text;say.hidden=false;sayTimer=sec;}
 function zoneName(){if(state.inside)return '旅舍里';if(state.market)return '市集';let n=DATA.zones[0][1];for(const [x,name]of DATA.zones)if(state.x>=x)n=name;return n+(under()?' · 潜水中':inSea()?' · 水里':'');}
 function updateUI(){const label=`${zoneName()} · ${SUIT_NAME[state.suit]} · 发现 ${state.found.size}/${TOTAL}`;if(status.textContent!==label)status.textContent=label;document.getElementById('exit').hidden=!state.inside;
@@ -63,12 +65,14 @@ function goInside(x,after=null){
  if(!state.inside||state.door)return false;
  state.lying=null;state.target={x:clamp(x,LODGE_LEFT,LODGE_RIGHT),kind:'lodge'};state.after=after;return true;
 }
-function discover(id,text){const first=!state.found.has(id);state.found.add(id);toast((first?'✦ 新发现：':'')+text,4.2);}
+function discover(id,text){const first=!state.found.has(id);state.found.add(id);const h=DATA.hotspots.find(spot=>spot.id===id);
+ if(h&&typeof buddyI18n!=='undefined'&&buddyI18n.locale==='en')toast((first?'✦ ':'')+beachLabel(h.name)+' · '+bayPlaceInfo(h),4.2);
+ else toast((first?'✦ 新发现：':'')+text,4.2);}
 function splash(x,y,n=10){for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*8,y,vx:(Math.random()-.5)*30,vy:-20-Math.random()*30,life:.7,c:'#f4fbff',g:80});}
 // ------------------------------------------------------------- movement
 function step(px,py,tx,ty,sp){const dx=tx-px,dy=ty-py,d=Math.hypot(dx,dy);if(d<=sp)return [tx,ty,true];return [px+dx/d*sp,py+dy/d*sp,false];}
 function walkTo(tx,dt){const sp=dt*(inSea()?30:42)*(state.rush?2:1);let [x,,ok]=step(state.x,0,tx,0,sp);
- if(gr(x)>wadeLimit()){if(state.warned<=0){toast('穿着便装只能在浅水边踩踩水，先去更衣室换上泳装吧～');state.warned=6;}return true;}
+ if(gr(x)>wadeLimit()){if(state.warned<=0){toast(beachLabel('穿着便装只能在浅水边踩踩水，先去更衣室换上泳装吧～'));state.warned=6;}return true;}
  state.x=x;const standing=standY(state.x);state.y=Math.min(gr(state.x),state.y+(standing-state.y)*Math.min(1,dt*10));return ok&&Math.abs(state.y-standing)<1;}
 function swimTo(tx,ty,dt){                               // free swimming with rock collision (slides along walls)
  // Approaching from shore eases toward the surface and can leave y a fraction above it.
@@ -138,7 +142,7 @@ const realNow=()=>performance.now()/1000;
 function draw(){const vh=canvas.height;ctx.fillStyle='#eee8dd';ctx.fillRect(0,0,VW,vh);if(!state.loaded)return;
  const t=reduced?0:state.time;
  if(state.market&&market){market.draw(ctx,{time:t,camX:state.camX,hero:()=>hero(state.x,MARKET_FEET)});fx.weather(ctx,wetKind,t,VW,vh);drawTravelArrows();fx.transition(ctx,state.door,VW,vh);return;}
- if(state.inside){ctx.fillStyle='#eee8dd';ctx.fillRect(0,0,VW,vh);ctx.drawImage(img(DATA.inside),40,28);if(!state.hideHero)hero(state.x,LODGE_FEET+(state.iy||0));globalThis.summerLodge?.draw(ctx);exitArrow();fx.transition(ctx,state.door,VW,vh);return;}
+ if(state.inside){ctx.fillStyle='#eee8dd';ctx.fillRect(0,0,VW,vh);const lodging=img(DATA.inside);ctx.drawImage(globalThis.workshop?.interiors?.season('summer',lodging)||lodging,40,28);if(!state.hideHero)hero(state.x,LODGE_FEET+(state.iy||0));globalThis.summerLodge?.draw(ctx);exitArrow();fx.transition(ctx,state.door,VW,vh);return;}
  const cx=state.camX,cy=state.camY;
  ctx.drawImage(img(DATA.sky),cx,cy,VW,vh,0,0,VW,vh);
  globalThis.bayDusk?.sky(ctx,cx,cy,VW,vh,WL);   // the game shell's evening sky (pink-purple, owner 2026-11-06)
@@ -206,9 +210,15 @@ function travel(dir){
 }
 const wardrobe=document.createElement('section');wardrobe.className='bay-wardrobe';wardrobe.hidden=true;wardrobe.setAttribute('role','dialog');wardrobe.setAttribute('aria-modal','true');wardrobe.setAttribute('aria-label','更衣室');wardrobe.innerHTML='<h2>换好衣服，再去海里玩</h2><div><button data-suit="swim">穿泳衣</button><button data-suit="wetsuit">穿潜水服</button><button data-suit="clothes">换回便装</button><button data-cancel>先不换</button></div>';
 canvas.parentElement.append(wardrobe);
-function leaveCabana(kind){if(kind){state.suit=kind;toast('换上了'+SUIT_NAME[kind]+'～');}state.inCabana=false;wardrobe.hidden=true;state.x=DATA.cabana.wetsuit;state.y=standY(state.x);goTo(DATA.cabana.wetsuit+16,'walk');canvas.focus();}
+const cabinLabels = [...wardrobe.querySelectorAll('h2,button')].map(el=>[el,el.textContent]);
+function localizeCabana(){
+ wardrobe.setAttribute('aria-label',beachLabel('更衣室'));
+ for(const [el,label] of cabinLabels)el.textContent=beachLabel(label);
+}
+window.addEventListener('buddy:language',localizeCabana);
+function leaveCabana(kind){if(kind){state.suit=kind;toast(beachLabel('换上了'+SUIT_NAME[kind]+'～'));}state.inCabana=false;wardrobe.hidden=true;state.x=DATA.cabana.wetsuit;state.y=standY(state.x);goTo(DATA.cabana.wetsuit+16,'walk');canvas.focus();}
 wardrobe.querySelectorAll('[data-suit]').forEach(b=>b.onclick=()=>leaveCabana(b.dataset.suit));wardrobe.querySelector('[data-cancel]').onclick=()=>leaveCabana(null);
-function enterCabana(){goTo(DATA.cabana.swim,'walk',0,()=>{state.inCabana=true;state.target=null;wardrobe.hidden=false;wardrobe.querySelector('button').focus();});}
+function enterCabana(){goTo(DATA.cabana.swim,'walk',0,()=>{state.inCabana=true;state.target=null;localizeCabana();wardrobe.hidden=false;wardrobe.querySelector('button').focus();});}
 // ------------------------------------------------------------- input
 // The art and the action resolve from one ordered list using the same alpha
 // mask as house furniture. Standalone review keeps its broad click controls.
@@ -233,36 +243,36 @@ function targetAt(x,y){
  return spot?{id:'sparkle',spot}:null;
 }
 function approachFish(c){
- if(!c.cx)return toast('它游走了……');
+ if(!c.cx)return toast(beachLabel('它游走了……'));
  return goTo(c.cx,'dive',c.cy,()=>{
   if(c.cx&&Math.hypot(c.cx-state.x,c.cy-state.y+10)<40){
    if(photo)photo(c);else discover('life:'+c.k,DATA.lifeText[c.k]);
-  }else toast('它游走了……');
+  }else toast(beachLabel('它游走了……'));
  });
 }
 function pick(x,y){
  if(state.market){if(market?.pick(x,y))return;return goTo(x);}
  if(market&&x<LEFT+8&&!under())return travel(-1);
- if(state.lying!==null){state.lying=null;toast('站起来活动活动～',1.5);}
+ if(state.lying!==null){state.lying=null;toast(beachLabel('站起来活动活动～'),1.5);}
  const g=gr(x),p=targetAt(x,y);
  if(p?.id==='lodge'||!gameNavigation&&Math.abs(x-DATA.lodgeDoor)<16&&y>g-42&&y<g+5)return enter();
  if(p?.id==='cabana'||!gameNavigation&&x>=DATA.cabanaBounds[0]&&x<=DATA.cabanaBounds[1]&&y>g-77&&y<g+12)return enterCabana();
  const chair=gameNavigation?(p?.id.startsWith('chair:')?Number(p.id.slice(6)):-1):DATA.chairs.findIndex(([lx,ly])=>Math.abs(x-lx)<14&&y>ly-32&&y<ly+3);
- if(chair>=0)return goTo(DATA.chairs[chair][0],'walk',0,()=>{state.lying=chair;toast('坐在沙滩椅上吹海风，好惬意～');});
+ if(chair>=0)return goTo(DATA.chairs[chair][0],'walk',0,()=>{state.lying=chair;toast(beachLabel('坐在沙滩椅上吹海风，好惬意～'));});
  const c=gameNavigation?p?.fish:DATA.life.find(c=>c.cx&&Math.abs(x-c.cx)<c.w/2+5&&Math.abs(y-c.cy)<c.h/2+5);
  if(c){
-  if(state.suit==='clothes')return toast('先去更衣室换上泳装，才能游过去看看。');
+  if(state.suit==='clothes')return toast(beachLabel('先去更衣室换上泳装，才能游过去看看。'));
   if(p?.fishChoices.length>1&&fishPicker)return fishPicker(p.fishChoices,{x,y},approachFish);
   return approachFish(c);
  }
  const h=gameNavigation?p?.spot:DATA.hotspots.find(h=>Math.abs(x-h.x)<14&&Math.abs(y-h.y)<14);
  if(h){
-  if(state.suit==='clothes')return toast('那是「'+h.name+'」，换上泳装就能去看看。');
+  if(state.suit==='clothes')return toast(typeof bayText==='function'?bayText('change',{name:beachLabel(h.name)}):'那是「'+h.name+'」，换上泳装就能去看看。');
   const surf=h.id==='seal_rock';return goTo(h.x-(surf?14:0),surf?'walk':'dive',h.y,()=>discover(h.id,'「'+h.name+'」'+h.text));}
  if(y>WL+16&&deep(x)&&state.suit!=='clothes')return goTo(x,'dive',Math.min(y,g-4));
  goTo(x);}
 DATA.zones.forEach(([x,name])=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{state.door=null;state.market=false;state.inCabana=false;wardrobe.hidden=true;state.inside=false;state.target=null;state.lying=null;
- let nx=x+60;if(state.suit==='clothes'&&gr(nx)>WL+5){nx=x;toast('换上泳装才能下水哦。');}state.x=nx;state.y=standY(nx)>SURF_Y?SURF_Y:standY(nx);state.camX=clamp(state.x-VW/2,0,W-VW);canvas.focus();};maps.append(b);});
+ let nx=x+60;if(state.suit==='clothes'&&gr(nx)>WL+5){nx=x;toast(beachLabel('换上泳装才能下水哦。'));}state.x=nx;state.y=standY(nx)>SURF_Y?SURF_Y:standY(nx);state.camX=clamp(state.x-VW/2,0,W-VW);canvas.focus();};maps.append(b);});
 document.getElementById('gender').onclick=e=>{state.gender=state.gender==='f'?'m':'f';e.target.textContent=state.gender==='f'?'换成男生':'换成女生';canvas.focus();};
 document.getElementById('exit').onclick=leave;
 document.getElementById('pause').onclick=e=>{state.paused=!state.paused;e.target.textContent=state.paused?'继续':'暂停';e.target.setAttribute('aria-pressed',String(state.paused));};
@@ -275,7 +285,7 @@ load(DATA);Promise.all([...images.values()].map(im=>im.decode())).then(()=>{
  const mc=document.createElement('canvas');mc.width=W;mc.height=H;const m=mc.getContext('2d');m.drawImage(img(DATA.solid),0,0);
  const d=m.getImageData(0,0,W,H).data;solid=new Uint8Array(W*H);for(let i=0;i<W*H;i++)solid[i]=d[i*4+3];
  solidSum=new Uint32Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=solid[y*W+x]>0?1:0;solidSum[(y+1)*(W+1)+x+1]=solidSum[y*(W+1)+x+1]+row;}}
- if(state.y===0&&!state.inside&&!state.market)state.y=standY(state.x);recoverBayPosition();state.loaded=true;ctx.imageSmoothingEnabled=false;toast('先去更衣室换上泳装，再去海里玩吧～ 发光的小星星是可以探索的地方。',5);
+ if(state.y===0&&!state.inside&&!state.market)state.y=standY(state.x);recoverBayPosition();state.loaded=true;ctx.imageSmoothingEnabled=false;toast(beachLabel('先去更衣室换上泳装，再去海里玩吧～ 发光的小星星是可以探索的地方。'),5);
  let last=performance.now();function frame(now){const dt=document.hidden?0:clamp((now-last)/1000,0,.05);last=now;if(!state.paused)state.time+=dt;advanceDoor(dt);fx.tickWater(state.paused?0:dt);move(dt);camera(dt);draw();updateUI();requestAnimationFrame(frame);}requestAnimationFrame(frame);})
  .catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='地图加载失败，请刷新重试';console.error(e);});
 window.summerPreview={state,seaLife:DATA.life,plants:DATA.plants,kelp:DATA.kelp,goTo,goInside,constrainLodge,pick,targetAt,move,camera,draw,gr,deep,isSolid,enterCabana,leaveCabana,directionLabel,travel,pickScene,wardrobe,enter,leave,advanceDoor,fx,setWeather:kind=>wetKind=weatherOverride||kind,getWeather:()=>wetKind,setPeopleRenderer:fn=>peopleRenderer=fn,setMarket:m=>market=m,beginDoor,setPhoto:f=>photo=f,setFishPicker:f=>fishPicker=f,discover,hotspots:DATA.hotspots,data:DATA,lifeText:DATA.lifeText,toast};

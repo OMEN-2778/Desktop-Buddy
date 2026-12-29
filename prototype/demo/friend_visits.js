@@ -101,20 +101,20 @@ function friendVisitRestReply(c){
  const h=hour();if(h>=8&&h<23)return false;
  const lines=h>=23||h<5?['我已经钻被窝啦，今天先不招待你了，明天来呗','眼睛都快睁不开了……咱明天再见吧','刚关灯呢，今天让我先睡，改天来坐坐','我这边准备睡啦，你也早点休息，明天再约']
   :['我还没起呢……等我睡醒再来吧','这么早呀？我还裹着被子呢，晚点再约嘛','还没洗漱，家里也没收拾好，等白天再来呗'];
- showSay(pick(lines),contactName(c)+'：',c);log(`想去${contactName(c)}家坐坐，对方正在休息，约好晚点再联系。`);return true;
+ showSay(uiLabel(pick(lines)),contactName(c)+'：',c);log(`想去${contactName(c)}家坐坐，对方正在休息，约好晚点再联系。`);return true;
 }
 function declineJianVisit(c) {
  if(c?.id!=="autumn_jian")return false;
- showPeerSay("事务所这阵子卷宗堆到桌沿了，实在抽不开身。咱先电话聊，改天在栗尾市碰个头。",contactName(c)+"：",c);
+ showPeerSay(uiLabel("事务所这阵子卷宗堆到桌沿了，实在抽不开身。咱先电话聊，改天在栗尾市碰个头。"),contactName(c)+"：",c);
  return true;
 }
 function requestFriendVisit(id,incoming=false){
  const c=socialState.contacts.find(c=>c.id===id);if(!c)return false;
  if(declineJianVisit(c))return false;
- if(c.family){showHint('老家离这里太远了。');return false;}
- if(friendVisit&&(!atFriendHome()||c.id===friendVisit.id)){showHint(atFriendHome()?'已经在这位朋友家啦。':'正在去朋友家的路上，稍等一下吧。');return false;}
+ if(c.family){showHint(uiLabel('老家离这里太远了。'));return false;}
+ if(friendVisit&&(!atFriendHome()||c.id===friendVisit.id)){showHint(uiLabel(atFriendHome()?'已经在这位朋友家啦。':'正在去朋友家的路上，稍等一下吧。'));return false;}
  let reason=friendHousePreview?'先退出房屋预览，再出发吧。':socialState.guest?'家里还有客人，先陪完客人再出门吧。':friendOutingState?'已经约好一起出门，先结束同行吧。':asleep()||sim.mode==='down'||wiping||cardHolds()?'先忙完眼前的事情，再去做客吧。':c.child?'小朋友还不能自己安排接待，先和家里人说好吧。':null;
- if(reason){if(c&&!friendHousePreview)showSay(reason,contactName(c)+'：',c);else showHint(reason);return false;}
+ if(reason){if(c&&!friendHousePreview)showSay(uiLabel(reason),contactName(c)+'：',c);else showHint(uiLabel(reason));return false;}
  if(friendVisitRestReply(c))return false;
  const home=friendHomeFor(c);closeSocialSheet();setContactsOpen(false);closeRing();closePicker();hidePeerSay(true);stopNpcTalk();
  const nextVisit={id,houseId:home.houseId,phase:'departing',incoming};
@@ -123,7 +123,7 @@ function requestFriendVisit(id,incoming=false){
   log(`和${contactName(previous)}道别，接着去${contactName(c)}家坐坐。`);enterFriendHome(nextVisit);return true;
  }
  friendVisit=nextVisit;
- log(`准备去${contactName(c)}家做客。`);showSay(incoming?'好，我收拾一下就出门。':'去你家坐会儿，给我留个位置啊。');
+ log(`准备去${contactName(c)}家做客。`);showSay(uiLabel(incoming?'好，我收拾一下就出门。':'去你家坐会儿，给我留个位置啊。'));
  if(sim.place==='home'){sim.dest='friend_home';command('go_out');}else enterFriendHome();
  return true;
 }
@@ -159,7 +159,7 @@ function enterFriendHome(nextVisit=friendVisit){
    friendVisit=v;sim.place='friend_home';sim.park=null;sim.bar=null;barScene=null;sim.crossing=[];sim.sleepPlace=null;v.phase='inside';v.arrived=sim.t;v.until=Math.min(sim.t+240,Math.floor(sim.t/1440)*1440+23*60);v.stay=false;v.seen=[];v.familySeen=[];v.count=0;v.next=realClock+7;v.action=null;
    const h=visitingHouse();sim.route=[[(W-h.w)/2+h.entry[0],h.entry[1]]];sim.s=sim.target=0;sim.mode='idle';sim.act='friend_visit';sim.idleUntil=sim.t+2;initFriendHomeActors();
   });
-  life.npcs=[];life.talkQ=null;clearNpcPills();log(`到了${contactName(c)}家，${visitingHouse().name}里收拾得挺舒服。`);addSocialMemory(c,'去家里做客',`认真看了看${contactName(c)}家的陈设，坐下聊了会儿。`);showSay(pick(FRIEND_VISIT_TEXT.welcome),contactName(c)+'：',c);c.lastSeen=c.lastContact=sim.t;c.forgotten=false;contactsSig='';
+  life.npcs=[];life.talkQ=null;clearNpcPills();log(`到了${contactName(c)}家，${visitingHouse().name}里收拾得挺舒服。`);addSocialMemory(c,'去家里做客',`认真看了看${contactName(c)}家的陈设，坐下聊了会儿。`);showSay(uiLabel(pick(FRIEND_VISIT_TEXT.welcome)),contactName(c)+'：',c);c.lastSeen=c.lastContact=sim.t;c.forgotten=false;contactsSig='';
  });
  if(tripRun)tripRun.destinationIcon=icon;
 }
@@ -179,24 +179,24 @@ function friendVisitWalk(target,action='walk',duration=20,seat=false){
 function friendVisitAction(action,selected=null){return startFriendHouseAction(action,selected);}
 function friendVisitCommand(name,item=null){
  if(!atFriendHome())return false;
- if(sim.mode==='down'){showHint('先长按主角五秒，把主角叫醒吧。');return true;}
+ if(sim.mode==='down'){showHint(uiLabel('先长按主角五秒，把主角叫醒吧。'));return true;}
  const selected=friendHouseObject(friendVisit.pendingFurnitureId);friendVisit.pendingFurnitureId=null;
  if(name==='go_home'||name==='go_out')leaveFriendHome();
  else startFriendHouseAction(({friend_snack:'eat',snack:'eat',sleep:'sleep',bed:'sleep',toilet:'toilet',bath:'bath',eat:'eat',cook:'cook',chat:'chat',tv:'tv',read:'read',computer:'computer'})[name]||'sit',selected,item);return true;
 }
 function requestFriendStay(){
  const v=friendVisit,c=visitingFriend();if(!atFriendHome()||!c||sim.mode==='down')return false;
- if(v.stay){showSay('都说好啦，困了就睡，别再问一遍啦。',contactName(c)+'：',c);return false;}
+ if(v.stay){showSay(uiLabel('都说好啦，困了就睡，别再问一遍啦。'),contactName(c)+'：',c);return false;}
  const day=Math.floor(sim.t/1440);
- if(v.askedDay===day){showSay('今晚已经说好了呀，咱们下次提前约，好不好？',contactName(c)+'：',c);return false;}
- if(hour()<18){showSay('还早呢，晚上要是想住下，再跟我说一声呀。',contactName(c)+'：',c);return false;}
+ if(v.askedDay===day){showSay(uiLabel('今晚已经说好了呀，咱们下次提前约，好不好？'),contactName(c)+'：',c);return false;}
+ if(hour()<18){showSay(uiLabel('还早呢，晚上要是想住下，再跟我说一声呀。'),contactName(c)+'：',c);return false;}
  v.askedDay=day;
  const chance=c.family?1:c.affinity>90?.96:c.affinity>=60?.8:c.affinity>=20?.3:0;
  const accept=Math.random()<chance;
- const sheet=openSocialSheet(accept?'今晚可以住下':'今晚不太方便留宿');sheet.classList.add('friend-stay-sheet');
+ const sheet=openSocialSheet(uiLabel(accept?'今晚可以住下':'今晚不太方便留宿'));sheet.classList.add('friend-stay-sheet');
  const content=socialContent(sheet),avatar=document.createElement('canvas');avatar.width=avatar.height=40;avatar.className='friend-stay-avatar';drawContactAvatar(avatar,c);content.append(avatar);
- const text=document.createElement('p');text.textContent=contactName(c)+'：'+pick(accept?FRIEND_VISIT_TEXT.stayAccept:FRIEND_VISIT_TEXT.stayDecline);content.append(text);
- const b=document.createElement('button');b.type='button';b.textContent=accept?'好，那就打扰一晚啦':'好呀，下回再约';b.onclick=closeSocialSheet;sheet.append(b);
+ const text=document.createElement('p');text.textContent=displayContact(c)+(buddyI18n.locale==='en'?': ':'：')+uiLabel(pick(accept?FRIEND_VISIT_TEXT.stayAccept:FRIEND_VISIT_TEXT.stayDecline));content.append(text);
+ const b=document.createElement('button');b.type='button';b.textContent=uiLabel(accept?'好，那就打扰一晚啦':'好呀，下回再约');b.onclick=closeSocialSheet;sheet.append(b);
  if(accept){v.stay=true;v.until=(day+1)*1440+10*60;log(`问${contactName(c)}能不能借住一晚，对方答应了。`);addSocialMemory(c,'借住一晚','主动问了能不能留宿，朋友帮忙安排了睡觉的位置。');}
  else{v.until=Math.min(v.until,day*1440+22.5*60);log(`${contactName(c)}今晚不太方便留宿，约好到点再回家。`);}
  return accept;
@@ -208,13 +208,15 @@ function tickFriendHomeTalk(dt){
   v.talk.wait-=dt;if(v.talk.wait>0)return;
   const t=v.talk;
   if(t.i>=t.lines.length){log(`在${contactName(c)}家聊起「${t.title}」。`,null,t.said);v.count++;finishContactTalk(c.id,'visit-chat');v.talk=null;v.next=realClock+6+Math.random()*8;return;}
-  const line=t.lines[t.i++],hero=line.startsWith('>'),text=line.replace(/^>/,'');showSay(text,hero?'':contactName(c)+'：',hero?null:c);t.said.push([hero?nameOf()+'：':contactName(c)+'：',text]);t.wait=Math.max(3,Math.min(5,text.length*.14));return;
+  const line=t.lines[t.i++],hero=line.startsWith('>'),text=line.replace(/^>/,'');showSay(uiLabel(text),hero?'':contactName(c)+'：',hero?null:c);t.said.push([hero?nameOf()+'：':contactName(c)+'：',text]);t.wait=Math.max(3,Math.min(5,text.length*.14));return;
  }
  if(realClock<v.next||sim.mode==='walk')return;
  const h=visitingHouse(),off=(W-h.w)/2,r=friendVisitRoom(h,here().x-off,here().y),present=v.family.filter(a=>a.room===r.id);
  if(present.length&&Math.random()<.4){
-  const member=pick(present),pool=FRIEND_VISIT_TEXT.family[member.relation]||FRIEND_VISIT_TEXT.family['哥哥'],[title,raw]=nextFriendVisitText(pool,v.familySeen),text=fill(raw,{TA:doll.normalize(c.look).gender==='m'?'他':'她'});
-  showSay(text,member.speaker.name+'：',member.speaker);log(`${member.speaker.name}：${text}`);v.next=realClock+10;return;
+  const member=pick(present),pool=FRIEND_VISIT_TEXT.family[member.relation]||FRIEND_VISIT_TEXT.family['哥哥'],[,raw]=nextFriendVisitText(pool,v.familySeen);
+  const male=doll.normalize(c.look).gender==='m',text=fill(raw,{TA:male?'他':'她'});
+  const spoken=buddyI18n.locale==='en'?fill(uiLabel(raw),{TA:male?'he':'she'}):text;
+  showSay(spoken,member.speaker.name+'：',member.speaker);log(`${member.speaker.name}：${text}`);v.next=realClock+10;return;
  }
  if(Math.abs(v.host.y-here().y)>3){v.next=realClock+3;return;}
  const exchange=window.peopleBook?.visitExchange(c,true);
@@ -256,10 +258,10 @@ function stepFriendHome(dtGame,dtReal){
  if(sim.needs.energy<18&&!v.stay&&(!addressing||sim.needs.energy<8)){leaveFriendHome('有点困了，先和朋友道别，回家好好睡一觉。');return true;}
  if(sim.mode==='walk'){
   const before=here();sim.s=Math.min(sim.target,sim.s+WALK*Math.min(speed,4)*dtReal*(before.dy?.7:1));sim.walkDist+=Math.abs(here().x-before.x);if(Math.abs(here().x-before.x)>.01)sim.facing=Math.sign(here().x-before.x);
-  if(sim.s>=sim.target){sim.mode='act';v.end=sim.t+(v.duration||25);onFriendHouseActionStart();if(v.action==='sleep'){sim.act='sleep';sim.actEnd=v.end;showSay(pick(FRIEND_VISIT_TEXT.goodnight),contactName(visitingFriend())+'：',visitingFriend());log('借住朋友家，洗漱后躺下休息。');}}
+  if(sim.s>=sim.target){sim.mode='act';v.end=sim.t+(v.duration||25);onFriendHouseActionStart();if(v.action==='sleep'){sim.act='sleep';sim.actEnd=v.end;showSay(uiLabel(pick(FRIEND_VISIT_TEXT.goodnight)),contactName(visitingFriend())+'：',visitingFriend());log('借住朋友家，洗漱后躺下休息。');}}
  }else if(sim.mode==='act'){
   if(resting&&(hour()>=7&&hour()<18&&sim.needs.energy>=80||sim.t>=v.end)){
-   sim.mode='idle';sim.act='friend_visit';v.action=null;v.sleepFurniture=null;log('在朋友家醒来，伸了个懒腰。');showSay(pick(FRIEND_VISIT_TEXT.morning),contactName(visitingFriend())+'：',visitingFriend());
+   sim.mode='idle';sim.act='friend_visit';v.action=null;v.sleepFurniture=null;log('在朋友家醒来，伸了个懒腰。');showSay(uiLabel(pick(FRIEND_VISIT_TEXT.morning)),contactName(visitingFriend())+'：',visitingFriend());
   }else if(!resting&&sim.t>=v.end){if(finishFriendHouseAction())return true;sim.mode='idle';sim.act='friend_visit';v.action=null;v.seated=false;sim.idleUntil=sim.t+5;}
  }else if(sim.t>=(sim.idleUntil||0)){
   if(v.stay&&(hour()>=22||hour()<6))friendVisitAction('sleep');
@@ -267,7 +269,10 @@ function stepFriendHome(dtGame,dtReal){
  }
  tickFriendHomeActor(v.host,dtReal);for(const a of v.family)tickFriendHomeActor(a,dtReal);tickFriendHomeTalk(dtReal);checkCollapse();return true;
 }
-function friendVisitDoing(){if(friendVisit.action==='tv'&&friendVisit.tvShow)return '和朋友看《'+friendVisit.tvShow+'》';return `${contactName(visitingFriend())}家 · ${FRIEND_VISIT_ACTS[friendVisit.action]||'做客'}`;}
+function friendVisitDoing(){
+ if(friendVisit.action==='tv'&&friendVisit.tvShow)return buddyI18n.text('visits.watch',{show:uiLabel(friendVisit.tvShow)});
+ return buddyI18n.text('visits.doing',{name:displayContact(visitingFriend()),action:uiLabel(FRIEND_VISIT_ACTS[friendVisit.action]||'做客')});
+}
 function friendVisitHit(x,y){
  if(!atFriendHome()||!IMG.friendHouses?.[friendVisit.houseId]?.objects)return null;const v=friendVisit,h=visitingHouse(),off=(W-h.w)/2;
  const foreground=friendFurnitureAt(x,y,true);if(foreground)return foreground;
@@ -292,7 +297,7 @@ function friendVisitClick(x,y){
 function renderFriendHome(){
  if(!atFriendHome())return false;const v=friendVisit,h=visitingHouse(),imgs=IMG.friendHouses[v.houseId],off=(W-h.w)/2;
  vctx.save();vctx.setTransform(1,0,0,1,0,0);vctx.clearRect(0,0,view.width,view.height);vctx.scale(devPx,devPx);vctx.imageSmoothingEnabled=false;
- vctx.drawImage(imgs.day,off,0);const night=nightness(hour());if(night>0){vctx.globalAlpha=night;vctx.drawImage(imgs.night,off,0);vctx.globalAlpha=1;}
+ vctx.drawImage(workshop?.interiors?.friend(v.houseId,false)||imgs.day,off,0);const night=nightness(hour());if(night>0){vctx.globalAlpha=night;vctx.drawImage(workshop?.interiors?.friend(v.houseId,true)||imgs.night,off,0);vctx.globalAlpha=1;}
  const windows=friendHouseWindows();drawWeather(vctx,night>.5,windows,{},true);drawFriendHomeLamps(vctx);drawFriendHomeScreens(vctx);drawFriendFurnitureHover(vctx);
  const f={expr:Math.floor(realClock/3)%5===0?'blink':'neutral',look:0,bob:0,sway:0,wave:null};
  const actors=[v.host,...v.family].map(a=>({...a,draw:()=>{
@@ -321,7 +326,7 @@ function renderFriendHome(){
 }
 function canOfferFriendVisit(c){return !!c&&c.id!=="autumn_jian"&&!c.child&&!c.family&&c.affinity>=20&&!friendVisit&&!socialState.guest&&!friendOutingState&&hour()>=9&&hour()<20;}
 function finishFriendVisitInvitation(c){
- if(!c||c.family)return;log(`${contactName(c)}打电话邀请我去家里坐坐。`);if(!requestFriendVisit(c.id,true))showSay('没事，那下次方便了再过来吧。',contactName(c)+'：',c);
+ if(!c||c.family)return;log(`${contactName(c)}打电话邀请我去家里坐坐。`);if(!requestFriendVisit(c.id,true))showSay(uiLabel('没事，那下次方便了再过来吧。'),contactName(c)+'：',c);
 }
 
 function tickFriendVisitTravel(){
@@ -333,5 +338,5 @@ function tickFriendVisitTravel(){
 
 document.getElementById('testFriendHomeInvite').onclick=()=>{
  const c=sortedContacts().find(canOfferFriendVisit);
- if(!c||!requestIncomingCall(c.id,'friend_home'))showHint('等主角醒着、空闲时再试好友邀约；已有客人或行程时先处理完。');
+ if(!c||!requestIncomingCall(c.id,'friend_home'))showHint(uiLabel('等主角醒着、空闲时再试好友邀约；已有客人或行程时先处理完。'));
 };

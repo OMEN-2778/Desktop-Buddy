@@ -251,3 +251,10 @@ body:has(.social-sheet.fu-big-sheet:not([hidden])) #diaryBox{visibility:hidden} 
 .liwei-finale span {display:inline-block;font-size:clamp(12px,3vw,22px);letter-spacing:.1em;animation:liwei-ink 4.4s both;}
 @keyframes liwei-ink {0%,38%{opacity:0;clip-path:inset(0 100% 0 0)}60%,100%{opacity:1;clip-path:inset(0)}}
 @media(prefers-reduced-motion:reduce){.liwei-finale span{animation:none}}
+
+/* Allow longer English actions and headings at every game scale. */
+:root:lang(en) .autumn-panel { grid-template-columns:minmax(0,1fr); gap:3px; padding-block:5px }
+:root:lang(en) .autumn-panel h2 { line-height:1.2; overflow-wrap:anywhere; text-wrap:balance }
+:root:lang(en) .autumn-panel-body { line-height:1.35 }
+:root:lang(en) .autumn-actions { gap:4px 6px }
+:root:lang(en) .autumn-actions button { max-width:100%; box-sizing:border-box; white-space:normal; overflow-wrap:anywhere; line-height:1.25; padding:5px 9px }

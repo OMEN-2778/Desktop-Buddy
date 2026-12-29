@@ -211,6 +211,9 @@
 .studio .wardrobe-personality button { margin:0; box-shadow:none; border:1px solid var(--bevel-lo); font-size: max(11px, calc(12px * var(--fs, 1))); line-height:1.4; padding:3px 4px; }
 .studio .wardrobe-personality .personality-cancel { position:absolute; right:4px; top:4px; font-size:max(11px,var(--ui-font-caption)); padding:1px 3px; }
 /* Visiting invitations keep the same pixel contour and modest bevel. */
+html[lang=en] .incoming-call.friend-home-invite .caller-copy span {
+  white-space:normal; line-height:1.15; overflow-wrap:anywhere;
+}
 .incoming-call.friend-home-invite .call-answer { --hud-surface:#dfb65f; }
 .incoming-call.friend-home-invite .call-decline { --hud-surface:#92b3d0; }
 .friend-stay-sheet { overflow-y:auto; display:block; }

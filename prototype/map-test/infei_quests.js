@@ -70,7 +70,7 @@ const infeiQuests=(function(){
   try{await fn();}finally{speech.hide();busy=false;T.state.autoAt=sim.t+30;
    if(rec&&JSON.stringify(Q()[id])!==before&&rec.lines.length){const q=Q()[id];q.log??=[];q.log.push({day:today(),title:SCENE[id][rec.step]||'',icon:SCENE_ICON[id][rec.step],lines:rec.lines});if(q.log.length>12)q.log.shift();}
    rec=null;}}
- function finish(id,text){Q()[id].step=9;Q()[id].day=today();addMood(MOODS[id]);log(text);showHint('支线完成');}
+ function finish(id,text){Q()[id].step=9;Q()[id].day=today();addMood(MOODS[id]);log(text);showHint(valleyLabel('支线完成'));}
  const crops=(skip=[])=>Object.entries(S().inv).filter(([k,n])=>n>0&&X.CROP[k]&&!skip.includes(k)).map(([k])=>k);
  const take=k=>{S().inv[k]--;if(!S().inv[k])delete S().inv[k];};
  async function approach(v){const s=C().state,p=where(v);await walkTo(p.x+(s.x<p.x?-16:16));v.dir=s.x<p.x?-1:1;s.facing=-v.dir;}
@@ -84,7 +84,7 @@ const infeiQuests=(function(){
   await say('小满','不知道呀！呜——呜——的，跟牛哭似的。');
   if(await ask('小满','我不敢去。你是大人，你去看看呗。',['行吧，晚上我去看看','牛哭是啥声儿啊？'])===1){
    await say('小满','就……就可难听了那种。');await say('小满','哎呀反正你去嘛！');}
-  Q().mill.step=1;showHint('天黑以后去风车那边看看');}
+  Q().mill.step=1;showHint(valleyLabel('天黑以后去风车那边看看'));}
  async function mill1(){
   if(!night()){await walkTo(SPOTS.mill.x);await say(me(),'白天挺安静的啊，等天黑了再来听听吧。');return;}
   await walkTo(SPOTS.mill.x);C().state.facing=1;V.wang.dir=-1;
@@ -102,7 +102,7 @@ const infeiQuests=(function(){
   if(await ask('王叔','这事儿你可别往外说啊。',['行，我不说','要不吹给婶子听听？'])===0){
    q.how='secret';await say('王叔','哎，好孩子。这几个币拿去买糖吃，别嫌少啊。');X.record('coin','王叔塞的“封口费”',3);}
   else{q.how='tell';await say('王叔','还吹给她听？上回吹完，她三天没搭理我。');await say(me(),'那是上回没吹好吧。');await say('王叔','嘿，你这孩子说话咋这么直呢。行行行，我再练练。');}
-  q.step=2;showHint('回去告诉小满');}
+  q.step=2;showHint(valleyLabel('回去告诉小满'));}
  async function mill2(){const how=Q().mill.how;
   await say('小满','咋样咋样？是啥呀？');
   if(how==='secret'){
@@ -135,7 +135,7 @@ const infeiQuests=(function(){
   else{await say(me(),'“……明年春天一定回来，带小雨一起。”');await say('阿婆','小雨是我孙女，今年该上小学了吧。');}
   await say('阿婆','他小时候啊，就爱吃我烙的菜饼子，地里有啥我就往里搁啥。');
   await say('阿婆','这会儿就剩我一个了，地也种不动喽。');
-  Q().letter.step=1;showHint('送阿婆一筐菜（收的菜都在仓库里）');}
+  Q().letter.step=1;showHint(valleyLabel('送阿婆一筐菜（收的菜都在仓库里）'));}
  async function letter1(){const have=crops();
   if(!have.length){await say('阿婆','哟，又来看我啦？');await say(me(),'嗯，路过看看您。');speech.hide();showHint('仓库里还没有菜，收了菜再来');return;}
   if(await ask('阿婆','哟，又来看我啦？',['给您带了点儿菜','没啥事，路过'])===1){await say(me(),'没啥事，路过看看您。');await say('阿婆','那坐会儿吧，这石头不凉。');return;}
@@ -166,14 +166,14 @@ const infeiQuests=(function(){
   await say(me(),'这菜叶子咋缺了好几块啊……');
   await say(me(),'地上还有脚印呢，小小的一串。');
   await say(me(),'往西边去了吧这是。');
-  Q().prints.step=1;showHint('顺着脚印往西找，小溪那边');}
+  Q().prints.step=1;showHint(valleyLabel('顺着脚印往西找，小溪那边'));}
  async function prints1(){
   await walkTo(SPOTS.reeds.x);
   await say(me(),'诶，脚印到这儿就没了。');
   await say(me(),'草里有几根啃过的胡萝卜缨子……');
   await say(me(),'还有根红头绳？');
   await say(me(),'这么细，大人不扎这个吧。');
-  Q().prints.step=2;showHint('问问小满');}
+  Q().prints.step=2;showHint(valleyLabel('问问小满'));}
  async function prints2(){
   await say(me(),'小满，这头绳是你的吧？');
   await say('小满','……不是。');
@@ -183,7 +183,7 @@ const infeiQuests=(function(){
   if(await ask('小满','那不是我啃的！',['那是谁啃的啊？','行吧，那我不问了'])===0){await say('小满','不能说！说了它就让人抓走了。');await say(me(),'它？');}
   else{await say('小满','你真不问啦？');await say(me(),'不问了呀。');await say('小满','……');}
   await say('小满','……那你晚上来菜地吧，别出声啊。');
-  Q().prints.step=3;showHint('晚上去菜地等着');}
+  Q().prints.step=3;showHint(valleyLabel('晚上去菜地等着'));}
  async function prints3(){
   const s=C().state;await walkTo(250);s.facing=1;
   await say(me(),'……');
@@ -207,7 +207,7 @@ const infeiQuests=(function(){
   await say('老周','菜呢，得是咱这片地里长的，要三样，还不能重样。');
   if(await ask('老周','你那块地，能帮我凑凑不？',['行啊，凑齐了给您送来','乱炖……能好吃吗？'])===1){
    await say('老周','嗐，好不好吃看菜呗。菜好，咋炖都香。');await say(me(),'那行，我试试吧。');}
-  Object.assign(Q().stew,{step:1,got:[]});showHint('给老周送三样不同的菜（仓库里拿）');}
+  Object.assign(Q().stew,{step:1,got:[]});showHint(valleyLabel('给老周送三样不同的菜（仓库里拿）'));}
  async function stew1(){const q=Q().stew,have=crops(q.got);
   if(!have.length){await say('老周',q.got.length?`还差 ${3-q.got.length} 样啊，不着急。`:'菜凑得咋样了？');await say(me(),'还在地里长着呢，再等等。');return;}
   if(await ask('老周',q.got.length?`还差 ${3-q.got.length} 样啊。`:'哟，带菜来啦？',['带了带了','下回吧'])===1)return;
@@ -285,7 +285,7 @@ const infeiQuests=(function(){
    if(STEP[id]&&st===2&&today()>q[id].day)step=id==='letter'?'去溪边找阿婆':'去郁金香田边找老周';
    out.push({id,title:TITLE[id],kind:KIND[id],place:st===9?HOME[id]:PLACE[id][st]||HOME[id],done:st===9,step,end:END[id],isNew:false,log:q[id].log||[],go:()=>questGo(id)});}
   // offered (someone has a "!") is not listed: only quests she has taken (owner 2026-11-03)
-  return out;});
+  return out.map(q=>({...q,title:valleyLabel(q.title),place:valleyLabel(q.place),step:valleyLabel(q.step),end:valleyLabel(q.end)}));});
  // ---------------------------------------------------------------- 任务 panel: click a quest → she walks there, or a bubble says why not (owner 2026-11-10)
  const HRS={xiaoman:[6,21],apo:[5,22],zhou:[5,22]};
  const SCENE_NAME=['小溪边','油菜花田','风车','农舍','菜地','果园牧场'];

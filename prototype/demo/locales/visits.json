@@ -1,0 +1,70 @@
+{
+  "floor": {
+    "zh-CN": "{n}层",
+    "en": "{n} floor"
+  },
+  "floors": {
+    "zh-CN": "{n}层",
+    "en": "{n} floors"
+  },
+  "night": {
+    "zh-CN": "夜景，室内开灯。",
+    "en": "Lights on. "
+  },
+  "preview": {
+    "zh-CN": "{home} · {w}×{h}像素｜{desc} {night}仅预览样式，时间暂停，不写入存档。",
+    "en": "{home} · {w}×{h} px · {desc} {night}Preview only. Time is paused. Nothing is saved."
+  },
+  "doing": {
+    "zh-CN": "{name}家 · {action}",
+    "en": "{name}’s place · {action}"
+  },
+  "watch": {
+    "zh-CN": "和朋友看《{show}》",
+    "en": "Watching {show} together"
+  },
+  "arrive": {
+    "zh-CN": "到了{name}家，{home}里收拾得挺舒服。",
+    "en": "Made it to {name}’s place. {home} looks cozy."
+  },
+  "depart": {
+    "zh-CN": "准备去{name}家做客。",
+    "en": "Heading to {name}’s place."
+  },
+  "talk": {
+    "zh-CN": "在{name}家聊起「{topic}」。",
+    "en": "Chatted about “{topic}” at {name}’s place."
+  },
+  "stay": {
+    "zh-CN": "问{name}能不能借住一晚，对方答应了。",
+    "en": "{name} said I could stay the night!"
+  },
+  "decline": {
+    "zh-CN": "{name}今晚不太方便留宿，约好到点再回家。",
+    "en": "I can’t stay at {name}’s tonight. I’ll head home later."
+  },
+  "invited": {
+    "zh-CN": "{name}打电话邀请我去家里坐坐。",
+    "en": "{name} called to invite me over."
+  },
+  "rest": {
+    "zh-CN": "想去{name}家坐坐，对方正在休息，约好晚点再联系。",
+    "en": "{name} was asleep. We’ll catch up later."
+  },
+  "switch": {
+    "zh-CN": "和{from}道别，接着去{to}家坐坐。",
+    "en": "Said bye to {from} and headed over to {to}’s place."
+  },
+  "eat": {
+    "zh-CN": "在朋友家吃了{food}。",
+    "en": "Had {food} at my friend’s place."
+  },
+  "cook": {
+    "zh-CN": "借用朋友家的厨房，准备{food}。",
+    "en": "Made {food} in my friend’s kitchen."
+  },
+  "tv": {
+    "zh-CN": "和朋友坐在沙发上看《{show}》。",
+    "en": "Watched {show} together on the couch."
+  }
+}

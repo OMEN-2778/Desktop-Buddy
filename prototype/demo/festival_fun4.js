@@ -66,7 +66,7 @@ function buildSnowman() {
   sim.windup = null; sim.queue = []; if (sim.park) sim.park.goal = null;
   sim.mode = "idle"; sim.act = null; sim.idleUntil = sim.t + 20; sim.facing = dir;
   sim.snowBuild = { zone: snowZone(), x, v: Math.floor(Math.random() * 8), from: sim.t, until: sim.t + 18 };
-  speak(pick(["堆个雪人！", "先滚个雪球", "手好冰，但是好开心"]));
+  speak(uiLabel(pick(["堆个雪人！", "先滚个雪球", "手好冰，但是好开心"])));
 }
 function snowTick() {
   const b = sim.snowBuild;
@@ -204,7 +204,7 @@ function stepRace(r, dt) {
   const span = BOAT_FINISH - 4;
   if (r.phase === "line") {                      // to the start line first
     for (let k = 0; k < 3; k++) r.x[k] = r.from[k] + (4 - r.from[k]) * Math.min(1, r.t / 1.6);
-    if (r.t >= 2) { r.phase = "race"; r.t = 0; speak("开始啦！", true); }
+    if (r.t >= 2) { r.phase = "race"; r.t = 0; speak(uiLabel("开始啦！"), true); }
     return;
   }
   if (r.phase === "race" || r.phase === "done") {

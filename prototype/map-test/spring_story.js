@@ -118,7 +118,7 @@ const springFarm=(()=>{
   // landing (owner 2026-11-03): she starts at the brook, the far left; 妈妈 waits at the farmhouse with a "!".
   // The player walks her over and clicks 妈妈: only then the welcome talk (and the farm quest) starts (greet).
   F.phase='meet';quiet();C().go(0,110);Object.assign(mom,{on:true,scene:3,inside:false,x:205,y:103,tx:null,facing:-1});
-  setTimeout(()=>{if(F.phase==='meet'&&inSpring())showHint(guideName()+'在农舍门前等你，往右走就能看到。');},900);
+  setTimeout(()=>{if(F.phase==='meet'&&inSpring())showHint(springText('mom',{name:valleyLabel(guideName())}));},900);
  }
  async function greet(){
   F.phase='arrive';quiet();
@@ -177,7 +177,7 @@ const springFarm=(()=>{
   await afterWater();
  }
  async function afterSow(){
-  F.phase='water';await say(guideName(),'种上啦？那还得浇水啊，不浇它可不长。');speech.hide();showHint('再点一下菜地，选「浇水」');
+  F.phase='water';await say(guideName(),'种上啦？那还得浇水啊，不浇它可不长。');speech.hide();showHint(valleyLabel('再点一下菜地，选「浇水」'));
  }
  async function afterWater(){
   F.phase='talk';
@@ -194,7 +194,7 @@ const springFarm=(()=>{
   }else await say(guideName(),window.peopleBook?.guarded(momContact())?'我去镇上。需要什么就写在桌上那张纸上。':'哟，口气还不小。那你忙着，我上镇上找你爸去了，晚上见啊！');
   speech.hide();F.phase='done';F.welcomed=true;momTo(400).then(()=>mom.on=false);
   log(orchard()?'桑禾把果园的钥匙交给了我。答应她，东头那棵梨树再留一年。':'到了茵菲谷爸妈的农庄，妈妈把前头两块地交给了我。');
-  T.state.autoAt=sim.t+60;setTimeout(()=>showHint(`点一下${nameOf()}，可以打开丢丢平板电脑看账`),900);
+  T.state.autoAt=sim.t+60;setTimeout(()=>showHint(springText('tablet',{name:nameOf()})),900);
  }
  // ---------------------------------------------------------------- letter + flight
  const LETTER=["我跟你爸在茵菲谷那边包了块小农庄，地方不算大，有菜地有果园，院角还围出来养了几只鸡，折腾得挺像那么回事。","这阵子正好赶上下种，地里活一下全堆上来了，光靠我俩实在忙不过来。你要是手头能腾出空，就回来搭把手呗。机场有飞这边的航班，机票我跟你爸已经提前给你买好了。","你那间屋子我前两天收拾利索了，被子也趁大太阳晒透了。定好哪天动身，临走前跟家里说一声啊！"];
@@ -206,7 +206,7 @@ const springFarm=(()=>{
    mailState().box.push({name:'桑禾',title:'给你留了一副春联',lines:['我写了三副，第一副把福写成了幅。第二副倒是没错，横批写到墙上去了。','第三副给你，夹在账本封皮里了。新年好！等开春了，咱们在树底下支张桌子，吃顿热的。']});
   }
   if(!F.letter&&festName()==='写信日'&&sim.t%1440>=9*60&&!asleep())sendLetter();return oldMail();};
- const oldRead=readMail;readMail=function(){const l=lifeFlags.mail?.box?.[0],r=oldRead();if(l?.springFarm&&!F.unlocked){F.unlocked=true;setTimeout(()=>showHint('机场的「茵菲谷」航班开通了'),1200);}return r;};
+ const oldRead=readMail;readMail=function(){const l=lifeFlags.mail?.box?.[0],r=oldRead();if(l?.springFarm&&!F.unlocked){F.unlocked=true;setTimeout(()=>showHint(valleyLabel('机场的「茵菲谷」航班开通了')),1200);}return r;};
  const oldOpen=openRing;openRing=function(which,at){
   // the pad wherever she is once 茵菲谷 is open: at home, out, on the farm, in 草帽湾 (owner 2026-11-11)
   if(['away','buddy','bar','park_seated','mall_room'].includes(which)&&RINGS[which]&&(F.unlocked||(sim.place!=='winter_test'&&window.townMarket?.hasGoods()))){const keep=RINGS[which];RINGS[which]=[keep[0],['sf:pc','丢丢平板电脑'],...keep.slice(1)];try{return oldOpen(which,at);}finally{RINGS[which]=keep;}}
@@ -221,7 +221,7 @@ const springFarm=(()=>{
   if(place==='spring_test'&&F.unlocked&&F.phase!=='done'){
    if(['sow','water','talk'].includes(F.phase)){C().go(4,90);Object.assign(mom,{on:true,scene:4,inside:false,x:150,y:103,tx:null,facing:-1});quiet();afterWater();}   // an old save mid-tutorial: she is at the field, that is enough
    else setTimeout(arrive,700);
-  }else{mom.on=false;if(place==='spring_test'&&F.phase==='done'){roll();for(const f of X.hooks.arrive)f();if(winter())setTimeout(()=>showHint('冬天地冻住了，只能种小蘑菇'),900);else if(daysToWinter(today())<=3)setTimeout(()=>showHint(`再过 ${daysToWinter(today())} 天就入冬了，没熟的菜会冻坏`),900);}}
+  }else{mom.on=false;if(place==='spring_test'&&F.phase==='done'){roll();for(const f of X.hooks.arrive)f();if(winter())setTimeout(()=>showHint(valleyLabel('冬天地冻住了，只能种小蘑菇')),900);else if(daysToWinter(today())<=3)setTimeout(()=>showHint(`再过 ${daysToWinter(today())} 天就入冬了，没熟的菜会冻坏`),900);}}
   return r;};
  // ---------------------------------------------------------------- clicking the beds
  // the rows sit close: a click on a bed's own soil wins, else the nearest row whose crops reach up there
@@ -230,17 +230,17 @@ const springFarm=(()=>{
  let offs=new Map();
  function ring(title,items,at){offs=new Map(items.filter(it=>it.off).map(it=>[it.id,it.off]));FarmUI.ring(title,items,at);}
  function farmRing(title,items,i){const [x,top,w]=D.plots[i];ring(title,items,{x:x+w/2,y:top-4});}
- const bedName=i=>`菜地 · 第 ${F.open.indexOf(i)+1} 块${lvOf(i)?` · ${lvOf(i)} 级`:''}`;
- const lvItem=i=>{const l=lvOf(i),cost=LV_COST[l];return {id:'sf:up:'+i,label:cost==null?'已满级':`升级 · ${cost} 币`,icon:'hoe',off:cost==null?`每次收 ${yieldOf(i)} 筐`:F.coins<cost?`还差 ${coins(cost-F.coins)} 币`:''};};
+ const bedName=i=>springText(lvOf(i)?'level':'plot',{n:F.open.indexOf(i)+1,level:lvOf(i)});
+ const lvItem=i=>{const l=lvOf(i),cost=LV_COST[l];return {id:'sf:up:'+i,label:cost==null?'已满级':springText('upgrade',{n:cost}),icon:'hoe',off:cost==null?springText('yield',{n:yieldOf(i)}):F.coins<cost?springText('need',{n:coins(cost-F.coins)}):''};};
  const needWater=()=>F.open.filter(i=>{const b=bedOf(i);return b&&!ripe(b)&&!CROP[b.crop]?.dry&&b.watered!==today();}).sort((a,b)=>D.plots[a][0]-D.plots[b][0]);
  const ripeBeds=()=>F.open.filter(i=>ripe(bedOf(i))).sort((a,b)=>D.plots[a][0]-D.plots[b][0]);
  const allItems=()=>{const w=needWater(),r=ripeBeds();return [{id:'sf:waterall:0',label:'全部浇水',icon:'can',off:rainedSoFar()?'下过雨了':w.length?'':'没有要浇的'},{id:'sf:harvestall:0',label:'全部收获',icon:'basket',off:r.length?'':'还没有熟的'}];};
  function openBed(i){
   const name=bedName(i),b=bedOf(i);
   if(!F.open.includes(i)){const [,days,cost]=MORE.find(m=>m[0]===i),left=Math.max(0,days-F.work),first=MORE.find(m=>!F.open.includes(m[0]))[0]===i;
-   const off=!first?'先整理前一块':left?`再经营 ${left} 天`:F.coins<cost?`还差 ${coins(cost-F.coins)} 币`:'';
-   return farmRing('荒着的地',[{id:'sf:clear:'+i,label:`整理 · ${cost} 币`,icon:'hoe',off}],i);}
-  if(F.phase==='sow'&&!START.includes(i))return showHint('先种有箭头的那块');
+   const off=!first?'先整理前一块':left?springText('work',{n:left}):F.coins<cost?springText('need',{n:coins(cost-F.coins)}):'';
+   return farmRing('荒着的地',[{id:'sf:clear:'+i,label:springText('clear',{n:cost}),icon:'hoe',off}],i);}
+  if(F.phase==='sow'&&!START.includes(i))return showHint(valleyLabel('先种有箭头的那块'));
   // the ring goes clockwise from the top right: harvesting on the right, watering on the left (owner 2026-11-11)
   const done=F.phase==='done',[wAll,hAll]=done?allItems():[],lv=done?lvItem(i):null,look={id:'sf:look:'+i,label:'查看',icon:'lens'};
   if(!b)return farmRing(name,done?[hAll,{id:'sf:sow:'+i,label:'播种',icon:'seeds'},lv,wAll]:[{id:'sf:sow:'+i,label:'播种',icon:'seeds'},{...look,off:'还空着'}],i);
@@ -258,7 +258,7 @@ const springFarm=(()=>{
   if(F.phase==='meet'&&!s.inside){if(s.scene===mom.scene&&momAt(x,y)){e.stopPropagation();e.preventDefault();greet();}return;}
   if(!s.inside&&s.scene===4&&F.phase==='done'&&window.infeiQuests?.hit(x,y,s)){e.stopPropagation();e.preventDefault();return;}   // someone standing by the plots
   if(!s.inside&&s.scene===4&&['sow','water','done'].includes(F.phase)){const i=bedAt(x,y);if(i==null)return;e.stopPropagation();e.preventDefault();openBed(i);return;}
-  if(!s.inside&&s.scene===4&&bedAt(x,y)!=null){e.stopPropagation();e.preventDefault();showHint(F.phase==='meet'?'先去农舍门口找'+guideName():'先跟着'+guideName()+'去看地');return;}   // never a silent click on a bed
+  if(!s.inside&&s.scene===4&&bedAt(x,y)!=null){e.stopPropagation();e.preventDefault();showHint(springText(F.phase==='meet'?'visit':'tour',{name:valleyLabel(guideName())}));return;}   // never a silent click on a bed
   if((F.phase==='done'||s.inside||F.unlocked&&!['none','meet'].includes(F.phase))&&X.hooks.click.some(f=>f(x,y,s))){   // orchard / ranch / farmhouse never wait on the welcome (owner 2026-11-10)   // the farmhouse works in every phase (owner 2026-11-03)
    e.stopPropagation();e.preventDefault();}
  },true);
@@ -273,11 +273,11 @@ const springFarm=(()=>{
  function seedShop(i){
   const story=F.phase==='sow';
   const se=seasonAt(today());
-  const goods=story?[{group:'种子',note:guideName()+'带来的',items:[{name:'胡萝卜',icon:'carrot',cost:0,info:'2 天',line:guideName()+'给的一包，种满这一块。',crop:'carrot',bed:i}]}]
+  const goods=story?[{group:'种子',note:springText('from',{name:valleyLabel(guideName())}),items:[{name:'胡萝卜',icon:'carrot',cost:0,info:'2 天',line:guideName()+'给的一包，种满这一块。',crop:'carrot',bed:i}]}]
    :[{group:`${SEASON_NAME[se]}天的种子`,note:'一包种满一块田',items:Object.entries(CROP).filter(([,c])=>c.seasons.includes(se)).map(([k,c])=>({name:c.name,icon:c.icon,cost:c.cost,info:c.dry?`${c.days} 天 · 不用浇水`:`${c.days} 天${c.regrow?` · 之后每 ${c.regrow} 天再收`:''}`,line:`${c.regrow?'每收一次':'一筐'}约 ${c.sell} 币；${c.seasons.map(n=>SEASON_NAME[n]).join('、')}天能种。`,crop:k,bed:i}))}];
   if(!story&&F.coins<1&&!Object.keys(F.beds).length)goods[0].items.unshift({name:'胡萝卜 · 救急',icon:'carrot',cost:0,info:'2 天',line:'手头紧时种子铺送的一包，一次一包。',crop:'carrot',bed:i});
   if(!story)for(const it of goods[0].items){const c=CROP[it.crop],left=daysLeft(c,today());if(c.days>left)it.off=seasonAt(today()+left)===3?'入冬前来不及成熟':'换季前来不及成熟';}
-  const end=SEASON_DAYS-today()%SEASON_DAYS;if(!story&&end<=8)goods[0].note=`离换季还有 ${end} 天`;
+  const end=SEASON_DAYS-today()%SEASON_DAYS;if(!story&&end<=8)goods[0].note=springText('season',{n:end});
   FarmUI.shop('sf_seed','种子铺 · 这块田种什么',F.coins,goods,{x:D.plots[i][0]+D.plots[i][2]/2,y:D.plots[i][1]});
  }
  function sow(item){
@@ -302,9 +302,9 @@ const springFarm=(()=>{
  function harvest(i,then,quiet){const b=bedOf(i);if(!ripe(b))return then?.();const c=CROP[b.crop];goBed(i,()=>{
   if(c.regrow&&c.seasons.includes(seasonAt(today()))){b.progress=c.days-c.regrow;b.picks=(b.picks||0)+1;}else delete F.beds[i];   // regrowing plants stay for the next pick
   const n=yieldOf(i);addItem(b.crop,n);worked();if(!quiet)speak(n>1?pick([`收了 ${n} 筐${c.name}！`,`${c.name}收了一大堆`]):pick([`收了一筐${c.name}！`,`${c.name}真不错`,`又是一筐${c.name}`]),true);then?.();
-  if(!F.firstHarvest){F.firstHarvest=true;log(`茵菲谷第一次收成：一筐${c.name}，收进了仓库。`);setTimeout(()=>showHint('收进仓库了，在丢丢平板电脑里能卖或送人'),700);}});}
+  if(!F.firstHarvest){F.firstHarvest=true;log(`茵菲谷第一次收成：一筐${c.name}，收进了仓库。`);setTimeout(()=>showHint(valleyLabel('收进仓库了，在丢丢平板电脑里能卖或送人')),700);}});}
  function look(i){const b=bedOf(i);if(!b)return;const c=CROP[b.crop],r=ripe(b);
-  FarmUI.plant({kind:'crop',plot:bedName(i),name:c.name,produce:c.icon,stages:FARM_UI_ART.stages[b.crop],stageNames:STAGE,stage:stageOf(b),days:Math.min(b.progress,c.days),total:c.days,watered:wet(b),sell:c.sell*yieldOf(i),sellLine:yieldOf(i)>1?`每次收 ${yieldOf(i)} 筐，全部卖掉约 ${coins(c.sell*yieldOf(i))} 丢丢币`:null,
+  FarmUI.plant({kind:'crop',plot:bedName(i),name:c.name,produce:c.icon,stages:FARM_UI_ART.stages[b.crop],stageNames:STAGE,stage:stageOf(b),days:Math.min(b.progress,c.days),total:c.days,watered:wet(b),sell:c.sell*yieldOf(i),sellLine:yieldOf(i)>1?springText('sellMore',{n:yieldOf(i),price:coins(c.sell*yieldOf(i))}):null,
    actions:[{label:'浇水',icon:'can',off:r?'已经熟了':b.watered===today()?'今天浇过了':rainedSoFar()?'下过雨了':'',on:()=>{closeSocialSheet();water(i);}},{label:'收获',icon:'basket',off:r?'':'还没熟',primary:true,on:()=>{closeSocialSheet();harvest(i);}},{...lvItem(i),on:()=>{closeSocialSheet();upgrade(i);}}]});}
  function upgrade(i){const l=lvOf(i),cost=LV_COST[l];if(!F.open.includes(i)||cost==null||F.coins<cost)return;
   goBed(i,()=>{if(F.coins<cost||lvOf(i)!==l)return;(F.lv||={})[i]=l+1;record('hoe',`升级第 ${F.open.indexOf(i)+1} 块地到 ${l+1} 级`,-cost);worked();speak(pick(['土翻得更松了','加了肥，这块地更壮了','下回能多收不少']),true);});}
@@ -329,9 +329,9 @@ const springFarm=(()=>{
    fund:{held:0,pct:0,inLeft:0,outLeft:0,amount:0,history:[10,10,10,10,10,10,10,10,10,10,10,10,10,10]},gifts:{tab:'gift',sel:0,items:[],keep:[{locked:1},{locked:1},{locked:1}]}};
  }
  const oldPick=ringPick;ringPick=function(id){
-  if(id==='airport:spring'&&!F.unlocked){closeRing();showHint('还没收到家里的消息');return;}
+  if(id==='airport:spring'&&!F.unlocked){closeRing();showHint(valleyLabel('还没收到家里的消息'));return;}
   if(!id.startsWith('sf:'))return oldPick(id);
-  if(offs.has(id)){showHint(offs.get(id));return;}
+  if(offs.has(id)){showHint(valleyLabel(offs.get(id)));return;}
   const [,act,n]=id.split(':'),i=+n;closeRing();
   if(act==='pc')return FarmUI.computer('coin',X.pcState?X.pcState():pcState());
   if(X.hooks.pick[act])return X.hooks.pick[act](n);
@@ -381,7 +381,7 @@ const springFarm=(()=>{
   speech.hide();mom.on=false;if(inSpring()&&F.unlocked&&F.phase!=='done')arriveAt('spring_test');return r;};
  // ---------------------------------------------------------------- test toolbar
  const bar=T.root.querySelector('header');
- for(const [label,fn]of [['农庄来信（测试）',()=>{if(!sendLetter())showHint('信已经寄过了');else if(!['home','front'].includes(sim.place))showHint('信在家门口，回家就能看到');}],['快进到明早（测试）',()=>{sim.t=(today()+1)*1440+7*60;roll();}]]){const b=document.createElement('button');b.textContent=label;b.onclick=fn;bar.append(b);}
+ for(const [label,fn]of [['农庄来信（测试）',()=>{if(!sendLetter())showHint(valleyLabel('信已经寄过了'));else if(!['home','front'].includes(sim.place))showHint(valleyLabel('信在家门口，回家就能看到'));}],['快进到明早（测试）',()=>{sim.t=(today()+1)*1440+7*60;roll();}]]){const b=document.createElement('button');b.textContent=label;b.onclick=fn;bar.append(b);}
  Object.defineProperty(X,"F",{get:()=>F,configurable:true});   // a live getter: Object.assign copied the first F, so after loading a save the farm (茵菲谷 tablet, animals, trees, fund) wrote to a stale, never-saved object (owner 2026-11-04)
  Object.assign(X,{bedAt,today,seasonAt,SEASON_NAME,record,addItem,ITEMS,CROP,worked,imgOf,C,D,inSpring,ring,offs:()=>offs,coins,clock,growing,ripe,winter,blank,rainedSoFar,wet,bedOf,say,speech,inSeason,pcStateBase:pcState,water,harvest});
  return {X,originalLetter,momAt,momNpc,seasonAt,daysToWinter,get lines(){return lines;},get state(){return F;},set state(v){F=v;},speech,mom,openBed,sendLetter,arrive,roll,pcState};

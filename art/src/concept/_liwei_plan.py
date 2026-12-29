@@ -1,4 +1,4 @@
-"""Standalone art review. Layout units are half native size. Never import this into the live map."""
+"""Shared Liwei runtime and review artwork. Layout units are half native size."""
 import json
 import math
 import random
@@ -6,9 +6,10 @@ from pathlib import Path
 from functools import lru_cache
 import numpy as np
 import front_yard as yard
-from PIL import Image, ImageDraw, ImageFilter, ImageChops
+from PIL import Image, ImageDraw, ImageChops
 from autumn_city import City, P, backdrop
-from _liwei_details import lake, mine_portal, ore_cart, painted_sign, powder, public_toilet, railway, strip, waterfront
+from _liwei_details import lake, mine_portal, ore_cart, powder, railway, strip, waterfront
+import _liwei_streets as streetscape
 import doll
 
 ASSETS = Path(__file__).resolve().parents[2] / 'out/concept'
@@ -31,7 +32,7 @@ STREETS = [
     (146,272,160,326),(150,266,292,278),
 ]
 PARK_LAMPS = ((409,1215),(592,1215),(410,1280),(592,1280))
-STREET_LAMPS = ((138,977),(563,975),(353,1134),(398,1284),(136,1435),
+STREET_LAMPS = ((138,977),(569,975),(353,1134),(398,1284),(136,1435),
                 (747,1803),(139,1801),(597,1802),(138,837),(701,829))
 
 # Forecourts and accesses at exact facade thresholds.
@@ -56,57 +57,66 @@ PLACES.update(lookout=(209,132),pavilion=(265,132),airstrip=(AIRPORT_GATE[0]//2,
               plaza=(232,571),notice=(295,575),market=(235,722),pier=(298,1036),reeds=(249,1020))
 # Keep the existing 20×28 doll and 27px door. All facades face the viewer.
 # Planes recede straight up the map, keeping the left/right edges aligned.
+# Use the shared City drawing primitives with material-specific inks for
+# the restored streets. The same inks paint the ground and all cover layers.
+RESTORED_INKS = {
+    old: new
+    for source, destination in (
+        (P.walnut, P.liwei_bark), (P.wood, P.liwei_boards),
+        (P.brick, P.liwei_brick), (P.steel, P.liwei_zinc),
+        (P.slate, P.liwei_slate), (P.sea_grey, P.liwei_marine),
+        (P.teal, P.liwei_water), (P.cedar_larch, P.liwei_patina),
+        (P.cedar_honey, P.liwei_lamplight), (P.sage, P.liwei_lawn),
+        (P.autumn, P.liwei_maple), (P.mustard, P.liwei_ginkgo),
+        (P.oat, P.liwei_stone),
+    )
+    for old,new in zip(source,destination,strict=True)
+}
+RESTORED_INKS.update({
+    P.ash[0]: P.liwei_bark[1], P.oak[0]: P.liwei_bark[0],
+    P.cedar_teal[2]: P.liwei_water[2], P.cedar_teal[3]: P.liwei_water[4],
+    P.cedar_slate[2]: P.liwei_slate[1], P.cedar_slate[3]: P.liwei_slate[4],
+    P.cedar_timber[2]: P.liwei_brick[2], P.clay[1]: P.liwei_brick[1],
+    P.ink[0]: P.liwei_zinc[0], P.cut[0]: P.liwei_zinc[0],
+})
+
+
 class Town(City):
+    def __init__(self, stage):
+        super().__init__(stage)
+        self.inks=RESTORED_INKS if self.clean else {}
+
+    def box(self,x,y,w,h,c):
+        super().box(x,y,w,h,self.inks.get(c,c))
+
+    def line(self,pts,c,width=1):
+        super().line(pts,self.inks.get(c,c),width)
+
+    def poly(self,pts,c):
+        super().poly(pts,self.inks.get(c,c))
+
+    def oval(self,x,y,rx,ry,c):
+        super().oval(x,y,rx,ry,self.inks.get(c,c))
+
+    def sign_art(self,drawing,*args):
+        # Use the original, higher contrast lettering and backing together.
+        inks=self.inks
+        self.inks={}
+        try:
+            drawing(self,*args)
+        finally:
+            self.inks=inks
+
+    def sign(self,*args):
+        self.sign_art(City.sign,*args)
+
+
     roof_depth = 40
     roof_colors = P.slate
+    roof_key = 'utility'
 
     def roof(self,x,y,w):
-        # City.building calls this after putting down the facade. y+5 is the
-        # top of that wall. Extend the roof directly back along the map.
-        front = y+5
-        depth = self.roof_depth
-        back = front-depth
-        left,right = x-2,x+w+1
-        dark,shade,deck,stone,lit = self.roof_colors[:5]
-        if self.snowy:
-            deck,shade,stone,lit=P.snow[2],P.snow[1],P.snow[2],P.snow[3]
-        self.box(left,back,right-left+1,depth+1,deck)
-        self.line([(left,back+2),(right-1,back+2)],shade,4)
-        self.line([(right-2,back+3),(right-2,front-2)],shade,3)
-        self.line([(left+5,back+4),(left+5,front-5)],stone)
-        r=random.Random(x*29+front)
-        for _ in range(w//3):
-            offset=r.randrange(9,depth-5)
-            self.box(left+r.randrange(7,w-9),front-offset,
-                     r.randrange(1,4),1,r.choice([shade,shade,stone]))
-        # Membrane seams stay sparse so the rim and rooftop objects read first.
-        for offset in range(18,depth-6,20):
-            self.box(left+5,front-offset,w-5,1,shade)
-        # The vertical inner face of the rear parapet makes the deck read
-        # as horizontal. The outer faces use the same masonry as the coping.
-        self.box(left,back-5,right-left+1,8,shade)
-        self.box(left,back-5,right-left+1,3,stone)
-        self.box(left,back-5,right-left+1,1,lit)
-        for seam in range(left+13,right-5,13):
-            self.box(seam,back-2,1,4,dark)
-        self.line([(left+2,front-3),(left+2,back-3)],shade,4)
-        self.line([(left,front-5),(left,back-5)],stone,4)
-        self.line([(left,front-5),(left,back-5)],lit)
-        self.line([(right,front-5),(right,back-5)],stone,3)
-        self.box(left,front-5,right-left+1,9,stone)
-        self.box(left,front-5,right-left+1,2,lit)
-        self.box(left,front+3,right-left+1,2,shade)
-        for seam in range(left+13,right-5,13):
-            self.box(seam,front-2,1,5,shade)
-        # Rooftop utility housing. Its top and dark return follow the same axes.
-        tx,ty = left+w//(3+x%2),front-depth//2+5
-        tw = 12 if w>=90 else 8
-        if w<65 or x%5==0:return
-        self.box(tx+2,ty-2,tw+3,4,shade)
-        self.box(tx,ty-18,tw,10,P.steel[4])
-        self.box(tx,ty-18,tw,1,P.steel[5])
-        self.box(tx,ty-8,tw,8,P.steel[2])
-        self.box(tx+2,ty-5,tw-4,2,P.steel[1])
+        streetscape.terrace(self,x,y,w,self.roof_key,self.roof_depth,self.roof_colors)
 
     def placed_sprite(self,sprite,x,y,depth):
         self.scenery.append(((x,y,x+sprite.width,y+sprite.height),sprite,depth))
@@ -128,80 +138,10 @@ class Town(City):
         if bounds:
             self.placed_sprite(sprite.crop(bounds),*bounds[:2],base)
 
-def house(c, index, entry):
-    key,name,x,base,w,floors,kind,detail=entry
-    x,base,w=x*2,base*2,w*2
-    if key=='toilet':
-        public_toilet(c,x,base,w)
-        return
-    if key=='clinic':
-        # Leave a clear paved apron all the way across the entrance. The
-        # facade has its own depth; the extended steps remain under feet.
-        c.box(x+4,base-9,w-8,17,P.pave[3])
-        c.box(x+w//2-15,base-7,31,13,P.pave[3])
-        for y in (base-5,base-2,base+1):c.box(x+w//2-15,y,31,1,P.oat[2])
-        base-=9
-    c.roof_colors=[P.slate,P.steel,P.oat,P.sea_grey][index%4]
-    # Deeper buildings and shallower houses follow the same projection. On the
-    # upper three blocks the roof covers only the near edge of the street.
-    if key=='hotel':c.roof_colors=P.teal
-    c.roof_depth={967:32,976:40,1132:44 if floors==2 else 68,1274:28,1770:32,376:28}.get(base,36)
-    c.building(x,base,w,floors,kind,None,19+index)
-    if name:painted_sign(c,key,x,base-50,w,name)
-    dx=x+w//2
-    if detail=='awning':
-        for j in range(0,w-10,6):
-            ramp=P.oat if j//6%2 else [P.clay,P.teal][index%2]
-            c.poly([(x+7+j,base-30),(x+13+j,base-30),(x+10+j,base-23),(x+4+j,base-23)],ramp[3])
-            c.box(x+4+j,base-22,6,3,ramp[1])
-    if detail=='cross':
-        for xx in (x+3,x+w-10):
-            c.box(xx,base-4,7,3,P.teal[1]);c.box(xx+1,base-6,5,2,P.teal[3])
-        c.box(dx-15,base-33,31,2,P.steel[4])
-        c.box(dx-15,base-31,31,1,P.steel[1])
-        c.box(x+5,base-39,16,16,P.linen[3]);c.box(x+11,base-37,4,12,P.clay[2]);c.box(x+7,base-33,12,4,P.clay[2])
-    if detail in ('clock','gear','lens'):
-        cy=base-(77 if floors==2 else 53)
-        c.oval(dx,cy,12,12,P.wood[0]);c.oval(dx,cy,10,10,P.mustard[2]);c.oval(dx,cy,8,8,P.linen[3] if detail=='clock' else P.teal[1])
-        if detail=='clock':c.line([(dx-4,cy-3),(dx,cy),(dx+1,cy-6)],P.wood[0],2)
-        if detail=='gear':
-            for j in range(8):
-                a=j*math.pi/4;c.line([(dx,cy),(dx+int(7*math.cos(a)),cy+int(7*math.sin(a)))],P.mustard[3],2)
-        if detail=='lens':c.line([(dx+5,cy+5),(dx+12,cy+12)],P.mustard[2],3);c.line([(dx-5,cy),(dx-2,cy-5),(dx+2,cy-5)],P.linen[3])
-    if key=='detective_home':
-        for xx in (dx-21,dx+18):
-            c.box(xx,base-31,3,32,P.walnut[0]);c.box(xx,base-31,1,31,P.wood[3])
-        c.poly([(dx-25,base-30),(dx-18,base-37),(dx+16,base-37),(dx+25,base-30)],P.teal[1])
-        c.box(dx-25,base-30,51,2,P.mustard[2])
-        for xx in (x+5,x+w-9):c.box(xx,base-27,4,6,P.mustard[3]);c.box(xx-1,base-28,6,2,P.walnut[0])
-    if key=='townhall':
-        for xx in (x+4,x+w-9):
-            c.box(xx,base-42,5,42,P.oat[3]);c.box(xx+4,base-42,2,42,P.oat[1])
-            c.box(xx-2,base-4,10,4,P.oat[2])
-    if key=='mine_office':
-        c.pipe([(x+8,base-4),(x+8,base-34),(x+20,base-34)])
-        c.crate(x+w-19,base,14,12)
-    if key=='canteen':
-        c.box(x+8,base-19,21,17,P.walnut[0]);c.box(x+10,base-18,17,12,P.mustard[2])
-        for ax in (x+13,x+20):c.box(ax,base-18,1,12,P.wood[1])
-        c.box(x+7,base-6,23,3,P.wood[3])
-    if detail=='steam':
-        c.pipe([(x+6,base-5),(x+6,base-28),(x+16,base-28)])
-        c.chimney(x+w-12,base-71,24,smoke=False)
-        for yy in (base-12,base-8):
-            c.box(x+16,yy,w-23,1,P.wall_sky[0])
-    if key=='hut':
-        for xx in (x+5,x+w-13):
-            c.box(xx,base-8,7,7,P.wood[1]);c.box(xx,base-8,7,1,P.wood[3])
-
-    if detail=='laundry':
-        c.line([(x+4,base-22),(dx-9,base-20)],P.wood[0])
-        for j,col in enumerate([P.linen,P.sage,P.wall_blush]):c.box(x+6+j*8,base-21,6,9-j,col[3])
-
 TREE_RAMPS = {
-    'spring': (P.leaf_spring, P.leaf, P.leaf_spring, P.green),
-    'summer': (P.mustard, [P.wood[0], P.oak[1], P.mustard[2], P.mustard[3], P.mustard[4]]),
-    'autumn': (P.autumn, P.mustard, P.autumn),
+    'spring': (P.liwei_linden, P.liwei_alder, P.liwei_linden, P.liwei_alder),
+    'summer': (P.liwei_ginkgo, P.liwei_apricot),
+    'autumn': (P.liwei_maple, P.liwei_ginkgo, P.liwei_apricot, P.liwei_maple),
     'winter': ([P.snow[0], P.snow[1], P.snow[2], P.snow[3], P.snow[3]],),
     'polluted': ([P.oat[0], P.oak[0], P.oak[1], P.oat[2], P.oak[3]],
                  [P.oat[0], P.oat[1], P.oak[1], P.oat[2], P.oat[3]]),
@@ -221,7 +161,8 @@ def tree_sprite(seed, theme, frame, size):
     x,base = 55+seed*7,104
     season = 'spring' if pink else 'summer'
     sprite = yard.tree(kind,season,frame,
-                       at=(x,base-height-round(13*size),base,width,height),ramps=[tone]).to_image()
+                       at=(x,base-height-round(13*size),base,width,height),ramps=[tone],
+                       bark=P.walnut if theme=='polluted' else P.liwei_bark).to_image()
     bounds = sprite.getbbox()
     return sprite.crop(bounds),bounds[0]-x,bounds[1]-base
 
@@ -236,6 +177,7 @@ def shrub_sprite(seed, theme, frame):
 
 def place_plant(c,plant,x,y):
     picture,dx,dy=plant
+    streetscape.shadow(c,x,y,picture.width)
     c.placed_sprite(picture,x+dx,y+dy,y)
 
 def draw_trees(c, theme, frame, usable):
@@ -248,7 +190,9 @@ def draw_trees(c, theme, frame, usable):
             if usable.getpixel((min(W-1,max(0,x)),y)):
                 locations.append((y,x,seed))
     for y,x,seed in sorted(locations):
-        plant = tree_sprite(seed,theme,frame ^ (seed%3==0),1)
+        # Low saplings by the ore siding leave its three carts in view.
+        size = .58 if 369<=x<=566 and 552<=y<611 else 1
+        plant = tree_sprite(seed,theme,frame ^ (seed%3==0),size)
         place_plant(c,plant,x,y)
 
 def warm_haze(image):
@@ -260,10 +204,6 @@ def warm_haze(image):
     colors = colors*.85 + np.array([187,168,128],dtype=np.float32)*.15
     pixels[:,:,:3] = colors.round().astype(np.uint8)
     return Image.fromarray(pixels)
-
-def work_shed(c,x,base,w,seed):
-    c.roof_depth=36
-    c.building(x,base,w,1,'brick',None,seed)
 
 def airport_fence(c):
     left,north,right,south=RUNWAY_FENCE
@@ -316,6 +256,17 @@ def summit_view(theme, terrain):
     return result
 
 
+@lru_cache(maxsize=4)
+def street_mask(radius=0):
+    # The square expansion of a union of rectangles is their expanded union.
+    # Reuse the exact masks across seasons and wind poses.
+    roads=Image.new('L',(W,H))
+    d=ImageDraw.Draw(roads)
+    for a,b,e,f in STREETS:
+        d.rectangle((2*a-radius,2*b-radius,2*e+radius,2*f+radius),fill=255)
+    return roads
+
+
 def draw(theme, frame):
     r=random.Random(724)
     winter=theme=='winter'
@@ -324,13 +275,14 @@ def draw(theme, frame):
     plant_theme='polluted' if polluted else theme
     c=Town(stage)
     soil = {
-        'spring': (P.leaf[2], P.sage[1], P.grass[2], P.sage[3], P.oak[1]),
-        'summer': (P.oak[2], P.oak[1], P.mustard[2], P.oat[2], P.sage[2]),
-        'autumn': (P.sage[2], P.oak[0], P.oak[1], P.oak[2], P.autumn[1]),
+        'spring': (P.liwei_alder[2], P.liwei_alder[1], P.liwei_alder[1], P.liwei_linden[3], P.liwei_bark[1]),
+        'summer': (P.liwei_straw[2], P.liwei_straw[1], P.liwei_straw[2], P.liwei_straw[3], P.liwei_lawn[2]),
+        'autumn': (P.liwei_lawn[2], P.liwei_lawn[1], P.liwei_straw[1], P.liwei_straw[3], P.liwei_maple[1]),
         'winter': (P.snow[2], P.snow[1], P.snow[3], P.snow[2], P.porcelain[3]),
         'polluted': (P.oak[1], P.oat[0], P.oat[1], P.oak[0], P.oat[2]),
     }[plant_theme]
     c.scenery=[]
+    c.theme=theme
     c.snowy=winter
     c.im=Image.new('RGBA',(W,H),soil[0]);c.d=ImageDraw.Draw(c.im)
     # Open sky above the lookout rail. Woodland extends onto both shoulders of
@@ -338,33 +290,18 @@ def draw(theme, frame):
     c.box(0,0,W,SUMMIT_SLICE,(0,0,0,0))
     c.poly([(0,217),(66,218),(112,222),(184,226),(215,228),(630,228),
             (693,224),(760,220),(845,217),(W,219),(W,SUMMIT_SLICE),(0,SUMMIT_SLICE)],soil[0])
-    roads=Image.new('L',(W,H));md=ImageDraw.Draw(roads)
-    for a,b,e,f in STREETS:md.rectangle((2*a,2*b,2*e,2*f),fill=255)
+    roads=street_mask()
     forest=Image.new('L',(W,H),255);fd=ImageDraw.Draw(forest)
     for rect in [(0,0,496,108),(0,901,496,1090),(68,425,350,581),(69,576,319,674),(70,659,178,718),(69,732,176,902),(198,733,301,902),(376,833,493,902),(197,679,352,726),(57,308,392,407),(143,215,305,278),(36,126,99,189)]:
         fd.rectangle(tuple(n*2 for n in rect),fill=0)
     # Ground, gravel and a sheltered lakeshore.
-    for i in range(52000):
-        x=r.randrange(W);y=r.randrange(266,1960);c.box(x,y,r.randint(1,6),1,r.choice(soil[1:]))
+    streetscape.garden_floor(c,soil)
     lake(c,theme,frame)
-    # Compacted yards and stone plinths separate shopfronts from planted ground.
-    for _,_,bx,by,bw,floors,*_ in BLOCKS:
-        x,y,w=bx*2,by*2,bw*2
-        c.box(x-5,y-75,w+10,83,P.snow[2] if winter else P.oat[1]);c.box(x-5,y+6,w+10,2,P.pave[1])
-        for k in range(w):
-            gx=r.randrange(x-5,x+w+5);gy=r.randrange(y-72,y+6)
-            c.box(gx,gy,2,1,P.snow[3] if winter else P.oak[2])
-    # Streets are clipped to their union, with continuous paving across junctions.
-    paving=Image.new('RGB',(W,H),'#938e89');pd=ImageDraw.Draw(paving)
-    stone=['#9d9792','#a19b94','#a09a94','#a49d95','#a8a298']
-    for y in range(0,H,7):
-        for x in range(-20+(y//7%2)*9,W,19):
-            tone=r.choice(stone)
-            pd.rectangle((x,y,x+17,y+5),fill=tone)
-    c.im.paste(P.pave[0],(0,0,W,H),roads.filter(ImageFilter.MaxFilter(5)))
-    c.im.paste(paving,(0,0),roads)
+    streetscape.paving(c,roads,street_mask(2),BLOCKS)
+    streetscape.service_yards(c)
     if winter:
         powder(c,roads)
+    streetscape.high_street(c)
     for a,b,e,f,vertical in [(322,721,355,935,True),(0,919,497,942,False)]:
         c.box(a*2,b*2,(e-a)*2,(f-b)*2,P.slate[2] if winter else P.slate[1])
         if winter:
@@ -380,7 +317,9 @@ def draw(theme, frame):
         for n in range((b if vertical else a)*2+12,(f if vertical else e)*2-12,45):
             if vertical:c.box(a+e,n,3,22,P.mustard[3])
             else:c.box(n,b+f,21,3,P.mustard[3])
+    streetscape.avenue(c)
     strip(c,160,648,614,95)
+    streetscape.runway_props(c)
     airport_fence(c)
     for x in (58,310,366):
         for y in range(1840,1883,7):c.box(2*x-13,y,27,3,P.linen[3])
@@ -388,7 +327,7 @@ def draw(theme, frame):
         c.box(x,y,14,5,P.steel[2])
         for k in range(1,13,3):c.box(x+k,y+1,1,3,P.steel[0])
     # Preserve clear silhouettes at the edge of each planting area.
-    usable=ImageChops.subtract(forest,roads.filter(ImageFilter.MaxFilter(29)))
+    usable=ImageChops.subtract(forest,street_mask(14))
     draw_trees(c,plant_theme,frame,usable)
     # Set these trunks behind the cabin roof, out of the downhill path.
     for x,y,seed in ((92,274,5),(120,290,12),(149,276,21),(176,286,32),(201,269,6)):
@@ -402,13 +341,16 @@ def draw(theme, frame):
         place_plant(c,shrub_sprite(seed,plant_theme,frame),x,y)
     # Mountaintop rail, viewing pavilion and paved switchback.
     c.facade(228,City.rail,(224,228),(612,228),True)
-    for y in range(303,376,7):c.box(383,y,84,2,P.pave[1]);c.box(383,y,84,1,P.linen[2])
+    for x in (373,433):
+        c.facade(245,streetscape.vista_seat,x,245)
+    c.facade(254,streetscape.telescope,540,253)
     # Colliery above the landing strip. A timber headframe, loading bin and coal tubs.
     c.cliff(320,646,414,472,44)
-    c.roof_colors=P.slate;c.facade(530,work_shed,460,530,112,88);c.chimney(586,529,94)
+    c.roof_colors=P.slate;c.facade(530,streetscape.utility,460,530,112);c.chimney(586,529,94)
+    c.facade(510,streetscape.headframe,412,510)
     railway(c,375,572,542)
     for x,seed in ((400,9),(449,19),(507,31)):
-        ore_cart(c,x,544,seed)
+        c.facade(544,ore_cart,x,544,seed)
     # Windsock stays outside the runway lighting and obstacle-free area.
     c.box(151,610,2,29,P.steel[1]);c.box(148,639,8,2,P.pave[0])
     for i in range(6):
@@ -417,11 +359,11 @@ def draw(theme, frame):
     c.box(129,375,15,5,P.pave[1]);c.box(130,375,13,2,P.pave[3])
     for i,entry in enumerate(BLOCKS):
         depth=entry[3]*2-(9 if entry[0]=='clinic' else 0)
-        c.facade(depth,house,i,entry)
+        c.facade(depth,streetscape.storefront,i,entry)
     # The small sheds sit along the old haul road.
     c.roof_colors=P.sea_grey
-    for x in (406,468,530):c.facade(1573,work_shed,x,1573,51,x)
-    c.roof_colors=P.oat;c.facade(1722,work_shed,506,1722,70,83)
+    for x in (406,468,530):c.facade(1573,streetscape.utility,x,1573,51)
+    c.roof_colors=P.oat;c.facade(1722,streetscape.utility,506,1722,70)
     plants = [(1640,146,10,.54),(1635,339,11,.54),(1572,580,12,.68)]
     plants += [(1794,x,seed,.68) for seed,x in enumerate((756,863,982),20)]
     c.facade(1764,City.bench,148,1764)
@@ -459,16 +401,12 @@ def draw(theme, frame):
     if winter:
         c.oval(518,1248,28,10,P.snow[1]);c.oval(548,1244,17,7,P.snow[1])
         c.line([(500,1247),(513,1244),(527,1248),(538,1246)],P.snow[3])
+    c.facade(1390,streetscape.bazaar)
     c.facade(1390,City.roaster,528,1390)
-    def market_sign(c):
-        c.box(397,1396,2,27,P.walnut[0])
-        c.box(380,1394,40,14,P.wood[1])
-        c.box(380,1394,40,1,P.wood[3])
-        c.text(383,1394,'街角集市',8,P.oat[4])
-    c.facade(1423,market_sign)
     for x,ramp in ((408,P.teal),(466,P.clay),(526,P.mustard)):
         c.facade(1430,City.stall,x,1430,ramp)
     # Nursery and saplings moved from the runway verge to the park.
+    c.facade(1202,streetscape.garden)
     for x in (407,432,457):
         c.facade(1204,City.planter,x,1178);plants.append((1182,x,x%37,.52))
     for y,x,seed,size in sorted(plants):
@@ -479,26 +417,24 @@ def draw(theme, frame):
         (406,1565),(550,1559),(193,1634),(285,1635),(790,1652),
         (920,1670),(953,1686),(55,1710),(538,1934),(397,1934),
     ]
-    shrub_ground=roads.filter(ImageFilter.MaxFilter(33))
+    shrub_ground=street_mask(16)
     for seed,(x,y) in enumerate(shrubs):
         if shrub_ground.getpixel((x,y)):
             continue
         place_plant(c,shrub_sprite(seed,plant_theme,frame ^ (seed%3==1)),x,y)
-    def noticeboard(c):
-        c.box(580,1120,39,19,P.wood[0]);c.box(582,1122,35,15,P.oat[2])
-        for j in range(3):c.box(585+9*j,1124+j%2,7,9,P.linen[3])
-        for x in (583,614):c.box(x,1139,3,8,P.wood[0])
-    c.facade(1147,noticeboard)
+    c.facade(1147,streetscape.notice)
     # The abandoned adit opens directly onto the north–south haul road.
     mx,my=678,1438
     def adit(c):
         c.cliff(mx-88,mx+91,my-108,my-3,10)
         mine_portal(c,mx,my)
+        streetscape.portal_trim(c,mx,my)
         c.crate(mx+43,my-11,16,12)
     c.facade(my,adit)
     for x,y in STREET_LAMPS:
         c.facade(y,City.lamp,x,y)
     waterfront(c,[(2*a,2*b,2*e,2*f) for a,b,e,f in STREETS if b>=944])
+    streetscape.quayside(c)
     ship=Image.open(ASSETS/'autumn_river_boat.png').convert('RGBA')
     # The dock is 32 pixels wide and the doll is 28 tall. The moored boat is
     # about nine doll-heights long, with its near side clear of the pier.

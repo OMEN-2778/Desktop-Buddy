@@ -2699,7 +2699,7 @@ function syncUI() {
     : sim.place === "mall" && mallS.visit ? mallDoing()
     : sim.place === "bar" ? (sim.bar.toilet ? (barToiletInside() ? "使用酒吧卫生间" : "走向右侧卫生间") : sim.mode === "walk" ? "走向座位" : sim.bar.drink ? `品尝${BAR_DRINKS[sim.bar.drink].name}` : sim.bar.seat ? "坐着听音乐" : "欣赏演出")
     : sim.mode === "walk" ? `走去${ACTS[sim.act].label}` : sim.mode === "act" ? ACTS[sim.act].label : "闲着";
-  document.getElementById("doing").firstChild.textContent = `正在：${doing}`;
+  document.getElementById("doing").firstChild.textContent = buddyI18n.locale==='en' ? `Now: ${uiLabel(doing)}` : `正在：${doing}`;
   document.getElementById("ff").textContent = sim.mode === "act" && sim.act === "sleep" && !sleepoverChatAwake() && speed ? "（夜里自动快进）" : "";
   for (const [k, v] of Object.entries(sim.needs)) {
     const el = needsEl.querySelector(`[data-k="${k}"]`);
@@ -4996,9 +4996,10 @@ function diaryItem(li) {
     if (letter) for (const [, line] of li._talk.slice(1)) box.append(Object.assign(document.createElement("p"), { textContent: spaced(line) }));
     else for (const [who, line] of li._talk) {
       const p = document.createElement("p");
-      if (who) { p.className = "other"; p.append(Object.assign(document.createElement("em"), { textContent: who })); }
-      else p.append(Object.assign(document.createElement("em"), { textContent: nameOf() + "：" }));
-      p.append(spaced(line));
+      const speaker = who || nameOf() + "：";
+      if (who) p.className = "other";
+      p.append(Object.assign(document.createElement("em"), { textContent: buddyI18n.locale==='en' ? speaker.replace(/：$/,': ') : speaker }));
+      p.append(spaced(uiLabel(line)));
       box.append(p);
     }
     const open = on => { out.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on)); on ? talkOpen.add(li) : talkOpen.delete(li); };

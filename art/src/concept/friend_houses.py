@@ -10,6 +10,7 @@ import _furniture as F
 import house as H
 import friend_furniture as FF
 from zlib import crc32
+import _residence_trim as trim
 
 PREVIEW_SCALE=4
 # Rooms: role, left edge, width. Floors are listed from top to ground.
@@ -67,15 +68,15 @@ PLANS=[
 ]
 THEMES={
  'cream':(P.plaster_bed,P.oat,'plain'), 'mint':(P.plaster_kitchen,P.sage,'stripe'),
- 'japan':(P.plaster_living,P.teal,'wood'), 'oak':(P.plaster_bed,P.clay,'plain'),
+ 'japan':(P.plaster_living,P.sea_glass,'wood'), 'oak':(P.plaster_bed,P.dusty_rose,'plain'),
  'retro':(P.plaster_living,P.mustard,'flower'), 'slate':(P.plaster_study,P.blue,'panel'),
- 'garden':(P.plaster_kitchen,P.sage,'botanic'), 'town':(P.plaster_bath,P.teal,'stripe'),
- 'music':(P.plaster_living,P.clay,'panel'), 'library':(P.plaster_bed,P.walnut,'wood')}
+ 'garden':(P.plaster_kitchen,P.sage,'botanic'), 'town':(P.plaster_bath,P.sea_glass,'stripe'),
+ 'music':(P.plaster_living,P.dusty_rose,'panel'), 'library':(P.plaster_bed,P.walnut,'wood')}
 
 
 def draw_plan(plan,night=False,collect=None):
  id,name,w,description,theme,rows=plan;h=len(rows)*58+4
- wall,accent,pattern=THEMES[theme];accent=P.oat if theme=='library' else accent;timber=P.walnut if theme in ('retro','music','library') else P.ash if theme in ('mint','slate','garden') else P.oak;s=Sprite(w,h);front=Sprite(w,h);rooms=[];placed=[];seats=[];entry=None
+ wall,accent,pattern=THEMES[theme];accent=P.oat if theme=='library' else accent;timber=P.maple_shade if theme in ('retro','music','library') else P.ash if theme in ('mint','slate','garden') else P.oak;s=Sprite(w,h);front=Sprite(w,h);rooms=[];placed=[];seats=[];entry=None
  def put(sprite,x,bottom,role,foreground=False):
   target=front if foreground else s;y=bottom-sprite.h
   assert x>=0 and x+sprite.w<=w and y>=0 and bottom<=h,(id,role,x,y,sprite.w,sprite.h)
@@ -86,7 +87,7 @@ def draw_plan(plan,night=False,collect=None):
   top=level*58+5;fl=top+45
   for role,x,rw in row:
    rr=P.plaster_bath if role in ('bath','laundry') else wall
-   s.rect(x-4,top-5,rw+8,56,P.frame[0]).rect(x-3,top-4,rw+6,54,P.frame[2]).hline(x-2,x+rw+1,top-3,P.frame[3])
+   s.rect(x-4,top-5,rw+8,56,P.frame[1]).rect(x-3,top-4,rw+6,54,P.frame[2]).hline(x-2,x+rw+1,top-3,P.frame[3])
    H.back_wall(s,x,rw,top,fl,rr);H.floor_band(s,x,rw,fl,'tile' if role in ('bath','kitchen','kitchenette','laundry') else 'wood')
    s.rect(x-4,fl+6,rw+8,6 if level==len(rows)-1 else 2,P.frame[0]).hline(x-3,x+rw+2,fl+6,P.frame[1])
    if pattern=='stripe' and role!='bath':
@@ -98,6 +99,7 @@ def draw_plan(plan,night=False,collect=None):
     for yy in range(top+8,fl-7,13):
      for xx in range(x+7,x+rw-4,13):
       s.set(xx,yy,rr[1]).set(xx-1,yy-1,rr[3]).set(xx+1,yy+1,rr[3])
+   trim.room(s,x,rw,top,fl,role,rr,accent,theme,id,night)
    rooms.append({'id':f'{level}:{x}','role':role,'x':x,'y':top,'w':rw,'floor':fl,'storey':len(rows)-level-1})
    def decor(group):
     key=FF.GROUPS[group][crc32(f'{id}/{level}/{x}/{group}'.encode())%len(FF.GROUPS[group])]
@@ -107,13 +109,13 @@ def draw_plan(plan,night=False,collect=None):
     if role=='entry_stair':
      dx=x+2;put(F.door_leaf(13,36),dx,fl,'entry');entry=[dx+6,fl]
     if level>0:
-     sx=x+rw-22;s.rect(sx,top-5,22,8,rr[2]);s.rect(sx,top-13,22,58,P.walnut[0])
-     for yy in range(top-11,fl,4):s.rect(sx+1,yy,20,2,P.oak[3]).hline(sx+1,sx+20,yy+2,P.oak[1])
-     s.vline(sx-1,top-11,fl,P.walnut[1]).vline(sx-2,top-11,fl,P.oak[3])
+     sx=x+rw-22;s.rect(sx,top-5,22,8,rr[2]);s.rect(sx,top-13,22,58,P.maple_shade[0])
+     for yy in range(top-11,fl,4):s.rect(sx+1,yy,20,2,P.oak[3]).hline(sx+1,sx+20,yy+2,P.maple_shade[2])
+     s.vline(sx-1,top-11,fl,P.maple_shade[0]).vline(sx-2,top-11,fl,P.oak[3])
     if level<len(rows)-1:
      s.rect(x+rw-22,fl,22,8,rr[2])
-     s.hline(x,x+rw-24,fl-10,P.walnut[1])
-     for xx in range(x+1,x+rw-22,5):s.vline(xx,fl-9,fl,P.walnut[1])
+     s.hline(x,x+rw-24,fl-10,P.maple_shade[1])
+     for xx in range(x+1,x+rw-22,5):s.vline(xx,fl-9,fl,P.maple_shade[1])
    elif role=='bath':
     if rw>=60:put(F.bathtub(),x+3,fl+1,'tub');put(F.toilet(),x+rw-17,fl+1,'toilet');put(F.vanity() if rw>=72 else FF.asset('mirror_basin',accent,timber),x+rw-(37 if rw>=72 else 27),fl,'basin');put(F.towel(),x+rw-18,top+17,'towel')
     else:
@@ -157,9 +159,12 @@ def draw_plan(plan,night=False,collect=None):
      xx=x+rw-34;s.line(xx,fl+1,xx+12,top+11,P.walnut[1]).line(xx+24,fl+1,xx+12,top+11,P.walnut[1]);put(F.art_print(23,21,'hills'),xx+1,fl-7,'easel')
    elif role=='sunroom':
     for xx in range(x+3,x+rw-34,33):put(F.window(sky='night' if night else 'day',curtains=P.sage),xx,top+34,'glass')
-    put(FF.planter(rw-10,FF.GROUPS['planter'][crc32(id.encode())%2],accent,timber),x+5,fl+2,'planter');put(decor('plant'),x+rw-23,fl,'plant')
+    put(FF.planter(rw-31,FF.GROUPS['planter'][crc32(id.encode())%2],accent,timber),x+5,fl+2,'planter');put(decor('plant'),x+rw-21,fl,'plant')
    elif role=='music':
-    for xx in range(x+5,x+rw-5,8):s.rect(xx,top+4,3,18,P.clay[1]).vline(xx,top+4,top+21,P.clay[2])
+    # Fabric acoustic panels with a seam and a small lit top edge.
+    for xx in range(x+5,x+rw-12,14):
+     s.rect(xx,top+5,10,15,P.dusty_rose[2]).rect(xx+1,top+5,8,14,P.dusty_rose[3])
+     s.hline(xx+1,xx+8,top+5,P.dusty_rose[4])
     put(FF.asset('acoustic_guitar',accent,timber),x+13,fl,'guitar');put(FF.asset('stage_keyboard',accent,timber),x+45,fl,'keyboard');put(decor('sofa'),x+rw-50,fl+1,'sofa');seats.append([x+rw-34,fl-3])
    elif role=='laundry':
     put(FF.asset('front_washer',accent,timber),x+4,fl,'washer');put(F.towel(),x+rw-18,fl-17,'towel')
@@ -170,7 +175,7 @@ def draw_plan(plan,night=False,collect=None):
  if entry is None:
   ground=[r for r in rooms if r['storey']==0 and r['role'] not in ('bath','stair')][-1];entry=[ground['x']+(60 if id=='cream' else ground['w']-12),ground['floor']]
   # A narrow entrance visible behind the final room's furnishings.
-  dx=entry[0]-6;s.rect(dx,ground['y']+11,13,34,P.walnut[0]).rect(dx+1,ground['y']+12,11,32,P.oat[2]).set(dx+10,ground['floor']-14,P.mustard[3])
+  dx=entry[0]-6;s.blit(F.door_leaf(13,34),dx,ground['y']+11)
   key='f'+str(len(placed));placed.append({'id':key,'kind':'entry','room':ground['id'],'x':dx,'y':ground['y']+11,'w':13,'h':34,'front':False})
   if collect is not None:collect[key]=s.crop(dx,ground['y']+11,13,34)
  links=[]

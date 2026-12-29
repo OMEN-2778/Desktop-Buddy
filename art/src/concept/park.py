@@ -1,7 +1,7 @@
 """公园: a quiet corner of the park, with a walkable path and a bench behind it. Same canvas and scale as the house (342x118).
 
     sky | a pale city skyline far off | a hazy line of trees
-    lawn with mowing stripes; a pond on the right (reeds, lilies, a duck house)
+    grass with shifting pools of light; a pond on the right (reeds, lilies, a duck house)
     big maple on the left, linden on the right, two small trees further back
     a hedge, the lamp post, THE BENCH, a bin, along a gravel path
     a flower border at the front
@@ -23,6 +23,7 @@ import random
 import numpy as np
 
 from pixelkit import P, Sprite
+from _daily_sky import sky_bands
 
 import front_yard as FY
 
@@ -51,13 +52,7 @@ GRAV, ST, IRON = P.oat, P.pave, P.slate
 
 
 def sky(s):
-    S = P.sky_day
-    bands = [(0, 14, S[1]), (14, 30, S[2]), (30, HORIZON, S[3])]
-    for y0, y1, c in bands:
-        s.rect(0, y0, W, y1 - y0, c)
-    for y0, a, b in ((14, S[1], S[2]), (30, S[2], S[3])):            # dithered seams, two rows each
-        s.dither(0, y0 - 1, W, 1, a, b, "sparse2")
-        s.dither(0, y0, W, 1, a, b, "checker")
+    sky_bands(s,HORIZON)
 
 
 def skyline(s):
@@ -102,25 +97,65 @@ def treeline(s, season, width=W):
     s.hline(0, width - 1, HORIZON - 1, R[0][1])
 
 
-def lawn(s, season):
-    R = G[season]
-    rnd = random.Random(11)
-    for y in range(HORIZON, PATH[0]):                                  # mowing stripes, slanted, wider near us
-        for x in range(W):
-            band = ((x + (y - HORIZON) * 1.4) // (14 + (y - HORIZON) * 0.4)) % 2
-            s.set(x, y, R[3] if band else R[2])
-    s.hline(0, W - 1, HORIZON, R[1])
-    for _ in range(900):                                               # blades
-        x, y = rnd.randrange(W), rnd.randint(HORIZON + 1, PATH[0] - 1)
-        s.set(x, y, R[rnd.choice([1, 2, 4])])
-    if season in ("spring", "summer"):                                 # daisies, clover
-        for _ in range(60):
-            x, y = rnd.randrange(W), rnd.randint(HORIZON + 4, PATH[0] - 2)
-            s.set(x, y, P.linen[3] if rnd.random() < 0.7 else P.mustard[4])
+def lawn(s, season, *, variant=0):
+    """Broken edges of sun and shade; leave quiet patches between flower beds."""
+    shade, turf, glow, tip = {
+        "spring": (P.cedar_summer[2], P.grass[3], P.leaf_spring[3], P.leaf_spring[4]),
+        "summer": (P.grass[2], P.cedar_summer[2], P.grass[3], P.grass[4]),
+        "autumn": (P.leaf[2], P.leaf[3], P.cedar_summer[3], P.cedar_larch[4]),
+        "winter": (P.sage[1], P.liwei_linden[1], P.sage[2], P.sage[3]),
+    }[season]
+    rng = random.Random(117 + variant)
+    s.rect(0, HORIZON, W, PATH[0] - HORIZON, turf)
+    # The distant hedgerow casts a single soft, ragged shadow.
+    x, depth = 0, 4
+    while x < W:
+        width = rng.randint(3, 10)
+        depth = max(2, min(7, depth + rng.choice((-2, -1, 0, 1, 2))))
+        s.rect(x, HORIZON, width, depth, shade)
+        x += width
+
+    # Short horizontal strokes, broken or overlapping at the edges, describe
+    # the same mass of foliage at different distances from the viewer.
+    def patch(x, y, width, color, small=False):
+        steps = ((.15,.8),(-.1,.7),(-.2,1),(.1,.7)) if small else (
+            (.05,.53),(-.05,.72),(.1,.88),(-.17,.8),(-.22,1),(-.14,.93),
+            (-.02,.7),(.23,.9),(.13,.55))
+        for j, (left, right) in enumerate(steps):
+            a = x + round(width * left) + rng.randint(-3,3)
+            b = x + round(width * right) + rng.randint(-3,3)
+            s.hline(a, b, y+j, color)
+            if rng.random() < .45:
+                s.hline(b+4, b+rng.randint(5,10), y+j, color)
+
+    for x, y, width in ((-12,76,59),(36,64,52),(62,70,46),(129,67,77),
+                         (212,64,36),(228,77,88),(305,69,46),(116,83,62)):
+        x += rng.randint(-19,19)
+        y += rng.randint(-2,2)
+        patch(x, y, width, glow, small=y<68)
+        if y>=68:
+            patch(x+width//2, y-2, width//2, glow, True)
+    # Pairs and triplets of clover at uneven intervals along a short bank.
+    flower = {"spring":P.blossom[4], "summer":P.linen[3],
+              "autumn":P.mustard[3], "winter":P.sage[3]}[season]
+    for x, y in ((4,74),(38,65),(68,82),(88,87),(127,72),(178,68),
+                 (205,85),(240,83),(274,66),(319,79)):
+        x += rng.randint(-12,12)
+        y += rng.randint(-2,2)
+        for j in range(rng.randint(4,9)):
+            xx, yy = x + rng.randint(-12, 12), y+rng.randint(-2,2)
+            s.hline(xx-1,xx+3,yy,shade)
+            s.set(xx,yy-1,tip).set(xx+2,yy-2,tip).set(xx+1,yy-1,glow)
+            if j % 3 == 0 and season != "winter":
+                s.hline(xx-1,xx+1,yy-2,flower).set(xx,yy-3,flower)
+                s.set(xx,yy-2,P.mustard[4])
+    for _ in range(30):
+        x, y = rng.randrange(W), rng.randint(HORIZON+3,PATH[0]-1)
+        s.hline(x, x+rng.randint(1,5), y, rng.choice((turf,glow,tip)))
     if season == "autumn":
-        for _ in range(140):
-            x, y = rnd.randrange(W), rnd.randint(HORIZON + 2, PATH[0] - 1)
-            s.set(x, y, rnd.choice([P.autumn[2], P.autumn[3], P.mustard[3], P.autumn[4]]))
+        for _ in range(28):
+            x, y = rng.randrange(W), rng.randint(HORIZON+4, PATH[0]-2)
+            s.hline(x,x+1,y,rng.choice((P.autumn[2],P.mustard[3],P.autumn[3])))
 
 
 def pond(s, season):
@@ -197,9 +232,14 @@ def path(s, season):
     s.hline(0, W - 1, y0, ST[3]).hline(0, W - 1, y0 + 1, ST[1])       # kerb stones along the back
     for x in range(0, W, 6):
         s.vline(x, y0, y0 + 1, ST[0])
-    for _ in range(700):                                               # gravel
+    for _ in range(112):                                               # gravel
         x, y = rnd.randrange(W), rnd.randint(y0 + 2, y1 - 1)
         s.set(x, y, GRAV[rnd.choice([1, 3, 3, 4])])
+    # Shallow wheel-worn center of the gravel path, short runs of flagstone.
+    for x in range(-7,W,19):
+        y=rnd.choice((97,98,103,104))
+        s.hline(x,x+9,y,GRAV[3]).hline(x+5,x+11,y+1,GRAV[1])
+        s.hline(x+15,x+17,y-1,GRAV[3])
     s.hline(0, W - 1, y1 - 1, GRAV[1])
     if season == "autumn":
         for _ in range(60):
@@ -213,36 +253,40 @@ def path(s, season):
 
 
 def border(s, season):
-    """The flower border at the front."""
-    y0 = PATH[1]
-    R = G[season]
-    rnd = random.Random(19)
-    s.rect(0, y0, W, H - y0, P.walnut[2]).hline(0, W - 1, y0, R[1])
-    for x in range(W):
-        for k in range(rnd.randint(1, 3)):
-            s.set(x, y0 + k, R[rnd.choice([2, 3, 3, 4])])
-    for x in range(0, W, 4):
-        for k in range(rnd.randint(4, 8)):
-            s.set(x + rnd.randint(0, 2), H - 1 - k + rnd.randint(-1, 0), R[rnd.choice([1, 2, 3])])
-    flowers = {"spring": [P.coral, P.mustard, P.blossom, P.lilac],          # tulips
-               "summer": [P.hydrangea, P.blossom, P.mustard, P.coral],
-               "autumn": [P.autumn, P.mustard, P.clay]}.get(season)        # chrysanthemums
-    if not flowers:                                                    # winter: holly and berries
-        for x in range(3, W, 7):
-            y = H - 4 - rnd.randint(0, 2)
-            s.ellipse(x, y, 2, 1.5, P.green[1]).set(x - 1, y - 1, P.green[2]).set(x + 1, y, P.coral[2])
-        return
-    for x in range(2, W, 5):
-        F = flowers[(x // 5 + rnd.randint(0, 1)) % len(flowers)]
-        y = H - 6 - rnd.randint(0, 3)
-        s.vline(x, y + 1, H - 1, R[1])
-        if season == "spring":
-            s.rect(x - 1, y - 1, 3, 2, F[2]).set(x, y - 2, F[3]).set(x - 1, y - 2, F[2]).set(x + 1, y - 2, F[2]).set(x - 1, y - 1, F[3])
-        elif season == "summer":
-            s.ellipse(x, y - 1, 1.6, 1.4, F[2]).set(x - 1, y - 2, F[4]).set(x, y - 1, P.mustard[4])
-        else:
-            s.ellipse(x, y - 1, 1.8, 1.4, F[3]).set(x, y - 1, F[1]).set(x - 1, y - 2, F[4])
-        s.set(x + 1, y + 2, R[3]).set(x - 1, y + 3, R[3])
+    """Low flowering drifts. Distinct leaf pairs & blooms separated by grass,
+    below the path, leaving actors' feet and the hover sprites unobstructed.
+    """
+    y0=PATH[1]
+    r=G[season]
+    s.rect(0,y0,W,H-y0,r[2]).hline(0,W-1,y0,r[4])
+    rng=random.Random(94)
+    highlights={'summer':(P.hydrangea,P.blossom,P.mustard),
+                'spring':(P.blossom,P.coral,P.mustard),
+                'autumn':(P.mustard,P.autumn,P.clay),
+                'winter':(P.green,P.green,P.green)}[season]
+    for x in range(-3,W,9):
+        y=rng.randrange(110,114)
+        s.ellipse(x+2,y+4,8,5,r[1]).ellipse(x,y+2,6,3,r[2])
+        s.hline(x-4,x-2,y,r[3]).hline(x-1,x+2,y-1,r[3])
+    for x in range(-3,W,6):
+        y=rng.randrange(112,117)
+        for k in (-1,1):
+            s.line(x,y+3,x+3*k,y,r[0])
+            s.line(x,y+2,x+3*k,y-1,r[3])
+            s.hline(x-1,x+1,y+3,r[2])
+    for j,x in enumerate((19,53,82,115,145,175,213,242,276,308,333)):
+        flower=highlights[(j+(1 if j>4 else 0))%3]
+        for dx,dy in ((-5,1),(1,-2),(5,2),(-1,3)):
+            xx,yy=x+dx,112+dy
+            s.vline(xx,yy+1,117,r[0])
+            if season=='winter':
+                s.hline(xx-2,xx+2,yy,r[1]).set(xx,yy-1,P.coral[2]).set(xx+1,yy,P.coral[3])
+            elif season=='spring':
+                s.rect(xx-1,yy-1,3,3,flower[2]).hline(xx-1,xx,yy,flower[3])
+                s.set(xx-1,yy-2,flower[3]).set(xx+1,yy-2,flower[2]).set(xx,yy-1,flower[4])
+            else:
+                s.ellipse(xx,yy,2,2,flower[2]).hline(xx-1,xx+1,yy-1,flower[4])
+                s.set(xx-1,yy,flower[3]).set(xx,yy,P.mustard[3]).set(xx+1,yy+1,flower[3])
 
 
 def shrubs(season):
@@ -272,7 +316,11 @@ def lamp(s):
     s.rect(x - 1, top + 3, 1, 4, P.linen[1])
     for k in range(3):                                                 # little cap
         s.hline(x - 4 + k, x + 5 - k, top + 1 - k, IRON[2] if k else IRON[1])
-    s.set(x + 1, top - 3, IRON[2])
+    s.set(x+1,top-3,IRON[2])
+    s.vline(x-2,top+3,top+7,P.glass[3]).vline(x+2,top+3,top+7,P.glass[2])
+    s.hline(x-3,x+2,top,P.slate[4]).set(x,top-2,P.mustard[3])
+    s.hline(x-1,x+2,b-6,IRON[2]).set(x-1,b-6,IRON[4])
+    s.hline(x-1,x+2,b-35,P.oak[2]).set(x,b-34,P.ash[3])
     s.hline(x - 2, x + 3, top + 9, IRON[1])
     return s
 
@@ -295,6 +343,12 @@ def bench(s, cx=BENCH, base=92):
         s.vline(lx, b - 25, seat, IRON[1])
     s.rect(x0, seat - 1, x1 - x0 + 1, 3, Wd[3]).hline(x0, x1, seat - 1, Wd[4]).hline(x0, x1, seat + 1, Wd[1])   # seat
     s.hline(x0 + 1, x1 - 1, seat + 2, Wd[0])
+    for xx in (x0+4,x1-5):
+        s.set(xx,b-25,IRON[4])
+        for yy in (b-23,b-19,b-15): s.set(xx,yy,P.ash[3])
+    for yy in (b-24,b-20,b-16):
+        s.hline(cx-9,cx-3,yy,Wd[4]).hline(cx+6,cx+8,yy,Wd[4])
+        s.hline(cx-2,cx+2,yy+1,Wd[1])
     s.dither(x0 + 3, b, x1 - x0 - 5, 1, GRAV[1], None, "checker")      # shadow on the gravel
 
 
@@ -388,7 +442,7 @@ def wet_layer():
     s = Sprite(W, H)
     rnd = random.Random(29)
     y0, y1 = PATH
-    for _ in range(900):
+    for _ in range(185):
         s.set(rnd.randrange(W), rnd.randint(y0 + 2, y1 - 1), GRAV[1])
     for x0, w in ((14, 26), (92, 16), (226, 30), (300, 18)):
         y = rnd.randint(y0 + 4, y1 - 3)

@@ -279,7 +279,7 @@ function showIncomingCall(){
   incomingCall.classList.toggle('friend-home-invite',phoneCall.kind==='friend_home');
   incomingCall.querySelector('.call-answer').textContent=phoneCall.kind==='friend_home'?uiLabel('去你家'):uiLabel('接听');incomingCall.querySelector('.call-decline').textContent=phoneCall.kind==='friend_home'?uiLabel('下次吧'):uiLabel('拒绝');
   for(const [selector,key]of [['.call-answer',phoneCall.kind==='friend_home'?'invite':'answer'],['.call-decline',phoneCall.kind==='friend_home'?'later':'decline']])incomingCall.querySelector(selector).style.setProperty('--hud-relief-img',`url(${D.uiRelief[key]})`);
-  incomingCall.querySelector('.caller-copy span').textContent=phoneCall.kind==='friend_home'?(buddyI18n.locale==='en'?hudText('invite'):pick(FRIEND_VISIT_TEXT.invitations)):phoneCall.kind==='video'?uiLabel('打来视频'):phoneCall.kind==='gift'?uiLabel('打来电话道谢'):uiLabel('打来电话');
+  incomingCall.querySelector('.caller-copy span').textContent=phoneCall.kind==='friend_home'?uiLabel(pick(FRIEND_VISIT_TEXT.invitations)):phoneCall.kind==='video'?uiLabel('打来视频'):phoneCall.kind==='gift'?uiLabel('打来电话道谢'):uiLabel('打来电话');
   drawContactAvatar(incomingCall.querySelector('canvas'),c);incomingCall.classList.remove('accepting','declining');incomingCall.hidden=false;
   moodTalk.classList.add('phone-active');phoneCall.phase='ringing';gameAudio.tick(true);phoneCall.deadline=now+INCOMING_RING_MS;incomingCall.style.setProperty('--call-remaining',1);
   phoneCall.returnFocus=document.activeElement;incomingCall.querySelector('.call-answer').focus({preventScroll:true,focusVisible:false});   // owner 2026-11-09: no dashed focus box on 接听 unless the keyboard moves there

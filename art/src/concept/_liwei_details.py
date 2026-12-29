@@ -128,6 +128,8 @@ def mine_portal(c,x,y):
 
 def waterfront(c,rectangles):
     """Connected timber decking with grain, pegs, edge beams and piles."""
+    wood=P.liwei_boards if c.clean else P.wood
+    walnut=P.liwei_bark if c.clean else P.walnut
     width,height=c.im.size
     mask=Image.new('L',(width,height))
     d=ImageDraw.Draw(mask)
@@ -137,30 +139,30 @@ def waterfront(c,rectangles):
     local=mask.crop((l,t,r,b))
     below=Image.new('L',mask.size)
     below.paste(local,(l,t+6))
-    c.im.paste(P.wood[0],(0,0,width,height),ImageChops.subtract(below,mask))
+    c.im.paste(wood[0],(0,0,width,height),ImageChops.subtract(below,mask))
     edge=ImageChops.subtract(mask,mask.filter(ImageFilter.MinFilter(5)))
     rng=random.Random(1234)
-    boards=Image.new('RGB',local.size,P.wood[2])
+    boards=Image.new('RGB',local.size,wood[2])
     d=ImageDraw.Draw(boards)
     for yy in range(0,local.height,6):
         xx=-rng.randrange(8,35)
         while xx<local.width:
             length=rng.randrange(26,62)
-            d.rectangle((xx,yy,xx+length-1,yy+4),fill=rng.choice([P.wood[2],P.wood[2],P.walnut[3],P.wood[3]]))
-            d.line((xx+1,yy,xx+length-3,yy),fill=P.wood[4])
-            d.line((xx,yy+5,xx+length,yy+5),fill=P.wood[0])
-            d.line((xx,yy,xx,yy+5),fill=P.walnut[0])
+            d.rectangle((xx,yy,xx+length-1,yy+4),fill=rng.choice([wood[2],wood[2],walnut[3],wood[3]]))
+            d.line((xx+1,yy,xx+length-3,yy),fill=wood[4])
+            d.line((xx,yy+5,xx+length,yy+5),fill=wood[0])
+            d.line((xx,yy,xx,yy+5),fill=walnut[0])
             d.point((xx+3,yy+2),fill=P.steel[1]);d.point((xx+length-3,yy+3),fill=P.steel[1])
             for j in range(3):
                 grain=xx+rng.randrange(5,length-4)
-                d.line((grain,yy+2+j%2,min(grain+rng.randrange(4,16),xx+length-3),yy+2+j%2),fill=P.walnut[3])
+                d.line((grain,yy+2+j%2,min(grain+rng.randrange(4,16),xx+length-3),yy+2+j%2),fill=walnut[3])
             xx+=length
     for x in range(l+8,r,19):
         for y in range(t+2,b):
             if mask.getpixel((x,y-1)) and not mask.getpixel((x,y)) and y>1940:
-                c.oval(x,y+9,9,3,P.teal[0]);c.box(x-2,y-2,5,12,P.walnut[0]);c.box(x-2,y-1,2,10,P.wood[2])
+                c.oval(x,y+9,9,3,P.teal[0]);c.box(x-2,y-2,5,12,walnut[0]);c.box(x-2,y-1,2,10,wood[2])
     c.im.paste(boards,(l,t),local)
-    c.im.paste(P.wood[1],(0,0,width,height),edge)
+    c.im.paste(wood[1],(0,0,width,height),edge)
     if c.snowy:
         powder(c,mask)
     c.crate(147,1976,19,14);c.barrel(169,1976)
@@ -177,11 +179,11 @@ def lake(c,theme,frame):
     top=1895
     coast=[1936+round(8*math.sin(x*.014)+6*math.cos(x*.029)+3*math.sin(x*.061)) for x in range(width)]
     shades={
-        'winter': (P.snow[1],P.snow[2],P.sky_soft[1],P.sea_grey[2],P.sea_grey[0]),
+        'winter': (P.snow[1],P.snow[2],P.sky_soft[1],P.liwei_marine[2],P.liwei_marine[0]),
         'polluted': (P.oak[0],P.oat[1],P.sage[2],P.teal[1],P.teal[0]),
         'repair': (P.oak[1],P.oat[2],P.sage[3],P.teal[2],P.teal[0]),
         'closed': (P.oak[1],P.oat[2],P.sage[3],P.teal[2],P.teal[0]),
-    }.get(theme,(P.oat[2],P.sage[3],P.teal[3],P.teal[2],P.teal[0]))
+    }.get(theme,(P.liwei_stone[2],P.liwei_lawn[3],P.liwei_water[3],P.liwei_water[2],P.liwei_water[0]))
     bank,wet,shallow,mid,deep=shades
     shore=np.asarray(coast)[None,:]-top
     depth=np.arange(height-top)[:,None]-shore
@@ -209,7 +211,7 @@ def lake(c,theme,frame):
         factor=(y+top-coast[x])/200
         n=int(rng.randrange(4,16)*(1+factor*.72))
         if rng.random()<.44:
-            tone=shallow if factor<.2 else (P.sea_grey[3] if theme=='winter' else P.teal[2])
+            tone=shallow if factor<.2 else (P.sea_grey[3] if theme=='winter' else P.liwei_water[2] if c.clean else P.teal[2])
             if frame and rng.random()<.19:y+=1
             elif not frame:rng.random()
             d.line([(x,y),(x+n//3,y),(x+n-2,y-1)],fill=tone)

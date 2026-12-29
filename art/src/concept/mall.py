@@ -76,19 +76,45 @@ def wrap_set(s, x, y, c):
 def window_goods(s, kind, x0, y0, w, h, rnd):
     """What's in the shop window (x0, y0 = inner top left)."""
     b = y0 + h - 1
-    if kind == "clothes":                                              # mannequins in tops and a skirt
-        for i, cx in enumerate(range(x0 + 5, x0 + w - 3, 9)):
-            R = (P.coral, P.hydrangea, P.mustard, P.mint)[i % 4]
-            s.ellipse(cx, b - h + 5, 1.5, 1.5, MB[3])
-            s.rect(cx - 2, b - h + 7, 5, 6, R[2]).vline(cx - 2, b - h + 7, b - h + 12, R[3])
-            s.rect(cx - 2, b - h + 13, 5, 3, R[1] if i % 2 else P.denim[2] if hasattr(P, "denim") else P.blue[2])
-            s.vline(cx, b - h + 16, b, ST[2]).hline(cx - 2, cx + 2, b, ST[2])
-    elif kind == "bakery":                                             # shelves of loaves and buns
-        for k, y in enumerate(range(y0 + 4, b, 6)):
-            s.hline(x0, x0 + w - 1, y + 2, P.oak[1])
-            for x in range(x0 + 1, x0 + w - 3, 4):
-                c = (P.oak[3], P.mustard[2], P.oak[2])[(x // 4 + k) % 3]
-                s.ellipse(x + 1, y, 1.6, 1.2, c).set(x, y - 1, P.mustard[4])
+    if kind == "clothes":
+        # Recessed display with full-length mannequins in four silhouettes.
+        s.rect(x0,y0,w,h,P.wall_blush[3]).rect(x0,y0,w,4,P.wall_blush[1])
+        s.hline(x0,x0+w-1,b-4,P.wall_blush[1]).rect(x0,b-3,w,4,P.wall_blush[2])
+        for i,cx in enumerate(range(x0+6,x0+w-3,11)):
+            r=(P.coral,P.hydrangea,P.mustard,P.mint)[i%4]
+            s.rect(cx-1,y0+1,3,2,P.oat[2]).hline(cx-1,cx+1,y0+2,P.light[1])
+            s.ellipse(cx,b-2,4,1,P.wall_blush[0])
+            s.vline(cx,b-19,b-2,ST[2]).hline(cx-2,cx+2,b-3,ST[4])
+            s.ellipse(cx,y0+10,2,3,P.ash[1]).ellipse(cx-1,y0+9,1,2,P.oat[4])
+            s.rect(cx-1,y0+12,3,3,P.ash[3])
+            # Top and sleeves, neutral neck opening, piped hem.
+            s.rect(cx-3,y0+14,7,11,r[1]).rect(cx-2,y0+15,5,9,r[2])
+            s.hline(cx-1,cx+1,y0+14,P.ash[3]).hline(cx-1,cx+1,y0+15,r[4])
+            for side in (-1,1):
+                s.vline(cx+4*side,y0+15,y0+20,r[2]).set(cx+4*side,y0+20,r[4])
+            s.vline(cx-2,y0+16,y0+22,r[3]).hline(cx-2,cx+2,y0+23,r[4])
+            if i%2:
+                for j in (-3,1):
+                    s.rect(cx+j,y0+25,3,11,P.slate[1]).vline(cx+j,y0+25,y0+35,P.slate[3])
+            else:
+                for j in range(9):
+                    a=3+j//5
+                    s.hline(cx-a,cx+a,y0+24+j,r[2]).set(cx-a,y0+24+j,r[3]).set(cx+a,y0+24+j,r[1])
+                s.hline(cx-4,cx+4,y0+32,r[1])
+    elif kind == "bakery":
+        # Honey-lit shelves. Baguettes, loaves, buns & little prices.
+        s.rect(x0,y0,w,h,P.oak[1])
+        for k,base in enumerate(range(y0+9,b+1,9)):
+            s.rect(x0,base-7,w,6,P.oak[2])
+            s.hline(x0,x0+w-1,base,P.walnut[1]).hline(x0,x0+w-1,base-1,P.ash[3])
+            for i,x in enumerate(range(x0+2,x0+w-6,8)):
+                c=P.cedar_honey if (i+k)%3 else P.sand
+                s.rect(x,base-4,7,3,c[0]).rect(x,base-5,6,3,c[2])
+                s.hline(x+1,x+4,base-6,c[3])
+                s.set(x+1,base-5,c[4]).set(x+3,base-5,c[4])
+                if i%2==0:
+                    s.hline(x+2,x+4,base-1,P.oat[4]).set(x+4,base-1,P.coral[2])
+        for u in (x0+16,x0+32):s.vline(u,y0+1,b,P.walnut[1])
     elif kind == "books":
         for y in range(y0 + 1, b, 7):
             s.hline(x0, x0 + w - 1, y + 6, P.walnut[2])
@@ -250,7 +276,11 @@ def canopy(s, x0, x1, y, R, stripes=True):
         s.vline(x0 + k, y, y + 3, c)
         if k % 4 == 1:
             s.set(x0 + k, y + 4, c)
-    s.hline(x0, x1, y, R[1])
+    s.hline(x0,x1,y,R[1])
+    for k in range(x0+1,x1-1,4):
+        j=(k-x0)//4
+        s.hline(k,k+2,y+4,R[2] if j%2 else MB[2]).set(k+1,y+5,R[1] if j%2 else MB[1])
+        s.hline(k,k+1,y+1,R[4] if j%2 else P.linen[3])
 
 
 def stall(s, kind, x):
@@ -265,6 +295,8 @@ def stall(s, kind, x):
     s.hline(x + 1, x1 - 1, b - 4, body[0])
     for k in range(x + 4, x1 - 3, 6):                                  # panel lines
         s.vline(k, top + 3, b - 6, body[1])
+    s.hline(x+1,x1-1,top+1,body[1]).hline(x+2,x1-2,b-5,body[3])
+    s.vline(x+2,top+3,b-7,body[4]).vline(x1-2,top+2,b-7,body[0])
     wheels(s, x, x1, b + 2)
     for px in (x + 2, x1 - 2):                                         # posts for the canopy
         s.vline(px, top - 18, top - 2, ST[2])
@@ -388,7 +420,10 @@ def fascia(s):
 
 def column(s, x):
     s.rect(x, SHOP_TOP, 5, FLOOR - SHOP_TOP, MB[3]).vline(x, SHOP_TOP, FLOOR - 1, MB[4]).vline(x + 4, SHOP_TOP, FLOOR - 1, MB[1])
-    s.rect(x - 1, FLOOR - 3, 7, 3, MB[2]).hline(x - 1, x + 5, FLOOR - 3, MB[3])
+    s.rect(x,FLOOR-4,5,4,MB[1]).hline(x,x+4,FLOOR-4,MB[4])
+    s.vline(x+3,SHOP_TOP+3,FLOOR-5,MB[2])
+    s.hline(x,x+4,SHOP_TOP+3,MB[1]).hline(x,x+4,SHOP_TOP+4,MB[4])
+    s.hline(x,x+4,FLOOR-6,MB[2])
 
 
 def sign(s, x0, x1, R, g, gc=None):
@@ -397,16 +432,38 @@ def sign(s, x0, x1, R, g, gc=None):
     s.hline(x0 + 1, x1 - 2, y + 1, R[3])
     glyph(s, g, (x0 + x1) // 2 - 3, y + 2, gc or MB[4])
     for gx in (x0 + 4, x1 - 5):
-        s.set(gx, y + 5, P.light[1])
+        s.set(gx,y+5,P.light[1])
+    mid=(x0+x1)//2
+    for side in (-1,1):
+        for k in range(3):
+            dx=(k+2)*side
+            a,b=sorted((mid+side*10,mid+side*19+dx))
+            s.hline(a,b,y+3+k*2,R[1 if k!=1 else 3])
+        s.hline(mid+side*7-1,mid+side*7+1,y+5,R[4])
+    s.hline(x0+1,x1-1,y+10,R[1])
 
 
 def door(s, x, w, R=None):
-    top = FLOOR - 37
-    s.rect(x, top, w, 37, GL[3]).frame(x - 1, top - 1, w + 2, 38, (R or ST)[1] if R else ST[1])
-    s.dither(x + 1, top + 1, w - 2, 35, MB[4], None, "sparse")
-    s.vline(x + w // 2, top, FLOOR - 1, ST[1])
-    s.vline(x + w // 2 - 2, top + 16, top + 22, ST[3]).vline(x + w // 2 + 2, top + 16, top + 22, ST[3])
-    return x + w // 2
+    """Reflective paired doors. Transom above, kickplates at floor level."""
+    top = FLOOR-37
+    frame = R or P.slate
+    mid=x+w//2
+    s.rect(x-1,top-1,w+2,38,frame[1]).rect(x,top,w,36,GL[1])
+    for dx in (x+1,mid+1):
+        width=w//2-2
+        s.rect(dx,top+1,width,32,GL[2]).rect(dx,top+21,width,12,GL[1])
+        s.hline(dx,dx+width-1,top+2,GL[3])
+        for j in range(width-2):
+            s.set(dx+j,top+13-j,GL[3]).set(dx+j,top+14-j,GL[3])
+            s.set(dx+j,top+17-j,GL[3])
+        s.hline(dx,dx+width-1,top+22,GL[0])
+    s.vline(mid,top,FLOOR-1,frame[1]).vline(x,top,FLOOR-1,ST[4])
+    for dx in (mid-2,mid+2):
+        s.vline(dx,top+15,top+22,frame[0]).vline(dx,top+16,top+20,ST[4])
+    s.hline(x,x+w-1,FLOOR-2,GL[0]).hline(x,x+w-1,FLOOR-1,ST[2])
+    s.rect(x-1,top-6,w+2,4,frame[2]).hline(x,x+w-1,top-5,ST[4])
+    s.hline(mid-2,mid+2,top-5,frame[0]).set(mid,top-5,P.teal[4])
+    return mid
 
 
 def big_shop(s, x, w, spec, rnd):
@@ -427,7 +484,12 @@ def big_shop(s, x, w, spec, rnd):
             s.vline(x0 + 2 + k, wy - 3, wy, R[3] if (k // 4) % 2 else MB[4])
         s.hline(x0 + 2, d - 3, wy - 3, R[1])
     s.rect(x0 + 2, FLOOR - 4, d - x0 - 5, 3, wall[1])                  # stall riser under the window
-    return door(s, d, dw)
+    for j in range(x0+6,d-5,14):
+        s.hline(j,j+4,wy+1,P.light[0]).set(j+2,wy+2,P.light[1])
+    for xx in (x0+3,d-4):
+        s.vline(xx,wy+1,FLOOR-6,wall[1])
+    s.hline(x0+4,d-4,FLOOR-4,wall[3])
+    return door(s,d,dw)
 
 
 def cinema(s, x, w, rnd):
@@ -456,6 +518,21 @@ def cinema(s, x, w, rnd):
     bx = x0 + 59                                                       # the ticket window
     s.rect(bx, py + 6, 14, 12, GL[3]).frame(bx - 1, py + 5, 16, 14, P.mustard[2]).hline(bx, bx + 13, py + 14, I[2])
     s.rect(bx, py + 18, 14, FLOOR - py - 18, I[2])
+    # Brass display case, popcorn and a stack of striped tubs.
+    for k in range(3):
+        s.hline(x0+3,x0+w-12,84+k*5,I[2])
+    s.rect(x0+6,90,42,13,R[0]).rect(x0+7,91,40,10,R[1])
+    s.hline(x0+5,x0+48,89,P.oak[3]).hline(x0+5,x0+48,90,P.oak[1])
+    for cx in range(x0+10,x0+37,8):
+        s.rect(cx,84,5,5,R[2]).vline(cx+1,84,88,P.linen[3]).vline(cx+3,84,88,P.linen[3])
+        s.hline(cx,cx+4,83,P.mustard[4]).hline(cx+1,cx+3,82,P.mustard[3])
+        s.set(cx+1,82,P.light[1]).set(cx+4,83,P.light[1])
+    for dx in (x0+9,x0+23,x0+37):
+        s.frame(dx,93,8,6,R[0]).hline(dx+1,dx+6,93,P.clay[2])
+    s.frame(bx,py+21,13,22,I[0]).hline(bx+1,bx+11,py+22,I[3])
+    s.rect(bx+2,py+9,4,4,I[3]).hline(bx+2,bx+5,py+9,I[1])
+    s.line(bx+7,py+11,bx+10,py+8,GL[1])
+    s.hline(bx-1,bx+14,py+18,P.oak[3])
     s.hline(x0, x1 - 1, FLOOR, R[2])                                   # red carpet edge
     return door(s, x1 - 24, 20)
 
@@ -473,6 +550,12 @@ def market(s, x, w, rnd):
             c = rnd.choice([P.coral[2], P.mustard[3], P.teal[2], P.hydrangea[2], P.linen[3], P.green[3], P.clay[3], P.lilac[2]])
             h = rnd.randint(2, 4)
             s.rect(gx, y + 4 - h, 2, h, c)
+    # Shadow beneath each shelf and tall end uprights.
+    for yy in range(wy+8,FLOOR-3,8):
+        s.hline(x0+3,x1-34,yy+1,GL[1])
+        for xx in range(x0+8,x1-38,18):
+            s.hline(xx,xx+4,yy,P.light[0]).set(xx+2,yy,P.coral[2])
+    for xx in range(x0+3,x1-34,21): s.vline(xx,wy+3,FLOOR-11,ST[3])
     s.hline(x0 + 3, x1 - 34, wy + 1, P.light[1])
     d = door(s, x1 - 30, 24)                                           # wide automatic doors
     for i, cx in enumerate(range(x0 + 4, x0 + 44, 13)):                # fruit crates out front
@@ -507,6 +590,12 @@ def arcade(s, x, w, rnd):
             s.rect(mx, wy + 4, 18, FLOOR - wy - 5, N2[1]).rect(mx + 2, wy + 6, 14, 10, P.ink[1])
             s.rect(mx + 3, wy + 7, 12, 8, P.sea[2]).hline(mx + 3, mx + 14, wy + 12, P.ink[0]).set(mx + 8, wy + 10, P.coral[3])
             s.ellipse(mx + 9, wy + 21, 3, 2, P.ink[0], fill=False)
+    for xx,palette in ((x0+4,N1),(x0+26,N2)):
+        s.rect(xx+2,wy+33,14,12,palette[0]).frame(xx+3,wy+34,12,10,palette[2])
+        s.hline(xx+5,xx+12,wy+37,P.lilac[3]).hline(xx+5,xx+12,wy+39,P.lilac[1])
+        s.hline(xx+3,xx+14,wy+28,palette[3])
+        s.hline(xx+4,xx+13,wy+48,palette[0])
+    s.line(x0+7,wy+13,x0+10,wy+10,GL[0]).line(x0+17,wy+13,x0+15,wy+10,GL[0])
     s.frame(x0 + 2, wy - 1, 46, FLOOR - wy + 1, N2[3])
     return door(s, x1 - 26, 20)
 
@@ -529,7 +618,44 @@ def pets(s, x, w, rnd):
     s.ellipse(px, py - 3, 4, 3, P.oak[3]).ellipse(px + 4, py - 6, 3, 3, P.oak[3])
     s.set(px + 2, py - 8, P.oak[1]).set(px + 6, py - 8, P.oak[1]).set(px + 3, py - 6, P.ink[0]).set(px + 5, py - 6, P.ink[0])
     s.set(px + 4, py - 5, P.ink[1]).set(px - 4, py - 4, P.oak[2])
+    for i,xx in enumerate(range(x0+5,x0+ww-2,9)):
+        r=(P.coral,P.lilac,P.teal)[i%3]
+        s.rect(xx,wy+34,7,10,r[1]).rect(xx,wy+34,6,9,r[3]).hline(xx,xx+5,wy+35,r[4])
+        s.rect(xx+1,wy+37,4,4,P.oat[4]).set(xx+3,wy+39,r[1])
+    s.hline(x0+4,x0+ww,wy+44,P.oak[1]).hline(x0+5,x0+ww,wy+45,P.ash[3])
+    s.hline(x0+3,x0+ww,wy+23,P.walnut[1]).hline(x0+3,x0+ww,wy+24,M[3])
     return door(s, x1 - 26, 20)
+
+
+def poster_art(s,x,y,r,i):
+    """28x14 miniatures. Visual themes, no embedded language."""
+    if i%3==2:
+        # Framed landscape, two headlands and a sun.
+        s.ellipse(x+21,y+4,3,3,P.sand[4])
+        for j in range(29):
+            h=round(4+3*math.sin(j/5))
+            s.vline(x+j,y+13-h,y+13,r[2])
+            s.vline(x+j,y+13-max(0,5-j//3),y+13,r[1])
+        s.hline(x+17,x+23,y+10,r[4]).hline(x+20,x+22,y+12,r[4])
+    elif i%3==1:
+        # Staple-bound open book on the counter.
+        for k in (-1,1):
+            for j in range(10):
+                u=x+14+k*j
+                y0=y+3+(j-5)**2//10
+                s.vline(u,y0,y0+7,r[1]).vline(u,y0-1,y0+5,P.oat[4])
+                if j in range(2,8):
+                    s.set(u,y0+1,r[2]).set(u,y0+3,r[3])
+        s.vline(x+14,y+4,y+12,r[2])
+    else:
+        # Folded paper shopping bag with a ribbon.
+        s.ellipse(x+15,y+12,9,1,r[2])
+        s.ellipse(x+14,y+5,3,4,r[1],fill=False)
+        s.rect(x+8,y+4,13,9,r[1]).rect(x+8,y+4,10,8,r[2])
+        s.hline(x+8,x+17,y+4,r[4]).vline(x+13,y+4,y+11,P.sand[4])
+        s.hline(x+10,x+16,y+6,P.sand[4]).set(x+12,y+5,P.sand[4])
+    for dx,dy in ((2,4),(24,8)):
+        s.hline(x+dx-1,x+dx+1,y+dy,P.linen[3]).vline(x+dx,y+dy-1,y+dy+1,P.linen[3])
 
 
 def bay(s, x, w, rnd, i):
@@ -540,7 +666,12 @@ def bay(s, x, w, rnd, i):
     ax, ay = x0 + 8, SHOP_TOP + 6
     R = (P.hydrangea, P.blossom, P.mint, P.mustard, P.lilac, P.coral, P.teal, P.clay)[i % 8]
     s.rect(ax, ay, w - 21, 24, P.linen[3]).frame(ax - 1, ay - 1, w - 19, 26, ST[2])
-    s.rect(ax + 2, ay + 2, w - 25, 14, R[3]).ellipse(ax + (w - 21) // 2, ay + 9, 4, 4, R[1])
+    s.rect(ax+2,ay+2,w-25,14,R[3])
+    poster_art(s,ax+2,ay+2,R,i)
+    s.hline(ax,ax+w-21,ay+25,MB[1]).hline(ax+3,ax+w-20,ay+26,MB[2])
+    s.vline(ax+w-19,ay,ay+25,MB[2])
+    for xx in (x0+2,x+w-4):
+        s.vline(xx,SHOP_TOP+2,FLOOR-4,MB[2]).vline(xx+1,SHOP_TOP+2,FLOOR-4,MB[4])
     s.hline(ax + 3, ax + w - 25, ay + 19, R[1]).hline(ax + 3, ax + (w - 21) // 2, ay + 21, R[2])
 
 

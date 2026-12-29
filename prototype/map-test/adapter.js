@@ -40,9 +40,9 @@ const seasonalTest=(function(){
  state.summer=makeSeason_summer({view,walkSpeed:WALK,drawHero,record:text=>log(text),active:()=>sim.place==='summer_test'});
  function stallMenu(name,options){
   PICK.autumn_stall={
-   title:name+' · 选点什么',random:false,
-   groups:()=>[{name,items:options.map(([title,choose,look])=>({
-    title,icon:look?dishIcon({name:title,look}):FARM_UI_ART.icons.heart,item:choose
+   title:liweiText('order',{name:liweiLabel(name)}),random:false,
+   groups:()=>[{name:liweiLabel(name),items:options.map(([title,choose,look])=>({
+    title:liweiLabel(title),icon:look?dishIcon({name:title,look}):FARM_UI_ART.icons.heart,item:choose
    }))}]
   };
   openPicker('autumn_stall');
@@ -66,7 +66,7 @@ const seasonalTest=(function(){
  for(const [place,c,name] of [['spring_test',state.spring,'茵菲谷'],['summer_test',state.summer,'草帽湾']]){
   sceneDirections.set(place,{
    name, available:()=>c.state.loaded&&!c.state.door&&!c.state.edge&&!c.state.inCabana&&!(c.state.changing>0),
-   destination:c.directionLabel,
+   destination:dir=>valleyLabel(c.directionLabel(dir)),
    walk(dir){
     window.seasonAuto?.cancel();people.cancel();
     (place==='spring_test'?window.infeiHome:window.summerLodge)?.stop();
@@ -83,7 +83,7 @@ const seasonalTest=(function(){
   PLACE_LOG[id]=['来到'+label+'，先四处走走。'];ML[id]={name:'出来走走',emo:'happy',pts:1,min:120};
   RINGS.door.push(['go:'+id,'去'+label]);
  }
- ACTS.season_explore={get label(){return sim.place==='summer_test'?'在草帽湾':sim.place==='spring_test'?'在茵菲谷':'在季节地图探索';},spot:null,dur:Infinity,log:null};OUT_ACTS.add('season_explore');EFFECT.season_explore={fun:.08};
+ ACTS.season_explore={get label(){return liweiLabel(sim.place==='summer_test'?'在草帽湾':sim.place==='spring_test'?'在茵菲谷':'在季节地图探索');},spot:null,dur:Infinity,log:null};OUT_ACTS.add('season_explore');EFFECT.season_explore={fun:.08};
  const oldHeight=sceneHouseHeight;sceneHouseHeight=()=>active()?(state.activeHeight||ctl()?.canvas.height||H):oldHeight();
  // web page: keep the room the sea view grows into free above the house, so diving opens upward (the app moves its window)
  function sceneRoom(h){if(TAURI)return;const d=document.querySelector('.desk');if(true){d.style.removeProperty('--scene-room');return;}   /* the sea view no longer grows (owner 2026-11-06) */d.style.setProperty('--scene-room',(Math.max(0,236-h)*(view.getBoundingClientRect().height/h)).toFixed(1)+'px');}
@@ -94,9 +94,9 @@ const seasonalTest=(function(){
  function start(dest){
   if(dest==='home'){if(sim.place==='winter_test'&&state.winter)return state.winter.leave();if(active()){if(sim.place==='spring_test'&&window.infeiHome)infeiHome.leave();else command('go_home');}return;}
   const c=dest==='winter_test'?state.winter:dest==='spring_test'?state.spring:dest==='autumn_test'?state.autumn:state.summer;
-  if(!c.state.loaded){showHint('地图正在准备，请稍等片刻');return;}
+  if(!c.state.loaded){showHint(liweiLabel('地图正在准备，请稍等片刻'));return;}
   if(wiping)return;
-  if(friendOutingActive()||homeGuestPresent()||petWalkActive()){showHint('先结束当前同行或来访，再测试季节地图吧');return;}
+  if(friendOutingActive()||homeGuestPresent()||petWalkActive()){showHint(liweiLabel('先结束当前同行或来访，再测试季节地图吧'));return;}
   if(sim.place==='home'){sim.dest=dest;sim.outBack=null;sim.outWhy=null;command('go_out');}
   else throughDoor(dest);
  }
@@ -111,7 +111,7 @@ const seasonalTest=(function(){
   else{c.state.x=120;c.state.y=c.gr(120);c.state.target=null;c.state.inside=false;c.state.lying=null;c.state.camX=c.state.camY=0;c.state.viewH=118;c.canvas.height=118;}
   c.state.door=null;c.state.inCabana=false;people.sync(true);c.state.gender=look.gender||'f';state.last=realClock;state.autoAt=sim.t+25;sync();state.activeHeight=state.shownH=sim.place==='autumn_test'&&c.DATA.town?H:c.canvas.height;state.tween=null;fit();sceneRoom(c.canvas.height);
  };
- const originalThrough=throughDoor;throughDoor=function(dest){if(seasonal(dest)&&(friendOutingActive()||homeGuestPresent()||petWalkActive())){showHint('先结束当前同行或来访，再测试季节地图吧');sim.dest=null;sim.mode='idle';sim.act=null;sim.idleUntil=sim.t+5;return;}return originalThrough(dest);};
+ const originalThrough=throughDoor;throughDoor=function(dest){if(seasonal(dest)&&(friendOutingActive()||homeGuestPresent()||petWalkActive())){showHint(liweiLabel('先结束当前同行或来访，再测试季节地图吧'));sim.dest=null;sim.mode='idle';sim.act=null;sim.idleUntil=sim.t+5;return;}return originalThrough(dest);};
  const originalStart=startAct;startAct=function(name,quiet){
   if(active()&&name==='stroll'){sim.mode='act';sim.act='season_explore';sim.actEnd=Infinity;return;}
   return originalStart(name,quiet);
@@ -130,7 +130,7 @@ const seasonalTest=(function(){
     vctx.font='16px sans-serif';
     vctx.textAlign='center';
     vctx.textBaseline='middle';
-    vctx.fillText(c.loadError?'栗尾市加载失败，请重启游戏后重试。':'栗尾市正在加载…',W/2,h/2);
+    vctx.fillText(liweiLabel(c.loadError?'栗尾市加载失败，请重启游戏后重试。':'栗尾市正在加载…'),W/2,h/2,W-16);
     vctx.restore();
    }
    return;

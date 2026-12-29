@@ -11,6 +11,7 @@ const {chromium}=require(process.env.PW||'playwright');
     await page.waitForFunction(()=>typeof booted!=='undefined'&&booted);
     await page.waitForTimeout(1300);
     const checked=await page.evaluate(()=>{
+      prefs.guided=true;lifeFlags.peoplePending=false;document.querySelector('dialog.kin[open]')?.close();
       closeGuide();speed=0;lifeFlags.cards={seen:[],last:1e9};
       const sprites=[...Object.entries(IMG.click),...Object.entries(IMG.out.bar.hover)];
       for(const role of ['walker','kid'])for(const pose of ['stand','walkL','sit']){

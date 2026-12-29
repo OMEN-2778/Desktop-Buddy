@@ -1,4 +1,12 @@
 const AUTUMN_WC = {settle:2, minimum:8, rate:6};
+// Translations stay on display surfaces. Place names are also used by
+// service and seating logic, so keep the simulation's original values.
+const liweiText = (key, args) => buddyI18n.text('liwei.' + key, args);
+function liweiLabel(source) {
+    if (!source || buddyI18n.locale !== 'en') return source;
+    const id = 'liwei.label.' + source;
+    return buddyI18n.has(id) ? buddyI18n.text(id) : uiLabel(source);
+}
 // Full-game TEST controller, no independent RAF. One continuous orthogonal route graph.
 function makeSeason_autumn(opts, DATA) {
     const canvas = document.createElement("canvas");
@@ -11,6 +19,12 @@ function makeSeason_autumn(opts, DATA) {
     root.dataset.kind = "autumn";
     root.hidden = true;
     root.innerHTML = '<div class="controls"><strong>栗尾市</strong><button data-map>全城地图</button><button data-home>侦探事务所</button><button data-goal>当前线索</button><button data-exit>返回小屋</button></div><p data-status></p>';
+    const toolbarLabels = [...root.querySelectorAll("strong, button")].map(node => [node, node.textContent]);
+    function localizeToolbar() {
+        for (const [node, label] of toolbarLabels) node.textContent = liweiLabel(label);
+    }
+    localizeToolbar();
+    window.addEventListener("buddy:language", localizeToolbar);
     const modal = document.createElement("section");
     modal.className = "autumn-panel";
     modal.hidden = true;
@@ -251,7 +265,7 @@ function makeSeason_autumn(opts, DATA) {
         dismiss.className = "autumn-close";
         dismiss.type = "button";
         dismiss.textContent = "×";
-        dismiss.setAttribute("aria-label", "关闭");
+        dismiss.setAttribute("aria-label", liweiLabel("关闭"));
         dismiss.onclick = close;
         modal.append(dismiss);
         clearKeys();
@@ -272,18 +286,18 @@ function makeSeason_autumn(opts, DATA) {
         modal.toggleAttribute("data-scene-confirm",sceneConfirm);
         modal.toggleAttribute("data-task-choice",taskChoice);
         const h = document.createElement("h2");
-        h.textContent = title;
+        h.textContent = liweiLabel(title);
         const body = document.createElement("div");
         body.className = "autumn-panel-body";
         const p = document.createElement("p");
-        p.textContent = text;
+        p.textContent = liweiLabel(text);
         body.append(p);
         body.hidden = !text;
         const actions = document.createElement("div");
         actions.className = "autumn-actions";
         for (const [label, fn, kind] of choices) {
             const b = document.createElement("button");
-            b.textContent = label;
+            b.textContent = liweiLabel(label);
             if (taskChoice && kind) b.dataset.kind=kind;
             b.onclick = () => {
                 close();
@@ -321,7 +335,7 @@ function makeSeason_autumn(opts, DATA) {
     }
     function chapter(q, stage, entry) {
         state.quest = q;
-        if(q===6) opts.hint("造型室已解锁「侦探条纹大衣」");
+        if(q===6) opts.hint(liweiLabel("造型室已解锁「侦探条纹大衣」"));
         state.stage = stage;
         opts.record(entry);
         state.autoAt = opts.now() + 25;
@@ -337,7 +351,7 @@ function makeSeason_autumn(opts, DATA) {
             y: landmark(loc).y
         }));
     }
-    const objective = () => window.liweiStory ? liweiStory.objective() : [ "先和停机坪的阿简说说话", "去公司、食堂、诊所问问程铁山的下落", "到山上的小屋找程铁山", "再去诊所、食堂和公司看看", "去公司看账本，再到市政厅参加公开讨论", "到中城广场和大家聊聊", "栗尾市已开放，想逛多久都行" ][state.quest] || "四处逛逛";
+    const objective = () => window.liweiStory ? liweiStory.objective() : liweiLabel([ "先和停机坪的阿简说说话", "去公司、食堂、诊所问问程铁山的下落", "到山上的小屋找程铁山", "再去诊所、食堂和公司看看", "去公司看账本，再到市政厅参加公开讨论", "到中城广场和大家聊聊", "栗尾市已开放，想逛多久都行" ][state.quest] || "四处逛逛");
     function converse(id) {
         if(window.liweiStory) return liweiStory.meet(id);
         const q = state.quest, f = state.flags;
@@ -497,13 +511,13 @@ function makeSeason_autumn(opts, DATA) {
     }
     function discover(id, text) {
         if (state.found.includes(id)) {
-            opts.hint("这处已经看过了");
+            opts.hint(liweiLabel("这处已经看过了"));
             return;
         }
         state.found.push(id);
         opts.record(text);
         opts.needs().fun = Math.min(100, opts.needs().fun + 5);
-        opts.hint(text);
+        opts.hint(liweiLabel(text));
     }
     const indoorSpots = [
       {id:"bed",name:"客房床铺",x:30,y:50,rect:[11,32,42,20],need:"energy"},
@@ -762,7 +776,7 @@ function makeSeason_autumn(opts, DATA) {
         for (const p of DATA.signs) {
             if(p.x+p.w<state.camX||p.x>state.camX+342||p.y+p.h<state.camY||p.y>state.camY+canvas.height)continue;
             ctx.font=p.size+'px "Buddy Autumn Signs"';
-            ctx.fillText(p.text,p.x+p.w/2,p.y+p.h/2-1,p.w-6);
+            ctx.fillText(liweiLabel(p.text),p.x+p.w/2,p.y+p.h/2-1,p.w-6);
         }
         ctx.restore();
     }
@@ -1181,7 +1195,7 @@ function makeSeason_autumn(opts, DATA) {
             ctx.drawImage(boat,ox+river.boatX*sc,(river.boatY+Math.round(Math.sin(state.time*1.1)*1.5))*sc,boat.width*sc,boat.height*sc);
             ctx.save();ctx.translate(ox,0);ctx.scale(sc,sc);
             ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#e6dfcf";
-            for(const p of DATA.signs){ctx.font=p.size+'px "Buddy Autumn Signs"';ctx.fillText(p.text,p.x+p.w/2,p.y+p.h/2-1,p.w-6)}ctx.restore();
+            for(const p of DATA.signs){ctx.font=p.size+'px "Buddy Autumn Signs"';ctx.fillText(liweiLabel(p.text),p.x+p.w/2,p.y+p.h/2-1,p.w-6)}ctx.restore();
             for (const p of DATA.foliage[state.stage]) ctx.drawImage(images.get(DATA.foliageSheets[state.stage]), foliageCol(p), foliageRow(p), p.w, p.h, ox + p.x * sc, p.y * sc, p.w * sc, p.h * sc);
             ctx.drawImage(images.get(DATA.front), ox, 0, DATA.width * sc, DATA.height * sc);
             ctx.fillStyle = "#efc452";
@@ -1193,7 +1207,11 @@ function makeSeason_autumn(opts, DATA) {
         if (visibleHorizon) drawTownHorizon(freshTown);
         ctx.save();
         ctx.translate(-state.camX, -state.camY);
-        if (state.inside) ctx.drawImage(images.get(state.indoorSite === "hotel" ? DATA.hotelInside : DATA.inside),0,0);
+        if (state.inside) {
+            const hotel = state.indoorSite === "hotel";
+            const lodging = images.get(hotel ? DATA.hotelInside : DATA.inside);
+            ctx.drawImage(globalThis.workshop?.interiors?.season(hotel ? "hotel" : "autumn",lodging) || lodging,0,0);
+        }
         else if (visibleHorizon) {
             ctx.drawImage(freshTown.summit,0,0);
             drawTownGround(bg);
@@ -1348,12 +1366,12 @@ function makeSeason_autumn(opts, DATA) {
             y /= sc;
             state.mapOpen = false;
             const p = nearest(x, y);
-            if(town && p.d>13){opts.hint("点地图上的灰色街道或栈桥");return;}
+            if(town && p.d>13){opts.hint(liweiLabel("点地图上的灰色街道或栈桥"));return;}
             goTo(p.x, p.y);
             return;
         }
         if(privateOffice(x,y)) {
-            window.liweiStory?.eventNotice("这是阿简自己的屋子，别往里进了。");
+            window.liweiStory?.eventNotice(liweiLabel("这是阿简自己的屋子，别往里进了。"));
             return;
         }
         const p = hit(x, y);
@@ -1368,7 +1386,7 @@ function makeSeason_autumn(opts, DATA) {
         }
         const dest = nearest(x, y);
         if (dest.d > (navigation&&!state.inside ? 13 : 36)) {
-            opts.hint(town&&!state.inside ? "点街道或栈桥就能走过去" : "沿石阶或街道走吧，楼梯口可以上下换层");
+            opts.hint(liweiLabel(town&&!state.inside ? "点街道或栈桥就能走过去" : "沿石阶或街道走吧，楼梯口可以上下换层"));
             return;
         }
         close();
@@ -1376,20 +1394,20 @@ function makeSeason_autumn(opts, DATA) {
     }
     function hoverAt(x, y) {
         hover = hit(x, y);
-        canvas.title = hover?.name || "";
+        canvas.title = hover?.npc ? (hover.name || "") : liweiLabel(hover?.name || "");
         return hover;
     }
     function updateStatus() {
-        const homeLabel = lodging() === "hotel" ? "回山城旅馆" : "侦探事务所";
+        const homeLabel = liweiLabel(lodging() === "hotel" ? "回山城旅馆" : "侦探事务所");
         if (homeButton.textContent !== homeLabel) homeButton.textContent = homeLabel;
-        root.querySelector("[data-status]").textContent = state.service ? {
+        root.querySelector("[data-status]").textContent = state.service ? liweiLabel({
             hunger: "正在吃饭",
             energy: "正在睡觉",
             hygiene: "正在洗漱",
             bladder: "正在使用卫生间",
             social: "正在聊天",
             fun: "正在休息"
-        }[state.service.need] + " · " + Math.round(opts.needs()[state.service.need]) + "%" : state.inside ? indoors().name + " · 点击家具使用" : objective();
+        }[state.service.need]) + " · " + Math.round(opts.needs()[state.service.need]) + "%" : state.inside ? liweiText("indoor", {place: liweiLabel(indoors().name)}) : objective();
     }
     function tick(dt, realDt = dt) {
         if (!state.loaded) return;

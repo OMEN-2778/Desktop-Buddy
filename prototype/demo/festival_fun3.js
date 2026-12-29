@@ -28,8 +28,8 @@ function openLetterTo() {
   const icon = D.festival.envelope, cs = letterContacts();
   PICK.fest_letter_to = { title: "写信 · 寄给谁",
     groups: () => [
-      { name: "家人", items: cs.filter(c => c.family).map(c => ({ title: contactName(c), icon, item: { id: c.id } })) },
-      { name: "朋友", items: cs.filter(c => !c.family).map(c => ({ title: contactName(c), info: contactRelation(c), icon, item: { id: c.id } })) },
+      { name: "家人", items: cs.filter(c => c.family).map(c => ({ title: contactName(c), contact: c, icon, item: { id: c.id } })) },
+      { name: "朋友", items: cs.filter(c => !c.family).map(c => ({ title: contactName(c), contact: c, info: contactRelation(c), icon, item: { id: c.id } })) },
       { name: "其他", items: [{ title: "未来的自己", line: "封好，过几年再拆", icon, item: { id: "@self" } }] },
     ].filter(g => g.items.length) };
   openPicker("fest_letter_to", pickFrom("buddy"));
@@ -38,14 +38,14 @@ function openLetterTheme(item) {
   if (item.id === "@self") { writeLetter({ id: "@self" }); return; }
   const c = socialState.contacts.find(c => c.id === item.id);
   if (!c) return;
-  PICK.fest_letter = { title: `写给${contactName(c)} · 写点什么`,
+  PICK.fest_letter = { title: `${dailyText('write',{name:displayContact(c)})} · 写点什么`,
     groups: () => [{ name: "信的主题", items: FEST_TEXT3.themes.map(t => ({ title: t.name, line: t.desc, icon: D.festival.envelope, item: { id: c.id, theme: t.id } })) }] };
   openPicker("fest_letter", pickFrom("buddy"));
 }
 function writeLetter(item) {
   const m = mailState();
   if (m.day !== festDay()) { m.day = festDay(); m.sent = 0; }
-  if (m.sent >= LETTER_MAX) { speak("今天写得手都酸了，明天再写吧"); return; }
+  if (m.sent >= LETTER_MAX) { speak(uiLabel("今天写得手都酸了，明天再写吧")); return; }
   m.sent++;
   const self = item.id === "@self", c = self ? null : socialState.contacts.find(c => c.id === item.id);
   if (!self && !c) return;
@@ -81,7 +81,7 @@ function mailTick() {
   if (!due.length) return;
   m.queue = m.queue.filter(l => sim.t < l.at);
   m.box.push(...due);
-  if (["home", "front"].includes(sim.place) && !asleep()) { gameAudio.sound("bell", .2, { gap: 4 }); speak(pick(["好像有信来了", "门口有封信！", "是信吗？"])); }
+  if (["home", "front"].includes(sim.place) && !asleep()) { gameAudio.sound("bell", .2, { gap: 4 }); speak(uiLabel(pick(["好像有信来了", "门口有封信！", "是信吗？"]))); }
 }
 const mailWaiting = () => !!lifeFlags.mail?.box?.length && ["home", "front"].includes(sim.place);
 function mailBubblePos() {

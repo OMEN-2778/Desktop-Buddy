@@ -7,6 +7,7 @@ from pixelkit import Sprite, P
 from trip_icons import sticker
 from doll import Doll
 from PIL import Image, ImageDraw
+import math
 import numpy as np
 
 W,H=342,118
@@ -34,9 +35,17 @@ def plane(s,x,y):
     s.hline(x+11,x+69,y+9,P.facade_white[4])
     poly(s,[(x+39,y+15),(x+63,y+31),(x+55,y+32),(x+28,y+16)],P.snow[1])
     poly(s,[(x+39,y+14),(x+62,y+29),(x+55,y+29),(x+29,y+14)],P.snow[3])
+    poly(s,[(x+3,y),(x+8,y),(x+19,y+9),(x+9,y+9)],P.teal[2])
+    s.hline(x+8,x+12,y+5,P.snow[3]).hline(x+11,x+14,y+6,P.snow[3])
+    s.hline(x+11,x+67,y+15,P.teal[2]).hline(x+14,x+65,y+16,P.teal[3])
+    s.rect(x+11,y+10,4,8,P.snow[0]).rect(x+12,y+11,2,6,P.snow[2])
+    s.rect(x+57,y+10,4,8,P.snow[0]).rect(x+58,y+11,2,6,P.snow[2])
     rr(s,x+65,y+10,9,4,1,P.glass[1])
+    s.vline(x+70,y+10,y+13,P.snow[3]).hline(x+66,x+68,y+10,P.glass[3])
     for dx in (19,27,35,43,51):rr(s,x+dx,y+11,4,3,1,P.glass[1])
-    rr(s,x+42,y+23,9,5,2,P.snow[0]);s.hline(x+44,x+48,y+23,P.snow[3])
+    s.line(x+40,y+17,x+56,y+27,P.snow[0]).hline(x+55,x+61,y+29,P.teal[2])
+    rr(s,x+42,y+23,9,5,2,P.teal[0]);s.hline(x+44,x+48,y+23,P.teal[3])
+    s.rect(x+44,y+24,4,2,P.teal[2]).vline(x+49,y+24,y+26,P.slate[0])
     for dx in (18,66):s.rect(x+dx,y+21,2,3,P.steel[1]);s.ellipse(x+dx,y+25,2,2,P.slate[1])
 
 def planter(s,x,y):
@@ -46,15 +55,64 @@ def planter(s,x,y):
     for dx,dy,r in ((3,4,5),(10,0,6),(15,6,5),(7,8,6)):
         s.ellipse(x+dx,y+dy,r,r,P.sage[1]);s.ellipse(x+dx-1,y+dy-2,r-1,r-2,P.sage[2]);s.hline(x+dx-2,x+dx,y+dy-3,P.sage[3])
 
+    s.hline(x+2,x+15,y+14,P.porcelain[0]).vline(x+3,y+16,y+21,P.porcelain[3])
+    s.hline(x+4,x+15,y+23,P.porcelain[1])
+    for dx,dy in ((6,4),(3,8),(10,11),(14,3),(10,-2)):
+        s.hline(x+dx-1,x+dx+2,y+dy,P.leaf[1]).hline(x+dx-2,x+dx,y+dy-1,P.leaf[3])
+        s.set(x+dx-1,y+dy-2,P.leaf[4])
+
+
 GLASS=(9,14,333,87)   # the window opening: the moving plane goes behind everything else
+
+def apron(s):
+    """Soft-edged blue hills, a low hangar and tower seen through the
+    terminal. Leave a clear strip at y=71 for the plane's landing gear.
+    """
+    for x in range(10,332):
+        y=round(43+3*math.sin(x*.05)+1.5*math.sin(x*.13))
+        s.vline(x,y,54,P.sky_soft[1]).vline(x,y+6,54,P.sky_soft[0])
+    for x in (22,53,213,248,304):
+        s.rect(x,48,25,7,P.snow[1]).rect(x+2,49,19,5,P.snow[0])
+        s.hline(x-1,x+24,47,P.snow[3])
+        s.hline(x+3,x+18,50,P.sky_soft[1])
+    # Control tower with cantilevered glass, offset from the moving signs.
+    s.rect(141,34,6,21,P.cedar_frost[1]).rect(141,34,4,20,P.snow[2])
+    s.vline(144,34,52,P.snow[1])
+    for yy in (39,43,47):
+        s.hline(141,143,yy,P.sky_soft[0])
+    s.vline(143,21,28,P.snow[0]).set(143,21,P.coral[3])
+    s.rect(140,26,7,3,P.snow[2])
+    poly(s,[(135,29),(152,29),(149,36),(138,36)],P.cedar_frost[0])
+    s.hline(135,152,29,P.snow[3])
+    for x in (137,141,145,149):
+        s.rect(x,30,3,3,P.cedar_teal[2]).hline(x,x+2,30,P.cedar_teal[3])
+    s.hline(137,150,35,P.snow[1]).hline(136,151,36,P.snow[3])
+    s.hline(10,331,55,P.sage[1]).hline(10,331,56,P.sage[3])
+    s.rect(10,57,322,26,P.snow[0]).hline(10,331,58,P.snow[1])
+    for x in range(11,324,12):
+        s.hline(x,x+3,60,P.snow[2]).set(x+6,57,P.light[0])
+    for x in range(14,305,32):
+        s.hline(x,x+13,72,P.sand[3])
+    s.hline(10,331,75,P.snow[1]).rect(10,76,322,7,P.pave[2])
+    s.line(178,82,196,76,P.sand[4]).line(186,82,204,76,P.sand[4])
+    # Luggage tractor and two covered baggage carts parked beyond the lane.
+    for x in (198,214):
+        s.rect(x,60,14,6,P.cedar_frost[0]).rect(x,59,13,5,P.snow[2])
+        s.hline(x+1,x+11,59,P.snow[3]).vline(x+7,60,63,P.snow[0])
+        s.hline(x+11,x+15,65,P.cedar_frost[0])
+        for u in (x+1,x+10): s.rect(u,65,2,2,P.slate[1])
+    s.rect(230,58,7,7,P.slate[2]).rect(231,59,5,3,P.glass[3])
+    s.rect(229,62,12,4,P.cedar_honey[2]).hline(230,240,62,P.sand[3])
+    for u in (231,238):s.rect(u,65,2,2,P.slate[1])
+
 
 def vista():
     """Apron vista through tall glass (sky, clouds, apron), the layer behind the plane."""
     s=Sprite(W,H,P.plaster_bath[2])
     rr(s,7,12,328,78,10,P.snow[0]);rr(s,9,14,324,73,8,P.sky_soft[2])
-    cloud(s,77,28);cloud(s,214,23)
+    cloud(s,77,28);cloud(s,214,23);cloud(s,253,32);cloud(s,101,41)
     s.rect(10,55,322,32,P.pave[2]);s.rect(10,57,322,2,P.pave[3])
-    for x in range(20,330,33):s.rect(x,72,15,1,P.sand[3])
+    apron(s)
     return s
 
 def plane_sprite():
@@ -73,15 +131,58 @@ def glyphs(s,x,y,n,c,seed=0):
             for xx in range(3):
                 if bits>>(2-xx)&1:s.set(gx+xx,y+yy,c)
 
-def terminal_front():
-    """The terminal with the bare vista pixels cut out of the window, drawn over the plane."""
-    t,v=terminal(),vista();px=t.px.copy();x0,y0,x1,y1=GLASS
-    same=np.all(px[y0:y1,x0:x1]==v.px[y0:y1,x0:x1],axis=2)
-    px[y0:y1,x0:x1,3][same]=0
-    return Sprite(0,0,px=px)
+def terminal_fittings(s):
+    # The teal check-in counter and self-service reader share the same
+    # paper-plane mark as the aircraft livery. No words baked into signage.
+    for x in (36,112,269,320):
+        s.rect(x,14,3,3,P.snow[0]).hline(x,x+1,14,P.snow[3])
+    for x in (275,319):
+        s.vline(x,16,24,P.slate[2]).vline(x+1,16,24,P.snow[3])
+    for x in (36,54,72,90,108):
+        s.vline(x,76,86,P.teal[0]).vline(x+1,76,86,P.teal[2])
+    s.hline(39,109,87,P.teal[2]).hline(40,110,89,P.teal[0])
+    s.rect(61,76,29,10,P.teal[1])
+    poly(s,[(65,82),(84,77),(78,85),(74,82)],P.snow[3])
+    s.line(71,83,82,78,P.teal[3]).line(72,83,72,84,P.snow[2])
+    # Ticket printer, keyboard and LCD.
+    s.hline(98,108,65,P.steel[2]).hline(100,107,66,P.snow[3])
+    s.rect(99,60,7,2,P.snow[3]).set(107,63,P.teal[2])
+    s.rect(65,65,14,3,P.snow[0]).hline(66,78,65,P.porcelain[3])
+    for x in range(66,79,2):s.set(x,66,P.snow[2])
+    s.hline(57,62,58,P.glass[3]).hline(57,61,60,P.glass[3])
+    s.rect(68,57,4,4,P.teal[1]).hline(68,70,57,P.teal[3])
+    s.vline(145,60,85,P.snow[3]).hline(147,159,60,P.snow[3])
+    s.hline(149,155,68,P.teal[3]).hline(149,153,70,P.teal[3])
+    s.rect(151,81,6,4,P.snow[3]).hline(152,155,83,P.snow[1]).set(157,77,P.teal[3])
+    s.rect(286,81,5,6,P.snow[0]).hline(286,290,83,P.teal[1])
+    for x in (244,270):
+        s.hline(x-2,x+2,92,P.steel[4]).set(x-1,77,P.steel[4])
+    s.hline(247,267,80,P.teal[3])
+    # Shallow reflections in polished floor slabs.
+    for x in (68,129,190,251,312):
+        if x>125:
+            s.hline(x,x+3,92,P.tile[1]).vline(x+1,93,96,P.tile[3])
+            s.hline(x-1,x+4,98,P.tile[3])
+        s.hline(x-21,x-6,104,P.tile[3]).hline(x-16,x-9,106,P.tile[3])
+        s.hline(x+6,x+13,111,P.tile[1])
+    for x in (12,49,171,251,309):
+        s.hline(x,x+16,4,P.snow[2]).hline(x+1,x+17,5,P.snow[3])
+    for x in (30,146,270):
+        s.hline(x,x+42,9,P.snow[1]).hline(x+1,x+41,12,P.snow[3])
+
 
 def terminal():
     s=vista()
+    s.blit(terminal_front(),0,0)
+    return s
+
+
+def terminal_front():
+    """The plane passes behind every fitting. Cut out only window openings,
+    even when the frame and sky happen to use identical palette colors."""
+    s=vista()
+    x0,y0,x1,y1=GLASS
+    s.px[y0:y1,x0:x1]=0
     # Mullions and softly rounded lintel. (The plane is a live layer now, owner 2026-11-02.)
     for x in (66,127,188,249,310):
         s.rect(x,17,4,69,P.snow[0]);s.vline(x,17,84,P.snow[3]);s.vline(x+4,19,85,P.snow[1])
@@ -111,6 +212,7 @@ def terminal():
     planter(s,12,61);planter(s,315,65)
     # Narrow utility wall on left; no needless seat clutter.
     rr(s,143,56,20,35,3,P.snow[0]);rr(s,144,56,18,33,3,P.snow[2]);rr(s,147,61,12,15,2,P.teal[0]);s.rect(150,65,6,1,P.mint[2]);s.rect(148,80,10,2,P.steel[2])
+    terminal_fittings(s)
     return s
 
 def seat(s,x,y):
@@ -119,6 +221,13 @@ def seat(s,x,y):
     rr(s,x,y,30,27,7,P.teal[0]);rr(s,x+1,y,26,25,6,P.teal[1]);rr(s,x+2,y+1,22,22,5,P.teal[2])
     s.vline(x+2,y+6,y+19,P.teal[3]);rr(s,x+5,y+2,17,7,3,P.oat[2]);s.hline(x+8,x+18,y+3,P.oat[4])
     rr(s,x-1,y+24,33,8,3,P.teal[0]);rr(s,x,y+24,30,5,2,P.teal[2]);s.hline(x+3,x+27,y+24,P.teal[3])
+
+    s.vline(x+3,y+9,y+21,P.teal[3]).vline(x+23,y+8,y+21,P.teal[0])
+    s.hline(x+6,x+18,y+9,P.teal[1]).hline(x+7,x+16,y+7,P.oat[3])
+    s.hline(x+2,x+25,y+28,P.teal[1]).hline(x+3,x+10,y+25,P.teal[4])
+    for dx in (6,23):
+        s.vline(x+dx,y+32,y+35,P.steel[3]).hline(x+dx-1,x+dx+3,y+36,P.slate[1])
+
 
 def cabin():
     s=Sprite(W,H,P.snow[0])
@@ -133,6 +242,20 @@ def cabin():
         rr(s,x-2,38,31,35,12,P.porcelain[2]);rr(s,x,39,27,32,11,P.snow[0]);rr(s,x+1,40,25,29,10,P.snow[3]);rr(s,x+4,43,19,23,8,P.sky_soft[0]);rr(s,x+5,44,17,21,7,P.sky_day[2]);
         s.hline(x+8,x+18,61,P.snow[3]);s.hline(x+6,x+20,62,P.snow[3]);s.hline(x+7,x+19,63,P.snow[2])
     s.rect(13,82,316,25,P.slate[2]);s.rect(12,83,318,2,P.slate[3]);s.hline(20,321,109,P.snow[1]);s.hline(24,317,111,P.snow[2])
+    for x in (26,84,142,200,258):
+        s.hline(x+5,x+49,22,P.snow[0]).hline(x+4,x+45,10,P.snow[3])
+        s.hline(x+20,x+36,30,P.snow[1]).hline(x+24,x+32,29,P.light[1])
+        for j in (17,30):
+            s.rect(x+j,32,4,3,P.snow[1]).hline(x+j+1,x+j+2,33,P.slate[3])
+        s.hline(x+24,x+27,33,P.teal[2])
+        if x!=84:
+            cy=51+(x//58)%4
+            s.hline(x+11,x+21,cy+1,P.sky_day[3])
+            s.ellipse(x+13+(x//58)%5,cy,3,2,P.sky_day[3])
+    for x in (65,123,181,239,297):
+        s.vline(x,30,81,P.snow[2]).vline(x+1,30,81,P.snow[3])
+    s.hline(13,328,78,P.snow[0]).hline(13,328,79,P.snow[1]).hline(14,327,80,P.snow[2])
+    s.hline(17,324,103,P.slate[1]).hline(20,321,104,P.slate[3])
     for x in (32,90,148,206,264):seat(s,x,61)
     return s
 

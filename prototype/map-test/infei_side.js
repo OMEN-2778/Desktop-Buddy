@@ -38,7 +38,7 @@
    if(await ask('小吴','你要是顺道，帮我捎过去呗？',['行，我给送过去','你这车骑多少年了啊？'])===1){
     await say('小吴','嗐，跟我差不多大吧。');await say(me(),'……那还是我帮你送吧。');}
    await say('小吴','谢了啊！轻点儿拿，里头好像是瓶子。');
-   Q().parcel.step=1;showHint('把包裹送去小溪边给林老师');},
+   Q().parcel.step=1;showHint(valleyLabel('把包裹送去小溪边给林老师'));},
   async()=>{
    await say(me(),'林老师，小吴让我捎给您的。');
    await say('林老师','哎呀，我的颜料！');
@@ -85,13 +85,13 @@
    await say('老蔡','往东去的。东边果树多，八成落哪棵树上了。');
    if(await ask('老蔡','你帮我留点儿心呗。',['行，我回去看看','蜂还会自己跑啊？'])===1){
     await say('老蔡','咋不会，嫌箱子挤了就分家。');await say('老蔡','跟人一个样。');}
-   Q().bees.step=1;showHint('去果园的树上找找');},
+   Q().bees.step=1;showHint(valleyLabel('去果园的树上找找'));},
   async()=>{
    await walkTo(swarm.x);C().state.facing=-1;
    await say(me(),'树杈上挂着一大团啥啊……');
    await say(me(),'嗡嗡的，还在动！');
    await say(me(),'别碰别碰，赶紧叫蔡叔去。');
-   Q().bees.step=2;showHint('回油菜花田告诉老蔡');},
+   Q().bees.step=2;showHint(valleyLabel('回油菜花田告诉老蔡'));},
   async()=>{
    await say(me(),'蔡叔，蜂在我家果园呢，挂树上了。');
    await say('老蔡','果园啊？那是看上你家果树了。');
@@ -117,7 +117,7 @@
     await say(me(),'……它闻了半天，就吃了一口。');await say(me(),'还挑食呢你。');}
    else{await say(me(),'哈哈，肚皮都翻过来了。');}
    await say(me(),'小吴送信跑得远，问问他认不认得吧。');
-   Q().dog.step=1;showHint('问问送信的小吴，他认得各家');},
+   Q().dog.step=1;showHint(valleyLabel('问问送信的小吴，他认得各家'));},
   async()=>{
    await say(me(),'小吴，你认不认得一只叫馒头的狗啊？脖子上挂铃铛的。');
    await say('小吴','馒头？那不老周饭馆的嘛。');
@@ -164,12 +164,12 @@
    await say('阿木','早上在果园那边躺了会儿，回来就找不着了。');
    if(await ask('阿木','不会让羊给吃了吧？',['我帮你找找去','羊不吃口琴吧'])===1){
     await say('阿木','你又不是羊，你咋知道。');await say(me(),'……行行，我去找找。');}
-   Q().harp.step=1;showHint('去果园的草里找找口琴');},
+   Q().harp.step=1;showHint(valleyLabel('去果园的草里找找口琴'));},
   async()=>{
    await walkTo(grass.x);
    await say(me(),'诶，草里有个亮晶晶的。');
    await say(me(),'是口琴，上头全是草汁。');
-   Q().harp.step=2;showHint('把口琴还给牧场的阿木');},
+   Q().harp.step=2;showHint(valleyLabel('把口琴还给牧场的阿木'));},
   async()=>{
    await say('阿木','对对对，就是它！');
    await say('阿木','我给你吹一个啊。');

@@ -77,23 +77,23 @@ function barUseToilet(auto=false) {
   sim.bar.toilet={phase:'walk',left:PUBLIC_WC_TIME,resumeSeat:sim.bar.seat};barScene.chat=null;
   barToiletRoute();
   log(auto?'在酒吧有点想上厕所，先去右侧的卫生间，不用急着回家。':'起身走向酒吧右侧的卫生间侧门。');
-  speak(pick(['先去一下卫生间，马上回来。','右边有 WC，不用跑回家啦。','先离开座位一小会儿。']),true);
-  npcSay(barScene.bartender,pick(['卫生间在右侧，认准 WC 那扇门就好。','往舞台右边走，杯子帮你留着。','您慢慢来，位置给您留着。']));
+  speak(uiLabel(pick(['先去一下卫生间，马上回来。','右边有 WC，不用跑回家啦。','先离开座位一小会儿。'])),true);
+  npcSay(barScene.bartender,uiLabel(pick(['卫生间在右侧，认准 WC 那扇门就好。','往舞台右边走，杯子帮你留着。','您慢慢来，位置给您留着。'])));
 }
 function barFinishToilet() {
   const seat=barSeat(sim.bar.toilet?.resumeSeat);sim.bar.toilet=null;
   sim.needs.hygiene=clamp(sim.needs.hygiene+3);
   log('洗净双手，推开酒吧卫生间侧门回到大厅，整个人轻松了。');
-  speak(sim.bar.drink?'舒服了，回去继续刚才那杯。':'好多了，继续听一会儿音乐吧。',true);
-  npcSay(barScene.bartender,sim.bar.drink?'回来啦，刚才那杯给你留着呢。':'回来了？今晚的演出还没结束呢。');
+  speak(uiLabel(sim.bar.drink?'舒服了，回去继续刚才那杯。':'好多了，继续听一会儿音乐吧。'),true);
+  npcSay(barScene.bartender,uiLabel(sim.bar.drink?'回来啦，刚才那杯给你留着呢。':'回来了？今晚的演出还没结束呢。'));
   barWalk(seat&&!barOccupied(seat.id)?seat.id:null,seat?.x||238);
 }
 
 function barWalk(seatId, x) {
   if (!barScene || sim.place !== 'bar') return;
-  if(sim.bar.toilet){showHint('先用完卫生间，再继续吧。');return;}
+  if(sim.bar.toilet){showHint(uiLabel('先用完卫生间，再继续吧。'));return;}
   const seat = barSeat(seatId);
-  if (seat && barOccupied(seat.id)) { speak('这个位置已经有人啦，换一张椅子吧。', true); return; }
+  if (seat && barOccupied(seat.id)) { speak(uiLabel('这个位置已经有人啦，换一张椅子吧。'), true); return; }
   stopNpcTalk('先忙眼前的事');
   const p = here(), tx = seat ? seat.x : Math.round(Math.max(18, Math.min(322, x)));
   sim.bar.seat = null; sim.bar.targetSeat = seat?.id || null; sim.bar.watching = false;
@@ -102,20 +102,20 @@ function barWalk(seatId, x) {
   sim.s = 0; sim.target = routeLength(sim.route); sim.mode = 'walk'; sim.act = null;
 }
 function barOrder(item) {
-  if(sim.bar?.toilet){showHint('等从卫生间回来再点酒吧。');return;}
+  if(sim.bar?.toilet){showHint(uiLabel('等从卫生间回来再点酒吧。'));return;}
   const d = BAR_DRINKS[item?.id] || (!item ? pick(BAR_TEXT.drinks) : null);
   if (!d || !barScene) return;
-  if (sim.bar.drink) { speak('先慢慢喝完手里这杯吧。', true); return; }
+  if (sim.bar.drink) { speak(uiLabel('先慢慢喝完手里这杯吧。'), true); return; }
   const seat = barSeat(sim.bar.seat);
   const free = BAR_SEATS.find(s => s.id.startsWith('stool_') && !barOccupied(s.id));
-  if (!seat && !free) { speak('吧台坐满啦，等一个空位吧。', true); return; }
+  if (!seat && !free) { speak(uiLabel('吧台坐满啦，等一个空位吧。'), true); return; }
   sim.bar.drink = d.id; sim.bar.remaining = d.duration;
   if (!seat) barWalk(free.id, free.x);
   const audioSpot={x:155,y:100,radius:110};
   gameAudio.sound('real-ice-cc0',.20,{spatial:audioSpot});
   setTimeout(()=>gameAudio.sound('real-shaker-cc0',.22,{spatial:audioSpot,valid:()=>sim.place==='bar'&&!barToiletInside()}),350);
   barScene.shaker = 2.8;
-  npcSay(barScene.bartender, d.serve);
+  npcSay(barScene.bartender, uiLabel(d.serve));
   log(`${nameOf()}点了一杯${d.name}。`);
 }
 function barFinishDrink() {
@@ -125,14 +125,14 @@ function barFinishDrink() {
   sim.bar.drink = null; sim.bar.remaining = 0; sim.bar.rounds++;
   for (const [k, v] of Object.entries(d.needs)) sim.needs[k] = clamp(sim.needs[k] + v);
   addMood('bar_drink_' + d.id, { words: false, diary: false });
-  speak(pick(d.say), true);
+  speak(uiLabel(pick(d.say)), true);
   log(`${nameOf()}慢慢喝完了${d.name}，${d.mood}。`);
 }
 function barWatch() {
   barWalk(null, 238);
   sim.bar.watching = true;
   barScene.watchAt = sim.t;
-  speak(barScene.show.kind === 'singer' ? '这首歌，想认真听到最后。' : '这个节拍，脚尖已经跟上啦。', true);
+  speak(uiLabel(barScene.show.kind === 'singer' ? '这首歌，想认真听到最后。' : '这个节拍，脚尖已经跟上啦。'), true);
 }
 function barChat(to, target = null, manual = false) {
   if(remoteSocial)return;
@@ -148,7 +148,7 @@ function barChat(to, target = null, manual = false) {
   const t = pick(fresh), guest = target || pick(barScene.guests);
   lifeFlags.barTalkSeen.push(t.id);
   barScene.chat = { t, guest, manual, wait: 3.6 };
-  npcSay(barScene.bartender, t.bartender);
+  npcSay(barScene.bartender, dailyText('bar'+t.id+'.0'));
   barScene.nextChat = 12 + Math.random() * 8;
 }
 function stepBar(dtGame, dtReal) {
@@ -159,7 +159,7 @@ function stepBar(dtGame, dtReal) {
   updateWeather(dtGame);
   if (!barIsOpen() && !wiping && !card && !guideOn) {
     stopNpcTalk('酒吧打烊了');barScene.chat=null;
-    speak('天亮啦，酒吧打烊了，回家休息吧。', true);
+    speak(uiLabel('天亮啦，酒吧打烊了，回家休息吧。'), true);
     throughDoor('home'); return;
   }
   const wasInside=barToiletInside();
@@ -181,7 +181,7 @@ function stepBar(dtGame, dtReal) {
       sim.mode = 'idle';
       if(sim.bar.toilet?.phase==='walk'){
         sim.bar.toilet.phase='inside';hoverId=null;hoverBuddy=false;
-        log('走进酒吧右侧的卫生间，门口的使用指示亮了。');speak('稍等一会儿。',true);
+        log('走进酒吧右侧的卫生间，门口的使用指示亮了。');speak(uiLabel('稍等一会儿。'),true);
       }else{sim.bar.seat = sim.bar.targetSeat;sim.bar.targetSeat = null;}
     }
   }
@@ -219,11 +219,11 @@ function stepBar(dtGame, dtReal) {
       const c = barScene.chat;
       if ((c.wait -= dtReal) <= 0) {
         if (c.t.to === 'player') {
-          showSay(c.t.reply);
+          showSay(dailyText('bar'+c.t.id+'.1'));
           log('和酒保聊了几句。', null, [['酒保：', c.t.bartender], [nameOf() + '：', c.t.reply]]);
           sim.needs.social = clamp(sim.needs.social + 3);meetWorldNpc(barScene.bartender);
           addMood('bar_company', { words: false, diary: false });
-        } else npcSay(c.guest, c.t.reply);
+        } else npcSay(c.guest, dailyText('bar'+c.t.id+'.1'));
         barScene.chat = null;
       }
     } else if (!friendOutingActive() && !npcInteraction && !sim.bar.toilet && (barScene.nextChat -= dtReal) <= 0) barChat(Math.random() < 0.5 ? 'player' : 'guest');
@@ -237,8 +237,8 @@ function barHit(x, y) {
 }
 function barClick(id, x, y) {
   if (card || guideOn || wiping) return;
-  if(id==='bar_wc'){if(sim.bar.toilet)showHint('正在使用卫生间，稍等一会儿。');else barUseToilet();return;}
-  if(sim.bar.toilet){showHint('先用完卫生间，再继续吧。');return;}
+  if(id==='bar_wc'){if(sim.bar.toilet)showHint(uiLabel('正在使用卫生间，稍等一会儿。'));else barUseToilet();return;}
+  if(sim.bar.toilet){showHint(uiLabel('先用完卫生间，再继续吧。'));return;}
   if (id === 'bar_counter') { openPicker('bar_drink', { x: 156, y: 68 }); return; }
   if (id === 'bar_stage') { barWatch(); return; }
   if (id?.startsWith('bar_seat:')) { const s = barSeat(id.slice(9)); barWalk(s.id, s.x); return; }

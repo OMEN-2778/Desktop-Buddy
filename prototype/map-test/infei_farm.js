@@ -53,13 +53,13 @@ const infeiFarm=(()=>{
   const k=TREE[t.kind],why=t.ready?'':!ripeTree(t)?`还要长 ${MATURE-t.grown} 天`:!k.seasons.includes(se())?fruitSeasons(t.kind):`再过 ${CYCLE-t.cycle} 天`;
   X.ring(k.name,[{id:'sf:fruit:'+i,label:'摘果',icon:'basket',off:why},{id:'sf:treelook:'+i,label:'查看',icon:'lens'}],at);}
  function treeShop(i){
-  FarmUI.shop('sf_tree','果苗铺 · 种在这个坑里',X.F.coins,[{group:'果苗',note:`一棵 ${TREE_COST} 币，${MATURE} 天长成，之后每 ${CYCLE} 天一茬`,items:Object.entries(TREE).map(([k,t])=>({name:t.name+'苗',icon:t.fruit,cost:TREE_COST,info:fruitSeasons(k),line:`${X.ITEMS[t.fruit].name}每个约 ${X.ITEMS[t.fruit].price} 币。${k==='orange'?'冬天也不落叶。':'冬天落叶歇着。'}`,kind:k,pit:i}))}],{x:pit(i)[0],y:pit(i)[1]-10});}
+  FarmUI.shop('sf_tree','果苗铺 · 种在这个坑里',X.F.coins,[{group:'果苗',note:springText('saplings',{n:TREE_COST,days:MATURE,cycle:CYCLE}),items:Object.entries(TREE).map(([k,t])=>({name:t.name+'苗',icon:t.fruit,cost:TREE_COST,info:fruitSeasons(k),line:springText(k==='orange'?'orange':'fruitTree',{name:goodsName(t.fruit,X.ITEMS[t.fruit].name),n:X.ITEMS[t.fruit].price}),kind:k,pit:i}))}],{x:pit(i)[0],y:pit(i)[1]-10});}
  function plantTree(it){if(it.cost>X.F.coins||S().trees[it.pit]||Object.keys(S().trees).length>=TREE_MAX)return;
   walk(pit(it.pit)[0]+14,()=>{S().trees[it.pit]={kind:it.kind,grown:0,cycle:0,ready:false,at:today()};X.record('sapling',`种下一棵${TREE[it.kind].name}`,-it.cost);X.worked();speak('种好啦，快快长大',true);log(`在果园种下一棵${TREE[it.kind].name}。`);});}
  function pickFruit(i){const t=S().trees[i];if(!t?.ready)return;walk(pit(i)[0]+14,()=>{t.ready=false;if(t.kind==='pear'&&X.F.pearPromise)X.F.pickedPear=true;X.addItem(TREE[t.kind].fruit,2);X.worked();speak(pick(['摘了一兜！','好香','这个最大']),true);});}
  function treeLook(i){const t=S().trees[i],k=TREE[t.kind],stages=D.trees[t.kind][SK[se()]].map(a=>a.src);
-  FarmUI.plant({kind:'tree',plot:'果园',name:k.name,produce:k.fruit,cycle:`${fruitSeasons(t.kind)}，每 ${CYCLE} 天一茬`,stages,stageNames:['树苗','小树','长成','结果'],stage:treeStage(t),days:Math.min(t.grown,MATURE),total:MATURE,
-   watered:true,waterLine:t.kind==='orange'||se()!==3?'不用浇水，自己会长':'冬天落叶歇着',waterIcon:'sapling',sellLine:`一茬两个，每个约 ${X.ITEMS[k.fruit].price} 币`,
+  FarmUI.plant({kind:'tree',plot:'果园',name:k.name,produce:k.fruit,cycle:springText('cycle',{season:valleyLabel(fruitSeasons(t.kind)),n:CYCLE}),stages,stageNames:['树苗','小树','长成','结果'],stage:treeStage(t),days:Math.min(t.grown,MATURE),total:MATURE,
+   watered:true,waterLine:t.kind==='orange'||se()!==3?'不用浇水，自己会长':'冬天落叶歇着',waterIcon:'sapling',sellLine:springText('fruit',{n:X.ITEMS[k.fruit].price}),
    actions:[{label:'摘果',icon:'basket',primary:true,off:t.ready?'':'还没有果子',on:()=>{closeSocialSheet();pickFruit(i);}}]});}
  // ================================================================ 牧场
  const ANIMAL={chicken:{name:'鸡',cost:8,max:2,product:'egg',best:'egg_big',every:4,size:[11,11]},sheep:{name:'羊',cost:24,max:1,product:'wool',best:'wool_fine',every:6,baby:4,size:[24,18]},cow:{name:'牛',cost:36,max:1,product:'milk',best:'milk_rich',every:4,size:[40,26]}};
@@ -102,9 +102,9 @@ const infeiFarm=(()=>{
   return sceneTargetAt([yard[1],...treeTargets,...animalTargets],x,y);
  }
  function openAnimal(a){const k=ANIMAL[a.kind],at={x:a.x-(C().state.camera||0),y:a.y-ANIMAL[a.kind].size[1]-6};
-  X.ring(`${a.name} · ${'♥'.repeat(hearts(a))||'刚认识'}`,[{id:'sf:pat:'+a.id,label:'摸摸',icon:'heart',off:a.petDay===today()?'今天摸过了':''},
+  X.ring(`${a.name} · ${'♥'.repeat(hearts(a))||valleyLabel('刚认识')}`,[{id:'sf:pat:'+a.id,label:'摸摸',icon:'heart',off:a.petDay===today()?'今天摸过了':''},
    {id:'sf:feed:'+a.id,label:'喂草料',icon:'hay',off:grazing()?'在外面吃草呢':a.fedDay===today()?'吃饱了':''},
-   {id:'sf:collect:'+a.id,label:'收取',icon:'basket',off:a.ready?'':baby(a)?'还小呢':`再过 ${k.every-a.prod} 天`},{id:'sf:animal:'+a.id,label:'查看',icon:'lens'}],{x:Math.max(30,Math.min(312,at.x)),y:at.y});}
+   {id:'sf:collect:'+a.id,label:'收取',icon:'basket',off:a.ready?'':baby(a)?'还小呢':springText('due',{n:k.every-a.prod})},{id:'sf:animal:'+a.id,label:'查看',icon:'lens'}],{x:Math.max(30,Math.min(312,at.x)),y:at.y});}
  const byId=id=>S().animals.find(a=>a.id===id);
  const near=(a,then)=>{if(se()===3||AREA[a.kind].scene!==C().state.scene){then();return;}walk(Math.max(20,Math.min(C().current().width-20,a.x)),then);};
  function pat(a){if(!a||a.petDay===today())return;near(a,()=>{a.petDay=today();a.love=Math.min(500,a.love+30);X.worked();speak(pick([`${a.name}乖`,`${a.name}的毛好暖`,'蹭蹭','它眯起眼睛了']),true);});}
@@ -125,7 +125,7 @@ const infeiFarm=(()=>{
   const s=socialSheet,tabs=FarmUI.el('div','fu-tabs');for(const a of list){const b=FarmUI.el('button',null,a.name);b.type='button';b.onclick=()=>{animalSheet(a);s.querySelector('.social-sheet-content').prepend(tabs);};tabs.append(b);}
   s.querySelector('.social-sheet-content').prepend(tabs);}
  function animalShop(){const count=k=>S().animals.filter(a=>a.kind===k).length;
-  FarmUI.shop('sf_animal','牲畜铺 · 添点什么',X.F.coins,[{group:'牲畜',note:'清水和草料免费',items:Object.entries(ANIMAL).map(([k,a])=>({name:a.name,pic:D.animals[k==='sheep'?'lamb':k][0],cost:a.cost,info:`每 ${a.every} 天产${X.ITEMS[a.product].name.replace(/^一[篮团桶]/,'')}`,line:`${k==='chicken'?'住在农舍边。':k==='sheep'?'来的是小羊，4 天长大。':'住在牧场。'}已有 ${count(k)} 只，今年最多 ${a.max} 只。`,off:count(k)>=a.max?'今年养满了':'',kind:k}))}]);}
+  FarmUI.shop('sf_animal','牲畜铺 · 添点什么',X.F.coins,[{group:'牲畜',note:'清水和草料免费',items:Object.entries(ANIMAL).map(([k,a])=>({name:a.name,pic:D.animals[k==='sheep'?'lamb':k][0],cost:a.cost,info:springText('animal',{n:a.every,item:goodsName(a.product,X.ITEMS[a.product].name.replace(/^一[篮团桶]/,''))}),line:springText(k,{n:count(k),max:a.max}),off:count(k)>=a.max?'今年养满了':'',kind:k}))}]);}
  function buy(it){const k=ANIMAL[it.kind];if(it.cost>X.F.coins||S().animals.filter(a=>a.kind===it.kind).length>=k.max)return;
   const used=new Set(S().animals.map(a=>a.name)),name=NAMES[it.kind].find(n=>!used.has(n))||k.name;
   const a={id:'a'+Date.now().toString(36),kind:it.kind,name,day:today(),love:0,petDay:-1,fedDay:-1,prod:0,ready:null};S().animals.push(a);place(a);
