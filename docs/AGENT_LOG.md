@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 英文覆盖核查（开发分支）
+- 新增 tools/audit_english.js，在 Chromium 英文模式下统计五组已润色对白与机会卡。915 组对白中 712 组仍有中文，1,167 张卡中 1,155 张仍有中文，分项和范围见 docs/I18N.md。
+- 已按实际展示内容生成漏译明细。此检查不衡量用语质量，未覆盖全部剧情、其他渠道和日记，本次未改动对白。
+
 ## 2026-12-29 · Codex · 居家机会卡双语与界面回归（开发分支）
 - 增补 6 张卡及 24 个结局的英文，旧日记按对应模板保留原名。每种语言 10,868 个键，其他剧情和旧卡仍有漏译。
 - 测试关闭新档弹层，等待结果动画稳定后再量尺寸。Chromium 通过 288 项中英日记核验、1,167 张卡 × 四档排版、结果标签和长文、任务面板、桌面存档往返、航天及模拟双屏。未发正式包。
