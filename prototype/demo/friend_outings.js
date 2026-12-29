@@ -22,16 +22,16 @@ function openFriendOuting(id){
   if(reason){visitNotice('暂时不能约出门',reason);return;}
   closeSocialSheet();setContactsOpen(false);closePicker();setDiaryOpen(false);
   RINGS.outing=Object.entries(FRIEND_OUTING_PLACES).map(([place,label])=>['outing:'+place,place==='front'?'去门口':place==='beach'?'去海边':'去'+label]);
-  openRing('outing','door');ringEl.dataset.contactId=id;ringEl.setAttribute('aria-label','和'+contactName(c)+'去哪里玩');
+  openRing('outing','door');ringEl.dataset.contactId=id;ringEl.setAttribute('aria-label',dailySignText('outing',{name:displayContact(c)}));
   for(const button of ringEl.querySelectorAll('button')){
     const place=button.dataset.outingPlace;
     button.disabled=place==='bar'&&!barIsOpen()||place==='disco'&&!discoOpen()||['front','park','beach'].includes(place)&&weather.kind==='storm';
-    if(button.disabled)button.title=place==='bar'?'现在酒吧还没开门哦！':place==='disco'?'迪厅今天不开门':'雷雨太大，先选室内吧';
+    if(button.disabled)button.title=place==='bar'?uiLabel('现在酒吧还没开门哦！'):dailySignText(place==='disco'?'closed':'storm');
   }
 }
 function scheduleFriendOuting(c,place){
   if(!FRIEND_OUTING_PLACES[place]||friendOutingState)return false;
-  if(place==='bar'&&!barIsOpen()){showHint('现在酒吧还没开门哦！');return false;}
+  if(place==='bar'&&!barIsOpen()){showHint(uiLabel('现在酒吧还没开门哦！'));return false;}
   const already=socialState.guest?.id===c.id&&socialState.guest.phase==='visiting';
   if(socialState.guest&&!already)return false;
   if(already){socialState.guest=null;guestBubble.hidden=true;}

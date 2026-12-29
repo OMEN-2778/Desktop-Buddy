@@ -54,8 +54,19 @@ let sayTimer=0;
 // The standalone art preview runs without game localization.
 const beachLabel = value => typeof valleyLabel === 'function' ? valleyLabel(value) : value;
 function toast(text,sec=3.2){say.textContent=text;say.hidden=false;sayTimer=sec;}
-function zoneName(){if(state.inside)return '旅舍里';if(state.market)return '市集';let n=DATA.zones[0][1];for(const [x,name]of DATA.zones)if(state.x>=x)n=name;return n+(under()?' · 潜水中':inSea()?' · 水里':'');}
-function updateUI(){const label=`${zoneName()} · ${SUIT_NAME[state.suit]} · 发现 ${state.found.size}/${TOTAL}`;if(status.textContent!==label)status.textContent=label;document.getElementById('exit').hidden=!state.inside;
+const signText=(key,vars)=>globalThis.buddyI18n?.text('signsBayValley.'+key,vars);
+let lastSign='';
+function updateUI(){
+ const zone=state.inside?'旅舍里':state.market?'市集':DATA.zones[zoneIndex()][1];
+ const depth=state.inside||state.market?'':under()?'diving':inSea()?'water':'';
+ const count=state.found.size,signature=[globalThis.buddyI18n?.locale,zone,depth,state.suit,count].join('|');
+ if(lastSign!==signature){
+  lastSign=signature;
+  const area=beachLabel(zone),suit=beachLabel(SUIT_NAME[state.suit]);
+  const place=depth?(signText(depth,{area})??area+(depth==='diving'?' · 潜水中':' · 水里')):area;
+  status.textContent=signText('bayStatus',{place,suit,count,total:TOTAL})??`${place} · ${suit} · 发现 ${count}/${TOTAL}`;
+ }
+ document.getElementById('exit').hidden=!state.inside;
  [...maps.children].forEach((b,i)=>{const z=DATA.zones[i],nx=DATA.zones[i+1];const value=String(!state.inside&&state.x>=z[0]&&(!nx||state.x<nx[0]));if(b.getAttribute('aria-current')!==value)b.setAttribute('aria-current',value);});}
 function goTo(x,kind='walk',y=0,after=null){
  if(state.inside||state.door)return false;
@@ -195,7 +206,7 @@ function drawTravelArrows(){if(gameNavigation||state.inside||state.inCabana)retu
 function zoneIndex(){let i=0;while(i+1<DATA.zones.length&&DATA.zones[i+1][0]<=state.x)i++;return i;}
 function directionLabel(dir){
  if(state.inCabana)return null;
- if(state.inside)return dir<0?'旅舍外':null;
+ if(state.inside)return dir<0?(signText('lodgeEntrance')??'旅舍外'):null;
  if(state.market)return dir>0?'草帽湾海岸':null;
  const i=zoneIndex()+dir;
  return i<0&&market&&!under()?'海棠市集':DATA.zones[i]?.[1];
@@ -215,7 +226,6 @@ function localizeCabana(){
  wardrobe.setAttribute('aria-label',beachLabel('更衣室'));
  for(const [el,label] of cabinLabels)el.textContent=beachLabel(label);
 }
-window.addEventListener('buddy:language',localizeCabana);
 function leaveCabana(kind){if(kind){state.suit=kind;toast(beachLabel('换上了'+SUIT_NAME[kind]+'～'));}state.inCabana=false;wardrobe.hidden=true;state.x=DATA.cabana.wetsuit;state.y=standY(state.x);goTo(DATA.cabana.wetsuit+16,'walk');canvas.focus();}
 wardrobe.querySelectorAll('[data-suit]').forEach(b=>b.onclick=()=>leaveCabana(b.dataset.suit));wardrobe.querySelector('[data-cancel]').onclick=()=>leaveCabana(null);
 function enterCabana(){goTo(DATA.cabana.swim,'walk',0,()=>{state.inCabana=true;state.target=null;localizeCabana();wardrobe.hidden=false;wardrobe.querySelector('button').focus();});}
@@ -275,6 +285,19 @@ DATA.zones.forEach(([x,name])=>{const b=document.createElement('button');b.textC
  let nx=x+60;if(state.suit==='clothes'&&gr(nx)>WL+5){nx=x;toast(beachLabel('换上泳装才能下水哦。'));}state.x=nx;state.y=standY(nx)>SURF_Y?SURF_Y:standY(nx);state.camX=clamp(state.x-VW/2,0,W-VW);canvas.focus();};maps.append(b);});
 document.getElementById('gender').onclick=e=>{state.gender=state.gender==='f'?'m':'f';e.target.textContent=state.gender==='f'?'换成男生':'换成女生';canvas.focus();};
 document.getElementById('exit').onclick=leave;
+function refreshSigns(){
+ maps.setAttribute('aria-label',signText('areas'));
+ [...maps.children].forEach((b,i)=>b.textContent=beachLabel(DATA.zones[i][1]));
+ document.getElementById('exit').textContent=signText('exit');
+ localizeCabana();
+ updateUI();
+}
+// Listen outside the embedded viewer's input proxy so inactive maps update too.
+if(globalThis.buddyI18n){
+ // The shared location catalog is initialized just after both embedded viewers.
+ queueMicrotask(refreshSigns);
+ globalThis.addEventListener('buddy:language',refreshSigns);
+}
 document.getElementById('pause').onclick=e=>{state.paused=!state.paused;e.target.textContent=state.paused?'继续':'暂停';e.target.setAttribute('aria-pressed',String(state.paused));};
 function pickScene(sx,sy){canvas.focus();
  if(state.changing>0||state.inCabana||state.door)return;if(!gameNavigation&&!state.inside&&sy>canvas.height*.56-20&&sy<canvas.height*.56+20&&(sx<25||sx>VW-25)){travel(sx<25?-1:1);return;}if(state.inside){if(sx<43&&sy>55)return leave();goInside(sx);return;}pick(sx+(state.market?Math.round(state.camX):state.camX),sy+state.camY);}

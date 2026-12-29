@@ -10,7 +10,14 @@ const airportTravel=(()=>{
  RINGS.airportFlights[1]=['airport:summer','草帽湾'];
  const root=document.createElement('div');root.className='airport-controls';root.hidden=true;root.innerHTML='<button data-flight></button><button data-home></button>';seasonMapTest.root.prepend(root);
  const launch=document.createElement('button');launch.onclick=()=>enter();seasonMapTest.root.querySelector('header').append(launch);
+ let sign='';
+ function airportSign(key){
+  if(key)view.title=buddyI18n.text('signsTravel.airport.'+key);
+  else if(sign)view.removeAttribute('title');
+  sign=key;
+ }
  function updateAirportLabels(){
+   if(sign)airportSign(sim.place==='airport_test'?sign:'');
    root.querySelector('[data-flight]').textContent=uiLabel('选择航班');
    root.querySelector('[data-home]').textContent=uiLabel('返回家中');
    launch.textContent=uiLabel('去机场');
@@ -25,7 +32,7 @@ const airportTravel=(()=>{
  const oldRing=ringPick;ringPick=function(id){if(id==='airport:menu'){closeRing();flights();return;}if(id==='airport:home'){goHome();return;}if(id==='airport:cedar'&&window.cedarTown){closeRing();throughDoor('winter_test');return;}if(id==='airport:spring'){closeRing();throughDoor('spring_test');return;}if(id==='airport:summer'){closeRing();if(![1,2].includes(seasonOf(sim.t).i)){showHint(buddyI18n.text('travel.airport.closed'));speak(buddyI18n.text('travel.airport.wait'),true);return;}throughDoor('summer_test');return;}if(id.startsWith('airport:locked'))return;return oldRing(id)};
  const oldCenter=ringCenter;ringCenter=function(){return sim.place==='airport_test'?(ringOf==='airportHero'?{x:hero.x,y:76}:{x:171,y:60}):oldCenter()};
  const oldRender=renderOutside;renderOutside=function(){if(sim.place!=='airport_test')return oldRender();if(!loaded)return;vctx.imageSmoothingEnabled=false;const now=performance.now(),dt=planeLast&&speed?Math.min(100,now-planeLast):0;planeLast=now;planes.draw(scene,dt,matchMedia('(prefers-reduced-motion:reduce)').matches);window.orbitPort?.drawBoard(scene);if(hoverBox)drawObjectHover(scene,hoverBox.img,hoverBox.x,hoverBox.y);vctx.drawImage(sceneCanvas,0,0,view.width,view.height);walkTick(dt);vctx.save();vctx.scale(view.width/342,view.height/118);const ph=Math.floor(now/140)%4,moving=hero.tx!=null;vctx.drawImage(dollCanvas({expr:'neutral',look:hero.facing,bob:moving?ph%2:0,sway:moving?ph%2:0,wave:null},moving?(ph===1?'walkL':ph===3?'walkR':'stand'):'stand'),Math.round(hero.x)-10,76);vctx.restore();};
- const oldArrive=arriveAt;arriveAt=function(place){root.hidden=place!=='airport_test';if(place!=='airport_test')return oldArrive(place);Object.assign(hero,{x:40,tx:null,then:null,facing:1});walkTo(150);seasonMapTest.people.cancel();life.npcs=[];clearNpcPills();for(const c of Object.values(seasonMapTest.state).filter(c=>c?.root))c.root.hidden=true;seasonMapTest.state.autumn.close();sim.mode='idle';sim.act=null;sim.idleUntil=Infinity;fit();};
+ const oldArrive=arriveAt;arriveAt=function(place){airportSign('');root.hidden=place!=='airport_test';if(place!=='airport_test')return oldArrive(place);Object.assign(hero,{x:40,tx:null,then:null,facing:1});walkTo(150);seasonMapTest.people.cancel();life.npcs=[];clearNpcPills();for(const c of Object.values(seasonMapTest.state).filter(c=>c?.root))c.root.hidden=true;seasonMapTest.state.autumn.close();sim.mode='idle';sim.act=null;sim.idleUntil=Infinity;fit();};
  const oldRestore=restore;restore=function(save){const result=oldRestore(save);root.hidden=sim.place!=='airport_test';if(sim.place==='airport_test'){sim.mode='idle';sim.act=null;sim.idleUntil=Infinity;fit();}return result;};
  const oldHeight=sceneHouseHeight;sceneHouseHeight=()=>sim.place==='airport_test'?118:oldHeight();
  const overlay=document.createElement('canvas');overlay.width=342;overlay.height=118;overlay.className='airport-flight-overlay';overlay.hidden=true;view.parentElement.append(overlay);
@@ -46,13 +53,17 @@ const airportTravel=(()=>{
  view.addEventListener('pointerdown',e=>{if(sim.place==='airport_test')e.stopImmediatePropagation();},true);
  // hover glow on the departures board and the gate (same pixel glow as the house's furniture)
  let hoverBox=null;const boxCv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').fillRect(0,0,w,h);return c;},BOARD={x:29,y:20,img:boxCv(93,33)},GATE={x:268,y:22,img:boxCv(61,19)};
- view.addEventListener('pointermove',e=>{if(sim.place!=='airport_test'){hoverBox=null;return;}const r=view.getBoundingClientRect(),x=(e.clientX-r.left)*342/r.width,y=(e.clientY-r.top)*118/r.height;
-  hoverBox=wiping||flight.busy||ringOf?null:x>=29&&x<=121&&y>=20&&y<=52?BOARD:x>=268&&x<=328&&y>=22&&y<=40?GATE:null;},true);
- view.addEventListener('pointerleave',()=>hoverBox=null);
+ view.addEventListener('pointermove',e=>{if(sim.place!=='airport_test'){hoverBox=null;airportSign('');return;}const r=view.getBoundingClientRect(),x=(e.clientX-r.left)*342/r.width,y=(e.clientY-r.top)*118/r.height;
+  const blocked=wiping||flight.busy||ringOf;
+  hoverBox=blocked?null:x>=29&&x<=121&&y>=20&&y<=52?BOARD:x>=268&&x<=328&&y>=22&&y<=40?GATE:null;
+  const key=hoverBox===BOARD?'board':hoverBox===GATE?'gate':!blocked&&window.orbitPort?.isBoard(x,y)?'orbit':'';
+  if(sign!==key)airportSign(key);
+ },true);
+ view.addEventListener('pointerleave',()=>{hoverBox=null;airportSign('');});
  view.addEventListener('click',e=>{if(sim.place!=='airport_test')return;e.stopImmediatePropagation();e.preventDefault();if(wiping||flight.busy)return;
   const r=view.getBoundingClientRect(),x=(e.clientX-r.left)*342/r.width,y=(e.clientY-r.top)*118/r.height;
   if(Math.abs(x-hero.x)<11&&y>74&&y<106){hero.tx=null;openRing('airportHero');return;}
-  closeRing();
+  closeRing();airportSign('');
   if(window.orbitPort?.isBoard(x,y)){walkTo(192,orbitPort.openBoard);return;}
   if(x>=29&&x<=121&&y>=20&&y<=52||x>=268&&x<=328&&y>=22&&y<=40){walkTo(x<200?110:283,flights);return;}
   walkTo(x);

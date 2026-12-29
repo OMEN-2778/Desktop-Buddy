@@ -771,14 +771,28 @@ function makeSeason_autumn(opts, DATA) {
         const img=images.get(DATA.boat);
         return {depth:by+img.height,img,x:r.boatX,y:by};
     }
-    function drawSigns() {
+    function drawSigns(overview=false) {
+        const en=buddyI18n.locale==='en';
         ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#e6dfcf";
         for (const p of DATA.signs) {
-            if(p.x+p.w<state.camX||p.x>state.camX+342||p.y+p.h<state.camY||p.y>state.camY+canvas.height)continue;
-            ctx.font=p.size+'px "Buddy Autumn Signs"';
-            ctx.fillText(liweiLabel(p.text),p.x+p.w/2,p.y+p.h/2-1,p.w-6);
+            if(!overview && (p.x+p.w<state.camX||p.x>state.camX+342||p.y+p.h<state.camY||p.y>state.camY+canvas.height))continue;
+            ctx.font=en ? 'bold '+Math.min(p.size,10)+'px sans-serif' : p.size+'px "Buddy Autumn Signs"';
+            ctx.fillText(en ? buddyI18n.text(p.labelKey) : p.text,p.x+p.w/2,p.y+p.h/2-1,p.w-6);
         }
+        if(en)ctx.drawImage(images.get(DATA.chestnutIcon),806,566);
         ctx.restore();
+    }
+    // Use the same replacement pixels on the street, overview and the
+    // occluding building slices so walking behind a sign can't reveal Chinese.
+    const signedLayers=new Set(town?.signs.entries.map(p=>p.layer).filter(id=>id!=null));
+    function paintTownSigns(g,frame,layer=null) {
+        if(buddyI18n.locale!=='en')return;
+        const signs=town.signs, sheet=images.get(signs.src);
+        const row=['polluted','repair','closed'].includes(frame.key) ? signs.rowHeight : 0;
+        for(const p of signs.entries){
+            if(layer!==null && layer!==p.layer)continue;
+            g.drawImage(sheet,p.u,row,p.w,p.h,p.x,p.y,p.w,p.h);
+        }
     }
     // Plants and the split front rails are one depth list, ordered by where they stand (owner 2026-11-11: a tree
     // standing in front of a rail covers it; reeds behind a maple stay behind it).
@@ -952,23 +966,32 @@ function makeSeason_autumn(opts, DATA) {
     function coverTownActor(frame,x,y) {
         if (!frame.atlas) return;
         const offset=frame.sway?frame.atlas.width/2:0;
-        for (const {entry:[l,t,r,b,depth,ax,ay]} of townLayers) {
+        for (const {id,entry:[l,t,r,b,depth,ax,ay]} of townLayers) {
             if (depth<=y) continue;
             const left=Math.max(l,Math.floor(x)-13),top=Math.max(t,Math.floor(y)-31);
             const right=Math.min(r,Math.ceil(x)+13),bottom=Math.min(b,Math.ceil(y)+2);
             if (left>=right||top>=bottom) continue;
+            if(buddyI18n.locale==='en' && signedLayers.has(id)){
+                ctx.drawImage(townMask(frame,id).img,left-l,top-t,right-left,bottom-top,left,top,right-left,bottom-top);
+                continue;
+            }
             ctx.drawImage(frame.atlas,ax+offset+left-l,ay+top-t,right-left,bottom-top,
                           left,top,right-left,bottom-top);
         }
     }
     const townMasks=new Map;
     function townMask(frame,id) {
-        const key=frame.key+"/"+frame.sway+"/"+id;
+        const key=frame.key+"/"+frame.sway+"/"+id+"/"+buddyI18n.locale;
         if (!townMasks.has(key)) {
             const [l,t,r,b,,ax,ay]=town.layers[id];
             const img=document.createElement("canvas");
             img.width=r-l;img.height=b-t;
-            img.getContext("2d").drawImage(frame.atlas,ax+(frame.sway?frame.atlas.width/2:0),ay,img.width,img.height,0,0,img.width,img.height);
+            const g=img.getContext("2d");
+            g.drawImage(frame.atlas,ax+(frame.sway?frame.atlas.width/2:0),ay,img.width,img.height,0,0,img.width,img.height);
+            if(signedLayers.has(id)){
+                g.translate(-l,-t);
+                paintTownSigns(g,frame,id);
+            }
             townMasks.set(key,{img,x:l,y:t});
         }
         return townMasks.get(key);
@@ -1187,6 +1210,9 @@ function makeSeason_autumn(opts, DATA) {
             if (back) for (const [k] of PARALLAX) { const im = images.get(back[k]); ctx.drawImage(im, ox, 0, im.width * sc, im.height * sc); }
             ctx.drawImage(bg, ox, 0, DATA.width * sc, DATA.height * sc);
             if(freshTown){
+                ctx.save();ctx.translate(ox,0);ctx.scale(sc,sc);
+                paintTownSigns(ctx,freshTown);
+                ctx.restore();
                 ctx.fillStyle = "#efc452";
                 ctx.fillRect(ox+state.x*sc-2,state.y*sc-2,4,4);
                 return;
@@ -1194,8 +1220,7 @@ function makeSeason_autumn(opts, DATA) {
             const boat=images.get(DATA.boat), river=DATA.river;
             ctx.drawImage(boat,ox+river.boatX*sc,(river.boatY+Math.round(Math.sin(state.time*1.1)*1.5))*sc,boat.width*sc,boat.height*sc);
             ctx.save();ctx.translate(ox,0);ctx.scale(sc,sc);
-            ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#e6dfcf";
-            for(const p of DATA.signs){ctx.font=p.size+'px "Buddy Autumn Signs"';ctx.fillText(liweiLabel(p.text),p.x+p.w/2,p.y+p.h/2-1,p.w-6)}ctx.restore();
+            drawSigns(true);ctx.restore();
             for (const p of DATA.foliage[state.stage]) ctx.drawImage(images.get(DATA.foliageSheets[state.stage]), foliageCol(p), foliageRow(p), p.w, p.h, ox + p.x * sc, p.y * sc, p.w * sc, p.h * sc);
             ctx.drawImage(images.get(DATA.front), ox, 0, DATA.width * sc, DATA.height * sc);
             ctx.fillStyle = "#efc452";
@@ -1231,7 +1256,7 @@ function makeSeason_autumn(opts, DATA) {
         }
         if (!state.inside) {
             if(freshTown?.wind)drawTownGround(freshTown.wind);
-            if(freshTown){townWater();townShoreBirds();townBirds();drawRunwayPlane();}
+            if(freshTown){paintTownSigns(ctx,freshTown);townWater();townShoreBirds();townBirds();drawRunwayPlane();}
             const boat=freshTown?null:drawRiver();
             if(!freshTown)drawSigns();
             if(hover?.img)drawObjectHover(ctx,hover.img,hover.spriteX,hover.spriteY);
@@ -1394,9 +1419,21 @@ function makeSeason_autumn(opts, DATA) {
     }
     function hoverAt(x, y) {
         hover = hit(x, y);
-        canvas.title = hover?.npc ? (hover.name || "") : liweiLabel(hover?.name || "");
+        updateHoverSign();
         return hover;
     }
+    function updateHoverSign() {
+        const name=hover?.name || "";
+        // Local pedestrians can have player-provided names. Only translate the fixed cast.
+        if(hover?.npc && hover.local!=null)canvas.title=name;
+        else if(hover?.npc && /^广场居民\d+$/.test(name) && buddyI18n.locale==='en')canvas.title=liweiLabel("广场居民");
+        else canvas.title=liweiLabel(name);
+    }
+    window.addEventListener("buddy:language",()=>{
+        if(!opts.active() || !hover)return;
+        updateHoverSign();
+        opts.view.title=canvas.title;
+    });
     function updateStatus() {
         const homeLabel = liweiLabel(lodging() === "hotel" ? "回山城旅馆" : "侦探事务所");
         if (homeButton.textContent !== homeLabel) homeButton.textContent = homeLabel;
@@ -1583,8 +1620,8 @@ function makeSeason_autumn(opts, DATA) {
         const signFont = new FontFace("Buddy Autumn Signs", 'url("'+DATA.signFont+'")');
         signFont.load().then(face=>document.fonts.add(face)).catch(error=>console.warn("栗尾市招牌字体加载失败",error));
     }
-    const assets = town ? [DATA.inside,DATA.hotelInside,town.runway.plane,...DATA.officeWindows,...DATA.npcs.flat()]
-        : [...DATA.scenes,...Object.values(DATA.backdrop||{}).flatMap(b=>Object.values(b)),DATA.front,DATA.inside,
+    const assets = town ? [town.signs.src,DATA.inside,DATA.hotelInside,town.runway.plane,...DATA.officeWindows,...DATA.npcs.flat()]
+        : [DATA.chestnutIcon,...DATA.scenes,...Object.values(DATA.backdrop||{}).flatMap(b=>Object.values(b)),DATA.front,DATA.inside,
            ...(DATA.officeWindows||[]),DATA.boat,...DATA.npcs.flat(),...DATA.foreground.map(p=>p.img),...DATA.foliageSheets];
     Promise.all([town&&loadTown('polluted').pending,...assets.map(load),
                  ...landmarkTargets.map(({img}, index)=>imageReady(img, `地标 ${index + 1}`))]).then(() => {

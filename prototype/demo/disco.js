@@ -186,7 +186,7 @@ function festFinish4(act) {
   if (!lifeFlags.discoMember) {
     lifeFlags.discoMember = true;
     log(FEST_TEXT4.disco.member.diary); speak(FEST_TEXT4.disco.member.say, true);
-    showHint("拿到了迪厅会员卡：以后每季的单数日，门口都能去迪厅。");
+    showHint(dailySignText("clubPass"));
   }
 }
 function danceTick() {

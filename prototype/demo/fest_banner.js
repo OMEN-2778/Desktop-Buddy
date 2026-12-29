@@ -35,7 +35,7 @@ function fbGo(kind, what, btn) {
   if (kind === "fn") { what(); return; }
   if (kind === "act") { command(what); return; }
   if (sim.place === what) { speak(pick(["就在这儿啦", "已经到啦", "就是这里！"])); return; }
-  if (what === "disco" && !discoOpen()) { showHint("迪厅今天不开门"); return; }
+  if (what === "disco" && !discoOpen()) { showHint(dailySignText("closed")); return; }
   sim.dest = what; sim.outBack = null; sim.outWhy = null;      // sent by the player: she stays till she's had enough
   if (sim.place === "home") command("go_out");
   else { stopNpcTalk("该动身了"); throughDoor(what); }

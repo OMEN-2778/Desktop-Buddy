@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 地图双语招牌（开发分支）
+- 用户同意英文短名。公园摊位、四季区域牌和地标、机场、节日告示接入中英文切换，栗尾市新增像素字图层，保留中文原画和地点 ID。
+- Chromium 验证桌面 105 处、77 次建筑遮挡、移动端 100 处牌面，四档全景、中英文往返和雪松镇流程。未跑原生端或发布。
+
 ## 2026-12-29 · Codex · 栗尾市旧矿道（开发分支）
 - 调整旧矿道岩壁和碎石，按季节分布草叶和积雪。7 种状态逐图检查，像素变化限于矿口，保留招牌、支架、轨道和遮挡边界。
 - 补回栗尾市树木生成所需的可选树皮配色参数。原家门口 22 项美术资源逐像素不变。

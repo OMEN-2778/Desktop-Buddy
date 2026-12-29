@@ -519,7 +519,7 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
    const m=mark(o.id);
    if(m&&o.y-Y>63)drawQuestMarker(ctx,o.x-X,o.y-Y-28,m,()=>visit(o.id));
   }
-  if(hovered()?.name){const o=hovered();label(o.x-X,Math.max(24,o.y-Y-o.h-(mark(o.id)?34:17)),o.name,true);}
+  if(hovered()?.name){const o=hovered();label(o.x-X,Math.max(24,o.y-Y-o.h-(mark(o.id)?34:17)),cedarSpot(o),true);}
  }
  function render(){
   const d=date();labels.length=0;targets.length=0;

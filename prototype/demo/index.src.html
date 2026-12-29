@@ -3274,7 +3274,7 @@ function ringPick(id) {
   if (id === "video" || id === "forum") { openRing(id, workshop?.active() ? ringAt : "computer"); return; }
   if (id.startsWith("go:")) {
     closeRing();
-    if (id === "go:bar" && !barIsOpen()) { showHint("现在酒吧还没开门哦！"); return; }
+    if (id === "go:bar" && !barIsOpen()) { showHint(uiLabel("现在酒吧还没开门哦！")); return; }
     sim.dest = id.slice(3); sim.outBack = null; sim.outWhy = null;          // sent out by the player: she stays till she's had enough
     command("go_out");
     return;
@@ -3589,7 +3589,7 @@ function throughDoor(to) {
   if (wiping) return;
   if (to === "bar" && !barIsOpen()) {
     sim.mode = "idle"; sim.act = null; sim.dest = null; sim.idleUntil = sim.t + 5;
-    showHint("现在酒吧还没开门哦！"); return;
+    showHint(uiLabel("现在酒吧还没开门哦！")); return;
   }
   stopNpcTalk("该动身了");npcPointer=null;hoverNpc=null;
   sim.mode = "idle"; sim.act = null; sim.idleUntil = Infinity;
@@ -4235,7 +4235,7 @@ function itemAt(x, y) {
   return best;
 }
 function mallGoTo(it) {
-  if (mallS.toilet) { showHint("先用完卫生间，再继续逛吧。"); return; }
+  if (mallS.toilet) { showHint(dailySignText("restroom")); return; }
   if (it.id === "restroom") { mallSeekToilet(false,it); return; }
   if (mallS.visit && mallS.visit.phase === "search") mallS.visit = null;   // the player picked somewhere else: drop the search, or she'd look for it forever
   if (it.id === "cinema" || MALL_RESTAURANTS[it.id]) { mallChoose(it.id === "cinema" ? "cinema" : "restaurant",it);return; }

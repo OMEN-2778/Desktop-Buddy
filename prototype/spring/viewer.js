@@ -10,7 +10,21 @@ function load(o){if(typeof o==='string'&&o.startsWith('data:image/')){if(!images
 function image(src){return images.get(src);}function paint(src,x=0,y=0){if(src)ctx.drawImage(image(src),Math.round(x),Math.round(y));}
 function current(){return DATA.scenes[state.scene];}
 function go(index,entry=80){depthView=null;state.scene=Math.max(0,Math.min(DATA.scenes.length-1,index));state.inside=false;state.door=null;state.x=entry;state.y=103;state.target=null;state.route=[];state.after=null;state.camera=Math.max(0,Math.min(current().width-342,state.x-171));updateUI();}
-function updateUI(){[...maps.children].forEach((b,i)=>b.setAttribute('aria-current',String(i===state.scene&&!state.inside)));status.textContent=state.inside?'农舍内部':current().id==='ranch'?(state.x<342?'果园':'牧场'):current().name;document.getElementById('prev').disabled=state.inside||state.scene===0;document.getElementById('next').disabled=state.inside||state.scene===DATA.scenes.length-1;document.getElementById('enter').hidden=state.inside||current().id!=='home';document.getElementById('exit').hidden=!state.inside;}
+// The standalone art viewer has no game catalog. Never rewrite DATA or route IDs.
+const signText=key=>globalThis.buddyI18n?.text('signsBayValley.'+key);
+const fieldLabel=name=>typeof valleyLabel==='function'?valleyLabel(name):name;
+function sceneLabel(scene){
+ if(!scene)return;
+ return scene.id==='farm'?(signText('garden')??scene.name):fieldLabel(scene.name);
+}
+function updateUI(){
+ [...maps.children].forEach((b,i)=>b.setAttribute('aria-current',String(i===state.scene&&!state.inside)));
+ status.textContent=state.inside?(signText('farmhouse')??'农舍内部'):current().id==='ranch'?fieldLabel(state.x<342?'果园':'牧场'):sceneLabel(current());
+ document.getElementById('prev').disabled=state.inside||state.scene===0;
+ document.getElementById('next').disabled=state.inside||state.scene===DATA.scenes.length-1;
+ document.getElementById('enter').hidden=state.inside||current().id!=='home';
+ document.getElementById('exit').hidden=!state.inside;
+}
 function target(x,y=103,after=null){state.route=[];state.after=after;if(state.inside&&Math.abs(y-state.y)>10)state.route=[{x:61,y:state.y},{x:61,y},{x,y}];else state.route=[{x,y}];state.target=state.route.shift();}
 function enter(){target(182,103,()=>beginDoor(true));}
 function leave(){if(state.inside)target(51,108,()=>beginDoor(false));}
@@ -82,12 +96,24 @@ function draw(){ctx.clearRect(0,0,342,120);ctx.fillStyle='#eee8dd';ctx.fillRect(
  if(state.season!=='winter')for(let i=0;i<(w>342?5:3);i++)paint(DATA.butterflies[(i%2)*2+Math.floor(t*7+i)%2],65+i*100+Math.sin(t+i)*9,78+Math.sin(t*1.5+i)*4);
  paint(s.front);peopleRenderer?.(ctx,{region:state.scene,inside:state.inside,time:t});actor();ctx.restore();fx.weather(ctx,wetKind,t,342,120);drawTravelArrows();fx.transition(ctx,state.door,342,120);}
 function drawTravelArrows(){if(gameNavigation||state.inside)return;for(const [x,d,allowed]of [[12,-1,state.scene>0],[330,1,state.scene<5]]){if(!allowed)continue;ctx.fillStyle='rgba(247,246,251,.9)';ctx.fillRect(x-8,87,16,18);ctx.fillStyle='#5d6176';for(let i=0;i<5;i++){ctx.fillRect(x+d*(i-2),90+i,2,2);ctx.fillRect(x+d*(i-2),98-i,2,2);}}}
-function directionLabel(dir){return state.inside?(dir<0?'农舍院子':null):DATA.scenes[state.scene+dir]?.name;}
+function directionLabel(dir){return state.inside?(dir<0?fieldLabel('农舍院子'):null):sceneLabel(DATA.scenes[state.scene+dir]);}
 function travel(dir){
  if(!directionLabel(dir))return;
  if(state.inside)leave();else target(dir<0?0:current().width);
 }
 for(const [i,s]of DATA.scenes.entries()){const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>{go(i);canvas.focus();};maps.append(b);}
+function refreshSigns(){
+ maps.setAttribute('aria-label',signText('areas'));
+ [...maps.children].forEach((b,i)=>b.textContent=sceneLabel(DATA.scenes[i]));
+ for(const [id,key]of [['prev','left'],['next','right'],['enter','enter'],['exit','exit']])document.getElementById(id).textContent=signText(key);
+ updateUI();
+}
+// The embedded viewer filters input events by active map. Language also changes at home.
+if(globalThis.buddyI18n){
+ // The shared location catalog is initialized just after both embedded viewers.
+ queueMicrotask(refreshSigns);
+ globalThis.addEventListener('buddy:language',refreshSigns);
+}
 document.getElementById('prev').onclick=()=>{target(-12);canvas.focus();};document.getElementById('next').onclick=()=>{target(current().width+12);canvas.focus();};document.getElementById('enter').onclick=enter;document.getElementById('exit').onclick=leave;
 document.getElementById('pause').onclick=e=>{state.paused=!state.paused;e.target.textContent=state.paused?'继续':'暂停';e.target.setAttribute('aria-pressed',String(state.paused));};
 function pickScene(sx,y){canvas.focus();const x=sx+(state.inside?0:state.camera);if(state.door)return;if(!gameNavigation&&!state.inside&&y>83&&y<110&&(sx<25||sx>317)){travel(sx<25?-1:1);return;}if(state.inside){if(x<50&&y>64)return leave();target(Math.max(39,Math.min(300,x)),y<65?50:108);return;}if(current().id==='home'&&(gameNavigation?opts.farmhouseDoorAt(x,y):Math.abs(x-182)<14&&y>62&&y<102)){enter();return;}target(Math.max(-12,Math.min(current().width+12,x)));}

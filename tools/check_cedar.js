@@ -25,6 +25,14 @@ const {chromium}=require('playwright');
    airportTravel.enter();
   });
   await wait(()=>sim.place==='airport_test'&&!wiping);
+  assert.deepEqual(await ev(()=>{
+   const r=view.getBoundingClientRect();
+   return [75,190,289].map(x=>{
+    view.dispatchEvent(new PointerEvent('pointermove',{clientX:r.left+r.width*x/342,clientY:r.top+r.height*35/118}));
+    const zh=view.title;buddyI18n.apply('en');const en=view.title;buddyI18n.apply('zh-CN');
+    return [zh,en,view.title===zh];
+   });
+  }),[['选择航班','Flights',true],['第二航站牌 · 航天中心','Board 2 · Space Center',true],['登机口','Gates',true]]);
   // Use the actual board. The PC build hides the browser test panel.
   await page.locator('#view').evaluate(view=>{
    const r=view.getBoundingClientRect();
@@ -39,7 +47,18 @@ const {chromium}=require('playwright');
   await ring('tasks');
   assert.equal(await page.locator('[data-group="cedar-offer"] .qb-card').count(),12);
   await ev(()=>questBoard.close());
-  await ring('map');await press('北坡');
+  // A language switch must preserve the open sign, its illustrations and navigation.
+  const signs=async(count,example)=>{
+   const result=await ev(()=>{
+    const zh=socialSheet.textContent,buttons=[...socialSheet.querySelectorAll('.fu-btn')];
+    buddyI18n.apply('en');const en=socialSheet.textContent;
+    buddyI18n.apply('zh-CN');
+    return {en,count:buttons.length,restored:socialSheet.textContent===zh&&buttons.every(b=>b.isConnected)};
+   });
+   assert.equal(result.count,count);assert(result.restored);
+   assert(result.en.includes(example));assert.doesNotMatch(result.en,/\p{Script=Han}|signsTravel\./u);
+  };
+  await ring('map');await signs(23,'North Slope');await press('北坡');
   const walk=()=>ev(()=>{const c=cedarTown;for(let i=0;i<10&&c.state.target;i++)c.tick(9,.01);});
   await walk();
   assert(await page.locator('.cedar-game').isVisible());
@@ -55,6 +74,7 @@ const {chromium}=require('playwright');
   }
   await close();await ev(()=>{prefs.scale=50;fit();});
   const go=async id=>{await close();await ev(id=>cedarTown.visit(id),id);await walk();};
+  await go('tower');await signs(10,'Crescent Lake Lantern Night');
   const save=()=>ev(()=>JSON.parse(JSON.stringify(snapshot())));
   await go('wood');await go('wood');assert.equal(await ev(()=>springFarm.X.F.inv.cedar_0),2);
   await ev(()=>{springFarm.state.unlocked=false;});

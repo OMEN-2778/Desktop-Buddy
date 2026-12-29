@@ -75,6 +75,8 @@ function productDisplay(name) {
   }
 }
 function activityDisplay(line) {
+  const arrival = /^来到(茵菲谷|草帽湾|栗尾市|雪松镇)，先四处走走。$/.exec(line);
+  if (arrival) return buddyI18n.text('signsBayValley.arrival', {place:uiLabel(arrival[1])});
   const order = /^(买了|解锁了)(.+)，花了 ([\d.]+) 丢丢币。$/.exec(line);
   if (order) {
     const item = productDisplay(order[2]);

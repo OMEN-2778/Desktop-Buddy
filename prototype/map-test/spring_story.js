@@ -211,7 +211,14 @@ const springFarm=(()=>{
   // the pad wherever she is once 茵菲谷 is open: at home, out, on the farm, in 草帽湾 (owner 2026-11-11)
   if(['away','buddy','bar','park_seated','mall_room'].includes(which)&&RINGS[which]&&(F.unlocked||(sim.place!=='winter_test'&&window.townMarket?.hasGoods()))){const keep=RINGS[which];RINGS[which]=[keep[0],['sf:pc','丢丢平板电脑'],...keep.slice(1)];try{return oldOpen(which,at);}finally{RINGS[which]=keep;}}
   const r=oldOpen(which,at);
-  if(which==='airportFlights'){const b=ringEl.querySelector('button');if(b){b.textContent='茵菲谷';if(!F.unlocked){b.classList.add('sf-wait');b.title=orchard()?'等桑禾来信':'等家里的消息';b.append(Object.assign(document.createElement('small'),{className:'fu-why',textContent:orchard()?'等桑禾来信':'等家里的消息'}));}}}
+  if(which==='airportFlights'&&!F.unlocked){
+   const b=ringEl.querySelector('button');
+   if(b){
+    const reason=buddyI18n.text(orchard()?'signsTravel.airport.letter':'signsTravel.airport.home');
+    b.classList.add('sf-wait');b.title=reason;
+    b.append(Object.assign(document.createElement('small'),{className:'fu-why',textContent:reason}));
+   }
+  }
   return r;
  };
  // ---------------------------------------------------------------- arrival

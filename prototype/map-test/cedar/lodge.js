@@ -79,7 +79,7 @@ function cedarLodge(s,art,drawHero){
    }
   }
   g.restore();
-  if(hover?.name)label(hover.x,Math.max(20,hover.y-hover.h-17),hover.name,true);
+  if(hover?.name)label(hover.x,Math.max(20,hover.y-hover.h-17),cedarSpot(hover),true);
  }
  return {plan,room,floor,door,draw};
 }

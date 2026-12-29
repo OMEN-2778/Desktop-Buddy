@@ -9,6 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'art/src/concept')]
 import doll
 import autumn_city as A
+from liwei_signs import chestnut, sign_catalog, sign_sheet
 
 def uri(name):return 'data:image/png;base64,'+base64.b64encode((ROOT/'art/out/concept'/name).read_bytes()).decode()
 def office_window_views():
@@ -111,6 +112,14 @@ def landmark_sprites():
         out.append([key,x+dx,y+dy,'data:image/png;base64,'+base64.b64encode(buf.getvalue()).decode()])
     return out
 
+def world_signs():
+ labels=sign_catalog()
+ signs=json.loads((ROOT/'art/out/concept/autumn_signs_world.json').read_text())
+ for sign in signs:
+  sign['labelKey']='signsLiwei.'+labels[sign['text']][0]
+ return signs
+
+
 def runtime_data():
  cast=story_cast()
  npcs=[]
@@ -125,7 +134,7 @@ def runtime_data():
   a,b=segment['a'],segment['b']
   x=max(0,min(a[0],b[0])-3);y=max(0,min(a[1],b[1])-17);right=min(A.MAP_W,max(a[0],b[0])+4);bottom=min(A.MAP_H,max(a[1],b[1])+4)
   crop=front.crop((x,y,right,bottom));buf=io.BytesIO();crop.save(buf,format='PNG');foreground.append(dict(x=x,y=y,w=right-x,h=bottom-y,a=a,b=b,img='data:image/png;base64,'+base64.b64encode(buf.getvalue()).decode()))
- return dict(landmarkSprites=landmark_sprites(),officeWindows=office_window_views(),signs=json.loads((ROOT/'art/out/concept/autumn_signs_world.json').read_text()),signFont='data:font/woff;base64,'+base64.b64encode((ROOT/'art/fonts/source-han-sans/BuddyAutumnSigns.woff').read_bytes()).decode(),layoutVersion=4,lift={**A.LIFT,"x":A.LIFT["x"]+A.OX,"top":A.LIFT["top"]+A.TOP,"bottom":A.LIFT["bottom"]+A.TOP},ox=A.OX,water=A.runtime_water(),smoke=A.map_point(*A.SMOKE),summit=dict(triggerY=A.TOP-15,edgeY=A.TOP-92),river=dict(clean=[P.teal[3],P.teal[4]],dirty=[P.teal[1],P.oat[0]],shadow=[P.sage[0],P.teal[1]],rope=P.wood[2],top=A.TOP+666,bottom=A.MAP_H,boatX=A.BOAT_POS[0],boatY=A.BOAT_POS[1],moor=A.BOAT_MOOR,cleat=A.BOAT_CLEAT,boatShadow=A.BOAT_SHADOW,rocks=[[x+A.OX,y+A.TOP] for x,y in [(230,677),(287,672),(394,680),(588,679)]]),boat=uri("autumn_river_boat.png"),foreground=foreground,foliageCell=A.FOLIAGE_CELL,foliageCols=A.FOLIAGE_COLS,foliage=json.loads((ROOT/'art/out/concept/autumn_foliage_world.json').read_text()),foliageSheets=[uri('autumn_foliage_atlas_'+str(i)+'.png') for i in range(5)],npcs=npcs,npcNames=list(cast),width=A.MAP_W,height=A.MAP_H,scale=[A.SCALE_X,A.SCALE_Y],routes=A.runtime_routes(),landmarks=A.runtime_landmarks(),
+ return dict(landmarkSprites=landmark_sprites(),officeWindows=office_window_views(),signs=world_signs(),chestnutIcon=image_uri(chestnut()),signFont='data:font/woff;base64,'+base64.b64encode((ROOT/'art/fonts/source-han-sans/BuddyAutumnSigns.woff').read_bytes()).decode(),layoutVersion=4,lift={**A.LIFT,"x":A.LIFT["x"]+A.OX,"top":A.LIFT["top"]+A.TOP,"bottom":A.LIFT["bottom"]+A.TOP},ox=A.OX,water=A.runtime_water(),smoke=A.map_point(*A.SMOKE),summit=dict(triggerY=A.TOP-15,edgeY=A.TOP-92),river=dict(clean=[P.teal[3],P.teal[4]],dirty=[P.teal[1],P.oat[0]],shadow=[P.sage[0],P.teal[1]],rope=P.wood[2],top=A.TOP+666,bottom=A.MAP_H,boatX=A.BOAT_POS[0],boatY=A.BOAT_POS[1],moor=A.BOAT_MOOR,cleat=A.BOAT_CLEAT,boatShadow=A.BOAT_SHADOW,rocks=[[x+A.OX,y+A.TOP] for x,y in [(230,677),(287,672),(394,680),(588,679)]]),boat=uri("autumn_river_boat.png"),foreground=foreground,foliageCell=A.FOLIAGE_CELL,foliageCols=A.FOLIAGE_COLS,foliage=json.loads((ROOT/'art/out/concept/autumn_foliage_world.json').read_text()),foliageSheets=[uri('autumn_foliage_atlas_'+str(i)+'.png') for i in range(5)],npcs=npcs,npcNames=list(cast),width=A.MAP_W,height=A.MAP_H,scale=[A.SCALE_X,A.SCALE_Y],routes=A.runtime_routes(),landmarks=A.runtime_landmarks(),
   scenes=[uri('autumn_city_stage_'+str(i)+'.png') for i in range(5)],
   # distance layers behind the map (sky / far range / mid hills), per look; the game moves them at their own speeds
   backdrop={k:{part:uri(f'autumn_back_{part}_{k}.png') for part in ('sky','far','mid')} for k in ('polluted','clear','clean')},front=uri('autumn_city_front.png'),inside=uri('autumn_detective_inside.png'))
@@ -220,7 +229,7 @@ def town_runtime_data():
  data=runtime_data()
  data.update(inside=image_uri(office),hotelInside=image_uri(hotel),sleepCovers=list(map(image_uri,sleep_overlays())),
              width=width,height=height,layoutVersion=7,routes=[],landmarks=landmarks,residentRoutes=streets,
-             town=dict(variants=variants,residents=liwei_residents(),horizon=horizon,ridgeY=layout['ridgeY'],summitSlice=layout['summitSlice'],
+             town=dict(signs=sign_sheet(layout,image_uri),variants=variants,residents=liwei_residents(),horizon=horizon,ridgeY=layout['ridgeY'],summitSlice=layout['summitSlice'],
                        lamps=PARK_LAMPS+STREET_LAMPS,
                        runway=dict(bounds=layout['runwayFence'],plane=uri('airport_plane.png')),
                        clouds=[image_uri(cloud(i).to_image()) for i in range(3)],parkWalk=[(398,1206),(606,1206),(606,1290),(398,1290)],

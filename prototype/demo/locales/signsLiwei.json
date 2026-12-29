@@ -1,0 +1,23 @@
+{
+  "mine_office": {"zh-CN":"赤岩矿业","en":"RED ROCK"},
+  "townhall": {"zh-CN":"市政厅","en":"CITY HALL"},
+  "detective_home": {"zh-CN":"侦探事务所","en":"DETECTIVE"},
+  "clinic": {"zh-CN":"苏医生诊所","en":"CLINIC"},
+  "canteen": {"zh-CN":"工人食堂","en":"CANTEEN"},
+  "laundry": {"zh-CN":"洗衣铺","en":"LAUNDRY"},
+  "bath": {"zh-CN":"公共浴场","en":"BATHS"},
+  "hotel": {"zh-CN":"山城","en":"INN"},
+  "toilet": {"zh-CN":"公厕","en":"WC"},
+  "store": {"zh-CN":"栗尾货铺","en":"STORE"},
+  "syrup": {"zh-CN":"枫糖铺","en":"MAPLE"},
+  "workshop": {"zh-CN":"机修间","en":"REPAIR"},
+  "market": {"zh-CN":"街角集市","en":"MARKET"},
+  "mine": {"zh-CN":"旧矿道","en":"OLD MINE"},
+  "hut": {"zh-CN":"山上小屋","en":"CABIN"},
+  "station": {"zh-CN":"山顶驿站","en":"OUTPOST"},
+  "nursery": {"zh-CN":"枫树苗圃","en":"NURSERY"},
+  "airstrip": {"zh-CN":"停机坪","en":"AIRSTRIP"},
+  "lookout": {"zh-CN":"山顶瞭望台","en":"LOOKOUT"},
+  "pavilion": {"zh-CN":"观云亭","en":"PAVILION"},
+  "park": {"zh-CN":"栗林公园","en":"PARK"}
+}

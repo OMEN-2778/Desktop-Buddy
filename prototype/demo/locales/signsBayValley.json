@@ -1,0 +1,14 @@
+{
+  "arrival": {"zh-CN": "来到{place}，先四处走走。", "en": "Made it to {place}! Time to look around."},
+  "areas": {"zh-CN": "地图区域", "en": "Map areas"},
+  "left": {"zh-CN": "← 往左走", "en": "← Go left"},
+  "right": {"zh-CN": "往右走 →", "en": "Go right →"},
+  "enter": {"zh-CN": "进屋看看", "en": "Go inside"},
+  "exit": {"zh-CN": "回到屋外", "en": "Go outside"},
+  "garden": {"zh-CN": "菜园", "en": "Veggie Garden"},
+  "farmhouse": {"zh-CN": "农舍内部", "en": "Inside the Farmhouse"},
+  "lodgeEntrance": {"zh-CN": "旅舍外", "en": "Lodge Entrance"},
+  "diving": {"zh-CN": "{area} · 潜水中", "en": "{area} · Diving"},
+  "water": {"zh-CN": "{area} · 水里", "en": "{area} · In the water"},
+  "bayStatus": {"zh-CN": "{place} · {suit} · 发现 {count}/{total}", "en": "{place} · {suit} · {count}/{total} found"}
+}

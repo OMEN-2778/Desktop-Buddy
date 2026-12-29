@@ -1,4 +1,5 @@
 // Resolve a line on demand, keeping dish IDs and conversation history in the source language.
+function dailySignText(key, vars) { return buddyI18n.text('signsDaily.' + key, vars); }
 function dailyText(key, vars) { return buddyI18n.text('daily.' + key, vars); }
 function dailyPair(kind, i, source, food) {
   return source.map((line, j) => {
@@ -68,7 +69,43 @@ function parkState(raw = sim.park) {
     dish: Object.hasOwn(PARK_DISHES,raw?.dish) ? raw.dish : null };
 }
 function parkLayout() { return PARK_ZONES.find(z => z.id === sim.park?.zone) || PARK_ZONES[2]; }
-function parkImages() { return { ...IMG.out.park, ...IMG.out.park.zones[parkLayout().id] }; }
+// The stall in _park_facilities.oden is baked into both the background and
+// the props layer. The latter is painted over the sky, behind the trees, snow,
+// vendor and steam. Keep its alpha, seams and border intact in either language.
+const odenCurtains = new WeakMap();
+function odenSign(props) {
+  if (buddyI18n.locale !== 'en' || !props?.width || props.complete === false) return props;
+  if (odenCurtains.has(props)) return odenCurtains.get(props);
+  const text = dailySignText('oden');
+  // Two wide outside letters flank two compact letters on the middle curtain.
+  const letters = {
+    O: ['.#####.', '##...##', '#.....#', '#.....#', '#.....#', '##...##', '.#####.'],
+    D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+    E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+    N: ['##....#', '###...#', '#.##..#', '#..#..#', '#..##.#', '#...###', '#....##']
+  };
+  if (text.length !== 4 || [...text].some(ch => !letters[ch])) return props;
+  const canvas = document.createElement('canvas');
+  canvas.width = props.width; canvas.height = props.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(props, 0, 0);
+  ctx.fillStyle = '#2f3c6d'; // P.blue[1], unprinted fabric
+  for (const x of [137,154,171]) ctx.fillRect(x+1,51,12,9);
+  ctx.fillStyle = '#dedce7'; // P.linen[2], original ink
+  [142,156,162,174].forEach((x,i) => {
+    letters[text[i]].forEach((row,y) => {
+      for (let j=0; j<row.length; ++j) if (row[j]==='#') ctx.fillRect(x+j,52+y,1,1);
+    });
+  });
+  odenCurtains.set(props,canvas);
+  return canvas;
+}
+function parkImages() {
+  const id = parkLayout().id;
+  const images = { ...IMG.out.park, ...IMG.out.park.zones[id] };
+  if (id === 'grove') images.props = odenSign(images.props);
+  return images;
+}
 function parkInsideToilet() { return sim.place === 'park' && sim.mode === 'act' && sim.act === 'park_toilet'; }
 function parkEating() { return sim.place === 'park' && sim.mode === 'act' && sim.act === 'park_eat'; }
 function parkHit(x, y) {

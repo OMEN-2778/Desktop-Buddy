@@ -1,0 +1,8 @@
+{
+  "oden": {"zh-CN": "关东煮", "en": "ODEN"},
+  "outing": {"zh-CN": "和{name}去哪里玩", "en": "Where to with {name}?"},
+  "closed": {"zh-CN": "迪厅今天不开门", "en": "The club’s closed today."},
+  "storm": {"zh-CN": "雷雨太大，先选室内吧", "en": "It’s storming. Pick an indoor spot."},
+  "restroom": {"zh-CN": "先用完卫生间，再继续逛吧。", "en": "Finish up in the restroom first."},
+  "clubPass": {"zh-CN": "拿到了迪厅会员卡：以后每季的单数日，门口都能去迪厅。", "en": "Club pass! Go dancing on odd-numbered days."}
+}
