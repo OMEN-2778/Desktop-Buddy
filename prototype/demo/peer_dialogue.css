@@ -1,13 +1,13 @@
 /* Upper counterpart to Buddy's lower speech bubble: the tail points right. */
 /* someone else's words outrank the diary (user): it steps aside while they talk and they use its whole row */
 .diary.peer-away { opacity:0; translate:-12px var(--lift,0px); pointer-events:none; transition:opacity .18s ease-in,translate .22s cubic-bezier(.4,0,.8,.2); }
-.peer-hud { --pe:#8a6446; --pf:#ecd5ad; --peer-clip:var(--clip-diary); --peer-inner:var(--clip-diary-in); position:absolute; z-index:18; bottom:calc(100% + 10px); left:calc(var(--mood-d,52px) / 2 - var(--say-h,48px) / 2); right:0; height:48px; translate:0 var(--peer-lift,0px); transition:translate .35s var(--hud-spring); pointer-events:none; }
+.peer-hud { --peer-clip:var(--clip-diary); --peer-inner:var(--clip-diary-in); position:absolute; z-index:18; bottom:calc(100% + 10px); left:calc(var(--mood-d,52px) / 2 - var(--say-h,48px) / 2); right:0; height:48px; translate:0 var(--peer-lift,0px); transition:translate .35s var(--hud-spring); pointer-events:none; }
 /* The dialogue occupies the diary row and shares its hover controls. */
 .peer-hud.on { pointer-events:auto; }
 .peer-hud[hidden] { display:none; }
-.peer-bubble { position:absolute; inset:0 72px 0 0; display:flex; align-items:center; margin:0; padding:0 18px; min-width:0; color:#3d2a1e; font-size:var(--say-fs,20px); font-weight:700; line-height:1.35; isolation:isolate; filter:drop-shadow(3px 3px 0 var(--shadow)); transform-origin:right center; opacity:0; transform:translateX(10px) scale(.88); transition:transform .44s var(--hud-spring) .04s,opacity .18s .04s; }
+.peer-bubble { position:absolute; inset:0 72px 0 0; display:flex; align-items:center; margin:0; padding:0 18px; min-width:0; color:inherit; font-size:var(--say-fs,20px); font-weight:700; line-height:1.35; isolation:isolate; filter:drop-shadow(3px 3px 0 var(--shadow)); transform-origin:right center; opacity:0; transform:translateX(10px) scale(.88); transition:transform .44s var(--hud-spring) .04s,opacity .18s .04s; }
 .peer-bubble span { min-width:0; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.peer-bubble .who { font-style:normal; color:#9a6a3c; margin-right:.15em; }
+.peer-bubble .who { font-style:normal; color:#536072; margin-right:.15em; }
 .peer-bubble .bg,.peer-bubble .bg::after { content:""; position:absolute; inset:0; z-index:-1; background:var(--pe); clip-path:var(--peer-clip); }
 .peer-bubble .bg::after { background:var(--pf); clip-path:var(--peer-inner); }
 .peer-bubble .dot { position:absolute; background:var(--pe); clip-path:var(--clip-dot); opacity:0; transform:scale(.2); transition:transform .3s var(--hud-spring),opacity .15s; }
@@ -30,12 +30,11 @@
 .peer-bubble>span.line-out { opacity:0; translate:0 -2px; transition-duration:.13s; }
 
 .peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) {
-  --pe:#888c94; --pf:#fafafc; --chat-device:url("@chat-phone@");
+  --chat-device:url("@chat-phone@");
   --chat-badge:url("@chat-message@");
 }
 .peer-hud[data-channel="video"] { --chat-badge:url("@chat-video@"); }
-.peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) .peer-bubble { z-index:2; color:#353d46; }
-.peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) .who { color:#525d69; }
+.peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) .peer-bubble { z-index:2; }
 .peer-hud:is([data-channel="text"],[data-channel="video"],[data-channel="call"]) .peer-avatar {
   position:absolute; z-index:1; padding:0; clip-path:none; background:var(--chat-device) right 2px center / 33px 47px no-repeat;
   image-rendering:pixelated;
@@ -49,4 +48,3 @@
   background:var(--chat-badge) center / contain no-repeat;
   filter:drop-shadow(1px 1px 0 #fffdf8) drop-shadow(-1px -1px 0 #fffdf8);
 }
-.pop.say.remote-chat { --pe:#40845e; --pf:#d5edd8; color:#263f31; }

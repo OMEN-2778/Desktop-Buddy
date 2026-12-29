@@ -37,11 +37,12 @@ function placeUpdate() {
   const under = fbUnderTop();
   updEl.style.top = Math.round(under - box.top - updEl.offsetHeight - 6) + "px";
   updEl.style.right = updEl.parentElement.clientWidth - view.offsetLeft - view.offsetWidth + "px";
-  const h = updEl.offsetHeight;                        // concentric pixel capsules, sized to it
-  if (h && h !== updEl._h) {
-    updEl._h = h; const n = Math.max(4, Math.floor(h / 4));
+  const h = updEl.offsetHeight, linesHeight = updText.offsetHeight;
+  if (h && (h !== updEl._h || linesHeight !== updEl._textH)) {
+    updEl._h = h; updEl._textH = linesHeight;
+    const n = textWraps(updText,linesHeight) ? 6 : Math.max(4,Math.floor(h/4));
     updEl.style.setProperty("--up-o", roundClip(n, 2)); updEl.style.setProperty("--up-o-in", roundClip(n - 1, 2));
-    updEl.style.setProperty("--up-i", roundClip(Math.max(3, n - 3), 2)); updEl.style.setProperty("--up-i-in", roundClip(Math.max(2, n - 4), 2));
+    updEl.style.setProperty("--up-i", roundClip(7, 2)); updEl.style.setProperty("--up-i-in", roundClip(6, 2));
     makeRoom();
   }
 }

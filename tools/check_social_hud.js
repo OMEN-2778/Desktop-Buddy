@@ -21,9 +21,11 @@ const {chromium}=require('playwright');
  assert.ok(need.y<house.y&&Math.abs(need.y-sky.y)<1,'Shared horizontal track line');
  await page.screenshot({path:'/workspace/artifacts/social-hud/compact.png'});
  await page.locator('#needs').hover();await page.waitForTimeout(90);
- const mid=await page.locator('#needsPanel').evaluate(el=>({opacity:+getComputedStyle(el).opacity,transform:getComputedStyle(el).transform}));
+ // Read all meters in the same frame as the panel.
+ const mid=await page.locator('#needsPanel').evaluate(el=>({opacity:+getComputedStyle(el).opacity,transform:getComputedStyle(el).transform,
+   meters:[...el.querySelectorAll('.need-well')].map(e=>+getComputedStyle(e).opacity)}));
  assert.ok(mid.opacity>0&&mid.opacity<=1);assert.notEqual(mid.transform,'none','Popover is animating');
- const early=await page.locator('.need-well').evaluateAll(es=>es.map(e=>+getComputedStyle(e).opacity));
+ const early=mid.meters;
  assert.ok(early[0]>early[5]&&early[5]<.1,'Individual meters unfold one after another');
  await page.waitForTimeout(1000);assert.equal(await page.locator('#needs').getAttribute('aria-expanded'),'true');
  assert.equal(await page.locator('#needsPanel .need').count(),6);
@@ -39,9 +41,18 @@ const {chromium}=require('playwright');
  await page.locator('#moodFace').hover();await page.waitForTimeout(500);await page.locator('#networkTrigger').hover();await page.waitForTimeout(500);
  assert.equal(await page.locator('#contactsPanel').getAttribute('aria-hidden'),'false');
  const hearts=await page.evaluate(()=>!!window.loveBook);
- for(const [selector,pseudo]of [['.needs-summary',null],['.needs-panel','::before'],['.contacts-panel','::before'],['.contact-card','::before'],[hearts?'.heart-stats-row i':'.affinity',null]]){
+ for(const [selector,pseudo]of [['.needs-summary',null],['.needs-panel',null],[hearts?'.heart-stats-row i':'.affinity',null]]){
   const shape=await page.locator(selector).first().evaluate((el,pseudo)=>{const s=getComputedStyle(el,pseudo);return {clip:s.clipPath,radius:s.borderRadius};},pseudo);
   assert.ok(shape.clip.startsWith('polygon('),selector+' uses stepped pixel geometry');assert.equal(shape.radius,'0px');
+ }
+ // The contacts have two-pixel, nine-slice frames. Their outlines live
+ // on the painted ::before layer, not the element's clip path.
+ for(const selector of ['.contacts-panel','.contact-card']){
+  const frame=await page.locator(selector).first().evaluate(el=>{
+   const s=getComputedStyle(el,'::before');
+   return [s.borderImageSource.startsWith('url('),s.imageRendering,s.borderRadius];
+  });
+  assert.deepEqual(frame,[true,'pixelated','0px'],selector+' uses the pixel frame');
  }
  assert.equal(await page.locator('#networkTrigger img').evaluate(img=>img.naturalWidth),16,'Use the palette-only pixel people icon');
  for(const selector of ['#networkTrigger','.contact-card'])assert.equal(await page.locator(selector).first().evaluate(el=>getComputedStyle(el).boxShadow),'none','Pixel frames must not inherit rectangular button shadows');

@@ -1,10 +1,10 @@
 // Story speech goes into the game's own conversation rows (owner, 2026-11-02):
-// other people speak in the upper 对方 row (peer_dialogue.js: wooden bubble, "妈妈：",
+// other people speak in the upper 对方 row (peer_dialogue.js: white bubble, "妈妈：",
 // their avatar on the right), Buddy in her own lower bubble. No extra panel and no
 // 继续 button: a line moves on by itself after 4 s, or at a click anywhere (or Enter / Space) (owner 2026-11-03); a blinking
 // pixel ▼ says there is more. Choices take Buddy's own bubble row (she is not
 // speaking then): same height and round ends, the row split evenly between them. Esc
-// folds the talk away (onClose). Quest lines tint the bubble white -> pale blue.
+// folds the talk away (onClose). Quests and choices use white paper even when delivered by phone.
 // While a talk is open the rows never time out. API kept for autumn/spring/summer.
 // Story lock (owner, 2026-11-03: "story talks must be immersive"). While a story talk is open, or a story
 // scene holds (STORY_HOLDS, e.g. a quest walking between lines), nothing interrupts: no calls, texts or visits,
@@ -16,6 +16,20 @@ function storyLocked(){return storySpeechOpen()||!!STORY_HOLDS&&STORY_HOLDS.some
 function storyWaitsForPhone(){
  if(typeof phoneCall!=='undefined'&&phoneCall.phase==='waiting'){phoneCall.phase='idle';phoneCall.contactId=null;socialState.nextCall=sim.t+120;}   // a call not yet ringing gives way
  return (typeof phoneHolds==='function'&&phoneHolds())||(typeof remoteSocial!=='undefined'&&!!remoteSocial);
+}
+// Each reply has its own frame, including when one of two replies wraps.
+function fitStoryChoices(choices){
+ if(choices.hidden)return;
+ const buttons=[...choices.children];
+ choices.classList.remove('wrap');
+ for(const b of buttons)b.style.height='';
+ const labels=buttons.map(b=>b.querySelector('span'));
+ if(labels.some(span=>span.scrollWidth>span.clientWidth+1||span.scrollHeight+14>48))choices.classList.add('wrap');
+ buttons.forEach((b,i)=>{
+  const height=Math.max(48,Math.ceil((labels[i].scrollHeight+14)/4)*4);
+  if(height>48)b.style.height=height+'px';
+  fitTextFrame(b,labels[i],height,0,'--choice-clip','--choice-in');
+ });
 }
 function createStorySpeech({view,host=view.parentElement,anchor,speakerFor,onClose=()=>{}}){
  const popSpan=popSay.querySelector('span'),peerSpan=peerBubble.querySelector('span');
@@ -51,15 +65,13 @@ function createStorySpeech({view,host=view.parentElement,anchor,speakerFor,onClo
   previousNpc=npc;
   peerHud.classList.toggle('quest',!hero&&special);popSay.classList.toggle('quest',hero&&special);
   mark();
-  if(hero){if(peerSpeech.phase!=='idle')hidePeerSay();showSay(words);}
-  else{if(!popSay.hidden)popBubble(popSay,0);showPeerSay(words,speaker?speaker+'：':'',contact,{swapPortrait,story:special,icon,channel});}   // her own row stays quiet while someone else talks
+  if(hero){if(peerSpeech.phase!=='idle')hidePeerSay();showSay(words,'',null,special||opts?null:channel);}
+  else{if(!popSay.hidden)popBubble(popSay,0);showPeerSay(words,speaker?speaker+'：':'',contact,{swapPortrait,story:special,choice:!!opts,icon,channel});}   // her own row stays quiet while someone else talks
   if(hero&&special)gameAudio.sound('ui-story-note',.31,{tag:'story-note',gap:.10});
   more.hidden=!!opts||!next;
   choices.replaceChildren(...(opts||[]).map(o=>{const b=document.createElement('button');b.type='button';b.innerHTML='<i class="bg" aria-hidden="true"></i><span></span>';b.lastChild.textContent=o.label;b.onclick=e=>{e.stopPropagation();o.on?.();};return b;}));
   choices.hidden=!opts||hero;choices.classList.toggle('quest',special);
-  choices.classList.remove('wrap');if(!choices.hidden&&[...choices.querySelectorAll('span')].some(s=>s.scrollWidth>s.clientWidth+1))choices.classList.add('wrap');   // too many to fit: the rest go on a second row
-  if(!choices.hidden){const H=popSay.offsetHeight||parseFloat(getComputedStyle(widget).getPropertyValue('--say-h'))||48,[outer,inner]=sayClip(Math.round(H/2)*2,0,12,12,2,0);
-   choices.style.setProperty('--choice-clip',outer);choices.style.setProperty('--choice-in',inner);popBubble(popSay,0);popSay.hidden=true;}
+  if(!choices.hidden){fitStoryChoices(choices);popBubble(popSay,0);popSay.hidden=true;}
   requestAnimationFrame(()=>{if(typeof liftDiary==='function')liftDiary();});
   const box=hero?popSay:peerBubble;box.tabIndex=0;box.setAttribute('role','button');
   box.setAttribute('aria-label',`${speaker?speaker+'：':''}${spokenText(words)}${opts?'':last?'（点一下结束）':'（点一下继续）'}`);

@@ -45,19 +45,54 @@
 .pc-well::before { content:""; position:absolute; inset:0; clip-path:var(--pc-bar-clip); background:#e8e4eb; }
 .pc-val { color:var(--ui-ink); padding-inline:2px; background:#fffcf3; }
 
-/* Keep the colours on the voice, text and video bubbles distinct. The
-   handset, badge and thought dots use their own pixel silhouettes. */
-.peer-hud:not(.quest) .peer-bubble { color:var(--ui-ink); }
-.peer-hud:not(.quest) .peer-bubble .who { color:#81563c; }
-.peer-hud:is([data-channel=text],[data-channel=video],[data-channel=call]) .peer-bubble .who { color:#4c5e70; }
-.peer-hud:not(.quest) .peer-bubble .bg {
-  clip-path:none; background:none; border:0 solid transparent;
-  border-image:var(--ui-warm) 12 fill / 12px / 0 stretch; image-rendering:pixelated;
+/* Only the two live phone rows sample the backdrop. A drop shadow on the
+   parent would isolate the filter. Keep the dots, text and handset sharp. */
+.peer-bubble.remote-chat {
+  --pe:#ffffffdf; --pf:#ffffffab; --chat-paper:var(--ui-glass-paper);
+  color:#28323c; filter:none; opacity:1; transition-property:transform;
 }
-.peer-hud:not(.quest) .peer-bubble .bg::after { content:none; }
-.peer-hud:is([data-channel=text],[data-channel=video],[data-channel=call]) .peer-bubble .bg { border-image-source:var(--ui-shell); }
-.peer-hud:not(.quest) { --pe:#a1795d; --pf:#ffe4ba; }
-.peer-hud:is([data-channel=text],[data-channel=video],[data-channel=call]) { --pe:#827c8d; --pf:#fffdf7; }
+.peer-bubble.remote-chat .who { color:#354958; }
+.pop.say.remote-chat {
+  --pe:#609d84e8; --pf:#e0ffead9; --chat-paper:rgba(194,246,212,.73);
+  color:#193e30; filter:none; animation-fill-mode:backwards;
+  transition-property:translate;
+}
+/* An ancestor fading through opacity < 1 also cuts off the backdrop.
+   Fade each painted layer, keeping the spring on the row itself. */
+.peer-hud:not(.on) .peer-bubble.remote-chat > :is(.bg,span),
+.pop.say.remote-chat.out > *, .mood-talk.listing .pop.say.remote-chat > * { opacity:0; }
+@media (prefers-reduced-motion:no-preference) {
+  .peer-bubble.remote-chat > .bg { transition:opacity .18s .04s; }
+  .peer-hud.leaving .peer-bubble.remote-chat > .bg { transition:opacity .16s; }
+  .pop.say.remote-chat { animation-name:chat-spring; }
+  .pop.say.remote-chat > * { transition:opacity .3s; }
+  .pop.say.remote-chat > :is(.bg,span) {
+    animation:chat-appear .42s cubic-bezier(.3,1.6,.5,1) backwards;
+    animation-duration:inherit;
+  }
+}
+@keyframes chat-spring { from { transform:scale(.5) translateX(-10px); } }
+@keyframes chat-appear { from { opacity:0; } }
+:is(.peer-bubble,.pop.say).remote-chat > .bg {
+  inset:0;
+  background:var(--ui-glass-sheen),var(--chat-paper);
+  -webkit-backdrop-filter:blur(16px) saturate(.72);
+  backdrop-filter:blur(16px) saturate(.72);
+}
+:is(.peer-bubble,.pop.say).remote-chat > .bg::after {
+  clip-path:var(--chat-rim); background:var(--pe);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .pop.say.remote-chat { --chat-paper:#d5f2df; }
+}
+@media (prefers-reduced-transparency:reduce) {
+  .peer-bubble.remote-chat { --chat-paper:#fff; }
+  .pop.say.remote-chat { --chat-paper:#d5f2df; }
+  :is(.peer-bubble,.pop.say).remote-chat > .bg {
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+}
+
 .incoming-call { padding-inline:9px; gap:8px; }
 .incoming-call .caller-copy strong { line-height:1.2; overflow-wrap:anywhere; }
 .incoming-call .caller-copy span { color:var(--ui-muted); line-height:1.2; }

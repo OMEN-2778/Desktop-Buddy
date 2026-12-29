@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 手机聊天实时毛玻璃，单行胶囊、多行圆角矩形（开发分支，已完成）
+- 消息、语音、视频用白色和浅绿色实时毛玻璃，头像和文字保持清晰。任务、选项、当面聊天和独白用普通白底，来电中的二选一保留手机图标。日记仍跟随原主题。
+- 各行独立按实际换行调整外框，包含日记摘要、选项、NPC、航天气泡、任务回顾和更新提示。[六组实机效果](https://github.com/OMEN-2778/Desktop-Buddy/blob/1fed3dde4bfea6c8505eb527097cffdee668543f/map-gallery/chat-capsules.png)。
+- 桌面构建、双语四档缩放、聊天、日记退场、社交界面、限时选项、任务面板、更新逻辑和居家测试通过。Chromium 验证了条纹背景取样和减少透明度。未实测 Windows/macOS 原生桌面合成与功耗，未发正式版。
+
 ## 2026-12-29 · Codex · 雪松镇地名与节日日历（开发分支，已完成）
 - 按用户意见移除平日指路说明，地图只标「钟楼」，打开后显示「节日日历」。精简中英文地名、节庆和物品来源，保留日期、奖励和旧档领奖键。
 - 日历分行显示日期与奖励，修复英文节日条在 25% 和高 DPI 下的按钮越界。[地图、日历与手机气泡对照](https://github.com/OMEN-2778/Desktop-Buddy/blob/9de35b00ccb0cc01a7e53af2fd6e72067a27f71e/map-gallery/cedar-map-chat.png)。聊天气泡只做对比预览，游戏仍用白底。

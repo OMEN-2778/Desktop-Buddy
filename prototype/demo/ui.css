@@ -175,16 +175,18 @@ body {
 .pop .d1 { --clip-dot: var(--clip-dot-xs); --clip-dot-in: var(--clip-dot-xs-in); width: 6px; height: 6px; left: calc(1px - var(--tail, 18px)); top: calc(50% - 0px); }
 .pop .d2 { --clip-dot: var(--clip-dot-s); --clip-dot-in: var(--clip-dot-s-in); width: 8px; height: 8px; left: calc(9px - var(--tail, 18px)); top: calc(50% - 6px); animation-delay: .06s; }
 @keyframes dotin { from { transform: scale(0); } }
+/* Face-to-face speech and reply buttons share the same opaque paper. */
+.pop.say, .peer-hud, .story-choices button { --pe: #8b8897; --pf: #fff; color: var(--ui-ink); }
 .pop.say {
-  --pe: #8a6446; --pf: #ecd5ad; color: #3d2a1e; font-weight: 700; margin-left: var(--tail, 16px);
+  font-weight: 700; margin-left: var(--tail, 16px);
   flex: none; height: var(--say-h, 60px); padding-block: 0; align-items: center;   /* whole-pixel height keeps every step crisp */
 }
 .pop.say > span { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
 .pop.say.wide { position: absolute; right: 0; z-index: 24; width: min(260px, calc(var(--house-w) + 44px)); max-width: none; margin-left: 0; }
 .pop.say.wide .dot { display: none; }
-.pop .who { font-style: normal; color: #9a6a3c; margin-right: .15em; }   /* "妈妈：", "【音符】", "评论：" */
-.pop.other span { color: #9a6a3c; }                                          /* and the whole line someone else says */
-@keyframes popin { from { opacity: 0; transform: scale(.5) translateX(-10px); } to { opacity: 1; transform: none; } }
+.pop .who { font-style: normal; color: #536072; margin-right: .15em; }   /* "妈妈：", "【音符】", "评论：" */
+.pop.other span { color: #536072; }                                          /* and the whole line someone else says */
+@keyframes popin { from { opacity: var(--pop-start, 0); transform: scale(.5) translateX(-10px); } to { opacity: 1; transform: none; } }
 /* her moodlets: hovering (or tapping) the emoji swaps her words for a row of
    pills in the same place, so nothing gets covered. First pill = the
    emotion in its own colour, then each moodlet (name, points) tinted with its
@@ -831,20 +833,16 @@ button.fb-pill:focus-visible { outline: 2px dashed var(--fb-deep); outline-offse
 
 /* Story speech lives in the conversation rows (story_bubbles.js, owner 2026-11-02):
    the 对方 row above the house for other people, Buddy's own bubble below. Click = next;
-   a pixel ▼ blinks at the end; choices are pills under the 对方 bubble. Quest lines:
-   white -> pale blue fill inside the same outline. */
+   a pixel ▼ blinks at the end; choices are pills under the 对方 bubble. Quest lines
+   keep their blue outline on plain white paper. */
 .peer-bubble.story-bubble, .pop.say.story-bubble { pointer-events: auto; cursor: pointer; outline: none; }
 .story-bubble > span { padding-right: 14px; }
-.peer-hud.quest .peer-bubble .bg::after, .peer-hud.quest .peer-bubble .dot::after { background: linear-gradient(155deg, #fff 0%, #edf7ff 48%, #d6ebfa 100%); }
 .peer-hud.quest { --pe: #6f8fa8; }
 .peer-hud.quest .peer-bubble { color: #2f4558; }
 .peer-hud.quest .peer-bubble .who { color: #4f7896; }
 .pop.say.quest {
-  --pe: #6f8fa8; --pf: #e4f1fc; color: #2f4558;
+  --pe: #6f8fa8; color: #2f4558;
   --pop-shadow: #92aabd;
-}
-.pop.say.quest .bg::after, .pop.say.quest .dot::after {
-  background: linear-gradient(155deg, #fff 0%, #edf7ff 48%, #d6ebfa 100%);
 }
 .pop.say.quest:focus-visible { filter: drop-shadow(3px 3px 0 #3c6e91); }
 .story-bubble:focus-visible { filter: drop-shadow(3px 3px 0 #3c6e91); }
@@ -858,18 +856,15 @@ button.fb-pill:focus-visible { outline: 2px dashed var(--fb-deep); outline-offse
 .story-choices[hidden] { display: none; }
 .story-choices.wrap { flex-wrap: wrap; row-gap: 6px; height: auto; top: auto; bottom: calc(50% - var(--say-h, 48px) / 2); translate: none; }   /* grows upward over the diary row, never under the needs bar */
 .story-choices.wrap button { flex: 1 1 auto; height: var(--say-h, 48px); }
-.story-choices.wrap button span { overflow: visible; text-overflow: clip; }
-.story-choices button { --pe: #8a6446; --pf: #ecd5ad; flex: 1 1 0; min-width: 0; height: 100%; position: relative; isolation: isolate; margin: 0; padding: 0 18px; background: none; border: 0; box-shadow: none;
-  cursor: pointer; font: inherit; font-weight: 700; color: #3d2a1e; font-size: var(--say-fs, 20px); line-height: 1.2; filter: drop-shadow(3px 3px 0 var(--shadow));
+.story-choices.wrap button span { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
+.story-choices button { flex: 1 1 0; min-width: 0; height: 100%; position: relative; isolation: isolate; margin: 0; padding: 0 18px; background: none; border: 0; box-shadow: none;
+  cursor: pointer; font: inherit; font-weight: 700; font-size: var(--say-fs, 20px); line-height: 1.2; filter: drop-shadow(3px 3px 0 var(--shadow));
   animation: popin .42s cubic-bezier(.3, 1.6, .5, 1) both; }
 .story-choices button:nth-child(2) { animation-delay: .06s; } .story-choices button:nth-child(3) { animation-delay: .12s; }
 .story-choices button span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .story-choices button .bg, .story-choices button .bg::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--pe); clip-path: var(--choice-clip); }
-.story-choices button .bg::after {  clip-path: var(--choice-in); background: #fff4c4;}
-/* choices are pale yellow (owner), quest or not */
-.story-choices button, .story-choices.quest button { --pe: #b8946a; color: #5c3b1f; }
-.story-choices button:hover .bg::after { filter: brightness(1.05); }
-.story-choices button:hover { translate: 0 -1px; }
+.story-choices button .bg::after { clip-path: var(--choice-in); background: var(--pf); }
+.story-choices button:hover { translate: 0 -1px; --pe: #53677d; }
 .story-choices button:active { translate: 1px 1px; filter: drop-shadow(2px 2px 0 var(--shadow)); }
 .story-choices button:focus-visible .bg { background: #3c6e91; }
 @media (prefers-reduced-motion: reduce) { .story-more { animation: none; } }
@@ -891,13 +886,9 @@ html.dark-ui .diary-pop ol { scrollbar-color: #5b566e transparent; }
 .peer-hud.quest.story-themed { --pe:color-mix(in srgb,var(--story-color) 60%,white); }
 .peer-hud.quest.story-themed .peer-bubble,
 .peer-hud.quest.story-themed .peer-bubble .who { color:var(--story-color); }
-.peer-hud.quest.story-themed :is(.bg,.dot)::after {
-  background:linear-gradient(155deg,#fff,color-mix(in srgb,var(--story-color) 15%,white));
-}
+/* Event narration still carries the dark warning icon. */
 .peer-hud.quest.story-event { --pe:#77747d; }
-.peer-hud.quest.story-event .peer-bubble,
-.peer-hud.quest.story-event .peer-bubble .who { color:#fff0b9; }
-.peer-hud.quest.story-event :is(.bg,.dot)::after { background:linear-gradient(155deg,#53515b,#36353e); }
+.peer-hud.quest.story-event .peer-bubble { color:var(--ui-ink); }
 
 /* English UI copy needs room for variable-width words, especially at 25%. */
 :root:lang(en) :is(.set-pop,.need-label,.sky-tip,.contact-actions,.contacts-panel,.ring,.diary-pop,.mood-list,.incoming-call,.quest-panel) {

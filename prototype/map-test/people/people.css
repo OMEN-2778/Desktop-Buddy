@@ -185,7 +185,7 @@ dialog.kin.hearts{width:var(--kin-card);background:#fff2da}
 .story-choices.reply-choice button{padding:0 12px 5px}
 .story-choices.reply-choice button span{white-space:normal;line-height:1.13;font-size:clamp(11px,3.3vw,14px);overflow-wrap:anywhere}
 .story-choices.reply-choice button[aria-pressed=true]::after{content:"";position:absolute;bottom:5px;left:13%;width:74%;height:4px;background:#488369;transform:scaleX(var(--remaining,1));transform-origin:left}
-.story-choices.reply-choice button[aria-pressed=true] .bg::after{background:#d9f1cf}
+.story-choices.reply-choice button[aria-pressed=true] .bg{background:#488369}
 .contacts-panel.full.compact.stacked .contact-card.love-contact{grid-template-rows:20px auto 34px auto}
 
 /* Pin the modal to the visible house even if the window has spare space on one side. */

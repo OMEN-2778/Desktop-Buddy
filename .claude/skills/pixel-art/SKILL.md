@@ -1180,11 +1180,16 @@ game's own components (ring menus, picker, social-sheet, story bubbles, letters)
 icons (`farm_icons.py`, 16×16, integer scale); reuse farm map sprites for crops/trees/animals.
 Generated images are reference only, never assets. Details: `docs/FARM_UI.md`.
 
-### Story dialogue = the 对方 conversation row (2026-11-02, owner, final)
-Owner meant the existing upper 对方 dialogue box (peer_dialogue: wooden bubble, "妈妈：", avatar on
+### 对话框材质与换行（2026-12-29，用户确认，取代旧木色、黄色和渐变底色）
+
+- 文本框按实际排出的行数分别处理。单行用两端半圆的像素胶囊，两行及以上用小圆角矩形。两行小字有时不到 48px 高，不能只看框高或字数。这条也适用于日记摘要、剧情选项、场景 NPC 和航天小气泡。
+- 手机消息、语音、视频用实时毛玻璃，对方白色，自己浅绿色。普通面聊、独白、任务和选择用不透明白底，任务和选择优先于手机材质。日记沿用原主题。详情见 `docs/SOCIAL_SYSTEM.md`。
+
+### Story dialogue = the 对方 conversation row (2026-11-02, layout)
+Owner meant the existing upper 对方 dialogue box (peer_dialogue: speech bubble, "妈妈：", avatar on
 the right), NOT a big story panel and NOT the small pill over NPC heads (both rejected the same day).
 Other speakers' story lines go there; Buddy's lines go in her own lower bubble. Click the box /
 Enter / Space = next line, a blinking pixel ▼ marks more. Choices (owner follow-up) take Buddy's
 own bubble row while she is silent: same height and round ends as her bubble, the row split evenly
-by the number of choices; choices are always flat pale yellow #fff4c4 (owner: no gradient), not the quest blue. Esc folds. Rows never time out while a talk waits. Quest lines: white→pale-blue fill.
+by the number of choices. Esc folds. Rows never time out while a talk waits.
 `story_bubbles.js` drives `showPeerSay` / `showSay`; same API for autumn/spring/summer.

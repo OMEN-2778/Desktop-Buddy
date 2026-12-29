@@ -107,9 +107,8 @@ const questBoard=(function(){
 .qb-ent h5 small{font-weight:400;color:var(--muted);margin-right:6px}
 .qb-say{display:flex;flex-direction:column;align-items:flex-start;margin:0 0 4px;max-width:86%}
 .qb-say b{font-size:calc(11px * var(--fs,1));color:var(--muted);font-weight:500;margin:0 0 1px 8px}
-.qb-say span{display:block;padding:5px 12px;font-size:calc(13px * var(--fs,1));line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel-2);clip-path:var(--qb-bubble)}
+.qb-say span{display:block;padding:5px 12px;font-size:calc(13px * var(--fs,1));line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;clip-path:var(--clip-btn,var(--qb-bubble))}
 .qb-say.me{margin-left:auto;align-items:flex-end}.qb-say.me b{margin:0 8px 1px 0}
-.qb-say.me span{background:#fff1c2}
 .qb-pick{margin:2px 0 6px auto;width:max-content;max-width:86%;padding:2px 10px;font-size:calc(12px * var(--fs,1));color:#b5452f;border:2px dashed #e0b58a}
 /* Let English card copy use the full row. Keep icon and metadata
    separately aligned on narrow desktop and touch displays. */
@@ -170,8 +169,9 @@ const questBoard=(function(){
   trigger.style.left=(dr.left-mr.left)+'px';trigger.style.top=(dr.top-mr.top+(dr.height-48)/2)+'px';
   bridge.style.left=(dr.left-mr.left-66)+'px';bridge.style.top=(dr.top-mr.top)+'px';
   const top=dr.top-cr.top-6,left=dr.left-cr.left-6;
-  const compact=vr.height<200;panel.classList.toggle('compact',compact);const h=compact?40:54,[o,i]=pill(h),[po,pi]=pill(compact?16:20);
-  panel.style.setProperty('--qb-clip',o);panel.style.setProperty('--qb-in',i);panel.style.setProperty('--qb-pill',po);panel.style.setProperty('--qb-pill-b',pill(compact?22:28)[0]);panel.style.setProperty('--qb-bubble',roundClip(4,2));
+  const compact=vr.height<200;panel.classList.toggle('compact',compact);// Title and objective occupy separate lines, even in compact mode.
+  const n=compact?5:6,[po]=pill(compact?16:20);
+  panel.style.setProperty('--qb-clip',roundClip(n,2));panel.style.setProperty('--qb-in',roundClip(n-1,2));panel.style.setProperty('--qb-pill',po);panel.style.setProperty('--qb-pill-b',pill(compact?22:28)[0]);panel.style.setProperty('--qb-bubble',roundClip(4,2));
   Object.assign(panel.style,{top:top+'px',left:left+'px',width:(vr.right-cr.left-left)+'px',height:(vr.bottom-cr.top-top+6)+'px'});
  }
  // ---------------------------------------------------------------- content
@@ -237,7 +237,8 @@ const questBoard=(function(){
     if(ln.letter||ln[0]==='>')last=null;
     if(ln.letter){const l=E('div','qb-letter');l.append(E('i',null,ln.letter),document.createTextNode(ln.text));box.append(l);continue;}
     if(ln[0]==='>'){box.append(E('div','qb-pick',questText('chose',{choice:ln[1]})));continue;}
-    const row=E('div','qb-say'+(ln[0]===me?' me':''));if(ln[0]!==last)row.append(E('b',null,ln[0]));row.append(E('span',null,ln[1]));box.append(row);last=ln[0];}
+    const row=E('div','qb-say'+(ln[0]===me?' me':''));if(ln[0]!==last)row.append(E('b',null,ln[0]));const text=E('span',null,ln[1]);
+    watchTextFrame(text);row.append(text);box.append(row);last=ln[0];}
    tl.append(box);}
   if(!q.done){const now=E('section','qb-ent now');now.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,questText('now')),document.createTextNode(q.step||''));now.append(h);tl.append(now);}
   else{const end=E('section','qb-ent');end.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,questText('outcome')),document.createTextNode(q.end||uiLabel('完成了')));end.append(h);tl.append(end);}

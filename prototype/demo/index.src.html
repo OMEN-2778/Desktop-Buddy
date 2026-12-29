@@ -1044,7 +1044,7 @@ let scale = 3, devPx = 3, realClock = 0, reaction = null;   // CSS px and screen
 // centred on its left side. Returns [outline, fill] polygons for .bg (which starts T px
 // left of the bubble); the fill is the outline shape shrunk by one step, so
 // the outline is exactly one step thick everywhere, tail included.
-function sayClip(H, T, nL, nR, p, h) {
+function sayClip(H, T, nL, nR, p, h, withRim = false) {
   const rows = Math.round(H / p), c = rows / 2;
   const insets = n => Array.from({ length: n }, (_, r) => { const dy = n - (r + 0.5); return Math.round(n - Math.sqrt(Math.max(0, n * n - dy * dy))); });
   const inL = insets(nL), inR = insets(nR);
@@ -1061,11 +1061,16 @@ function sayClip(H, T, nL, nR, p, h) {
     const pts = [];
     for (let r = r0; r <= r1; r++) pts.push(`calc(100% - ${Rt[r]}px) ${r * p}px`, `calc(100% - ${Rt[r]}px) ${(r + 1) * p}px`);
     for (let r = r1; r >= r0; r--) pts.push(`${L[r]}px ${(r + 1) * p}px`, `${L[r]}px ${r * p}px`);
-    return `polygon(${pts.join(",")})`;
+    return pts;
   };
   const Li = L.map((v, r) => Math.max(v, L[r - 1] ?? v, L[r + 1] ?? v) + p);
   const Ri = Rt.map((v, r) => Math.max(v, Rt[r - 1] ?? v, Rt[r + 1] ?? v) + p);
-  return [poly(L, Rt, 0, rows - 1), poly(Li, Ri, 1, rows - 2)];
+  const outer = poly(L, Rt, 0, rows - 1), inner = poly(Li, Ri, 1, rows - 2);
+  const clips = [`polygon(${outer})`, `polygon(${inner})`];
+  // A hollow border leaves the middle clear for the live backdrop. Close
+  // both contours so their connecting segment cancels in the even-odd fill.
+  if (withRim) clips.push(`polygon(evenodd,${outer},${outer[0]},${inner},${inner[0]})`);
+  return clips;
 }
 
 // A rectangle whose corners are pixel-stepped quarter circles: n steps of p px.
@@ -1161,6 +1166,7 @@ function fit() {
   sizeSocialHud();
   if(typeof fitSocialSheet === "function")fitSocialSheet();
   if(typeof card !== "undefined" && card){placeCard(cardEl);placeCard(cardRes);}
+  if (typeof fitStoryChoices === "function") document.querySelectorAll('.story-choices:not([hidden])').forEach(fitStoryChoices);
   if (typeof fitSay === "function") { fitSay(); fitDiary(); if(typeof fitPeerSpeech === "function")fitPeerSpeech(); }   // a new size: refit both lines
   if (typeof guideOn !== "undefined" && guideOn) sizeGuide();
   if (TAURI || friendHousePreview || wardrobeOpen || diaryOn || (typeof guideOn !== "undefined" && guideOn)) { if (studio) studio.refit(); makeRoom(); }   // studio is made at boot: a save restored outdoors arrives before it (player crash, 0.2.1)
@@ -2577,15 +2583,46 @@ function speak(text, now = false) {
   if (realClock < sayBusy || listOpen) { if (sayQueue.length < 2 && !sayQueue.includes(text)) sayQueue.push(text); return; }
   showSay(text);
 }
+// Count rendered lines, not characters or the box's height. Two small
+// lines can fit inside the same 48px row as one large line.
+function textWraps(span, contentHeight=span.scrollHeight) {
+  return contentHeight > Math.ceil(parseFloat(getComputedStyle(span).lineHeight)) + 1;
+}
+function fitTextFrame(box, span, height, tail, outVar, inVar) {
+  const multi = textWraps(span), glass = box.classList.contains('remote-chat');
+  const steps = multi ? 6 : Math.floor(height/4);
+  const [outer, inner, rim] = sayClip(height, glass ? 0 : tail, steps, steps, 2, 0, glass);
+  box.classList.toggle('two', multi);
+  box.style.setProperty(outVar, outer);
+  box.style.setProperty(inVar, inner);
+  if (glass) box.style.setProperty('--chat-rim',rim);
+  else box.style.removeProperty('--chat-rim');
+}
+// Scene NPCs, the orbit bubble and the quest history can resize independently.
+// Refit when the content box changes, not every frame as a speaker moves.
+function watchTextFrame(el) {
+  if (typeof ResizeObserver !== "undefined") {
+    watchTextFrame.resize ??= new ResizeObserver(entries => {
+      for (const {target,contentRect} of entries) {
+        if (!contentRect.height) continue;
+        const multi = textWraps(target,contentRect.height);
+        const n = multi ? 4 : Math.max(2,Math.floor(Math.min(target.offsetHeight,target.offsetWidth)/4));
+        target.classList.toggle('two',multi);
+        target.style.setProperty('--clip-btn',roundClip(n,2));
+        target.style.setProperty('--clip-btn-in',roundClip(n-1,2));
+      }
+    });
+    watchTextFrame.resize.observe(el);
+  }
+}
 // Wrap the diary and peer rows when their text needs more room.
 function fitText(box, span, base, tail, H0, outVar, inVar) {
-  Object.assign(span.style,{fontSize:base+'px',whiteSpace:'nowrap',display:'block',webkitLineClamp:'unset',webkitBoxOrient:'',lineHeight:'1.35',overflowWrap:'anywhere'});
-  box.style.height='';box.style.removeProperty(outVar);box.style.removeProperty(inVar);box.classList.remove('two');
-  if(box.hidden||span.scrollWidth<=span.clientWidth+1)return 0;
-  span.style.whiteSpace='normal';
+  Object.assign(span.style,{fontSize:base+'px',whiteSpace:'pre-wrap',display:'block',webkitLineClamp:'unset',webkitBoxOrient:'',lineHeight:'1.35',overflowWrap:'anywhere'});
+  box.style.height='';
+  if(box.hidden)return 0;
   const H=Math.max(H0,Math.ceil((span.scrollHeight+16)/4)*4);
-  box.style.height=H+'px';box.classList.add('two');
-  const [outer,inner]=sayClip(H,tail,12,12,2,0);box.style.setProperty(outVar,outer);box.style.setProperty(inVar,inner);
+  box.style.height=H+'px';
+  fitTextFrame(box,span,H,tail,outVar,inVar);
   return H-H0;
 }
 
@@ -2622,14 +2659,7 @@ function fitSay() {
   const top = wide ? Math.max(8 - moodTalk.getBoundingClientRect().top, -height - 4) : 0;
   sayGrow = wide ? Math.max(0, -top) : height - base;
   popSay.style.height = height > base ? height + "px" : "";
-  if (height > base) {
-    const [outer, inner] = sayClip(height, 18, 12, 12, 2, 0);
-    popSay.style.setProperty("--clip-say", outer);
-    popSay.style.setProperty("--clip-say-in", inner);
-  } else {
-    popSay.style.removeProperty("--clip-say");
-    popSay.style.removeProperty("--clip-say-in");
-  }
+  if (desktop) fitTextFrame(popSay,span,height,18,'--clip-say','--clip-say-in');
   popSay.style.top = wide ? top + "px" : "";
   popSay.style.marginTop = !wide && sayGrow ? -sayGrow + "px" : "";
   liftDiary();
@@ -4117,6 +4147,7 @@ function clearNpcPills() { for (const el of npcPillEls.values()) el.remove(); np
 function makeNpcPill(host = ringEl.parentElement) {
   const el = document.createElement("div");
   el.className = "npcsay";
+  watchTextFrame(el);
   host.append(el);
   return el;
 }

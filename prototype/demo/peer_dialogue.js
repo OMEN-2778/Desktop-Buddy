@@ -59,8 +59,7 @@ function drawPeerAvatar(speaker,channel){
 function fitPeerSpeech(){
   if(peerHud.hidden)return;
   // Anchor the growing row above the house, with room for Buddy's wrapped text.
-  const [outline,inner]=sayClip(48,0,12,12,2,0);peerHud.style.setProperty('--peer-clip',outline);peerHud.style.setProperty('--peer-inner',inner);
-  let height=48+fitText(peerBubble,peerText,SAY_FS(),0,48,'--peer-clip','--peer-inner');
+  const height=48+fitText(peerBubble,peerText,SAY_FS(),0,48,'--peer-clip','--peer-inner');
   peerHud.style.height=height+'px';liftDiary();
 }
 function renderPeerLine(line){
@@ -72,6 +71,8 @@ function renderPeerLine(line){
   const stageCue=line.icon==='event',channel=isBubbleChat(line.channel)?line.channel:'';
   const previousChannel=peerHud.dataset.channel;
   peerHud.dataset.channel=channel;
+  // A choice can arrive by phone. Keep the handset, but use solid paper.
+  peerBubble.classList.toggle('remote-chat',!!channel&&!line.story&&!line.choice);
   peerHud.classList.toggle('story-event',stageCue);
   peerHud.classList.toggle('story-themed',!!speaker.color&&!line.icon);
   if(speaker.color)peerHud.style.setProperty('--story-color',speaker.color);
@@ -111,11 +112,11 @@ function swapPeerPortrait(line){
     grow.onfinish=()=>{if(peerSpeech.portraitMotion===grow)peerSpeech.portraitMotion=null;};
   };
 }
-function showPeerSay(text,who,speaker=null,{swapPortrait=false,story=false,icon=null,channel=null}={}){
+function showPeerSay(text,who,speaker=null,{swapPortrait=false,story=false,choice=false,icon=null,channel=null}={}){
   if(!text)return;
   text=spokenText(text);
   const base=peerSpeaker(who,speaker);
-  const line={text,who,story,icon,channel,speaker:icon?{...base,id:'story-icon-'+icon,icon,anonymous:true}:base};peerSpeech.pending=line;
+  const line={text,who,story,choice,icon,channel,speaker:icon?{...base,id:'story-icon-'+icon,icon,anonymous:true}:base};peerSpeech.pending=line;
   if(phoneHolds())return; // Keep identity while an incoming call owns the speech area.
   clearTimeout(peerSpeech.exit);peerSpeech.exit=0;
   if(peerSpeech.phase==='visible'){
@@ -150,7 +151,7 @@ function hidePeerSay(immediate=false){
 function tickPeerSpeech(now){
   if(peerHud.classList.contains('story-speech'))return;
   if(phoneHolds())return;
-  if(peerSpeech.phase==='idle'&&peerSpeech.pending){const line=peerSpeech.pending;showPeerSay(line.text,line.who,line.speaker,{channel:line.channel});return;}
+  if(peerSpeech.phase==='idle'&&peerSpeech.pending){const line=peerSpeech.pending;showPeerSay(line.text,line.who,line.speaker,line);return;}
   if(!['visible','preparing'].includes(peerSpeech.phase))return;
   if(asleep()||sim.mode==='down'){hidePeerSay();return;}
   // each line stays a while, then the bubble folds away even mid-talk (user); the next line brings it back

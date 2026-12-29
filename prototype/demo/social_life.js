@@ -329,7 +329,7 @@ function showVisitOffer(c,reason=null,byPhone=false){
   const sheet=openSocialSheet(`${name} · ${title}`);sheet.classList.add('visit-offer');sheet.querySelector('.social-sheet-close').remove();
   const heading=sheet.querySelector('h3'),copy=document.createElement('div'),portrait=document.createElement('canvas'),p=document.createElement('p'),ignore=document.createElement('button'),actions=document.createElement('div'),clock=document.createElement('i');
   copy.className='visit-copy';p.textContent=(buddyI18n.locale==='en'?'':'：')+ask;copy.append(heading);
-  if(byPhone){sheet.classList.add('phone-offer');showSay(ask,name+'：',c,'call');}
+  if(byPhone){sheet.classList.add('phone-offer');showPeerSay(ask,name+'：',c,{channel:'call',choice:true});}
   else copy.append(p);
   portrait.width=portrait.height=40;portrait.className='visit-portrait';portrait.setAttribute('aria-label',socialOfferText('portrait',{name}));drawContactAvatar(portrait,c);
   ignore.type='button';ignore.className='visit-ignore';ignore.textContent=socialOfferText('skip');ignore.onclick=()=>resolveVisitOffer('ignore');
@@ -344,7 +344,7 @@ function showVisitOffer(c,reason=null,byPhone=false){
 function showFarewellOffer(c){
   const sheet=openSocialSheet(`${displayContact(c)} · ${socialOfferText('farewell')}`);
   sheet.classList.add('phone-offer');
-  showSay(socialOfferText('drifting'),displayContact(c)+'：',c,'call');
+  showPeerSay(socialOfferText('drifting'),displayContact(c)+'：',c,{channel:'call',choice:true});
   const choices=document.createElement('div');choices.className='social-choices';sheet.append(choices);
   for(const [label,keep]of [[socialOfferText('stay'),true],[socialOfferText('leave'),false]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{closeSocialSheet();if(keep){c.affinity=Math.max(8,c.affinity+5);c.lastContact=sim.t;c.farewellPending=false;contactsSig='';const text=`和${contactName(c)}通了电话，把之前没说清的事讲开，约好以后有空再联系。`;log(text);addSocialMemory(c,'差一点走散',text);}else removeSocialContact(c,'通完告别电话，两个人没有再约下次。');};choices.append(button);}
 }
