@@ -1,9 +1,36 @@
 // Shared by the town and the downhill ski run, farthest to nearest.
 const cedarPlanes=[['Sky',.1],['Peaks',.22],['Foothills',.42],['Woods',.64],['Pines',.8],['Foreground',1]];
 
+// The six non-quest villagers keep separate errands. Coordinates are feet,
+// never from the player's current position or the current camera bounds.
+function cedarErrands(path){
+ const jobs=[
+  // Sam checks the reindeer pen and warms up at the fire.
+  [16.5,1.8,[[300,156,6,'feed'],[342,210,1.6,'wave'],[336,282,4,'basket'],[426,312,7,'warm'],[360,252,1.5,'look']]],
+  // Yinyin takes a loaf and a note from the inn to the workshop.
+  [19,6,[[456,144,5,'basket'],[396,138,7,'wave'],[354,180,4,'letter'],[420,186,3,'basket'],[468,174,1,'look']]],
+  // Pat has a market stall to visit before heading to the plaza.
+  [14,4,[[510,234,8,'basket'],[462,228,3,'look'],[450,198,0,''],[552,186,5,'photo'],[558,246,4,'letter']]],
+  // Qing picks up the mail and always stops for cocoa on the way back.
+  [18,9,[[630,144,7,'letter'],[636,192,2,'wave'],[672,234,9,'sip'],[714,186,1.8,'look'],[690,144,3,'letter']]],
+  // Roy walks from the visitor center to the bakery and the market.
+  [22,2,[[816,144,4,'look'],[750,138,7,'basket'],[738,180,2,'wave'],[756,216,6,'letter'],[822,186,5,'photo']]],
+  // Kiki takes pictures of skiers from the shore, then checks the trail map.
+  [15.5,12,[[960,228,7,'photo'],[1002,180,4,'map'],[1098,174,5,'wave'],[1134,240,7,'photo'],[984,240,5,'map']]]
+ ];
+ return jobs.map(([speed,offset,stops])=>{
+  const snapped=stops.map(([x,y,wait,action])=>{
+   const p=path(x,y,{x,y}).at(-1);
+   return [p.x,p.y,wait,action];
+  });
+  const sample=residentWalk(snapped,(from,x,y)=>path(x,y,from),speed);
+  return t=>sample(t+offset);
+ });
+}
+
 // All positions are feet in a continuous 1800 × 374 world. The same list drives drawing,
 // occlusion, walkable cells, pointer hits and the travel map.
-function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,hovered,inn,owned}){
+function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,path,hovered,inn,owned}){
  const ctx=canvas.getContext('2d'),west=-516,wide=1284-west,high=374;
  // Pixel scenery and dolls stay at the game's logical resolution. Type gets
  // another pass at the current screen scale, to keep small CJK glyphs legible.
@@ -110,13 +137,97 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
   }
   g.restore();cacheKey=mode;
  }
- function person(i,x,y,dir,moving,sport,fest,o){
-  const a=people[i],p=Math.floor(s.time*6+i)%4;
+ // Tiny clothes and hand props are painted in the same 20 × 28 space as the dolls.
+ // Each strip uses its own outline, middle tone and highlight. Keep the face clear.
+ const stitch=(x,y,rows,colors)=>{
+  for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){
+   const c=rows[j][i];if(c!==' ')box(ctx,x+i,y+j,1,1,colors[c]);
+  }
+ };
+ const wool=[
+  ['#823d4a','#cb5960','#ffac82'],['#335f68','#54a599','#caedcc'],
+  ['#724146','#c57a47','#ffe092'],['#574868','#9987ba','#f6d8e8']
+ ];
+ const white=['#835869','#f7e9ce','#fffdf1','#d9676a'];
+ const blue=['#343754','#3c6491','#77b1c2','#ffe187'];
+ const leather=['#603b42','#ad6040','#eba65c','#ffe699'];
+ const ski=['#3e3a59','#368e9c','#8bdae0','#fff8e4'];
+ const steel=['#433956','#746b85','#b1bfd8','#ecf8fc'];
+ function clothes(id,i,x,y,bob,fest,summer,phase){
+  const h=y+bob;
+  if(id==='ella'){
+   if(!fest)stitch(x-7,h-25,['  0000000000  ',' 022222222210 ','02212121212110','  3333333333  '],white);
+   stitch(x-5,y-12,[' 01    10 ',' 02222210 ',' 01333310 ',' 01122110 ',' 01211210 ',' 12121211 ','0131313130'],white);
+  }else if(id==='tom'){
+   if(!fest)stitch(x-8,h-25,['    00000000    ','   0222211110   ',' 0211111111110  ',' 00000000000000 ',' 21111111111110 '],wool[1]);
+   stitch(x-5,y-12,['01     10 ','03     30 ','011111110 ','011022210 ','011011110 ','011100010 ','011111110 ',' 0000000  '],leather);
+  }else if(id==='noa'){
+   if(!fest)stitch(x-8,h-26,['   000000000    ','  02211111110   ',' 0111113311110  ',' 0111113311110  ',' 00000000000000 ','   122222222110 '],blue);
+   stitch(x-5,y-12,[' 12222221 ',' 01333310 ','  111111  ','  113111  ','  111111  ','  113111  '],blue);
+   for(let k=0;k<7;k++)box(ctx,x+4-k,y-12+k,2,1,leather[0]);
+   stitch(x-8,y-9,[' 000000 ','02222210','01133110','01033010','01111110',' 000000 '],leather);
+  }else if(id==='leif'){
+   if(!fest)stitch(x-7,h-28,['     333      ','     303      ','   0000000    ','  022221110   ',' 02121121110  ','0111111111110 '],ski);
+   stitch(x-8,h-22,['0000000000000000','1003220000322001','1002210000221001','  00000  00000  '],ski);
+   stitch(x-5,y-12,['0222222220',' 01111110 ','  231131  ','  123321  ','  211112  '],ski);
+   line(ctx,x+5,y-8,x+9,y,steel[0]);box(ctx,x+6,y-1,5,1,steel[1]);
+   box(ctx,x+5,y-10,3,4,ski[0]);box(ctx,x+6,y-10,2,3,ski[2]);
+   if(phase<.5)sparkle(ctx,x+3,h-21,light);
+  }else if(!summer){
+   const scarf=wool[i%wool.length];
+   stitch(x-5,y-13,['0112222110',' 01111110 ','  12      ','  11      ','  22      '],scarf);
+  }
+ }
+ function gesture(action,x,y,dir,t){
+  if(!action)return;
+  const side=dir<0?-1:1,beat=sin(3*t),lift=round(Math.max(0,beat)*3);
+  const hand=x+side*6;
+  if(action==='sip'){
+   const v=y-9-lift;
+   stitch(hand-3,v-2,['000000  ','02222000','032330 0','03333000',' 0000   '],white);
+   if(!reduceMotionUI)for(let k=0;k<2;k++){
+    const f=(t*.8+k/2)%1;
+    box(ctx,hand+side*(1+sin(f*5)),v-3-5*f,2,1,'#fffaf0e0');
+   }
+  }else if(action==='letter'||action==='map'){
+   const v=y-10+round(beat);
+   stitch(x-3,v,action==='letter'?['00000000','02122210','02211220','02233220','01111110','00000000']:
+    ['0000 000','02220220','02122210','02211220','02121220','000 0000'],white);
+  }else if(action==='carve'){
+   const a=sin(t*4),v=y-9-round(3*a);
+   box(ctx,x-11,y-4,7,2,leather[0]);box(ctx,x-10,y-8,5,4,leather[1]);
+   box(ctx,x-10,y-8,5,1,leather[2]);
+   line(ctx,x-5,y-7,x-9,v,leather[0],2);line(ctx,x-5,y-7,x-9,v,leather[2]);
+   stitch(x-11,v-2,['00000','02210',' 000 '],steel);
+   if(a<-.82&&!reduceMotionUI){box(ctx,x-13,y-8,2,1,leather[2]);box(ctx,x-15,y-6,1,1,leather[1]);}
+  }else if(action==='photo'){
+   const v=y-11-round(Math.max(0,sin(t*2.3))*5);
+   stitch(x-5,v,['  00000   ','0022111000','0211000110','0110232010','0110121010','0000000000'],steel);
+   if(t>0&&sin(t*2.3)>.987)sparkle(ctx,x-3,v+1,light);
+  }else if(action==='basket'){
+   stitch(hand-4,y-9,['   000   ','  0   0  ',' 0332303 ','022222220',' 0112110 ',' 0212120 ','  00000  '],leather);
+  }else if(action==='feed'){
+   line(ctx,x-6,y-7,x-12,y-6-lift,leather[0],2);
+   box(ctx,x-12,y-6-lift,5,1,'#ffab63');box(ctx,x-9,y-7-lift,2,1,'#5aa36b');
+  }else if(action==='warm'){
+   for(const d of [-1,1]){box(ctx,x+d*3-1,y-10+round(beat*d),3,3,wool[0][0]);box(ctx,x+d*3-1,y-10+round(beat*d),2,2,wool[0][1]);}
+  }
+ }
+ const signature={ella:'sip',tom:'carve',noa:'letter',leif:'look'};
+ function person(i,x,y,dir,moving,sport,fest,o,step){
+  const a=people[i],u=reduceMotionUI?0:step?step.elapsed:s.time+i*1.35;
+  const id=o?.id,action=step?.action||signature[id],p=step?Math.floor(step.distance/3)%4:Math.floor(s.time*6+i)%4;
+  const bob=moving?p%2:idleBreath.bob(i),wave=action==='wave'?Number(sin(u*8)>0):null;
+  const look=!moving&&action==='look'?Math.sign(round(sin(u*2))):dir;
+  const pose=moving&&!sport?(p===1?'walkL':p===3?'walkR':'stand'):'stand';
   oval(ctx,x,y,9,2,'#45619648');
-  const pic=npcCanvas(a,{expr:idleBreath.blink(i)?'blink':i%3===0?'happy':'neutral',look:dir,bob:moving?p%2:idleBreath.bob(i),sway:0},moving&&!sport?(p===1?'walkL':p===3?'walkR':'stand'):'stand',false);
+  const pic=npcCanvas(a,{expr:idleBreath.blink(i)?'blink':wave!=null||i%3===0?'happy':'neutral',look,bob,sway:0,wave},pose,false);
   ctx.drawImage(pic,x-10,y-28);
   if(o)sprite(pic,o,x-10,y-28);
+  if(!sport)clothes(id,i,x,y,bob,fest,cacheKey==='bloom',u%6);
   if(fest){box(ctx,x-6,y-25,12,3,red);box(ctx,x-4,y-28,7,4,red);box(ctx,x-7,y-23,14,2,light);box(ctx,x+3,y-29,3,3,light);}
+  // A resident periodically takes a sip, checks mail, or works the wood.
+  gesture(action,x,y,id==='ella'?1:dir,step?u:Math.min(u%6,Math.PI));
   if(sport){
    for(const u of [-4,4])box(ctx,x+u-(sport==='ski'?9:3),y+1,sport==='ski'?18:6,1,ink);
    if(sport==='ski')line(ctx,x,y-10,x-dir*13,y,ink);
@@ -432,6 +543,7 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
    }
   }
  }
+ let errands;
  function outside(d){
   const t=s.time,mode=d.mode,fest=mode==='noel',green=mode==='bloom',X=s.camX,Y=s.camY;
   const weather=forecast(),wind=weather==='blizzard'?2.8:1.3;
@@ -473,20 +585,30 @@ function cedarLandscape({canvas,s,art,drawHero,date,harvested,mark,visit,people,
   const nodes=objects.filter(near);
   coastLife(nodes,near,dark,d);
   if((fest||d.event)&&Y<86)nodes.push({y:135,paint:()=>roofLights(X,fest,dark,t)});
-  for(let i=0;i<9;i++){
-   const skiing=i<2,skating=i===2,travel=sin(t*.24+i*7);
+  for(let i=0;i<3;i++){
+   const skiing=i<2,skating=i===2;
    if(skiing&&((t+i*9)%19)>13||skating&&(green||t%26>19))continue;
    const k=(t+i*9)%19;
-   const x=round(skiing?1136+sin((k*21+16)*.043)*16+sin(k*1.8)*21:skating?887+70*sin(t*.85):[305,463,572,715,833,1037][i-3]+travel*46);
-   let y=round(skiing?113+k*21:skating?290+24*sin(t*1.7):182+7*sin(i*2));
-   const dir=(skiing?cos(k*1.8):skating?cos(t*.85):cos(t*.24+i*7))>0?1:-1;
+   const x=round(skiing?1136+sin((k*21+16)*.043)*16+sin(k*1.8)*21:887+70*sin(t*.85));
+   let y=round(skiing?113+k*21:290+24*sin(t*1.7));
+   const dir=(skiing?cos(k*1.8):cos(t*.85))>0?1:-1;
    const gap=Math.hypot(x-s.x,y-s.y);
    if(gap<32)y+=round((1-gap/32)*24);
-   if(!skiing&&!skating){
-    for(const o of nodes)if(o.pic==='npc'&&Math.abs(o.x-x)<18&&Math.abs(o.y-y)<17)y=o.y+19;
-   }
-   if(near({x,y,w:35,h:31}))nodes.push({x,y,paint:()=>person(i+12,x,y,dir,true,skiing?'ski':skating?'ice':null,fest)});
+   if(near({x,y,w:35,h:31}))nodes.push({x,y,paint:()=>person(i+12,x,y,dir,true,skiing?'ski':'ice',fest)});
   }
+  // Compile lazily: the walk mask is ready only after the town has been created.
+  errands??=cedarErrands(path);
+  errands.forEach((sample,i)=>{
+   const step=sample(t),{x,y,moving,dir}=step;
+   if(!near({x,y,w:36,h:35}))return;
+   nodes.push({x,y,paint:()=>{
+    // Never push a walker through a wall to avoid the player.
+    ctx.save();
+    if(y>s.y&&y-s.y<21&&Math.abs(x-s.x)<15)ctx.globalAlpha=.46;
+    person(15+i,x,y,dir,moving,null,fest,null,step);
+    ctx.restore();
+   }});
+  });
   nodes.push({x:s.x,y:s.y,paint:()=>{
    oval(ctx,s.x,s.y,9,2,'#38548455');drawHero(ctx,round(s.x),round(s.y),s,null);
   }});

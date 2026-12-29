@@ -83,6 +83,15 @@ def liwei_residents():
             top_style=('shirt','cardigan','raglan','vest')[i//3%4],
             accessories=('flat_glasses',) if i%11==3 else ('headband',) if i%9==2 else ())
   colors.append(doll_look(name,d))
+ # The six regulars keep their original names and IDs for old saves.
+ for i,hair,shirt,ramp,accessories in (
+   (1,'messy','puffer',P.mustard,['beanie','backpack']),
+   (12,'braid','turtleneck',P.teal,['flat_glasses','beret']),
+   (20,'low_buns','cardigan',P.sage,['headband']),
+   (28,'pony','vest',P.clay,['scarf']),
+   (33,'wave_short','stripe',P.sea_grey,['bucket_hat']),
+   (44,'bob','sweater',P.oat,['beret','glasses'])):
+  colors[i].update(style=hair,topStyle=shirt,top=ramp[2],acc=accessories)
  return colors
 
 

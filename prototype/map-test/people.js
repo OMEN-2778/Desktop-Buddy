@@ -55,20 +55,135 @@ function installSeasonPeople(active,ctl){
  return {sync,tick,draw,hit,click,cancel,hover:(x,y)=>hover=hit(x,y),cache};
 }
 
-// Walk within each street's paved segment. Stable slots let returning players
-// recognize who stayed after the relocation, and keep masks stable for a day.
+// Compile a circuit once using the map's own walk mask. Sampling the scene
+// clock also works when the camera leaves, the game pauses, or a save resumes.
+function residentWalk(stops,route,speed){
+ const legs=[];
+ let time=0,distance=0;
+ for(let i=0;i<stops.length;i++){
+  const [x,y,wait,action]=stops[i],dest=stops[(i+1)%stops.length];
+  const points=[{x,y},...route({x,y},dest[0],dest[1])];
+  let length=0;
+  const segments=[];
+  for(let j=1;j<points.length;j++){
+   const from=points[j-1],to=points[j],dx=to.x-from.x,dy=to.y-from.y;
+   const span=Math.hypot(dx,dy);
+   if(!span)continue;
+   segments.push({from,dx,dy,span,start:length});
+   length+=span;
+  }
+  // Short ease-in/ease-out only at stops, not at every navigation cell.
+  const duration=length/speed;
+  // Store the exact boundary used for the next leg. Reassociating float
+  // additions can leave a one-ulp gap right before the cycle wraps.
+  const end=time+wait+duration;
+  legs.push({x,y,wait,action,segments,length,duration,time,end,distance});
+  time=end;
+  distance+=length;
+ }
+ return function sample(t){
+  const phase=time?t%time:0;
+  const leg=legs.find(a=>phase<a.end)||legs[0];
+  const elapsed=Math.max(0,Math.min(phase-leg.time,leg.wait+leg.duration));
+  if(elapsed<leg.wait||!leg.segments.length){
+   return {x:leg.x,y:leg.y,moving:false,distance:leg.distance,dir:Math.sign(leg.segments[0]?.dx||0),action:leg.action,elapsed};
+  }
+  const d=leg.duration,dt=Math.min(d,elapsed-leg.wait),r=Math.min(.38,d/3);
+  const eased=dt<r?dt*dt/(2*r):dt>d-r?d-r-(d-dt)**2/(2*r):dt-r/2;
+  const at=leg.length*eased/(d-r);
+  const edge=leg.segments.find(a=>at<a.start+a.span)||leg.segments.at(-1);
+  const f=(at-edge.start)/edge.span;
+  return {x:Math.round(edge.from.x+edge.dx*f),y:Math.round(edge.from.y+edge.dy*f),
+   dir:Math.sign(edge.dx),moving:true,distance:leg.distance+at,action:'',elapsed:dt};
+ };
+}
+
+// Residents walk on the same grid as the player. Each stop is a place to
+// actually do something, and paths are computed once, never while scrolling.
+function liweiOutings(streets,navigation){
+ const walks=new Map();
+ function add(i,stops,speed){
+  const reachable=stops.map(([x,y,wait,action])=>{
+   const p=navigation.nearest(x,y);
+   return [p.x,p.y,wait,action];
+  });
+  walks.set(i,residentWalk(reachable,navigation.route,speed));
+ }
+ const special={
+  1:[[174,834,6,'photo'],[366,850,4,'look'],[466,830,7,'photo'],[302,842,3,'wave']],
+  12:[[642,994,6,'read'],[470,982,3,'wave'],[370,1002,4,'look'],[550,994,5,'read']],
+  20:[[454,1150,8,'basket'],[562,1162,5,'wave'],[640,1142,5,'basket']],
+  28:[[454,1446,6,'basket'],[570,1458,8,'snack'],[498,1438,4,'wave']],
+  33:[[326,1822,5,'look'],[458,1806,4,'wave'],[406,1938,8,'photo'],[398,1822,3,'look']],
+  44:[[410,1206,3,'look'],[594,1218,4,'wave'],[534,1290,9,'sketch'],[462,1286,5,'read']],
+  45:[[442,1286,6,'wave'],[550,1286,3,'look'],[594,1250,2,'look'],[566,1206,5,'read']],
+  46:[[414,1286,4,'read'],[406,1214,3,'look'],[526,1210,6,'photo'],[482,1286,6,'wave']],
+  47:[[598,1222,3,'wave'],[590,1286,5,'snack'],[466,1290,4,'look'],[494,1214,8,'photo']]
+ };
+ const actions=['look','read','wave','snack','photo','look','basket'];
+ streets.forEach(([,points],street)=>{
+  const [left,y]=points[0],right=points.at(-1)[0],lane=(right-left)/8;
+  for(let slot=0;slot<8;slot++){
+   const i=street*8+slot,sign=slot%2?-1:1,dy=4*((i*5)%7-3);
+   const x=left+(slot+.5)*lane;
+   const clamp=v=>Math.max(left+6,Math.min(right-6,v));
+   const stops=special[i]||[
+    [x,y+dy,3+i%5,actions[i%7]],
+    [clamp(x+sign*lane*(.8+(i%3)*.37)),y-dy,2+(i*7)%5,actions[(i+2)%7]],
+    [clamp(x-sign*lane*.48),y+4*sign,4+i%3,actions[(i+4)%7]]
+   ];
+   add(i,stops,10+(i*13)%7);
+  }
+ });
+ for(let i=44;i<48;i++)add(i,special[i],10+i%5);
+ return walks;
+}
+
+// The props are composited over the doll without changing its shared cache
+// or the opacity mask used to pick another character.
+const liweiProps=new WeakMap();
+function liweiProp(img,action,phase){
+ const patterns={
+  photo:['..oo....','.oggooo.','oggoobgo','ogobwwbo','.oooobo.'],
+  read:['www..www','ogwggwgo','owwggwwo','ogwggwgo','.oooooo.'],
+  sketch:['.ooooo..','owwwwwo.','owgwwwo.','owggwwo.','owgwwwo.','.ooooo..'],
+  basket:['..ooo...','.o...o..','..r.ggr.','oyyyyyyo','.oyyyyo.','..oooo..'],
+  snack:['..ww..','.owwo.','.orryo','.oyyo.','..oo..']
+ };
+ const rows=patterns[action];
+ if(!rows)return img;
+ let cache=liweiProps.get(img);
+ if(!cache)liweiProps.set(img,cache=new Map());
+ const key=action+phase;
+ if(cache.has(key))return cache.get(key);
+ const canvas=document.createElement('canvas');
+ canvas.width=img.width;canvas.height=img.height;
+ const c=canvas.getContext('2d'),inks={o:'#5a4651',g:'#779887',y:'#edb375',r:'#bb624c',w:'#fff4d9',b:'#617896'};
+ c.drawImage(img,0,0);
+ const left=action==='basket'?12:6,top=(action==='photo'?13:action==='basket'?19:16)-phase;
+ rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+  if(inks[v]){c.fillStyle=inks[v];c.fillRect(left+x,top+y,1,1);}
+ }));
+ if(action==='photo'&&phase){c.fillStyle='#fffdeb';c.fillRect(5,top-1,3,1);c.fillRect(6,top-2,1,3);}
+ cache.set(key,canvas);
+ return canvas;
+}
+
+
 function autumnPedestrians(data) {
  const streets=data.residentRoutes||data.routes.filter(([name])=>['山顶街','矿业街','中城街','工人街','河岸街'].includes(name));
  const models=new WeakMap();
- return function residents(state,height,reserved=[]) {
+ let walks;
+ return function residents(state,height,reserved=[],navigation=null) {
   const sprites=[];
   const locals=data.town?.residents;
+  if(locals&&navigation&&!walks)walks=liweiOutings(streets,navigation);
   const people=locals||socialState.world;
   if(!people.length)return sprites;
   const moved=window.liweiStory?.progress.done.includes('S12B');
   const day=Math.floor(sim.t/1440);
   const chance=[.64,.5,.35,.18,.06][state.stage];
-  function resident(i,x,y,distance,direction,moving=true,sitting=false,vendor=null){
+  function resident(i,x,y,distance,direction,moving=true,sitting=false,vendor=null,stop=null){
    if(x<state.camX-12||x>state.camX+354||y<state.camY||y-28>state.camY+height)return;
    const identity=people[i%people.length];
    const person=locals?{look:identity}:identity,masked=(i*17+day*7)%30 < 30*chance;
@@ -81,11 +196,34 @@ function autumnPedestrians(data) {
     variants.set(masked,{look,ramps:doll.rampsOf(look),kid:person.child,cache:new Map()});
    }
    const model=variants.get(masked);
-   const npc=locals&&!vendor?{id:'liwei-local:'+i,name:identity.name,x,y,local:i}:null;
+   const action=stop?.action||'';
+   const npc=locals&&!vendor?{id:'liwei-local:'+i,name:identity.name,x,y,local:i,action}:null;
    const waiting=npc&&state.goal?.id==='npc:'+npc.id;
    Object.assign(model,{dist:distance,dir:direction,v:moving&&!waiting?1:0,ph:i*291});
    const [frame,pose]=npcFrame(model);
-   sprites.push({depth:y,walker:true,vendor,npc,img:npcCanvas(model,frame,sitting?'sit':pose,false),x:x-10,y:y-29});
+   if(action==='wave'){frame.wave=Math.floor(stop.elapsed*3)%2;frame.expr='happy';}
+   if(action==='look')frame.look=Math.sin(stop.elapsed*1.7)>0?1:-1;
+   if(action==='snack')frame.expr='happy';
+   const phase=action==='photo'?Number(stop.elapsed%3<.2):action?Math.floor(stop.elapsed*1.3)%2:0;
+   const img=liweiProp(npcCanvas(model,frame,sitting?'sit':pose,false),action,phase);
+   sprites.push({depth:y,walker:true,vendor,npc,img,x:x-10,y:y-29});
+  }
+  function outing(i){
+   const p=walks.get(i)(state.streetTime+i*7.71);
+   // Let story actors keep their original click targets. Ease around them
+   // on the same stretch of pavement, also when a quest changes their spot.
+   for(const actor of reserved){
+    const dx=Math.abs(actor.x-p.x),dy=Math.abs(actor.y-p.y);
+    if(dx>=46||dy>=44)continue;
+    // Pick a fixed passing side for this walker, even as the route changes
+    // rows. Sample clearance at the actor, not at the moving cell boundary.
+    const side=i%2?-1:1;
+    let to=navigation.nearest(actor.x,actor.y+side*18);
+    if(Math.abs(to.y-actor.y)<12)to=navigation.nearest(actor.x,actor.y-side*18);
+    const blend=Math.min(1,(46-dx)/40)*Math.min(1,(44-dy)/32);
+    p.y=Math.round(p.y+(to.y-p.y)*blend);
+   }
+   resident(i,p.x,p.y,p.distance,p.dir,p.moving,false,null,p);
   }
   streets.forEach(([,points],street)=>{
    const [left,y]=points[0],right=points.at(-1)[0];
@@ -93,6 +231,7 @@ function autumnPedestrians(data) {
    for(let slot=0;slot<population;slot++){
     if(moved&&slot!==1&&slot!==4)continue;
     const i=street*population+slot,distance=state.streetTime*(5+i%4)+i*31;
+    if(walks){outing(i);continue;}
     let from=left+slot*lane+11,to=from+lane-22;
     // Keep enough room to see and click fixed story actors on the same street.
     for(const actor of reserved){
@@ -127,7 +266,9 @@ function autumnPedestrians(data) {
    sprites.push({depth:y,walker:true,img,x:x-10,y:y-28,alpha});
   }
   const path=data.town?.parkWalk;
-  if(path){
+  if(walks&&path){
+   for(let i=44;i<(moved?46:48);i++)outing(i);
+  }else if(path){
    const [west,north]=path[0], [east,south]=path[2];
    const route=[[west,north],[east,north],[east,south],[576,south],[481,south],[west,south],[west,north]];
    const waits=[0,1.5,0,8,6,0];

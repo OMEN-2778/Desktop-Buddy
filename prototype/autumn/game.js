@@ -317,21 +317,20 @@ function makeSeason_autumn(opts, DATA) {
             if(++i>=lines.length){close();done?.();updateStatus();}else show();
         }});};show();
     }
-    const residentLines = [
-        ["上头风硬，站一会儿耳朵就冻得发凉。","顺着这条往下走，拐过弯儿就没那么顶风了。","今早走这段，石阶上还挂着露水呢。","对面那个山头，得天彻底透亮才看得清。"],
-        ["过来瞅一眼，今儿的排班贴出来没。","从门口抄这条近些，就是那几块石板松了，脚下留神。","早些年我天天站这儿等人下班。","这条街也就上午闹腾，过了饭点立马静下来。"],
-        ["食堂的面一掀锅，我在街对面都能闻见香。","被单晾了一上午了，得赶紧回去收。","这天儿，就想端碗热的暖暖手。","本来出门买袋盐，摸兜又忘带零钱了。"],
-        ["有空去公园歇歇脚呗，那头有两张长椅。","小摊那口锅又滋啦响了。得，今儿晚饭有着落了。","我等会儿绕集市转一圈，顺道给家里捎点菜。","别急着走，这阵风刮一小会儿就过。"],
-        ["前两天有人顺手把栈桥边那堆旧绳子理顺了。","我就爱傍晚来这边溜达，水面上静得很。","湖边石头长苔滑脚，踩木板走稳当些。","小时候放学，总爱绕湖边多走这一截再回家。"],
-        ["溜达两圈就得回，家里饭还没下锅呢。","瞧，池边那条大鱼又探头了。","今儿这张长椅倒是干的，没沾水。","你坐吧，我站着活动活动腿。"]
-    ];
+    const residentText=key=>buddyI18n.text('liweiPeople.'+key);
     function talkResident(person) {
-        const rows=residentLines[person.local>=44?5:Math.floor(person.local/8)];
-        const line=rows[(person.local+Math.floor(state.streetTime/45))%rows.length];
-        talk([[person.name,line],["我","嗯，回头我也往这边走走。"]],()=>{
+        const i=person.local, name=residentText('name'+i);
+        const signature={1:'photo',12:'read',20:'basket',28:'snack',33:'photo',44:'sketch'}[i];
+        const topic=i+'.'+(signature===person.action?signature:'walk');
+        const street=Math.min(5,Math.floor(i/8));
+        const line='street'+street+'.'+((i+Math.floor(state.streetTime/45))%4);
+        const exchange=signature
+            ? [0,1,2].map(n=>[n===1?'我':name,residentText(topic+'.'+n)])
+            : [[name,residentText(line)],['我',residentText('reply')]];
+        talk(exchange,()=>{
             const needs=opts.needs();
             needs.social=Math.min(100,needs.social+10);
-        },false,person);
+        },false,{...person,name});
     }
     function chapter(q, stage, entry) {
         state.quest = q;
@@ -1092,7 +1091,7 @@ function makeSeason_autumn(opts, DATA) {
     function drawStreet(boat, freshTown=null) {
         const npcs=npcRows().filter(n=>Math.abs(n.x-state.x)<=240&&Math.abs(n.y-state.y)<=190);
         const watched=[state,...npcs.filter(n=>n.mark)];
-        const layers=window.liweiStory?.active?[]:opts.residents?.(state,canvas.height,npcs)||[];
+        const layers=window.liweiStory?.active?[]:opts.residents?.(state,canvas.height,npcs,navigation)||[];
         if(boat)layers.push(boat);
         const stall=window.liweiNeighborhood?.stallScenery();
         if(stall)layers.push(stall);
@@ -1425,7 +1424,7 @@ function makeSeason_autumn(opts, DATA) {
     function updateHoverSign() {
         const name=hover?.name || "";
         // Local pedestrians can have player-provided names. Only translate the fixed cast.
-        if(hover?.npc && hover.local!=null)canvas.title=name;
+        if(hover?.npc && hover.local!=null)canvas.title=residentText('name'+hover.local);
         else if(hover?.npc && /^广场居民\d+$/.test(name) && buddyI18n.locale==='en')canvas.title=liweiLabel("广场居民");
         else canvas.title=liweiLabel(name);
     }

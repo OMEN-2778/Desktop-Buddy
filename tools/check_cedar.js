@@ -158,7 +158,17 @@ const {chromium}=require('playwright');
   console.log('PASS four scores, two market days, no double claims');
   await go('fish');await press('开始');
   const game=page.locator('.cedar-game');
-  for(let i=0;i<3;i++){await page.waitForTimeout(900);await game.click();}
+  // The fishing cooldown advances in rendered game time (dt capped at
+  // 50ms), so three wall-clock clicks can lose a turn on a busy machine.
+  for(let i=1;i<=3;i++){
+   for(let attempt=0;attempt<10;attempt++){
+    await game.click();
+    await page.waitForTimeout(220);
+    if(await ev(n=>!document.querySelector('.cedar-game')||
+     document.querySelector('.cedar-note')?.textContent.includes('收线 '+n+' / 3'),i))break;
+    if(attempt===9)throw Error('Reel input was never accepted for turn '+i);
+   }
+  }
   await wait(()=>!!lifeFlags.cedar.count.fish||socialSheet.innerText.includes('钓到鱼'));
   await close();
   await ev(()=>{sim.t=720;});

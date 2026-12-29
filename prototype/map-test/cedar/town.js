@@ -38,7 +38,7 @@ function makeCedar(drawHero){
   const hair=['#8b503a','#d69657','#513f50','#926445','#dfb978','#463a40','#824145'][i%7];
   const top=['#b64647','#257873','#557ab0','#cb8a39','#965982','#4f654e'][i%6];
   const style=['buns','neat','braid','curly','bob','wave_long','updo','messy','part37','buzz','pony','long_side'][i%12];
-  const look=doll.normalize({...doll.PRESETS[[1,3,7,8,9].includes(i%12)?'m':'f'],style,hair,top,bottom:i%2?'#464169':'#704151',acc:i%4===0?['bow']:[]});
+  const look=doll.normalize({...doll.PRESETS[[1,3,7,8,9].includes(i%12)?'m':'f'],style,hair,top,bottom:i%2?'#464169':'#704151',acc:i%4===0&&i!==4&&i!==8?['bow']:[]});
   return {name,look,ramps:doll.rampsOf(look),cache:new Map()};
  });
  const goods=[
@@ -144,7 +144,7 @@ function makeCedar(drawHero){
    b.prepend(sample(k));b.dataset.design=k;
   }
  }
- const land=cedarLandscape({canvas,s,art,drawHero,date,harvested,inn,owned,mark,visit,people,hovered:()=>hover});
+ const land=cedarLandscape({canvas,s,art,drawHero,date,harvested,inn,owned,mark,visit,people,path,hovered:()=>hover});
  const {sites}=land;
  const sfx=id=>gameAudio.sound('cedar-'+id,id==='step'?.14:.46,{vary:true});
  const restoreNeed=(key,n)=>sim.needs[key]=clamp(sim.needs[key]+n);
@@ -221,30 +221,21 @@ function makeCedar(drawHero){
   return (tasks[q[3]]||q[3])+' '+have(q)+' / '+q[4]+' · '+sites[q[2]].name;
  }
  function storage(){FarmUI.computer('gift',X().pcState());}
- const speech=createStorySpeech({view,speakerFor:name=>people.find(p=>p.name===name),onClose:()=>speech.hide()});
- // Wait, four everyday lines, Christmas and summer. The quest key survives dialogue edits.
- const voices={
-  pine:['有松果吗？我不敢把靴子脱在门口了。','门口只剩一只靴子。别急，那只在炉子边。','松鼠过冬存了多少吃的，我不知道。我的榛子倒是一个也没剩。','我试过跟着脚印走。走了半天，到家了。','嘘。听见了吧？房顶上又开饭了。','每年圣诞节我都挂两只袜子。有一只专门装松果。','夏天它可不认得我。秋天再说吧。'],
-  deer:['它肯吃东西了吗？我胳膊都酸了。','我给每头鹿都起了名。它们听到桶响才回头。','别把手套搁栏杆上。上星期有位先生就这么干了。','早晨它们跑出去一里地。吃饭倒是一头没少。','有一头怕打雷。说真的，我也是。','昨晚数鹿数了三遍。少的那头在我背后。','热起来了。鹿在换毛，我也把毛衣脱了。'],
-  ella:['有越橘酱了吗？我的咖啡都喝到第三壶了。','楼上最里头那间很静。除非海鸥来了。','要是水管响，你敲两下。隔壁老先生会敲回来。','厨房的钟快七分钟。别告诉客人，我得有空喝杯咖啡。','我把枕头拿去晒了。今晚会有股海的味道。','旅店满了。连我弟弟也只好睡在熨衣房。','窗帘拉严些。六月的太阳可不知道人要睡觉。'],
-  tom:['那头小木鹿，能塞进大衣口袋吗？','我爸留下来的刨子，用着还挺顺手。比我岁数大。','别拍我肩膀。锯末会掉进咖啡里。','我头一回刻鹿，母亲把它摆在狗窝旁边。','这张椅子吱呀了二十年。真修好了，倒有点儿不习惯。','今年做了十一匹木马。第十二匹我想留着。','门得留条缝。燕子在工坊里有家。'],
-  noa:['明信片画好了吗？邮车今天来得晚。','镇上有三个叫奥拉的人。好在他们太太的笔迹不一样。','我喜欢周一。周末攒的信一齐到了。','这封信只写了「红屋顶」。你抬头数数看。','船开走以后，邮局里就只听得见钟了。','小孩寄给圣诞老人的信，贴的邮票总是倒着的。','暑假到了。外婆们寄来的包裹里十有八九是泳裤。'],
-  ing:['找到两块石英了吗？猫还坐在那儿等。','我的猫不喜欢你。别介意，它也不喜欢我。','对着光看。这里头，像不像一小片海？','那块灰石头我捡了两回。第二回是在洗衣机里。','别看这石头小，揣一兜试试。','给猫买了只毛毡窝。它很喜欢那个纸箱。','我把窗子开了。猫这回倒知道小心了。'],
-  lin:['两条鱼就够。汤锅没你想的那么大。','你看那圈水纹。慢点儿……唉，算了。','小时候我坐这儿，脚还够不着水。','他说鱼有这么长。我见过他那只锅，放不下。','黑面包要抹厚厚一层黄油。医生不在，你抹吧。','鲱鱼腌好了。街对面都知道了。','我把鞋脱了。水还是跟二月一样凉。'],
-  bo:['捡到几颗了？我帮你数着，五颗就行。','刚才我摔了一跤。岸上还有人鼓掌呢。','右脚这只鞋是哥哥的。左脚？也是他的。','我说再滑一圈，通常是说再滑五圈。','我想学倒着滑。你帮我看着点儿树。','今年的礼物一晃就响。八成又是冰鞋。','湖都化开了。要我说，夏天可真长。'],
-  leif:['第六道旗看清了吗？我眼镜起雾了。','腿弯一点。对。别跟那副板子赌气。','下山只消一小会儿。排缆车够吃两顿早饭。','昨天我爸穿着旧大衣，把我们全赢了。','摔下去的时候，记得把嘴闭上。别问我怎么知道的。','我在第一班缆车上拆的礼物。手套正合适。','山脚下都穿短袖了。北坡上还有雪。'],
-  jo:['火还旺着呢。你的棉花糖烤了吗？','你往这边挪挪。烟专挑客人熏。','我弟弟说他会生火。嗯，他带了个打火机。','壶嘴一响就叫我。我有点儿困了。','这条毯子上有个小洞。脚趾头别伸进去。','我在火边温了些苹果汁。小心，杯把烫。','昨晚在这儿坐到半夜。天一直没肯黑。'],
-  sia:['石南花找着了吗？船还没靠岸。','我把花夹在字典里。现在想不起来夹在哪个字底下。','鹿来过了。它倒是只吃最贵的那一排。','别急着站起来。你围巾上有只瓢虫。','我爸认得每一艘船。问他花名，他只会说，蓝的。','门上的花环歪了。我爸说，是风干的。','紫色那片是羽扇豆。年年都往路中间挤。'],
-  kai:['拍着星星了吗？奶奶下封信就要来催了。','照相的时候你不必笑。我数到二就拍了。','海鸥飞进了镜头。相片洗出来倒比原先好。','我爸年轻时留过胡子。我有底片，他不承认。','灯塔亮起来以前，有几分钟海和天是一个颜色。','家里拍合照，一年比一年往后退。人多了。','夏天可真费胶卷。到晚上十点还有光。'],
- };
+ // Resolve the same portrait regardless of which language is on screen.
+ const local=(id,vars)=>buddyI18n.text('cedarPeople.'+id,vars);
+ const speech=createStorySpeech({view,speakerFor:name=>{
+  const q=quests.find(q=>cedarSpot(sites[q[0]])===name);
+  return q&&people.find(p=>p.name===sites[q[0]].name);
+ },onClose:()=>speech.hide()});
  function smallTalk(id){
-  const d=date(),v=voices[id],history=book().chats??={};
-  const n=history[id]||0;history[id]=n+1;
-  if(n%3===0&&(d.fest||d.i===1))return v[d.fest?5:6];
-  return v[1+n%4];
+  const d=date(),history=book().chats??={},n=history[id]||0;
+  history[id]=n+1;
+  const pool=buddyI18n.has('cedarPeople.'+id+'.7')?[7,1,8,2,9,3,4]:[1,2,3,4];
+  const index=n%5===0&&(d.fest||d.i===1)?(d.fest?5:6):pool[n%pool.length];
+  return local(id+'.'+index);
  }
  function talk(id){
-  const q=byId[id],st=stateOf(id),o=sites[id];
+  const q=byId[id],st=stateOf(id),o=sites[id],name=cedarSpot(o);
   const choices=[];
   function option(label,action){
    choices.push({label,on:()=>{
@@ -252,24 +243,24 @@ function makeCedar(drawHero){
     input();action();
    }});
   }
-  function reply(who,text){
+  function reply(text,asNpc=true){
    restoreNeed('social',16);
-   speech.show(who,text,{last:true,advance:()=>speech.hide(),asNpc:who===o.name});
+   speech.show(asNpc?name:nameOf(),text,{last:true,advance:()=>speech.hide(),asNpc});
   }
-  if(!st)option(q[6],()=>{
+  if(!st)option(local(id+'.accept'),()=>{
    book().quests[id]={done:false,log:[{day:today(),title:'接下委托',lines:[[o.name,q[5]],[nameOf(),q[6]]]}]};
-   reply(nameOf(),q[6]);log('接下了'+o.name+'的委托「'+q[1]+'」。');
+   reply(local(id+'.accept'),false);log('接下了'+o.name+'的委托「'+q[1]+'」。');
   });
-  else if(!st.done&&ready(q))option(tasks[q[3]]?'办好了':'交付 '+q[3]+' × '+q[4],()=>{
+  else if(!st.done&&ready(q))option(tasks[q[3]]?local('done'):local('give',{item:goodsName(key(q[3]),q[3]),n:q[4]}),()=>{
    if(st.done||!ready(q))return;
    if(!tasks[q[3]])take(q[3],q[4]);
    st.done=true;st.log.push({day:today(),title:'完成委托',lines:[[o.name,q[7]]]});
-   reply(o.name,q[7]);coin(q[8],q[1]);grant(commissions[id]);log('完成了「'+q[1]+'」，收到 '+q[8]+' 丢丢币。');
+   reply(local(id+'.thanks'));coin(q[8],q[1]);grant(commissions[id]);log('完成了「'+q[1]+'」，收到 '+q[8]+' 丢丢币。');
   });
-  else if(!st.done)option('带我去'+sites[q[2]].name,()=>navigate(q[2]));
-  option(st?.done?'再聊一句':'聊一会儿',()=>reply(o.name,smallTalk(id)));
-  option('先走啦',()=>{});
-  speech.show(o.name,st?.done?smallTalk(id):st?voices[id][0]:q[5],{asNpc:true,choices});
+  else if(!st.done)option(local('go',{place:cedarSpot(sites[q[2]])}),()=>navigate(q[2]));
+  option(local(st?.done?'again':'chat'),()=>reply(smallTalk(id)));
+  option(local('leave'),()=>{});
+  speech.show(name,st?.done?smallTalk(id):local(id+(st?'.0':'.offer')),{asNpc:true,choices});
  }
  // A single till for both the tablet and the stall. Recheck stock and the
  // daily allowance at the time of sale, including after a day rolls over.
@@ -447,10 +438,10 @@ function makeCedar(drawHero){
   walkable[k]=x>=land.west+12&&x<=land.west+land.wide-12&&y<=354&&!land.atSea(x,y)&&!land.lake(x,y)&&!land.fence(x,y)&&
    !land.objects.some(o=>o.r&&Math.abs(x-o.x)<o.r+4&&y>=o.y-(o.pic.startsWith('house')?35:11)&&y<=o.y+3);
  }
- function path(x,y){
+ function path(x,y,from=s){
   let best=Infinity,start=0;
   for(let k=0;k<walkable.length;k++)if(walkable[k]){
-   const d=(gx(k)-s.x)**2+(gy(k)-s.y)**2;
+   const d=(gx(k)-from.x)**2+(gy(k)-from.y)**2;
    if(d<best){best=d;start=k;}
   }
   const prev=new Int16Array(walkable.length).fill(-1),queue=[start];
