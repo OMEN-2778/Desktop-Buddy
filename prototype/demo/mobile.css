@@ -331,3 +331,94 @@ html.m .peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-avatar c
   width:70% !important; height:70% !important; top:15%; right:2px;
 }
 html.m .peer-hud:is([data-channel="text"],[data-channel="video"]) .peer-avatar::after { width:46%; height:46%; }
+
+/* The phone layout is injected after the shared theme. Paint the same
+   two-pixel frames inside the mobile boxes, keeping their hit areas and
+   safe-area offsets. In particular, the 34px buttons cannot reuse the
+   fixed 48px desktop clips. */
+html.m :is(.diary-box,.set-gear,.moodrow .network-trigger,.quest-trigger,.m-close) {
+  background:none !important; border-color:transparent !important; border-radius:0 !important;
+  border-image:var(--phone-plate,var(--ui-pill)) 12 fill / 12px !important;
+  color:var(--ui-ink); box-shadow:none !important; filter:drop-shadow(0 2px #52415e38) !important;
+}
+html.m .quest-trigger { --phone-plate:var(--ui-warm); }
+html.m .m-close { --phone-plate:var(--ui-rose); color:#79404f; }
+html.m :is(.diary-box,.set-gear,.moodrow .network-trigger,.quest-trigger):is(:active,[aria-expanded=true]) {
+  --phone-plate:var(--ui-primary);
+}
+html.m .needs .needs-panel,html.m .needs.open .needs-panel {
+  background:none; box-shadow:none; border-radius:0;
+}
+html.m .needs-panel::before { display:block !important; }
+html.m .need-well,html.m .needs.open .need-well {
+  background:#e8e4eb; border-radius:0; clip-path:var(--needs-fill-clip); box-shadow:none;
+}
+html.m .need .fill { border-radius:0; box-shadow:inset 0 2px #ffffff55,inset -2px 0 #5141601a; }
+
+/* On the phone the avatar is on the left and the desktop thought dots
+   would point away from it. Use a complete plate on the speech box. */
+html.m :is(.pop.say,.peer-hud .peer-bubble,.peer-hud.quest .peer-bubble,.story-choices button) {
+  background:none !important; box-shadow:none; border-color:transparent !important; border-radius:0 !important;
+  border-image:var(--phone-bubble,var(--ui-warm)) 12 fill / 12px !important;
+  color:var(--ui-ink) !important; filter:drop-shadow(0 2px #52415e38);
+}
+html.m :is(.pop.say,.peer-hud .peer-bubble) > span { color:inherit !important; }
+html.m .pop.say.remote-chat { --phone-bubble:var(--ui-primary); color:#2f5a48 !important; }
+html.m :is(.pop.say.quest,.peer-hud.quest,.peer-hud:is([data-channel=text],[data-channel=video],[data-channel=call])) {
+  --phone-bubble:var(--ui-shell);
+}
+html.m .peer-hud.story-event .peer-bubble .who { color:#71505c; }
+html.m .peer-hud.story-event { --phone-bubble:var(--ui-rose); }
+html.m .story-choices button { --phone-bubble:var(--ui-pill); }
+html.m .story-choices button:is(:active,:focus-visible) { --phone-bubble:var(--ui-primary); }
+html.m .story-choices button span { overflow-wrap:anywhere; }
+/* Two lines must end above row 2, including the blinking continue mark. */
+html.m .peer-hud .peer-bubble { padding-block:2px !important; }
+html.m.has-quests .peer-hud { right:calc(var(--m-x1r) + 3 * var(--m-r1) + 18px) !important; }
+html.m .peer-bubble > span { white-space:normal; line-height:15px !important; overflow-wrap:anywhere; }
+html.m .peer-bubble.story-bubble > span { padding-right:16px !important; }
+html.m .peer-hud:is([data-channel=text],[data-channel=video],[data-channel=call]) .peer-avatar {
+  position:relative !important; top:auto; background-size:70% 100%;
+}
+html.m .peer-hud[data-channel=call] .peer-avatar canvas { width:70% !important; height:70% !important; top:15%; right:2px; }
+html.m .peer-hud[data-channel=call] .peer-avatar::after { width:46%; height:46%; }
+html.m :is(.incoming-call,.incoming-call button) { border-radius:0; }
+/* A compact house can still have a full-width phone row. Keep the avatar
+   centered above the countdown, not in the desktop's two-row position. */
+html.m .widget .incoming-call .caller-avatar { position:relative; inset:auto; }
+html.m .widget .incoming-call .caller-copy { padding-left:0; min-height:0; }
+html.m .incoming-call .caller-copy :is(strong,span) { line-height:1.12; }
+html.m .incoming-call .call-countdown { left:54px; }
+
+/* Keep scrolling on the original pane, including the dressing-room
+   personality editor and the diary's list. */
+html.m :is(.set-pop,.diary-pop,.contacts-panel,.quest-panel,.card,.cr-box,.guide,.picker,.social-sheet,#petPanel,#studio,.sky-tip),
+html.m :is(.pk-head button,.pk-item,.gd-foot button,.social-sheet button,#petPanel button,#studio .st-tools .st-close,#studio .st-thumb,#studio .st-tabs button,#studio .st-chips button,#studio .wardrobe-personality) {
+  border-radius:0;
+}
+html.m :is(.sky-tip,.picker:not(.infei-ui),.guide,#petPanel,#studio,.set-pop) { box-shadow:none; filter:var(--ui-shadow); }
+html.m .set-pop { border-image:var(--ui-shell) 12 fill / 12px; }
+html.m .set-pop::before,html.m .set-pop::after { content:none; }
+/* The mobile-only close button sits over the right end of this header. */
+html.m .quest-panel .qb-head { padding-right:40px; }
+html.m .card { background:none !important; }
+html.m .card .cd-clock { left:12px; width:calc(100% - 24px); bottom:3px; }
+html.m #studio .wardrobe-personality:not(.editing) { background:none; border-image:var(--ui-well) 12 fill / 10px; }
+html.m #studio .st-persrow { width:100%; }
+html.m #studio .st-persrow :is(.st-personality,.wardrobe-personality button) {
+  background:none; border-color:transparent; border-image:var(--ui-pill) 12 fill / 10px; box-shadow:none; color:var(--ui-ink);
+}
+html.m #studio .st-persrow .personality-actions button:last-child { border-image-source:var(--ui-primary); color:#2f5a48; }
+html.m #studio .st-persrow .wardrobe-personality .personality-cancel { border-image-source:var(--ui-rose); color:#79404f; padding-inline:8px; }
+/* Prevent keyboard focus from slipping into the outfit picker underneath. */
+html.m #studio:has(.wardrobe-personality.editing) :is(.st-main,.st-panel.on,.st-stage,.st-personality) { visibility:hidden; }
+/* Personality and multi-word hairstyles need room for a second line.
+   Keep the editor and each thumbnail inside their native scroll panes. */
+html.m:lang(en) #studio .st-persrow { display:grid; grid-template-columns:minmax(0,1fr); }
+html.m:lang(en) #studio .st-persrow .st-personality { order:-1; margin:0; }
+html.m:lang(en) #studio .st-panel .st-thumbs { grid-template-columns:repeat(auto-fill,minmax(max(70px,var(--st-thumb-min-w,68px)),1fr)); }
+html.m:lang(en) #studio .st-panel .st-thumb { grid-template-rows:var(--st-thumb-image-h) minmax(27px,auto); padding-block:4px; }
+html.m .fest-bar::before,html.m .fest-bar :is(.fb-deco,.fb-sheen) {
+  border-radius:0; clip-path:var(--fb-clip,var(--clip-btn)) !important;
+}
+html.m .fest-bar :is(.fb-name,.fb-pill) { border-radius:0; clip-path:var(--fb-pill-clip,var(--clip-btn)) !important; }

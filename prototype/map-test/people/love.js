@@ -28,10 +28,10 @@ window.loveBook=(()=>{
  }
  function edit(p,field){
    if(!['friend','new'].includes(p.role))return;
-   const box=field('心意与相处');
-   for(const [key,title,list] of [['stage','感情关系',states],['style','表达方式',options]]){
-     const el=document.createElement('select');el.ariaLabel=title;
-     for(const [v,t] of Object.entries(list))el.add(new Option(t,v,false,p[key]===v));
+   const box=field(fateText('romance'));
+   for(const [key,list] of [['stage',states],['style',options]]){
+     const el=document.createElement('select');el.ariaLabel=fateText(key);
+     for(const v of Object.keys(list))el.add(new Option(fateText(key+'.'+v),v,false,p[key]===v));
      el.onchange=()=>{p[key]=el.value;p.changed=true;};box.append(el);
    }
  }

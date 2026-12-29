@@ -1,5 +1,5 @@
 /* Shared skins are nine-slices. Never clip the focus ring or scale the hit area. */
-:root{/*__PIXEL_FRAMES__*/--ui-arrive:340ms;--ui-leave:190ms;--ui-spring:cubic-bezier(.2,1.22,.36,1);--ui-ease:cubic-bezier(.22,.72,.25,1)}
+:root{/*__PIXEL_FRAMES__*/}
 .contact-actions.court-menu,dialog.kin.kin-ask{--frame:var(--px-panel);border-width:4px;padding:10px;color:#624450;filter:drop-shadow(0 4px #89738365)}
 .contact-actions.court-menu{gap:6px;max-width:calc(100vw - 16px)}
 .contact-actions.court-menu button{--frame:var(--px-blue);color:#514361;min-width:0;overflow-wrap:anywhere}
@@ -19,16 +19,16 @@ clip-path:polygon(0 12px,2px 12px,2px 8px,4px 8px,4px 4px,8px 4px,8px 2px,12px 2
 .social-sheet.fu-pc.fu-pc{--frame:var(--px-pad)}
 .social-sheet.fu-pc.fu-pc .pc-screen{--frame:var(--px-screen)}
 .social-sheet.fu-pc.fu-pc .fu-nav{--frame:var(--px-bar);min-height:0;overflow:auto;scrollbar-width:thin;padding:4px;gap:2px}
-.social-sheet.fu-pc.fu-pc .fu-nav button.on{--frame:var(--px-app)}
-.social-sheet.fu-pc.fu-pc .fu-main{--frame:var(--px-page);padding:6px;min-width:0;overflow:auto}
-.social-sheet.fu-pc.fu-pc .fu-stats>div{--frame:var(--px-cell);padding:7px 5px;color:#483f5c;line-height:1.35}
-.social-sheet.fu-pc.fu-pc .social-sheet-close{--frame:var(--px-cream);height:22px;top:15px;color:#52455f}
+.social-sheet.fu-pc.fu-pc .fu-nav button.on{--frame:var(--ui-primary) 12 fill / 12px / 0 stretch}
+.social-sheet.fu-pc.fu-pc .fu-main{--frame:var(--ui-shell) 12 fill / 12px / 0 stretch;padding:6px;min-width:0;overflow:auto}
+.social-sheet.fu-pc.fu-pc .fu-stats>div{--frame:var(--ui-well) 12 fill / 12px / 0 stretch;padding:7px 5px;color:var(--ui-ink);line-height:1.35}
+.social-sheet.fu-pc.fu-pc .social-sheet-close{--frame:var(--ui-pill) 12 fill / 12px / 0 stretch;height:22px;top:15px;color:var(--ui-ink)}
 .social-sheet.fu-pc.fu-pc .social-sheet-content{gap:6px;padding:4px 6px 6px}
-.social-sheet.fu-pc.fu-pc .fu-nav button{padding:3px 0;gap:1px;color:#484558;flex:1 0 42px;min-height:42px;justify-content:center;width:66px}
+.social-sheet.fu-pc.fu-pc .fu-nav button{padding:3px 0;gap:1px;color:var(--ui-ink);flex:1 0 42px;min-height:42px;justify-content:center;width:66px}
 .social-sheet.fu-pc.fu-pc .fu-nav button span{font-size:12px;line-height:14px;letter-spacing:0;white-space:nowrap}
 .social-sheet.fu-pc.fu-pc .fu-nav button .fu-ic{width:20px;height:20px;padding:2px;box-sizing:border-box;border-radius:0;box-shadow:inset 0 -2px #58456440,inset 0 2px #ffffff88;clip-path:polygon(0 4px,4px 4px,4px 0,16px 0,16px 4px,20px 4px,20px 16px,16px 16px,16px 20px,4px 20px,4px 16px,0 16px)}
 .social-sheet.fu-pc.fu-pc .pc-status{height:28px}
-.social-sheet.fu-pc.fu-pc .pc-status b{color:#554962}
+.social-sheet.fu-pc.fu-pc .pc-status b{color:var(--ui-ink)}
 .social-sheet.fu-pc.fu-pc .pc-cam{border-radius:0;background:#b9d6ea;box-shadow:0 2px #393950,0 -2px #393950,2px 0 #393950,-2px 0 #393950}
 .social-sheet.fu-pc.fu-pc .pc-bat{border-radius:0;border:2px solid #555373}
 .social-sheet.fu-pc.fu-pc .fu-stats b{letter-spacing:-.2px;word-spacing:-2px}
@@ -48,27 +48,9 @@ clip-path:polygon(0 12px,2px 12px,2px 8px,4px 8px,4px 4px,8px 4px,8px 2px,12px 2
  .social-sheet.ios-out,.social-sheet.ios-keep,.social-sheet .ios-swap,.contact-actions.court-menu,.contact-actions.court-menu button,.kin[open],.kin[open] *{animation:none!important;transition:none!important}
 }
 
-/* Carry the guide palette into the everyday pickers and wardrobe. */
-#studio,.picker:not(.infei-ui){
- --edge:#896079;--title:#805066;--ink:#503748;--muted:#73596a;--panel:#fff5e2;--panel-2:#f4e3d0;
- --shadow:#ba948a;--bevel-lo:#d6af9b;--accent:#52796e;--accent-soft:#cae7d6;--accent-ink:#fffdf2;
- background:#fff5e2;box-shadow:inset 0 0 0 3px #78556a;
- clip-path:var(--hud-panel-clip);
-}
-#studio .st-title,.picker:not(.infei-ui) .pk-head{background:#805066;box-shadow:inset 0 -3px #693e55,inset 0 3px #ac7580}
-#studio :is(.st-thumbs button,.st-tabs button,.st-chips button),.picker:not(.infei-ui) .pk-item,.picker:not(.infei-ui) .pk-head .rand{
- border:2px solid transparent;border-image:var(--px-cream);background:none;box-shadow:none;clip-path:none;color:#604553;image-rendering:pixelated;
-}
-#studio :is(.st-thumbs,.st-tabs,.st-chips) button[aria-pressed=true],.picker:not(.infei-ui) .pk-item:hover{border-image:var(--px-mint);color:#285b4c}
-#studio :is(.st-tabs,.st-thumbs,.st-chips) button::before,#studio :is(.st-tabs,.st-thumbs,.st-chips) button::after{display:none}
-#studio .st-thumb span{font-weight:600}
+/* Preserve local layout constraints. The common theme owns the picker and style controls. */
 #studio .st-panel[data-tab="acc"] .st-thumbs{grid-template-columns:repeat(auto-fill,minmax(max(72px,calc(5 * var(--ui-font-caption,11px) + 14px)),1fr))}
-#studio .st-tabs,.picker .pk-group{color:#794660}
-@media(prefers-reduced-motion:no-preference){
- #studio .st-thumb,.picker .pk-item{transition:transform 180ms var(--ui-spring)}
- #studio .st-thumb:hover,.picker .pk-item:hover{transform:translateY(-2px)}
-}
-:root:lang(en) .social-sheet.fu-pc.fu-pc .fu-nav button span{white-space:normal;overflow-wrap:anywhere}
+:root:lang(en) .social-sheet.fu-pc.fu-pc .fu-nav button span{white-space:normal;overflow-wrap:anywhere;text-align:center;max-width:100%;padding-inline:3px;box-sizing:border-box}
 :root:lang(en) .fu-detail :is(h4,p),:root:lang(en) .town-shop :is(h4,b,small){white-space:normal;overflow-wrap:anywhere}
 :root:lang(en) .fu-actions .fu-btn{white-space:normal;min-width:0;overflow-wrap:anywhere}
 :root:lang(en) .town-tile{height:auto;min-width:0}

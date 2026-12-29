@@ -282,10 +282,14 @@ def main():
         source += '\n' + orbit
         add_style('orbit-ui', css)
     if not MOBILE:
+        from album_stickers import stickers
+        from autumn_runtime import image_uri
         idle = ROOT / 'prototype/map-test/idle'
+        source += '\nconst IDLE_STICKERS=' + json.dumps(stickers(image_uri)) + ';\n'
         source += '\nconst IDLE_ART=' + json.dumps(SP.uri(idle/'sleeves.png')) + ';\n'
         source += '\n' + '\n'.join((idle / f).read_text() for f in ('albums.js','studio.js','player.js'))
-        add_style('idle-ui', (idle / 'player.css').read_text())
+        from pixel_frames import listening_fonts, listening_shapes
+        add_style('idle-ui', listening_fonts() + listening_shapes() + (idle/'player.css').read_text() + (idle/'focus.css').read_text())
     if PC_TEST:
         # The independent host has no updater. Avoid a misleading auto-update
         # switch and polling a disabled bridge in a long-running offline session.

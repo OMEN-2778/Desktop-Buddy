@@ -6,7 +6,7 @@ function showFriendshipGain(c,gain){
   if(!(gain>0)||peerSpeech.speakerId!==c.id||peerHud.hidden)return;
   peerSpeech.until=Math.max(peerSpeech.until,performance.now()+1600);
   const plus=document.createElement('span');plus.className='friendship-gain';
-  plus.setAttribute('role','status');plus.setAttribute('aria-label',`与${contactName(c)}的友谊增加`);
+  plus.setAttribute('role','status');plus.setAttribute('aria-label',buddyI18n.text('chatOffer.gain',{name:displayContact(c)}));
   plus.textContent='+';peerHud.append(plus);setTimeout(()=>plus.remove(),1500);
 }
 function peerDiaryReserved(){return peerSpeech.phase!=='idle'&&!moodrow.closest('.split-hud');}
@@ -20,7 +20,7 @@ function peerSpeaker(who,speaker){
   const label=String(who).replace(/[：:]\s*$/,'');
   if(speaker?.id)return speaker;
   const contact=socialState.contacts.find(c=>contactName(c)===label||c.name===label);
-  return contact||{id:'anonymous_'+label,name:label||'对方',anonymous:true};
+  return contact||{id:'anonymous_'+label,name:label||buddyI18n.text('chatOffer.unknown'),anonymous:true};
 }
 function isBubbleChat(channel){return channel==='text'||channel==='video'||channel==='call';}
 function drawPeerAvatar(speaker,channel){
@@ -68,7 +68,7 @@ function renderPeerLine(line){
   if(line.story)gameAudio.sound('ui-story-note',.31,{tag:'story-note',gap:.10});
   else if(sinceCue>30000||peerSpeech.cueSpeaker!==line.speaker.id&&sinceCue>3000){gameAudio.sound("ui-message",.20,{gap:3});peerSpeech.cueAt=cueNow;peerSpeech.cueSpeaker=line.speaker.id;}
   peerSpeech.currentText=line.text;peerText.classList.remove('line-out');
-  const speaker=line.speaker,name=speaker.anonymous?speaker.name:contactName(speaker);
+  const speaker=line.speaker,name=speaker.anonymous?speaker.name:displayContact(speaker);
   const stageCue=line.icon==='event',channel=isBubbleChat(line.channel)?line.channel:'';
   const previousChannel=peerHud.dataset.channel;
   peerHud.dataset.channel=channel;
@@ -76,9 +76,9 @@ function renderPeerLine(line){
   peerHud.classList.toggle('story-themed',!!speaker.color&&!line.icon);
   if(speaker.color)peerHud.style.setProperty('--story-color',speaker.color);
   peerText.replaceChildren(document.createTextNode(spaced(line.text)));
-  if(!stageCue)peerText.prepend(Object.assign(document.createElement('em'),{className:'who',textContent:name+'：'}));
-  peerHud.setAttribute('aria-label',stageCue?line.text:name+'的对话');
-  peerAvatar.setAttribute('aria-label',stageCue?'提示图标':name+'的头像');peerAvatar.title=stageCue?'':name;
+  if(!stageCue)peerText.prepend(Object.assign(document.createElement('em'),{className:'who',textContent:name+(buddyI18n.locale==='en'?': ':'：')}));
+  peerHud.setAttribute('aria-label',stageCue?line.text:buddyI18n.text('chatOffer.speech',{name}));
+  peerAvatar.setAttribute('aria-label',stageCue?buddyI18n.text('chatOffer.cue'):buddyI18n.text('chatOffer.portrait',{name}));peerAvatar.title=stageCue?'':name;
   if(peerSpeech.speakerId!==speaker.id||previousChannel!==channel){drawPeerAvatar(speaker,channel);peerSpeech.speakerId=speaker.id;}
   fitPeerSpeech();peerSpeech.until=performance.now()+5200;
 }

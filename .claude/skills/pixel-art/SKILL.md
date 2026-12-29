@@ -368,12 +368,15 @@ piece side by side — review new pieces there at 6x).
   blind on the curtainless study window) -> open -> closed. `sky_night`, `light` and
   `glass[1:]` colors are emissive — don't use glass for non-glowing things.
 
-**UI** — app UI (造型室, menus) is pixel style too: square corners, notched
-3px outlines in `ink`, hard offset shadows, bevelled buttons that press down,
-game-window title bars, colors from the palette. Font: Source Han Sans /
-Noto Sans SC (思源黑体) only — the user asked for it; no pixel fonts.
-Reference: `prototype/shared/studio.css`.
-- Exception (user): the ring-menu buttons and Buddy's speech bubble get BIG
+**UI, owner revision 2026-12-29.** Use light neutral paper, restrained
+accents, pixel-stepped capsules, and shared hover, press and ease curves.
+Keep the corners circular by using a single pixel scale on both axes.
+For nested corners, outer radius equals inner radius plus the inset.
+Use `tools/pixel_frames.py` with `prototype/demo/theme.css`. Let only
+the straight edges stretch. Keep the main game in Source Han Sans /
+Noto Sans SC. The music player and timer use their own licensed subsets
+and white translucent rims, with track-driven accents (see docs/IDLE.md).
+- The ring-menu buttons and Buddy's speech bubble get BIG
   round corners — pixel-stepped quarter circles in 2px steps with 2px
   outlines (`roundClip()` in the demo, clip-path on an outline layer + a
   fill layer, `drop-shadow` for the hard shadow). Buttons come out almost

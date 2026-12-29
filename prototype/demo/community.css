@@ -1,0 +1,378 @@
+/* The HUD's measured boxes, scroll regions and spring transforms stay put.
+   Paint the nine-slice on the existing backdrop, not over the portraits. */
+:is(.needs-panel,.contacts-panel,.contact-card,.incoming-call,.incoming-call button,.pet-card,.contact-actions:not(.court-menu) button) {
+  color:var(--ui-ink);
+}
+:is(.needs-panel,.contacts-panel,.contact-card,.incoming-call,.incoming-call button,.pet-card,.contact-actions:not(.court-menu) button)::before {
+  inset:0; clip-path:none; background:none; border:0 solid transparent;
+  border-image:var(--social-skin,var(--ui-shell)) 12 fill / 12px / 0 stretch; image-rendering:pixelated;
+}
+:is(.needs-panel,.contacts-panel,.contact-card,.incoming-call,.incoming-call button,.pet-card,.contact-actions:not(.court-menu) button)::after {
+  content:none;
+}
+:is(.needs-panel,.contacts-panel,.pet-card,.incoming-call) { filter:drop-shadow(0 3px #58476040); }
+:is(.need img,.pc-icon) { background:#eeeaf0; }
+:is(.need-label,.pc-label) { color:var(--ui-muted); font-weight:600; }
+.need-well { background:#e8e4eb; clip-path:var(--needs-fill-clip); }
+.pc-well::before { content:""; position:absolute; inset:0; clip-path:var(--pc-bar-clip); background:#e8e4eb; }
+.pc-val { color:var(--ui-ink); padding-inline:2px; background:#fffcf3; }
+
+/* Keep the colours on the voice, text and video bubbles distinct. The
+   handset, badge and thought dots use their own pixel silhouettes. */
+.peer-hud:not(.quest) .peer-bubble { color:var(--ui-ink); }
+.peer-hud:not(.quest) .peer-bubble .who { color:#81563c; }
+.peer-hud:is([data-channel=text],[data-channel=video],[data-channel=call]) .peer-bubble .who { color:#4c5e70; }
+.peer-hud:not(.quest) .peer-bubble .bg {
+  clip-path:none; background:none; border:0 solid transparent;
+  border-image:var(--ui-warm) 12 fill / 12px / 0 stretch; image-rendering:pixelated;
+}
+.peer-hud:not(.quest) .peer-bubble .bg::after { content:none; }
+.peer-hud:is([data-channel=text],[data-channel=video],[data-channel=call]) .peer-bubble .bg { border-image-source:var(--ui-shell); }
+.peer-hud:not(.quest) { --pe:#a1795d; --pf:#ffe4ba; }
+.peer-hud:is([data-channel=text],[data-channel=video],[data-channel=call]) { --pe:#827c8d; --pf:#fffdf7; }
+.incoming-call { padding-inline:9px; gap:8px; }
+.incoming-call .caller-copy strong { line-height:1.2; overflow-wrap:anywhere; }
+.incoming-call .caller-copy span { color:var(--ui-muted); line-height:1.2; }
+.incoming-call .caller-avatar i { background:#83b79d; }
+.incoming-call .caller-avatar i::after { background:#fffcf5; }
+.incoming-call button { --social-skin:var(--ui-primary); color:#31574e; padding-inline:11px; }
+.incoming-call .call-decline { --social-skin:var(--ui-rose); color:#79404f; }
+.incoming-call .call-countdown { bottom:3px; inset-inline:15px; background:#528c7b; }
+.incoming-call.compact { padding:6px 8px 8px; }
+.incoming-call.compact .caller-avatar { left:7px; top:5px; }
+
+/* Contact cards have a fixed minimum height but expand when English trait
+   names wrap. Keep room for both relationship meters on small screens. */
+.contacts-panel .contact-card { --social-skin:var(--ui-pill); filter:none; }
+.contacts-panel .contact-card:is(:hover,:focus-visible,[aria-expanded=true]) { --social-skin:var(--ui-primary); }
+.contacts-panel .contact-card.love-contact[aria-expanded=true] { --social-skin:var(--ui-rose); }
+.contact-copy small { color:var(--ui-muted); line-height:1.2; }
+.contact-traits span {
+  background:#fff9ed; color:#675469; font-weight:600; line-height:1.25;
+  max-width:100%; white-space:normal; overflow-wrap:anywhere; padding:2px 4px;
+}
+.contact-traits span:nth-child(2) { background:#e1f2e8; color:#426458; }
+.contact-traits span:nth-child(3) { background:#ffe6df; color:#795362; }
+.contact-card :is(.affinity,.heart-stats-row i) { background:#d8d3de; }
+.contact-card .affinity i,.heart-stats-row b { background:#80c8a5; }
+.heart-stats-row span+span b { background:#e98fa0; }
+.contact-actions:not(.court-menu) button { --social-skin:var(--ui-pill); }
+.contact-actions:not(.court-menu) button[aria-disabled=true] { --social-skin:var(--ui-well); color:var(--ui-muted); }
+.contact-actions.court-menu,dialog.kin.kin-ask { --frame:var(--ui-shell) 12 fill / 12px / 0 stretch; }
+.contact-actions.court-menu button,dialog.kin.kin-ask button { --frame:var(--ui-pill) 12 fill / 12px / 0 stretch; color:var(--ui-ink); }
+.contact-actions.court-menu button:is([data-action=chat],[data-action=text],[data-action=video]),
+.kin-ask .ask-actions button:last-child:not(.discard) { --frame:var(--ui-primary) 12 fill / 12px / 0 stretch; color:#30584e; }
+.contact-actions.court-menu button:is([data-action^=heart-],[data-action=love]),
+.kin-ask .ask-actions button.discard { --frame:var(--ui-rose) 12 fill / 12px / 0 stretch; color:#784357; }
+.contact-actions.court-menu button:is([data-action=root],[aria-disabled=true]) { --frame:var(--ui-well) 12 fill / 12px / 0 stretch; color:var(--ui-muted); }
+
+/* The farm tablet and seasonal scenes also use socialSheet as a host. Keep
+   their own artwork and transitions independent of these everyday dialogs. */
+.social-sheet:not(.fu-sheet,.fu-big-sheet,.fu-pc,.cedar-sheet,.infei-ui) {
+  color:var(--ui-ink); background:none; border:2px solid transparent; border-radius:0; box-shadow:none;
+  border-image:var(--ui-shell) 12 fill / 12px / 0 stretch; image-rendering:pixelated;
+}
+.social-sheet:not(.fu-sheet,.fu-big-sheet,.fu-pc,.cedar-sheet,.infei-ui) button {
+  color:var(--ui-ink); background:none; border:2px solid transparent; border-radius:0; clip-path:none; box-shadow:none;
+  border-image:var(--social-skin,var(--ui-pill)) 12 fill / 12px / 0 stretch; image-rendering:pixelated;
+  line-height:1.25; font-weight:600; overflow-wrap:anywhere;
+}
+.social-sheet .visit-actions button,.social-sheet .overnight-actions button,
+.social-sheet .social-choices button:first-child { --social-skin:var(--ui-primary); }
+.social-sheet .visit-actions .visit-decline,.social-sheet .overnight-actions button[data-choice=decline] { --social-skin:var(--ui-rose); }
+.social-sheet .visit-ignore,.social-sheet .social-sheet-close { --social-skin:var(--ui-well); }
+.social-sheet .visit-clock { inset-inline:14px; bottom:4px; }
+.social-memories li { border-color:#dfd6df; }
+.social-memories time,.personality-fact small { color:var(--ui-muted); }
+.social-memories strong { line-height:1.3; }
+.social-sheet .personality-fact { grid-template-columns:minmax(5em,auto) 1fr; }
+.social-sheet .personality-fact small { overflow-wrap:anywhere; }
+:root:lang(en) .social-sheet.with-heading-action h3 { margin-right:calc(9em + 12px); }
+:root:lang(en) .social-sheet.with-heading-action .social-heading-action { right:calc(var(--ui-padding) + 4.5em); }
+:root:lang(en) .social-sheet.with-heading-action .social-sheet-close { max-width:4.25em; }
+
+/* The pet HUD follows the pet outside #widget. The sky buttons and the
+   concentric feeder keep their existing measured rounded clips. */
+#petPanel,#petMini { color:var(--ui-ink); }
+#petPanel::before,#petMini[data-kind=mat]::before { border-image:var(--ui-shell) 12 fill / 12px / 0 stretch; }
+#petPanel button::before,#petMini .pet-mat-colors button::before {
+  border-width:0; border-image:var(--ui-pill) 12 fill / 12px / 0 stretch;
+}
+#petPanel .pet-positive::before,#petPanel .pet-offer:is(:hover,:focus-visible)::before,
+#petMini .pet-mat-colors button[aria-pressed=true]::before { border-image-source:var(--ui-primary); }
+#petPanel .pet-name-field::before { border-width:0; border-image:var(--ui-well) 12 fill / 12px / 0 stretch; }
+#petPanel .pet-close::before { border-image-source:var(--ui-rose); }
+#petPanel .pet-die::before { border-image-source:var(--ui-warm); }
+#petPanel .pet-list-note,#petPanel .pet-offer span { color:var(--ui-muted); }
+#petPanel .pet-list-note { margin-bottom:6px; }
+#petPanel .pet-offer { padding-inline:8px; }
+#petPanel .pet-options button { min-height:25px; font-weight:600; }
+#petPanel .pet-panel-body { padding-inline:2px 4px; }
+#petMini .pet-mat-colors button { min-width:0; overflow-wrap:anywhere; }
+#petMini .pet-mat-colors i { width:12px; height:12px; box-shadow:none; clip-path:var(--hud-trait-clip); }
+#petHud .pc-name { color:var(--ui-ink); }
+#petHud .pc-name::before {
+  background:none; clip-path:none; border:0 solid transparent;
+  border-image:var(--ui-warm) 12 fill / 12px / 0 stretch; image-rendering:pixelated;
+}
+
+/* Parent/partner dialogs are native <dialog> elements. Keep their own
+   fit-to-window geometry, editor colour chips and the canvas drawing area. */
+dialog.kin,dialog.kin.hearts {
+  clip-path:none;
+  --ink:var(--ui-ink); --focus:#a3565b; color:var(--ui-ink);
+  border:3px solid transparent; border-radius:0; background:none; box-shadow:none;
+  border-image:var(--ui-shell) 12 fill / 12px / 0 stretch; scrollbar-color:#b2a6b9 transparent;
+}
+dialog.kin header,dialog.kin.hearts header,.kin-ask .ask-head {
+  color:var(--ui-ink); text-shadow:none; background:none; box-shadow:none; clip-path:none;
+  border:0 solid transparent; border-image:var(--ui-warm) 12 fill / 12px / 0 stretch;
+}
+dialog.kin.hearts header { border-image-source:var(--ui-rose); }
+dialog.kin header b::before { background:#fff7d9; box-shadow:0 -4px #bf8256,0 4px #bf8256,4px 0 #bf8256,-4px 0 #bf8256; }
+dialog.kin .kin-bio fieldset,.kin .heart-stats,.kin.hearts article p,.kin.hearts article p:nth-child(even) {
+  border-color:transparent; background:none; border-radius:0; box-shadow:none;
+  border-image:var(--ui-well) 12 fill / 12px / 0 stretch;
+}
+dialog.kin .kin-bio legend { color:#665275; background:#fffdf6; }
+dialog.kin .kin-bio small,dialog.kin footer { color:var(--ui-muted); }
+dialog.kin footer,.kin-ask .ask-actions { border-top-color:#dccfd7; }
+dialog.kin :is(button,select,input):not(.studio *,[type=color],[type=checkbox],[data-color]),
+dialog.kin .studio .kin-pencil {
+  background:none; border-color:transparent; border-radius:0; color:var(--ui-ink); box-shadow:none;
+  border-image:var(--ui-pill) 12 fill / 12px / 0 stretch;
+}
+dialog.kin .kin-bio input:not([type=checkbox]),dialog.kin .kin-bio select { border-image-source:var(--ui-well); }
+dialog.kin button:is([aria-pressed=true],.mint):not(.studio *,[data-color]),
+dialog.kin .studio .kin-pencil { border-image-source:var(--ui-primary); color:#2d594c; }
+.kin.hearts article p:nth-child(odd) { border-image-source:var(--ui-rose); }
+.kin.hearts canvas {
+  border:3px solid transparent; border-image:var(--ui-warm) 12 fill / 12px / 0 stretch;
+  border-radius:0; background:none; box-shadow:none;
+}
+.kin.hearts nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.kin.hearts nav button { overflow-wrap:anywhere; min-width:0; }
+@media(prefers-reduced-motion:no-preference) {
+  .moodrow.contacts-open .contact-card:nth-child(-n+6) { animation:community-arrive .26s var(--ui-spring) backwards; }
+  .moodrow.contacts-open .contact-card:nth-child(n+2) { animation-delay:35ms; }
+  .moodrow.contacts-open .contact-card:nth-child(n+4) { animation-delay:70ms; }
+  .pet-offer { animation:community-arrive .28s var(--ui-spring) backwards; }
+  .pet-offer:nth-child(even) { animation-delay:40ms; }
+}
+@keyframes community-arrive { from { opacity:0; translate:0 4px; } }
+
+/* A 25% house is 342px wide. Even short English invitation buttons leave
+   almost no room for the caller in a single row. Use the full diary width. */
+:root:not(.m) .widget[data-ui-size=compact] .incoming-call {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto auto;
+  inset:auto auto 0 calc(-1 * (var(--mood-d,52px) + var(--sky-b,2px)*2));
+  width:var(--house-w); height:auto; min-height:86px; gap:4px 6px; padding:6px 8px 8px;
+}
+:root:not(.m) .widget[data-ui-size=compact] .incoming-call[hidden] { display:none; }
+.widget[data-ui-size=compact] .incoming-call .caller-avatar { position:absolute; left:9px; top:7px; }
+.widget[data-ui-size=compact] .incoming-call .caller-copy { grid-column:1/-1; padding-left:44px; min-height:36px; }
+.widget[data-ui-size=compact] .incoming-call button { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.widget[data-ui-size=compact] .visit-offer { gap:4px 6px; padding:7px 9px 9px; }
+.widget[data-ui-size=compact] .visit-copy :is(h3,p) { line-height:1.23; }
+.widget[data-ui-size=compact] .visit-actions { gap:7px; }
+.social-sheet.visit-offer .visit-actions button { min-height:25px; padding:3px 6px; }
+.social-sheet.visit-offer .visit-ignore { padding-inline:9px; }
+.kin.romance-log article {
+  background:none; border-color:transparent; border-image:var(--ui-well) 12 fill / 12px / 0 stretch; box-shadow:none;
+}
+.kin.romance-log article div {
+  background:none; box-shadow:none; border:0 solid transparent;
+  border-image:var(--ui-shell) 12 fill / 12px / 0 stretch; padding:7px 11px;
+}
+.kin.romance-log article div.mine { border-image-source:var(--ui-primary); }
+.kin.romance-log article div::before { content:none; }
+dialog.kin .studio {
+  border:2px solid transparent; box-shadow:none; border-radius:0; background:none;
+  border-image:var(--ui-shell) 12 fill / 12px / 0 stretch;
+}
+dialog.kin .studio .st-title {
+  color:var(--ui-ink); background:none; border:0 solid transparent; box-shadow:none;
+  border-image:var(--ui-warm) 12 fill / 12px / 0 stretch;
+}
+dialog.kin .studio .st-name { color:var(--ui-ink); text-shadow:none; }
+dialog.kin .studio :is(.st-random,.st-tabs button,.st-chips button,.st-thumb,.st-modes button,.st-namerow input,.st-namerow button) {
+  color:var(--ui-ink); border-radius:0; background:none; box-shadow:none;
+  border:1px solid transparent; border-image:var(--ui-pill) 12 fill / 12px / 0 stretch;
+}
+dialog.kin .studio :is(.st-tabs button,.st-chips button,.st-thumb,.st-modes button)[aria-pressed=true] { border-image-source:var(--ui-primary); }
+dialog.kin .studio :is(.st-tabs button,.st-chips button,.st-thumb)::before,
+dialog.kin .studio :is(.st-tabs button,.st-chips button,.st-thumb)::after { content:none; }
+:root:lang(en) dialog.kin .studio .st-thumbs { grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); grid-auto-rows:auto; }
+:root:lang(en) dialog.kin .studio button.st-thumb { height:auto; min-height:64px; }
+:root:lang(en) dialog.kin .studio button.st-thumb span { line-height:1.15; white-space:normal; overflow-wrap:anywhere; }
+
+/* Rewrite Fate. Two levels, one scroll surface. The dialog stays anchored
+   to the house; only the list/editor scrolls, never Save or Back. */
+dialog.kin.album[open] {
+  --book-gap:12px; --book-line:#dcd8e0;
+  width:min(722px,var(--kin-width)); max-height:min(690px,calc((100dvh - 20px) / var(--kin-scale,1)));
+  display:flex; flex-direction:column; margin-block:auto; padding:var(--book-gap);
+  gap:var(--book-gap); overflow:hidden; filter:drop-shadow(0 3px #52415e38);
+}
+dialog.kin.album[data-page=list] { width:min(620px,var(--kin-width)); }
+dialog.kin.album[open] header,dialog.kin.album[open] footer {
+  flex:none; display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between;
+  gap:8px; padding:0; margin:0; border:0; border-image:none; background:none; box-shadow:none; min-width:0;
+}
+dialog.kin.album[open] header b {
+  min-width:0; font-size:17px; line-height:1.45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  width:auto; margin:0; letter-spacing:0; flex:1;
+}
+dialog.kin.album header b::before { content:none; }
+/* A small pixel address book drawn on the same grid as the portraits. */
+dialog.kin.album[data-page=list] header b::before {
+  content:""; display:inline-block; vertical-align:-2px; margin:0 10px 0 3px;
+  width:12px; height:14px; background:#c5e0d4;
+  box-shadow:0 -2px #696173,0 2px #696173,-2px 0 #696173,2px 0 #696173,4px 0 #b1cfba;
+}
+dialog.kin.album[data-page=list] header b::after {
+  content:""; position:absolute; left:8px; top:calc(50% - 4px); width:6px; height:2px; background:#696173;
+  box-shadow:-8px 0 #696173,-8px 4px #696173,-8px 8px #696173,0 4px #fffefa;
+}
+dialog.kin.album[open] :is(header,footer) button {
+  flex:none; margin:0; padding:5px 12px; min-height:31px; min-width:0; font-size:13px;
+}
+dialog.kin.album[open] [data-act=back]::before {
+  content:""; display:inline-block; width:6px; height:10px; margin-right:5px; background:currentColor;
+  clip-path:polygon(0 40%,33% 40%,33% 20%,66% 20%,66% 0,100% 0,100% 40%,66% 40%,66% 60%,100% 60%,100% 100%,66% 100%,66% 80%,33% 80%,33% 60%,0 60%);
+}
+dialog.kin.album[open] [data-act=remove] { color:#834b5b; border-image-source:var(--ui-rose); }
+dialog.kin.album[open] footer {
+  padding-top:10px; border-top:2px solid var(--book-line); font-size:12px; line-height:1.32;
+}
+dialog.kin.album footer output { min-width:0; overflow-wrap:anywhere; color:var(--ui-muted); }
+dialog.kin.album footer output.kin-error { color:#9a3646; font-weight:700; }
+dialog.kin.album[open] footer [data-act=done] { min-width:76px; }
+dialog.kin.album .album-scroll {
+  padding:1px 2px 2px; min-width:0; min-height:0; scrollbar-width:thin;
+  overscroll-behavior:contain; scrollbar-color:#c7bec8 transparent; overflow:auto;
+}
+.kin-list-title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; }
+.kin-list-title h3 { margin:0; font-size:14px; color:var(--ui-muted); }
+dialog.kin.album .kin-list-title button { border-image-source:var(--ui-primary); color:#31574e; padding-inline:14px; }
+dialog.kin.album .kin-index {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(132px,100%),1fr));
+  gap:9px; overflow:visible; padding:0; align-items:stretch;
+}
+dialog.kin.album .kin-index button[data-id] {
+  order:0;
+  display:grid; position:relative; grid-template-columns:minmax(0,1fr); gap:3px;
+  justify-items:center; align-content:start; text-align:center; min-width:0; min-height:0; padding:10px;
+  background:none; border:2px solid transparent; border-image:var(--ui-pill) 12 fill / 12px / 0 stretch;
+}
+dialog.kin.album .kin-index button[data-id]:is(:hover,:focus-visible) { border-image-source:var(--ui-primary); }
+.kin.album .kin-index button[data-id] > span { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:15px; }
+.kin.album .kin-index button[data-id] small {
+  font-size:12px; font-weight:500; line-height:1.3; opacity:1; color:var(--ui-muted); text-wrap:balance;
+}
+.kin.album .kin-index button[data-id] i {
+  font-size:11px; line-height:1.5; font-style:normal; padding:0 6px; color:#335c51;
+  position:absolute; right:4px; top:5px; border-image:var(--ui-primary) 12 fill / 8px / 0 stretch;
+}
+.kin.album .kin-avatar { display:grid; width:64px; height:61px; place-items:center; position:relative; }
+.kin.album .kin-avatar::before {
+  content:""; position:absolute; bottom:0; width:38px; height:7px; background:#3e35531a;
+  clip-path:polygon(0 2px,6px 2px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 2px,100% 2px,100% 5px,calc(100% - 6px) 5px,calc(100% - 6px) 100%,6px 100%,6px 5px,0 5px);
+}
+.kin.album .kin-avatar canvas { width:40px; height:56px; grid-row:auto; image-rendering:pixelated; position:relative; }
+.kin.album .kin-pages { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; flex:none; }
+.kin.album .kin-pages button { min-width:0; padding:6px 2px; }
+.kin.album .kin-edit { display:grid; grid-template-columns:minmax(150px,1fr) minmax(0,2fr); gap:12px; align-items:start; }
+.kin.album:not([data-page=profile]) .kin-edit { grid-template-columns:minmax(0,1fr); }
+.kin.album .kin-edit .kin-bio { gap:10px; grid-template-columns:minmax(0,1fr); }
+.kin.album .kin-person { display:grid; gap:10px; min-width:0; margin-top:6px; }
+dialog.kin.album .kin-person .kin-portrait {
+  display:grid; place-items:center; min-height:156px; background:none; border-image-source:var(--ui-well);
+}
+.kin.album .kin-person .kin-avatar { width:114px; height:125px; }
+.kin.album .kin-person .kin-avatar canvas { width:80px; height:112px; }
+.kin.album .kin-person .kin-avatar::before { width:72px; height:11px; bottom:1px; }
+.kin.album .kin-identity { display:grid; grid-template-columns:minmax(0,1fr) 33px; gap:6px; }
+dialog.kin.album .kin-identity input {
+  max-width:none;
+  margin:0; width:100%; min-width:0; height:33px; cursor:text; font-size:14px; line-height:1.25;
+  text-align:left; padding:5px 9px; border-image-source:var(--ui-well);
+}
+.kin.album .kin-identity input:last-child { grid-column:1/-1; }
+.kin.album .kin-identity .kin-die { display:grid; place-items:center; padding:0; height:33px; }
+.kin.album .kin-die::before {
+  content:""; background:currentColor; width:3px; height:3px; box-shadow:-5px -5px,-5px 5px,5px -5px,5px 5px;
+}
+dialog.kin.album .kin-bio fieldset {
+  padding:0; border:0; border-image:none; background:none; display:flex; gap:6px;
+}
+dialog.kin.album .kin-bio legend {
+  color:var(--ui-muted); padding:0; margin:0 0 5px; font-size:13px; font-weight:600; background:none;
+}
+dialog.kin.album .kin-select { position:relative; min-width:0; flex:1 1 118px; }
+dialog.kin.album .kin-bio select {
+  display:block; appearance:none; width:100%; min-height:32px; padding-inline:8px 23px; cursor:pointer;
+  font-size:13px; text-overflow:ellipsis;
+}
+dialog.kin.album .kin-select::after { position:absolute; right:9px; top:calc(50% - 3px); pointer-events:none; }
+dialog.kin.album .kin-bio .kin-options { display:grid; grid-template-columns:repeat(var(--choices),minmax(0,1fr)); }
+dialog.kin.album .kin-bio .kin-options button { min-height:32px; min-width:0; padding:5px; line-height:1.22; white-space:normal; }
+dialog.kin.album .kin-bio small { text-wrap:balance; grid-column:1/-1; color:var(--ui-muted); font-size:12px; }
+dialog.kin.album .kin-studio { min-width:0; }
+dialog.kin.album .kin-studio .studio { border:0; height:auto; box-shadow:none; border-image:none; }
+dialog.kin.album .studio .st-title { background:none; border-image:none; padding:0 0 5px; gap:5px; }
+dialog.kin.album .studio .st-name { color:var(--ui-muted); font-size:13px; }
+dialog.kin.album .studio .st-name::before { content:none; }
+dialog.kin.album .studio .st-body { padding:0; gap:10px; align-items:start; }
+dialog.kin.album .studio .st-main { width:100%; min-width:0; }
+dialog.kin.album .studio .st-screen { background:none; border-radius:0; padding:2px; border-image:var(--ui-well) 12 fill / 12px / 0 stretch; }
+dialog.kin.album[open] .studio .st-tabs { border:0; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
+.kin-small dialog.kin.album[open] .studio .st-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+dialog.kin.album .studio .st-tabs button { padding-inline:2px; min-width:0; }
+dialog.kin.album .studio .st-tabs button[aria-selected=true] { transform:none; color:#345b50; border-image-source:var(--ui-primary); }
+dialog.kin.album .studio .st-panel:not(.on) { display:none; }
+dialog.kin.album .studio .st-panel.on { gap:8px; }
+dialog.kin.album .studio .st-group { grid-template-columns:minmax(0,1fr); min-width:0; gap:5px; }
+dialog.kin.album .studio .st-thumbs {
+  grid-auto-rows:minmax(58px,auto); gap:6px; max-height:190px; padding:2px; scrollbar-color:#c8bfcb transparent;
+}
+:root:lang(en) dialog.kin.album .studio button.st-thumb {
+  grid-template-rows:minmax(var(--st-thumb-image-h),auto) minmax(28px,auto); min-height:74px; padding:3px;
+}
+:root:lang(en) dialog.kin.album .studio .st-thumbs { max-height:158px; }
+dialog.kin.album .kin-palette { display:block; width:100%; min-width:0; }
+dialog.kin.album .kin-palette summary {
+  display:flex; align-items:center; justify-content:space-between; cursor:pointer;
+  padding:6px 12px; border-image:var(--ui-well) 12 fill / 12px / 0 stretch;
+}
+.kin-palette summary::-webkit-details-marker { display:none; }
+.kin-select::after,.kin-palette summary::after {
+  content:""; width:10px; height:6px; background:var(--ui-muted);
+  clip-path:polygon(0 0,20% 0,20% 33%,40% 33%,40% 66%,60% 66%,60% 33%,80% 33%,80% 0,100% 0,100% 66%,80% 66%,80% 100%,20% 100%,20% 66%,0 66%);
+}
+.kin-palette[open] summary::after { transform:rotate(180deg); }
+.kin-palette .st-swatches { padding:8px 6px 6px; }
+.kin-palette .st-label { display:flex; align-items:center; gap:7px; margin:0; }
+.kin-palette .st-label::before { content:""; width:14px; height:14px; background:var(--sample); box-shadow:inset 0 -2px #29243438; }
+dialog.kin.ink label { border-radius:0; background:none; border-image:var(--ui-well) 12 fill / 12px / 0 stretch; }
+dialog.kin.ink .ink-tools button { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.kin-stack dialog.kin.album[open] { width:min(620px,var(--kin-width)); }
+.kin-small dialog.kin.album[open] { --book-gap:9px; }
+.kin-small dialog.kin.album .kin-index { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.kin-small dialog.kin.album[open] :is(header,footer) button { padding-inline:9px; }
+.kin-small dialog.kin.album[open] header b { width:auto; font-size:16px; }
+.kin-small dialog.kin.album .kin-edit { grid-template-columns:minmax(0,1fr); gap:8px; }
+.kin-small dialog.kin.album .kin-person { grid-template-columns:76px minmax(0,1fr); margin:0; gap:8px; }
+.kin-small dialog.kin.album .kin-portrait { min-height:0; padding:2px; }
+.kin-small dialog.kin.album .kin-person .kin-avatar { width:58px; height:64px; }
+.kin-small dialog.kin.album .kin-person .kin-avatar canvas { width:40px; height:56px; }
+.kin-small dialog.kin.album .kin-person .kin-avatar::before { width:38px; height:7px; }
+.kin-small dialog.kin.album .studio .st-stage { width:100%; }
+.kin-small dialog.kin.album .studio .st-preview { height:auto!important; max-width:116px; }
+.kin-small dialog.kin.ink .ink-tools { gap:4px; }
+.kin-small dialog.kin.ink header { flex-wrap:wrap; }
+@media(prefers-reduced-motion:no-preference) {
+  .kin.album .kin-index button:is(:hover,:focus-visible) canvas { animation:kin-welcome .43s var(--ui-spring); }
+  .kin.album .kin-edit>:not([hidden]),.kin.album .kin-list,.kin-palette[open] .st-swatches { animation:kin-up .2s var(--ui-ease); }
+}
+@keyframes kin-welcome { 45% { translate:0 -4px; } }

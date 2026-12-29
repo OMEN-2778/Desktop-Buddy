@@ -39,13 +39,30 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.waitForFunction(()=>document.documentElement.style.getPropertyValue('--kin-width'));
   assert(await album.evaluate(fits));
   if(process.env.SHOTS)await album.screenshot({path:process.env.SHOTS+'/album.png'});
-  await click(album,'关系紧张');await click(album,'否 · 接手果园');
+  assert.equal(await album.getAttribute('data-page'),'list');
+  assert.equal(await album.locator('.st-nameinput').count(),0,'No active person before selection');
+  const mom=album.locator('[data-id=mom]'),back=album.locator('[data-act=back]');
+  const oldMom=await p.evaluate(()=>contactFor('mom').affinity);
+  await mom.click();await click(album,'关系紧张');await click(album,'否 · 接手果园');
+  await click(album,'性格');await click(album,'外向');
+  await back.click();assert.equal(await p.evaluate(()=>contactFor('mom').affinity),oldMom,'Draft must not modify contacts');
+  await mom.click();assert.equal(await album.getByRole('button',{name:'关系紧张'}).getAttribute('aria-pressed'),'true');
+  await back.click();
   await click(album,'＋ 新建小人');
-  await album.locator('.st-nameinput').fill('小满月');
+  const draftName=album.locator('.st-nameinput');
+  await draftName.fill('');await click(album,'造型');await album.locator('.st-random').click();
+  await click(album,'完成');assert.equal(await draftName.inputValue(),'','Wardrobe changes must not fill blank names');
+  await draftName.fill(await p.evaluate(()=>nameOf()));await click(album,'完成');
+  assert(await album.locator('output.kin-error').isVisible(),'Reject a duplicate player name');
+  await draftName.fill('小满月');
   const role=album.getByLabel('与主角的关系');
   await role.selectOption('dad');await ask.waitFor();await p.keyboard.press('Escape');
   await ask.waitFor({state:'hidden'});assert.equal(await role.inputValue(),'friend');
   await role.selectOption('sister');
+  await click(album,'造型');
+  assert.equal(await album.locator('.kin-palette[open]').count(),0,'Palettes start collapsed');
+  assert(await album.locator('.st-panel.on .kin-palette').evaluate(el=>el.clientWidth>=.9*el.parentElement.clientWidth),'Color drawer fills the row');
+  await album.locator('.st-panel.on summary').click();await album.locator('.st-panel.on .st-swatch').first().click();
   assert.equal(await album.locator('.kin-pencil').count(),6);
   await album.locator('.st-panel.on .kin-pencil').click();
   for(const width of [310,370,540,820,1140]){
@@ -92,8 +109,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     return tests;
   });
   assert.deepEqual(frames,[]);console.log('42 组逐帧锚点通过');
-  await computer();
-  await p.setViewportSize({width:370,height:660});await p.waitForTimeout(300);
+  await computer();await mom.click();
+  await p.setViewportSize({width:370,height:380});await p.waitForTimeout(300);
   assert(await album.evaluate(fits));
   assert(await album.evaluate(el=>{
     const body=el.querySelector('.album-scroll');
@@ -136,7 +153,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   });
   await p.reload();await boot();await p.waitForTimeout(1500);
   assert(await p.evaluate(()=>!guideOn&&!lifeFlags.peoplePending&&!peopleBook.orchard()&&!!look.ink.pin.front));
-  await computer();await click(album,'否 · 接手果园');await click(album,'完成');await click(ask,'确认切换');
+  await computer();await mom.click();await click(album,'否 · 接手果园');await click(album,'完成');await click(ask,'确认切换');
   await p.waitForTimeout(350);await p.reload();await boot();
   assert(await p.evaluate(()=>{
     const F=springFarm.state;

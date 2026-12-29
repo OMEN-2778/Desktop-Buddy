@@ -656,6 +656,11 @@ def main():
     html = html.replace("/*__GAME_AUDIO_JS__*/", audio_js.replace("/*__AUDIO_INLINE__*/null", json.dumps(inline_audio)))
     html = html.replace("/*__PIXEL_UI_JS__*/", (SRC.parent / "pixel_ui.js").read_text())
     html = html.replace("/*__PETS_JS__*/", (SRC.parent / "pets_state.js").read_text()+"\nconst PET_TEXT = "+(SRC.parent / "pets_text.json").read_text()+";\n"+(SRC.parent / "pets.js").read_text())
+    from pixel_frames import theme_frames
+    common_skin = (SRC.parent / 'theme.css').read_text().replace('/*__THEME_FRAMES__*/', theme_frames())
+    common_skin += '\n' + (SRC.parent / 'community.css').read_text()
+    slot = '<!--__SEASON_STYLES__-->'
+    html = html.replace(slot, slot + '<style id="shared-skin">\n' + common_skin + '\n</style>')
     html = html.replace("/*__PIXEL_UI_CSS__*/", (SRC.parent / "pixel_ui.css").read_text())
     html = html.replace("/*__PET_ACTIVITIES_JS__*/", (SRC.parent / "pet_activities.js").read_text())
     html = html.replace("/*__PET_HUD_JS__*/", (SRC.parent / "pet_hud.js").read_text() + "\nObject.assign(PET_TEXT, " + (SRC.parent / "pets_text2.json").read_text() + ");\n" + (SRC.parent / "pet_bond.js").read_text() + "\n" + (SRC.parent / "pet_perch.js").read_text() + "\nconst PET_PAIR_TEXT = " + (SRC.parent / "pets_pair_text.json").read_text() + ";\n" + (SRC.parent / "pets_multi.js").read_text())

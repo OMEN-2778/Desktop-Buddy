@@ -4,24 +4,46 @@ from base64 import b64encode
 from PIL import Image, ImageDraw
 
 
+def _frame(radius, width, colors):
+    size = radius * 2 + 2
+    image = Image.new('RGBA', (size, size))
+    paint = ImageDraw.Draw(image)
+    edge, face, hi, lo = ['#' + c for c in colors.split()]
+    for inset in (0, width):
+        r = radius - inset
+        for y in range(inset, size - inset, 2):
+            d = max(0, radius - min(y + 1, size - y - 1))
+            start = inset + 2 * round((r - (r*r - d*d)**.5)/2)
+            c = edge if not inset else hi if y == inset else lo if y >= size-inset-4 else face
+            paint.rectangle((start, y, size-start-1, y+1), fill=c)
+    data = BytesIO()
+    image.save(data, format='PNG')
+    png = b64encode(data.getvalue()).decode()
+    return 'url(data:image/png;base64,'+png+')'
+
+
+def theme_frames():
+    # One source tile per state, common to the full, trial and mobile UIs.
+    # Two-pixel rims, a light top edge and one recessed lower step.
+    colors = {
+        'shell':'6e6a70 f4f2ee f7f6fb e0ddd8',
+        'pill':'8f8ba2 f7f6fb ffffff dedce7',
+        'primary':'4f8a6c d2eedd f7f6fb a9d6bd',
+        'warm':'a89a8a f2e8d7 f7f6fb e2d8c9',
+        'rose':'af7967 f5c9c4 f2e8d7 e1ae92',
+        'well':'bab7c9 ecebe8 dedce7 f7f6fb',
+        'glass':'ffffffe0 ffffff72 ffffffee ffffff9a',
+    }
+    tiles = ''.join(f'--ui-{name}:{_frame(12,2,ramp)};' for name,ramp in colors.items())
+    # Flight deck sits 10 logical pixels outside its 12-pixel preview corners.
+    return tiles + f"--ui-shell-lg:{_frame(22,2,colors['shell'])};"
+
+
 def frames():
     result = []
     def skin(name, radius, width, colors):
-        size = radius * 2 + 2
-        image = Image.new('RGBA', (size, size))
-        paint = ImageDraw.Draw(image)
-        edge, face, hi, lo = ['#' + c for c in colors.split()]
-        for inset in (0, width):
-            r = radius - inset
-            for y in range(inset, size - inset, 2):
-                d = max(0, radius - min(y + 1, size - y - 1))
-                start = inset + 2 * round((r - (r*r - d*d)**.5)/2)
-                c = edge if not inset else hi if y == inset else lo if y >= size-inset-4 else face
-                paint.rectangle((start, y, size-start-1, y+1), fill=c)
-        data = BytesIO()
-        image.save(data, format='PNG')
-        png = b64encode(data.getvalue()).decode()
-        result.append(f'--px-{name}:url(data:image/png;base64,{png}) {radius} fill / {radius}px stretch')
+        pic = _frame(radius,width,colors)
+        result.append(f'--px-{name}:{pic} {radius} fill / {radius}px stretch')
     skin('panel',18,4,'69475b fff3d9 fffef5 e0ba99')
     skin('cream',14,2,'745266 fff4da fffef4 edcd9e')
     skin('mint',14,2,'41685f bce3c4 e8ffe3 8bc3a3')
@@ -34,3 +56,34 @@ def frames():
     skin('page',10,2,'8a82a1 fff9ea ffffff eadbc4')
     skin('cell',6,2,'b7adc9 efedf8 ffffff e1dbef')
     return ';'.join(result) + ';'
+
+
+def listening_fonts():
+    """Bundle WOFFs and their license notices in the offline player."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]/'art/fonts/listening'
+    rules = ['/* '+file.read_text()+' */' for file in sorted(root.glob('*-OFL.txt'))]
+    for name in ('BuddyRound','BuddyRoundSC','BuddyDigits'):
+        data = b64encode((root/(name+'.woff')).read_bytes()).decode()
+        rules.append('@font-face{font-family:'+name+';font-display:swap;src:url(data:font/woff;base64,'+data+') format("woff")}')
+    return '\n'.join(rules)
+
+
+def listening_shapes():
+    # Concentric pixel arcs. The cover sits exactly 16 logical pixels in from
+    # both axes; every step scales with the same unit as its parent panel.
+    def stairs(radius):
+        path=[]
+        for y in range(0,radius,2):
+            x=2*round((radius-(radius**2-(radius-y-1)**2)**.5)/2)
+            if not path or path[-1][0]!=x:
+                if path:
+                    path.append((path[-1][0],y))
+                path.append((x,y))
+        def xy(v,far):
+            return f'calc(100% - {v} * var(--unit))' if far else f'calc({v} * var(--unit))'
+        coords=[xy(x,r)+' '+xy(y,b) for r,b in ((0,0),(0,1),(1,1),(1,0))
+                for x,y in (reversed(path) if r!=b else path)]
+        return 'polygon('+','.join(coords)+')'
+    frame = _frame(34,2,'ffffffd8 00000000 ffffff85 ffffff58')
+    return f'#idleStage{{--glass-outline:{stairs(34)};--glass-inset:{stairs(18)};--glass-rim:{frame};--clock-inner:{stairs(16)};--clock-key:{stairs(10)};--clock-small:{stairs(6)}}}'

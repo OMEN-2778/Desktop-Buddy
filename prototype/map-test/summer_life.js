@@ -87,7 +87,10 @@ const summerLife=(function(){
   requestAnimationFrame(()=>{fitBig(s);scrollBar(s,c);});}
  /* an always-visible scroll bar on the right when the panel scrolls (owner 2026-11-05) */
  function scrollBar(s,c){const bar=FarmUI.el('div','st-scroll'),th=document.createElement('i');bar.append(th);s.append(bar);
-  const upd=()=>{const over=c.scrollHeight>c.clientHeight+2;bar.hidden=!over;if(!over)return;const top=c.offsetTop,h=c.clientHeight;bar.style.top=top+'px';bar.style.height=h+'px';
+  // fitBig zooms the content but leaves its sibling scrollbar in sheet pixels.
+  const upd=()=>{const over=c.scrollHeight>c.clientHeight+2;bar.hidden=!over;if(!over)return;
+   const zoom=Number(c.style.zoom)||1,top=c.offsetTop*zoom,h=c.clientHeight*zoom;
+   bar.style.top=top+'px';bar.style.height=h+'px';
    const th_h=Math.max(18,h*c.clientHeight/c.scrollHeight);th.style.height=th_h+'px';th.style.top=((h-th_h)*c.scrollTop/(c.scrollHeight-c.clientHeight))+'px';};
   c.addEventListener('scroll',upd,{passive:true});new ResizeObserver(upd).observe(c);upd();}
  // ---------------------------------------------------------------- gathering

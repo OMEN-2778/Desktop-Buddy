@@ -1,0 +1,37 @@
+// Run with node tools/check_focus_clock.js. Simulate wall time, including suspension.
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+let now=1800000000000,writes=0,timer;
+const scope={Date:{now:()=>now},saveSettings(){writes++;}};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../prototype/map-test/idle/studio.js'),'utf8'),scope);
+const state={};
+const reload=(snapshot=state.timer)=>{
+ timer=scope.idlePomodoro(state,()=>{});
+ timer.restore(JSON.parse(JSON.stringify(snapshot||{})));
+};
+const read=()=>timer.read();
+const adjust=seconds=>timer.adjust(seconds,read().revision);
+reload();
+for(const invalid of [0,-1,6000,NaN,Infinity,'2',1.2,null])assert(!adjust(invalid));
+assert.equal(writes,0);
+assert(adjust(5999));reload();assert.equal(read().seconds,5999);assert(!read().paused&&!read().running);
+assert(adjust(87));timer.toggle();now+=20000;
+assert.equal(read().seconds,67);assert(adjust(4000));assert(read().running);
+assert.equal(read().fraction,1-4000/4020);reload();assert.equal(read().seconds,4000);
+now+=1420;timer.toggle();assert(read().paused);assert(adjust(1));reload();now+=50000;
+assert(read().paused);assert.equal(read().seconds,1);timer.toggle();const old=read().revision;
+now+=1000;assert(!timer.adjust(5,old));assert.equal(timer.tick().id,'focusDone');assert.equal(read().rounds,1);
+assert(!timer.adjust(5,old));assert.equal(read().seconds,300);assert(read().rest);
+assert(adjust(5555));reload();assert.equal(read().seconds,5555);assert(read().rest&&read().running);
+timer.toggle();assert(adjust(5));reload();assert(read().rest&&read().paused);assert.equal(read().seconds,5);
+timer.preset(60);assert(read().paused);timer.toggle();now+=5000;
+assert.equal(timer.tick().id,'restDone');assert(!read().rest&&!read().running);assert.equal(read().seconds,87);
+timer.preset(15);timer.toggle();assert(adjust(4700));timer.reset();
+assert.equal(read().seconds,900);assert.equal(read().fraction,0);assert.equal(read().rounds,1);
+reload({minutes:45,paused:780000,rounds:4});
+assert.equal(read().seconds,780);assert.equal(read().minutes,45);assert(read().paused);
+reload({minutes:25,until:now+600000,rounds:4,rest:true});
+assert(read().running&&read().rest);assert.equal(read().seconds,600);assert(adjust(2));now+=2000;timer.tick();
+assert.equal(read().seconds,1500);
+reload({minutes:25,focus:6000,span:Infinity,until:now+9000000,paused:-1,rest:true,rounds:3});
+assert(!read().running&&!read().paused&&!read().rest);assert.equal(read().seconds,1500);
+console.log('PASS focus editor bounds, countdown, stale drafts, paused and running breaks, progress, legacy saves, reset');

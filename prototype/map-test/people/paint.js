@@ -1,22 +1,23 @@
 window.paintBuddy=function(part,person,apply){
   const parts={hair:'发型',face:'五官',top:'上装',bottom:'下装',socks:'袜子',acc:'饰品'};
+  const text=(key,vars)=>fateText('draw.'+key,vars);
   const ink=structuredClone(person.ink||{});
   let piece=ink[part]||={};
   const accessory=part==='acc';
   const modal=document.createElement('dialog');
   modal.className='kin ink';
-  modal.innerHTML=`<header><b>自由绘制 · ${parts[part]}</b><button data-act="exit">取消</button><button class="mint" data-act="save">穿上</button></header>
-  <section class="ink-body"><div><nav><button data-view="front">正面</button><button data-view="back">背面</button><button data-view="sit">坐姿</button></nav>
-  <canvas class="ink-grid" aria-label="逐格绘制"></canvas></div>
+  modal.innerHTML=`<header><b>${text('title',{part:uiLabel(parts[part])})}</b><button data-act="exit">${uiLabel('取消')}</button><button class="mint" data-act="save">${text('wear')}</button></header>
+  <section class="ink-body"><div><nav><button data-view="front">${text('front')}</button><button data-view="back">${text('back')}</button><button data-view="sit">${text('sit')}</button></nav>
+  <canvas class="ink-grid" aria-label="${text('grid')}"></canvas></div>
   <aside><div class="ink-mirror"><canvas width="20" height="28"></canvas><canvas width="20" height="28"></canvas></div>
-  ${accessory?'<div class="ink-tools"><button data-anchor="acc">随头部</button><button data-anchor="pin">随身体</button></div>':''}
+  ${accessory?`<div class="ink-tools"><button data-anchor="acc">${text('head')}</button><button data-anchor="pin">${text('body')}</button></div>`:''}
   <div class="ink-tools ink-brush"></div><div class="ink-colors"></div>
-  <label>调色 <input type="color" value="#a94e54"></label>
-  <label><input type="checkbox" data-toggle="mirror"> 左右对称</label>
-  <label><input type="checkbox" data-toggle="base"> 素体参考</label>
-  <label><input type="checkbox" data-toggle="replace"> 隐藏原款</label>
-  <div class="ink-tools"><button data-act="undo">撤回</button><button data-act="redo">重做</button><button data-act="clear">清层</button><button data-act="copy">沿用正面</button></div>
-  <small>20 × 28　·　${accessory?'发夹和胸针分层画。背面头饰需另画。':part==='face'?'背面不显示五官。':'未画的背面和坐姿沿用正面。'}</small></aside></section>`;
+  <label>${text('color')} <input type="color" value="#a94e54"></label>
+  <label><input type="checkbox" data-toggle="mirror"> ${text('mirror')}</label>
+  <label><input type="checkbox" data-toggle="base"> ${text('base')}</label>
+  <label><input type="checkbox" data-toggle="replace"> ${text('hide')}</label>
+  <div class="ink-tools"><button data-act="undo">${text('undo')}</button><button data-act="redo">${text('redo')}</button><button data-act="clear">${text('clear')}</button><button data-act="copy">${text('copy')}</button></div>
+  <small>20 × 28　·　${text(accessory?'acc':part==='face'?'face':'pose')}</small></aside></section>`;
   document.body.append(modal);
   const $=q=>modal.querySelector(q),grid=$('.ink-grid'),ctx=grid.getContext('2d');
   grid.width=320;grid.height=448;
@@ -85,11 +86,11 @@ window.paintBuddy=function(part,person,apply){
     $('[data-act=undo]').disabled=!undo.length;$('[data-act=redo]').disabled=!redo.length;
     $('[data-act=copy]').disabled=pose==='front';
   }
-  for(const name of ['画笔','橡皮','填色','吸色']){
-    const b=document.createElement('button');b.textContent=name;b.dataset.tool=name;$('.ink-brush').append(b);
+  for(const [name,key] of Object.entries({画笔:'pen',橡皮:'erase',填色:'fill',吸色:'pick'})){
+    const b=document.createElement('button');b.textContent=text(key);b.dataset.tool=name;$('.ink-brush').append(b);
   }
   for(const hex of ['#413648','#79555d','#a94e54','#ed8670','#ffc686','#fff5d9','#96c698','#428179','#3e557e','#719cc6','#b7cdef','#a583b6','#e9acc0','#ded9cf','#908992','#58545d']){
-    const b=document.createElement('button');b.style.background=hex;b.dataset.color=hex;b.ariaLabel='颜料 '+hex;$('.ink-colors').append(b);
+    const b=document.createElement('button');b.style.background=hex;b.dataset.color=hex;b.ariaLabel=text('paint',{hex});$('.ink-colors').append(b);
   }
   const replace=$('[data-toggle=replace]');replace.checked=!!piece.replace;
   replace.parentElement.hidden=part==='face';
@@ -103,7 +104,7 @@ window.paintBuddy=function(part,person,apply){
   };
   modal.onkeydown=e=>e.stopPropagation();
   function close(){clearInterval(previewClock);kinDismiss(modal);gameAudio.sound('ui-close',.4);}
-  async function exit(){if(signature()===original||await kinAsk('放下画笔？','离开后，这次画的内容不会保留。','放弃绘制',true))close();}
+  async function exit(){if(signature()===original||await kinAsk(text('stop'),text('warning'),text('discard'),true))close();}
   modal.oncancel=e=>{e.preventDefault();exit();};
   modal.onclick=e=>{
     const b=e.target.closest('button');if(!b)return;

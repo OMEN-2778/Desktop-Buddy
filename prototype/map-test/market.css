@@ -4,30 +4,32 @@
  width:var(--shop-w);height:var(--shop-h);
  left:calc(var(--pick-left) + (var(--pick-w) - var(--shop-w))/2);
  top:calc(var(--pick-top) + (var(--pick-h) - var(--shop-h))/2);
- --frame:var(--px-panel);padding:9px;color:#674558;container-type:size;
+ --shop-frame:var(--ui-shell);padding:9px;color:var(--ui-ink);container-type:size;
 }
-.town-shop h3{display:flex;align-items:center;gap:6px;margin:0 50px 4px 5px;color:#744153}
+.town-shop h3{display:flex;flex-wrap:wrap;overflow-wrap:anywhere;align-items:center;gap:6px;margin:0 50px 4px 5px;color:var(--ui-ink)}
 .town-shop .social-sheet-content{padding:2px 4px 6px;overscroll-behavior:contain;touch-action:pan-y}
-.town-shop button{--frame:var(--px-cream);color:#694557}
-.town-shop button:is(.fu-primary,.town-owned,:focus-visible),.town-shop button:not(:disabled):hover{--frame:var(--px-mint);color:#355b50}
+.town-shop button{--shop-frame:var(--ui-pill);color:var(--ui-ink)}
+.town-shop .social-sheet-close{--shop-frame:var(--ui-rose)}
+.town-shop button:is(.fu-primary,.town-owned){--shop-frame:var(--ui-primary);color:#355b50}
 .social-sheet.town-shop,.social-sheet.town-shop button,.town-sample,.social-sheet.fu-pc.fu-pc .fu-main button:is(.fu-cell,.fu-tabs button){
- background:none!important;border:3px solid transparent!important;border-radius:0!important;border-image:var(--frame)!important;
+ background:none!important;border:3px solid transparent!important;border-radius:0!important;border-image:var(--shop-frame) 12 fill / 12px / 0 stretch!important;
  box-shadow:none!important;clip-path:none!important;image-rendering:pixelated;
 }
 .town-shop :is(.town-stock,.town-detail)[hidden]{display:none}
 .town-stock{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:6px;flex:none}
 .social-sheet.town-shop .town-tile{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;justify-items:start;gap:2px;
- text-align:left;line-height:1.25;min-width:0;min-height:61px;height:auto;padding:4px;white-space:normal;font-size:var(--ui-font-control)}
+ text-align:left;line-height:1.25;min-width:0;min-height:61px;height:auto;padding:4px;white-space:normal;overflow-wrap:anywhere;font-size:var(--ui-font-control)}
 .town-art{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;pointer-events:none}
 .town-tile .town-art{grid-row:1/3;justify-self:center;width:40px;height:40px}
 .town-tile .town-art[data-kind=gift]{width:32px;height:32px}
 .town-tile b{align-self:end}
-.town-tile small{align-self:start;color:#8c5554;font-size:var(--ui-font-caption)}
+.town-tile small{align-self:start;color:var(--ui-muted);font-size:var(--ui-font-caption)}
 .town-owned small{color:#336154}
 .town-detail{display:grid;grid-template-columns:26% minmax(0,1fr);gap:8px;align-items:center;flex:none;width:100%;max-width:570px;margin:auto}
-.town-sample{--frame:var(--px-page);padding:6px;height:78px}
+.town-sample{--shop-frame:var(--ui-well);padding:6px;height:78px}
+.town-copy{min-width:0;overflow-wrap:anywhere}
 .town-copy p{margin:3px 0;font-size:var(--ui-font-body)}
-.town-copy small{font-size:var(--ui-font-caption);color:#81564e}
+.town-copy small{font-size:var(--ui-font-caption);color:var(--ui-muted)}
 .town-detail .fu-actions{grid-column:1/-1;gap:6px}
 .town-shop .town-detail button{flex:1;min-height:36px;justify-content:center;line-height:1.2;flex-wrap:wrap}
 .town-detail button:disabled{opacity:.75}
@@ -40,13 +42,11 @@
  .town-detail{gap:10px;padding-block:3px}
  .town-sample{height:94px}
 }
-.social-sheet.fu-pc.fu-pc .fu-main :is(.fu-cell,.fu-tabs button){--frame:var(--px-cream);color:#73505a;min-width:0}
-.social-sheet.fu-pc.fu-pc .fu-main :is(.fu-cell,.fu-tabs button).on{--frame:var(--px-mint);color:#335d55}
+.social-sheet.fu-pc.fu-pc .fu-main :is(.fu-cell,.fu-tabs button){--shop-frame:var(--ui-pill);color:var(--ui-ink);min-width:0}
+.social-sheet.fu-pc.fu-pc .fu-main :is(.fu-cell,.fu-tabs button).on{--shop-frame:var(--ui-primary);color:#335d55}
 .fu-cell .town-art{width:100%;max-height:42px;aspect-ratio:1}
 .fu-detail .town-art{width:80px;height:50px}
 @media(prefers-reduced-motion:no-preference){
- .town-tile .town-art{transition:scale 270ms var(--ui-spring)}
- .town-tile:is(:focus-visible,:hover) .town-art{scale:1.1}
  .town-sample,.town-copy{animation:iosItem 290ms var(--ui-spring) both}
  .town-copy{animation-delay:40ms}
 }
@@ -64,13 +64,13 @@
  .town-tile b{align-self:end}
  .town-tile small{align-self:start}
 }
-.social-sheet.fu-pc.fu-pc .fu-main .fu-detail{background:none;clip-path:none;padding:7px;gap:4px;min-width:0;border:3px solid transparent;border-image:var(--px-cell)}
+.social-sheet.fu-pc.fu-pc .fu-main .fu-detail{background:none;clip-path:none;padding:7px;gap:4px;min-width:0;border:3px solid transparent;border-image:var(--ui-well) 12 fill / 12px / 0 stretch}
 .fu-detail>.fu-ic{width:40px!important;height:40px!important;object-fit:contain}
-.social-sheet.fu-pc.fu-pc .fu-main .fu-detail button{--frame:var(--px-cream);background:none;color:#634751;border:3px solid transparent;border-image:var(--frame);border-radius:0;box-shadow:none;justify-content:center}
-.social-sheet.fu-pc.fu-pc .fu-main .fu-detail button.fu-primary{--frame:var(--px-mint);color:#356151}
+.social-sheet.fu-pc.fu-pc .fu-main .fu-detail button{--shop-frame:var(--ui-pill);background:none;color:var(--ui-ink);border:3px solid transparent;border-image:var(--shop-frame) 12 fill / 12px / 0 stretch;border-radius:0;box-shadow:none;justify-content:center}
+.social-sheet.fu-pc.fu-pc .fu-main .fu-detail button.fu-primary{--shop-frame:var(--ui-primary);color:#356151}
 .social-sheet.fu-pc.fu-pc .fu-main .fu-cell .fu-ic{width:100%!important;height:auto!important;max-width:32px}
 .social-sheet.fu-pc.fu-pc .fu-main .fu-cell{padding:3px}
-.social-sheet.fu-pc.fu-pc .fu-main .fu-cell small{background:#fff5d9;color:#644456;padding:0 1px;line-height:1.1}
+.social-sheet.fu-pc.fu-pc .fu-main .fu-cell small{background:#fff5d9;color:var(--ui-ink);padding:0 1px;line-height:1.1}
 /* The inventory owns the scroll. A selected item's actions never scroll away with the tiles. */
 .social-sheet.fu-pc.fu-pc .fu-gifts{flex:1;min-height:0}
 .fu-pc .fu-gifts>:is(.fu-grid,.fu-detail){min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}

@@ -39,6 +39,7 @@ function addSocialMemory(c,title,text,said){
   c.memories||=[];const last=c.memories.at(-1);if(!dialogue?.length&&last&&last.title===title&&Math.abs(last.t-sim.t)<60)return;
   c.memories.push({t:sim.t,title,text,dialogue});
 }
+const socialOfferText=(key,vars,lang)=>buddyI18n.text('chatOffer.'+key,vars,lang);
 function showSocialMemories(id){
   const c=socialState.contacts.find(c=>c.id===id);if(!c)return;
   const sheet=openSocialSheet(hudText("memories",{name:displayContact(c)})),list=document.createElement('ol'),content=socialContent(sheet);list.className='social-memories';
@@ -47,7 +48,8 @@ function showSocialMemories(id){
   if(!c.memories?.length){const p=document.createElement('p');p.textContent=uiLabel('共同的故事还没写下。下一次认真聊天，或者一起度过一段时光，就从这里开始。');content.append(p);}
   for(const memory of [...(c.memories||[])].reverse()){
     const row=document.createElement('li'),time=document.createElement('time'),title=document.createElement('strong'),text=document.createElement('p');
-    time.textContent=`第 ${Math.floor(memory.t/1440)+1} 天 · ${String(Math.floor(memory.t/60)%24).padStart(2,'0')}:${String(Math.floor(memory.t)%60).padStart(2,'0')}`;
+    const stamp=`${String(Math.floor(memory.t/60)%24).padStart(2,'0')}:${String(Math.floor(memory.t)%60).padStart(2,'0')}`;
+    time.textContent=socialOfferText('archive',{day:Math.floor(memory.t/1440)+1,time:displayTime(stamp)});
     title.textContent=memory.title;text.textContent=memory.text;row.append(time,title,text);list.append(row);
   }content.append(list);
 }
@@ -151,19 +153,27 @@ function visitNotice(title,text){
   const sheet=openSocialSheet(title),p=document.createElement('p');p.textContent=text;socialContent(sheet).append(p);return sheet;
 }
 function inviteHome(id,proactive=false){
-  const c=socialState.contacts.find(c=>c.id===id);if(!c){visitNotice('暂时不能邀请','这位朋友已经不在联系人名单里了。');return false;}
+  const c=socialState.contacts.find(c=>c.id===id);if(!c){visitNotice(socialOfferText('busy'),socialOfferText('unavailable'));return false;}
   if(declineJianVisit(c))return false;
-  if(friendVisit&&!atFriendHome()){visitNotice("正在做客","先安排好这次行程，再邀请朋友吧。");return false;}
-  if(friendOutingState){visitNotice('已经约好出门','先结束同行，再邀请朋友来家里吧。');return false;}
-  let reason='';
-  if(sim.mode==='down')reason='主角晕倒了，先长按唤醒，再邀请朋友吧。';
-  else if(asleep())reason='主角正在睡觉，醒来后再邀请朋友吧。';
-  else if(socialState.guest){const other=socialState.contacts.find(p=>p.id===socialState.guest.id);reason=`${other?contactName(other):'另一位客人'}${socialState.guest.phase==='scheduled'?'已经在路上了':'还没有离开'}，等这次来访结束再邀请吧。`;}
-  else if(socialBusy(false,!proactive))reason='主角正在聊天，聊完这一次后再邀请朋友吧。';
-  else if(wiping||cardHolds())reason='先处理完眼前的事情，再邀请朋友吧。';
-  else if(sim.needs.energy<20||sim.needs.hunger<20)reason='主角有点饿或累了，先吃点东西、休息好，再招待朋友吧。';
-  else if(!c.family&&c.affinity<20)reason=`${c.name}：我们先多聊聊天，熟悉一点再登门吧。`;
-  if(reason){log(reason);visitNotice('暂时不能邀请',reason);return false;}
+  if(friendVisit&&!atFriendHome()){visitNotice(socialOfferText('visiting'),socialOfferText('visitingHint'));return false;}
+  if(friendOutingState){visitNotice(socialOfferText('plans'),socialOfferText('plansHint'));return false;}
+  let reason='',other;
+  if(sim.mode==='down')reason='down';
+  else if(asleep())reason='asleep';
+  else if(socialState.guest){
+    other=socialState.contacts.find(p=>p.id===socialState.guest.id);
+    reason=socialState.guest.phase==='scheduled'?'scheduled':'present';
+  }else if(socialBusy(false,!proactive))reason='chatting';
+  else if(wiping||cardHolds())reason='task';
+  else if(sim.needs.energy<20||sim.needs.hunger<20)reason='needs';
+  else if(!c.family&&c.affinity<20)reason='unfamiliar';
+  if(reason){
+    const visitorName=reason==='unfamiliar'?c.name:null;
+    // Preserve the original diary entry, including names saved by the player.
+    log(socialOfferText(reason,{name:visitorName??(other?contactName(other):'另一位客人')},'zh-CN'));
+    visitNotice(socialOfferText('busy'),socialOfferText(reason,{name:visitorName??(other?displayContact(other):socialOfferText('guest'))}));
+    return false;
+  }
   if(!c.family&&(hour()<8||hour()>=21)){
     const period=hour()>=5&&hour()<8?'early':'late',text=pick(HOME_VISIT_TEXT.inviteRest[period]);
     showSay(text,contactName(c)+'：',c);log(`约${contactName(c)}来家里坐坐，对方这会儿不方便，改天再约。`,null,[[contactName(c)+'：',text]]);return false;
@@ -171,13 +181,13 @@ function inviteHome(id,proactive=false){
   const trip=c.family?parentVisitPlan(c,proactive):null;if(c.family&&!trip)return false;
   const minutes=trip?trip.minutes:personalityOf(c).care>25?18:12+Math.floor(Math.random()*14),at=sim.t+minutes;
   socialState.guest={id,phase:'scheduled',at,until:at+150,s:0,next:0,said:[],count:0,usedTalks:[],usedEvents:[],activity:'chat',proactive,familyTrip:!!trip};
-  socialState.nextVisit=sim.t+1440;log(`${contactName(c)}答应来家里坐坐，预计 ${minutes} 分钟后到达。`);showSay(trip?trip.reply:`好呀，我大概 ${minutes} 分钟后到！`,contactName(c)+'：',c);
+  socialState.nextVisit=sim.t+1440;log(`${contactName(c)}答应来家里坐坐，预计 ${minutes} 分钟后到达。`);showSay(trip?trip.reply:socialOfferText('eta',{minutes}),displayContact(c)+'：',c);
   if(sim.place!=='home'&&minutes<=180){
     log('约了朋友来家里，先动身回家等对方。');
     if(atFriendHome())leaveFriendHome('和朋友说好到自己家坐坐，先回家准备。');
     else{stopNpcTalk('',false);sim.dest=null;sim.queue=[];command('go_home');}
   }
-  if(!speed){const sheet=visitNotice('邀请成功 · 等待出发',`${contactName(c)}答应来啦，预计 ${minutes} 分钟后到达。当前已暂停，恢复时间后朋友才会过来。`),resume=document.createElement('button');resume.type='button';resume.textContent='恢复时间，等朋友来';resume.onclick=()=>{closeSocialSheet();speed=3;syncUI();};sheet.append(resume);}
+  if(!speed){const sheet=visitNotice(socialOfferText('paused'),socialOfferText('waiting',{name:displayContact(c),minutes})),resume=document.createElement('button');resume.type='button';resume.textContent=socialOfferText('resume');resume.onclick=()=>{closeSocialSheet();speed=3;syncUI();};sheet.append(resume);}
   return true;
 }
 function endHomeVisit(reason='今天聊得很开心，下次再来。',completed=true){
@@ -293,26 +303,38 @@ function resolveVisitOffer(action,automatic=false){
     log(`${automatic?'稍想了一下，':'回应了'}${contactName(c)}「${reason[0]}」的来访请求：${reason[2]}。`);inviteHome(c.id,true);
   }else if(action==='decline'){
     log(`${automatic?'稍想了一下，礼貌婉拒了':'礼貌婉拒了'}${contactName(c)}「${reason[0]}」的来访请求：${reason[3]}。`);
-    showSay('没关系，我们下次再约。',''+contactName(c)+'：',c);
+    showSay(socialOfferText('later'),displayContact(c)+'：',c);
   }else if(action==='ignore'&&!automatic){
     log(`暂时没有回应${contactName(c)}「${reason[0]}」的来访请求。`);
     if(!c.family&&Math.random()<.3)socialRejected(c,'的来访请求一直没有得到回应');
   }
+}
+// Display only. Timers and diary entries use the unmodified reason array.
+function visitOfferLines(reason){
+  if(buddyI18n.locale==='zh-CN')return reason;
+  const i=SOCIAL_TEXT.visitReasons.indexOf(reason);
+  const key=i>=0?'reason'+i:['family','thoughtful','balanced','nearby'].find(k=>socialOfferText(k+'.title',{},'zh-CN')===reason[0]);
+  if(!key)return reason;
+  return ['title','ask','accept','decline'].map((field,j)=>{
+    const id=key+'.'+field;
+    return socialOfferText(id,{},'zh-CN')===reason[j]?socialOfferText(id):reason[j];
+  });
 }
 function showVisitOffer(c,reason=null,byPhone=false){
   if(declineJianVisit(c))return;
   // Most visits are simply about company, with a smaller variety of funny excuses.
   if(c.family&&!reason)reason=['想坐车来看看你','这阵子能挪出半天，想坐车去看看你。你今天在家吗？','好呀，我在家等你','这次有点不巧，咱们另约一天'];
   reason||=Math.random()<.45?personalityVisitReason(c):Math.random()<.72?SOCIAL_TEXT.visitReasons[0]:pick(SOCIAL_TEXT.visitReasons.slice(1));
-  const sheet=openSocialSheet(`${contactName(c)} · ${reason[0]}`);sheet.classList.add('visit-offer');sheet.querySelector('.social-sheet-close').remove();
+  const [title,ask,yes,no]=visitOfferLines(reason),name=displayContact(c);
+  const sheet=openSocialSheet(`${name} · ${title}`);sheet.classList.add('visit-offer');sheet.querySelector('.social-sheet-close').remove();
   const heading=sheet.querySelector('h3'),copy=document.createElement('div'),portrait=document.createElement('canvas'),p=document.createElement('p'),ignore=document.createElement('button'),actions=document.createElement('div'),clock=document.createElement('i');
-  copy.className='visit-copy';p.textContent='：'+reason[1];copy.append(heading);
-  if(byPhone){sheet.classList.add('phone-offer');showSay(reason[1],contactName(c)+'：',c,'call');}
+  copy.className='visit-copy';p.textContent=(buddyI18n.locale==='en'?'':'：')+ask;copy.append(heading);
+  if(byPhone){sheet.classList.add('phone-offer');showSay(ask,name+'：',c,'call');}
   else copy.append(p);
-  portrait.width=portrait.height=40;portrait.className='visit-portrait';portrait.setAttribute('aria-label',contactName(c)+'的头像');drawContactAvatar(portrait,c);
-  ignore.type='button';ignore.className='visit-ignore';ignore.textContent='无视';ignore.onclick=()=>resolveVisitOffer('ignore');
+  portrait.width=portrait.height=40;portrait.className='visit-portrait';portrait.setAttribute('aria-label',socialOfferText('portrait',{name}));drawContactAvatar(portrait,c);
+  ignore.type='button';ignore.className='visit-ignore';ignore.textContent=socialOfferText('skip');ignore.onclick=()=>resolveVisitOffer('ignore');
   actions.className='visit-actions';
-  for(const [label,action]of [[reason[2],'accept'],[reason[3],'decline']]){const button=document.createElement('button');button.type='button';button.className='visit-'+action;button.textContent=label;button.onclick=()=>resolveVisitOffer(action);actions.append(button);}
+  for(const [label,action]of [[yes,'accept'],[no,'decline']]){const button=document.createElement('button');button.type='button';button.className='visit-'+action;button.textContent=label;button.onclick=()=>resolveVisitOffer(action);actions.append(button);}
   clock.className='visit-clock';clock.setAttribute('aria-hidden','true');sheet.append(portrait,copy,ignore,actions,clock);
   Object.assign(visitOffer,{id:c.id,reason,deadline:performance.now()+6000});sheet.style.setProperty('--visit-remaining',1);
   const progress=()=>{if(!visitOffer.id)return;sheet.style.setProperty('--visit-remaining',Math.max(0,(visitOffer.deadline-performance.now())/6000));visitOffer.frame=requestAnimationFrame(progress);};progress();
@@ -320,11 +342,11 @@ function showVisitOffer(c,reason=null,byPhone=false){
   actions.querySelector('button').focus({preventScroll:true});
 }
 function showFarewellOffer(c){
-  const sheet=openSocialSheet(`${contactName(c)} · 想聊聊`);
+  const sheet=openSocialSheet(`${displayContact(c)} · ${socialOfferText('farewell')}`);
   sheet.classList.add('phone-offer');
-  showSay('好久没联系了。你是不是不想再跟我来往了？',contactName(c)+'：',c,'call');
+  showSay(socialOfferText('drifting'),displayContact(c)+'：',c,'call');
   const choices=document.createElement('div');choices.className='social-choices';sheet.append(choices);
-  for(const [label,keep]of [['认真聊聊',true],['好好告别',false]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{closeSocialSheet();if(keep){c.affinity=Math.max(8,c.affinity+5);c.lastContact=sim.t;c.farewellPending=false;contactsSig='';const text=`和${contactName(c)}通了电话，把之前没说清的事讲开，约好以后有空再联系。`;log(text);addSocialMemory(c,'差一点走散',text);}else removeSocialContact(c,'通完告别电话，两个人没有再约下次。');};choices.append(button);}
+  for(const [label,keep]of [[socialOfferText('stay'),true],[socialOfferText('leave'),false]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{closeSocialSheet();if(keep){c.affinity=Math.max(8,c.affinity+5);c.lastContact=sim.t;c.farewellPending=false;contactsSig='';const text=`和${contactName(c)}通了电话，把之前没说清的事讲开，约好以后有空再联系。`;log(text);addSocialMemory(c,'差一点走散',text);}else removeSocialContact(c,'通完告别电话，两个人没有再约下次。');};choices.append(button);}
 }
 for(const c of socialState.contacts){c.metAt??=sim.t;c.lastSeen??=sim.t;c.memories||=[];}
 

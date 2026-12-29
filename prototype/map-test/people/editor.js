@@ -1,3 +1,4 @@
+const fateText=(key,vars,lang)=>buddyI18n.text('people.'+key,vars,lang);
 // Keep the modal in the top layer until the last frame, including on WebKit.
 async function kinDismiss(box){
   if(!box.open || box.inert)return;
@@ -20,6 +21,7 @@ function kinAsk(title,message,action,discard=false){
     box.innerHTML=`<div class="ask-head"><i aria-hidden="true"></i><strong id="kinAskTitle"></strong></div>
       <p id="kinAskNote"></p><div class="ask-actions"><button autofocus>取消</button><button></button></div>`;
     const [back,yes]=box.querySelectorAll('button');
+    back.textContent=uiLabel('取消');
     box.querySelector('strong').textContent=title;
     box.querySelector('p').textContent=message;
     yes.textContent=action;yes.className=discard?'discard':'mint';
@@ -79,126 +81,237 @@ window.peopleBook=(()=>{
   function download(){
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}));
-    a.download='Buddy-改动前-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    a.download='Buddy-'+fateText('file')+'-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }
   function open(first=false){
     if(document.querySelector('dialog.kin[open]'))return;
     if(!first&&(sim.place!=='home'||cnyPresent()||socialState.guest||friendVisit||friendOutingState||socialBusy()||phoneCall.phase!=='idle'||wiping||storyLocked()||card)){
-      showHint('等这阵忙完再打开命运重来器吧。');return;
+      showHint(fateText('busy'));return;
     }
     const modal=document.createElement('dialog');
-    modal.className='kin album';modal.setAttribute('aria-label','命运重来器');
-    modal.innerHTML=`<header><b>命运重来器</b><small>亲友册</small><button data-act="backup">备份存档</button><button data-act="cancel">${first?'沿用原设定':'取消'}</button><button class="mint" data-act="done">完成</button></header>
-    <div class="album-scroll"><div class="kin-index"></div><div class="kin-main"><div class="kin-studio"></div><aside class="kin-bio"></aside></div><div class="kin-traits kin-bio"></div>
-    <footer><output></output><button data-act="remove">移出草稿</button></footer></div>`;
+    modal.className='kin album';
+    modal.setAttribute('aria-label',uiLabel('命运重来器'));
+    modal.innerHTML=`<header><button data-act="back"></button><b></b><button data-act="backup"></button><button data-act="remove"></button></header>
+      <nav class="kin-pages" role="group"></nav>
+      <div class="album-scroll">
+        <section class="kin-list"><div class="kin-list-title"><h3></h3><button data-act="add"></button></div><div class="kin-index"></div></section>
+        <section class="kin-edit"><div class="kin-person"></div><div class="kin-bio"></div><div class="kin-studio"></div></section>
+      </div>
+      <footer><output aria-live="polite"></output><button data-act="cancel"></button><button class="mint" data-act="done"></button></footer>`;
     document.body.append(modal);
     const $=s=>modal.querySelector(s),index=$('.kin-index'),bio=$('.kin-bio'),notice=$('output');
+    const scroll=$('.album-scroll'),summary=$('.kin-person'),pages=$('.kin-pages'),act=k=>$('[data-act="'+k+'"]');
+    // Only mutate local drafts. A second edit, the drawing desk, and Back all
+    // share these drafts. The original contacts remain untouched until Done.
     const people=sortedContacts().filter(c=>c.family||c.kin||(!c.child&&!c.id.startsWith('bay_')&&c.id!=='autumn_jian')).map(c=>({
       stage:loveBook.status(c),style:c.love?.style||'auto',id:c.id,role:c.family||c.kin||(c.affinity<20?'new':'friend'),name:c.name,nickname:c.nickname||'',
-      look:doll.normalize({...c.look,name:c.name}),traits:{...personalityOf(c)},affinity:c.affinity,house:friendHomes[c.id]?.houseId||'',changed:false
+      look:doll.normalize(structuredClone({...c.look,name:c.name})),traits:{...personalityOf(c)},affinity:c.affinity,house:friendHomes[c.id]?.houseId||'',changed:false
     }));
-    let current,studio,route=lifeFlags.orchardRoute||'family',saving=false;
+    let current=null,studio=null,route=lifeFlags.orchardRoute||'family',saving=false,listTop=0;
     const oldRoute=route;
     const changed=()=>route!==oldRoute||people.some(p=>p.changed);
-    function chip(text,action,host,pressed=false){
-      const b=document.createElement('button');b.textContent=text;b.onclick=action;b.setAttribute('aria-pressed',pressed);host.append(b);return b;
+    const roleText=id=>uiLabel(roles[id]);
+    const bondText=n=>fateText(n<20?'tense':n<45?'distant':n<70?'normal':'close');
+    const nameText=p=>parent(p.role)&&p.name===roles[p.role]?roleText(p.role):p.name||fateText('unnamed');
+    function routeNote(){
+      const text=peopleStories.changeNote();
+      for(const k of ['unread','unlocked','fresh'])if(fateText(k,{},'zh-CN')===text)return fateText(k);
+      return text;
     }
-    function portrait(canvas,p){
-      const ctx=canvas.getContext('2d');ctx.clearRect(0,0,20,20);
-      ctx.drawImage(doll.toCanvas(doll.pixels(p.look,{}),20,28),0,0);
+    function button(text,action,host,pressed){
+      const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;
+      if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));
+      host.append(b);return b;
     }
-    function roster(){
-      const scroll=index.scrollLeft;index.replaceChildren();
+    function portrait(p){
+      const box=document.createElement('span');box.className='kin-avatar';box.setAttribute('aria-hidden','true');
+      const cv=document.createElement('canvas');cv.width=20;cv.height=28;
+      cv.getContext('2d').drawImage(doll.toCanvas(doll.pixels(p.look,{}),20,28),0,0);
+      box.append(cv);return box;
+    }
+    function status(message=''){
+      notice.classList.toggle('kin-error',!!message);
+      notice.textContent=message||(changed()?fateText('pending'):current?'':fateText('choose'));
+      notice.title=message||(changed()?fateText('pendingHint'):'');
+      $('header b').textContent=current?nameText(current):uiLabel('命运重来器');
+      $('header b').title=$('header b').textContent;
+    }
+    function touch(p){p.changed=true;status();}
+    function stopStudio(){
+      studio?.destroy();studio=null;$('.kin-studio').replaceChildren();
+    }
+    function roster(focus=null){
+      stopStudio();current=null;modal.dataset.page='list';
+      act('back').hidden=act('remove').hidden=pages.hidden=$('.kin-edit').hidden=true;
+      act('backup').hidden=$('.kin-list').hidden=false;
+      index.replaceChildren();summary.replaceChildren();bio.replaceChildren();
+      let selected=null;
       for(const p of people){
-        const b=chip('',()=>select(p),index,p===current);
-        const cv=document.createElement('canvas');cv.width=cv.height=20;portrait(cv,p);
-        const title=document.createElement('span');title.textContent=p.name;
-        const sub=document.createElement('small');sub.textContent=parent(p.role)?bond(p.affinity):roles[p.role];
-        b.append(cv,title,sub);
+        const b=button('',()=>edit(p),index);b.dataset.id=p.id;
+        const title=document.createElement('span');title.textContent=nameText(p);
+        const sub=document.createElement('small');
+        sub.textContent=parent(p.role)?(p.name===roles[p.role]?'':roleText(p.role)+' · ')+bondText(p.affinity):roleText(p.role);
+        b.title=title.textContent+' · '+sub.textContent;b.append(portrait(p),title,sub);
+        if(p.changed){
+          const badge=document.createElement('i');badge.textContent=fateText(p.fresh?'new':'edited');b.append(badge);
+        }
+        if(p===focus)selected=b;
       }
-      chip('＋ 新建小人',()=>{
-        const name=doll.randomName('f'),id='kin_'+Date.now().toString(36);
-        const p={stage:'none',style:'auto',id,role:'friend',name,nickname:'',look:doll.normalize({...doll.PRESETS.f,name}),traits:seededPersonality(id),affinity:40,house:'',changed:true,fresh:true};
-        people.push(p);select(p);
-      },index);
-      index.scrollLeft=scroll;
+      status();scroll.scrollTop=listTop;
+      if(focus)(selected||act('add')).focus({preventScroll:true});
     }
-    const traits=$('.kin-traits');
-    function field(title,host=bio){
-      const box=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=title;box.append(legend);host.append(box);return box;
+    function add(){
+      const name=doll.randomName('f');
+      let seed=Date.now(),id;
+      do{id='kin_'+(seed++).toString(36);}while(people.some(p=>p.id===id)||socialState.world.some(p=>p.id===id));
+      const p={stage:'none',style:'auto',id,role:'friend',name,nickname:'',look:doll.normalize({...doll.PRESETS.f,name}),traits:seededPersonality(id),affinity:40,house:'',changed:true,fresh:true};
+      people.push(p);edit(p);
+      const input=summary.querySelector('input');input.focus({preventScroll:true});input.select();
     }
-    function controls(){
-      bio.replaceChildren();traits.replaceChildren();const p=current;
-      const groups=field('与'+nameOf()+'的关系');
-      const role=document.createElement('select');role.ariaLabel='与主角的关系';
-      for(const [id,text] of Object.entries(roles)){
+    function field(title){
+      const box=document.createElement('fieldset'),legend=document.createElement('legend');
+      legend.textContent=title;box.append(legend);bio.append(box);return box;
+    }
+    function selectChips(box,values,active,change){
+      box.classList.add('kin-options');box.style.setProperty('--choices',values.length);
+      for(const [id,text]of values){
+        const b=button(text,()=>{
+          change(id);
+          for(const other of box.querySelectorAll('button'))other.setAttribute('aria-pressed',String(b===other));
+        },box,active===id);
+      }
+    }
+    function profile(p){
+      const row=document.createElement('div');row.className='kin-identity';
+      const name=document.createElement('input');name.className='st-nameinput';name.autocomplete='off';
+      name.ariaLabel=uiLabel('名字');name.placeholder=uiLabel('名字');
+      const original=nameText(p);
+      name.value=p.name?original:'';
+      name.oninput=()=>{
+        const value=doll.cleanName(name.value);
+        if(!name.matches(':focus')||Array.from(name.value).length>doll.NAME_MAX)name.value=value;
+        p.name=value;p.look={...p.look,name:value};touch(p);
+      };
+      name.onchange=()=>{name.value=p.name;};
+      row.append(name);
+      const die=button('',()=>{
+        name.value=doll.randomName(p.look.gender,p.name);name.oninput();
+      },row);
+      die.className='kin-die';die.title=die.ariaLabel=uiLabel('随机起个名字');
+      const picture=button('',()=>edit(p,'appearance'),summary);
+      picture.className='kin-portrait';picture.title=picture.ariaLabel=fateText('editLooks');picture.append(portrait(p));
+      const nickname=document.createElement('input');nickname.placeholder=fateText('nickname');nickname.ariaLabel=nickname.placeholder;
+      nickname.value=p.nickname;nickname.autocomplete='off';
+      nickname.oninput=()=>{
+        p.nickname=doll.cleanName(nickname.value);
+        if(Array.from(nickname.value).length>doll.NAME_MAX)nickname.value=p.nickname;
+        touch(p);
+      };
+      nickname.onchange=()=>{nickname.value=p.nickname;};row.append(nickname);summary.append(row);
+      const groups=field(fateText('relation',{name:nameOf()}));
+      const role=document.createElement('select');role.ariaLabel=fateText('role');
+      for(const id of Object.keys(roles)){
         if(parent(p.role)&&!parent(id))continue;
         if(!p.fresh&&!parent(p.role)&&parent(id))continue;
-        role.add(new Option(text,id,false,id===p.role));
+        role.add(new Option(roleText(id),id,false,id===p.role));
       }
       groups.append(role);
       role.onchange=async()=>{
         if(parent(role.value)){
           const target=people.find(q=>q.id===role.value);
+          if(!target){role.value=p.role;return;}
           if(p.fresh){
-            if(!await kinAsk('设为'+roles[role.value]+'？','改用'+p.name+'的姓名、外貌和性格，保留原来的相处记录。','确认替换')){role.value=p.role;return;}
+            if(!await kinAsk(fateText('replace',{role:roleText(role.value)}),fateText('replaceBody',{name:nameText(p)}),fateText('replaceConfirm'))){role.value=p.role;return;}
             Object.assign(target,{name:p.name,look:p.look,traits:p.traits,changed:true});
             people.splice(people.indexOf(p),1);
           }
-          select(target);return;
+          edit(target);return;
         }
-        p.role=role.value;if(!['friend','new'].includes(p.role))p.stage='none';p.changed=true;
-        if(['friend','new'].includes(p.role))p.affinity=p.role==='new'?8:40;
-        roster();controls();
+        p.role=role.value;
+        if(!['friend','new'].includes(p.role))p.stage='none';
+        else p.affinity=p.role==='new'?8:40;
+        touch(p);edit(p);
       };
-      const nickname=document.createElement('input');nickname.placeholder='平时怎么称呼';nickname.maxLength=doll.NAME_MAX;nickname.ariaLabel=nickname.placeholder;
-      nickname.value=p.nickname;nickname.oninput=()=>{p.nickname=doll.cleanName(nickname.value);p.changed=true;};groups.append(nickname);
-      const intimacy=field(parent(p.role)?'和'+roles[p.role]+'相处得怎么样？':'亲近程度');
-      for(const n of [10,30,55,90])chip(bond(n),()=>{p.affinity=n;p.changed=true;roster();controls();},intimacy,bond(n)===bond(p.affinity));
+      const intimacy=field(parent(p.role)?fateText('parentBond',{role:roleText(p.role)}):fateText('bond'));
+      selectChips(intimacy,[10,30,55,90].map(n=>[n,bondText(n)]),[10,30,55,90].find(n=>bond(n)===bond(p.affinity)),n=>{p.affinity=n;touch(p);});
       if(parent(p.role)){
-        const story=field('沿用作者的茵菲谷故事？');
-        for(const [id,text] of [['family','是 · 父母的农庄'],['orchard','否 · 接手果园']])
-          chip(text,()=>{route=id;controls();},story,route===id);
-        const note=document.createElement('small');
-        note.textContent=route==='orchard'?'果农桑禾来信，在农舍门口等你。':'父母住在茵菲谷，妈妈带你看地。';
-        story.append(note);
+        const story=field(fateText('route')),note=document.createElement('small');
+        function explain(){note.textContent=fateText(route+'Hint')+' '+fateText('shared');}
+        selectChips(story,['family','orchard'].map(id=>[id,fateText(id)]),route,id=>{route=id;explain();status();});
+        explain();story.append(note);
       }else{
         loveBook.edit(p,field);
-        const house=field('住处'),list=document.createElement('select');list.ariaLabel='住处';
-        list.add(new Option('随机分配',''));for(const [id,h] of Object.entries(D.friendHouses))list.add(new Option(h.name,id));
-        list.value=p.house;list.onchange=()=>{p.house=list.value;p.moved=true;p.changed=true;};house.append(list);
+        const house=field(fateText('home')),list=document.createElement('select');list.ariaLabel=fateText('home');
+        list.add(new Option(fateText('random'),''));for(const [id,h] of Object.entries(D.friendHouses))list.add(new Option(uiLabel(h.name),id));
+        list.value=p.house;list.onchange=()=>{p.house=list.value;p.moved=true;touch(p);};house.append(list);
       }
-      for(const axis of PERSONALITY_AXES){
-        const box=field(axis[1],traits);
-        for(const n of [-75,0,75])chip(personalityLabel(axis,n),()=>{p.traits[axis[0]]=n;p.changed=true;controls();},box,personalityLabel(axis,n)===personalityLabel(axis,p.traits[axis[0]]));
+      // Keep native selects for keyboard and touch. Draw the arrow outside
+      // the control because the pixel frame covers native chevrons on WebKit.
+      for(const select of bio.querySelectorAll('select')){
+        const wrap=document.createElement('span');wrap.className='kin-select';
+        select.before(wrap);wrap.append(select);
       }
-      notice.textContent=route!==oldRoute?peopleStories.changeNote():parent(p.role)?'父母共用同一条果园故事线。':'在电脑里随时可以再见面。';
     }
-    function select(p){
-      current=p;studio?.destroy();roster();controls();
-      $('[data-act=remove]').hidden=!p.fresh;
-      const root=document.createElement('div');$('.kin-studio').replaceChildren(root);
+    function personality(p){
+      for(const axis of PERSONALITY_AXES){
+        const box=field(uiLabel(axis[1])),values=[-75,0,75];
+        selectChips(box,values.map(n=>[n,uiLabel(personalityLabel(axis,n))]),values.find(n=>personalityLabel(axis,n)===personalityLabel(axis,p.traits[axis[0]])),n=>{p.traits[axis[0]]=n;touch(p);});
+      }
+    }
+    function appearance(p){
+      const root=document.createElement('div');$('.kin-studio').append(root);
       studio=BuddyStudio(root,doll,D.doll,{look:p.look,previewScale:3,thumbH:35,modes:true,draw:paintBuddy,
         detectiveCoatUnlocked:()=>window.seasonMapTest?.state.autumn?.state.quest>=6,
-        onChange:l=>{p.look=l;p.name=l.name;p.changed=true;
-          const b=index.children[people.indexOf(p)];b.querySelector('span').textContent=p.name;portrait(b.firstChild,p);
-        }});
-      root.querySelector('.st-name').textContent='人物小像';
-      index.children[people.indexOf(p)].scrollIntoView({block:'nearest',inline:'nearest'});
-      bio.scrollTop=0;studio.start();
-      if(!reduceMotionUI)root.animate([{opacity:.4,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1.42,.36,1)'});
+        // Only Profile owns the name. BuddyStudio normalizes blank names to
+        // Buddy, which must never enter an unfinished draft from a wardrobe edit.
+        onChange:l=>{p.look={...l,name:p.name};touch(p);samples();}});
+      root.querySelector('.st-namerow').hidden=true;
+      root.querySelector('.st-name').textContent=fateText('portrait');
+      // Expose one palette at a time without changing BuddyStudio’s swatch
+      // events or its thumbnails. The active colour stays visible when closed.
+      const paletteGroup='kin-'+p.id;
+      for(const colors of root.querySelectorAll('.st-swatches')){
+        const details=document.createElement('details'),label=document.createElement('summary');
+        details.className='kin-palette';details.name=paletteGroup;
+        details.ontoggle=()=>{
+          if(!details.open||!details.isConnected)return;
+          const overflow=details.getBoundingClientRect().bottom-scroll.getBoundingClientRect().bottom;
+          if(overflow>0)scroll.scrollTop+=Math.ceil(overflow/Number(getComputedStyle(modal).getPropertyValue('--kin-scale')||1))+3;
+        };
+        colors.before(details);label.append(details.parentElement.querySelector('.st-label'));details.append(label,colors);
+      }
+      function samples(){
+        for(const colors of root.querySelectorAll('.st-swatches'))colors.parentElement.style.setProperty('--sample',p.look[colors.dataset.color]);
+      }
+      samples();studio.start();
+    }
+    function edit(p,page='profile'){
+      if(!current)listTop=scroll.scrollTop;
+      current=p;stopStudio();modal.dataset.page=page;
+      act('remove').hidden=!p.fresh;act('backup').hidden=$('.kin-list').hidden=true;
+      act('back').hidden=pages.hidden=$('.kin-edit').hidden=false;
+      bio.hidden=page==='appearance';summary.hidden=page!=='profile';$('.kin-studio').hidden=page!=='appearance';
+      summary.replaceChildren();bio.replaceChildren();
+      for(const tab of pages.children)tab.setAttribute('aria-pressed',String(tab.dataset.page===page));
+      if(page==='profile')profile(p);
+      else if(page==='personality')personality(p);
+      else appearance(p);
+      status();scroll.scrollTop=0;
+      pages.querySelector('[aria-pressed=true]').focus({preventScroll:true});
     }
     async function finish(commit){
       if(saving)return;
-      if(!commit&&changed()&&!await kinAsk('放弃修改？','这次新建的小人和改动过的亲友资料都不会保存。','放弃修改',true))return;
+      if(!commit&&changed()&&!await kinAsk(fateText('discardTitle'),fateText('discardBody'),fateText('discard'),true))return;
       const changes=commit?people.filter(p=>p.changed):[];
-      if(commit&&people.filter(p=>p.stage==='dating').length>1){notice.textContent='已有恋人，请先调整原来的关系。';return;}
+      if(commit&&people.filter(p=>p.stage==='dating').length>1){status(fateText('partner'));return;}
       for(const p of changes){
         if(!p.name||p.name===nameOf()||p.nickname===nameOf()||people.some(q=>q!==p&&q.name===p.name)){
-          select(p);notice.textContent='名字或称呼重复了，换一个吧。';notice.scrollIntoView({block:'nearest'});return;
+          edit(p);status(fateText(!p.name?'empty':'duplicate'));
+          const bad=summary.querySelector(p.nickname===nameOf()?'input:last-child':'input');
+          bad.focus();bad.select();return;
         }
       }
-      if(commit&&route!==oldRoute&&!await kinAsk('切换茵菲谷故事？',peopleStories.changeNote(),'确认切换'))return;
+      if(commit&&route!==oldRoute&&!await kinAsk(fateText('switchTitle'),routeNote(),fateText('switch')))return;
       saving=true;
       changes.sort((a,b)=>Number(a.stage==='dating')-Number(b.stage==='dating'));
       for(const p of changes){
@@ -217,21 +330,40 @@ window.peopleBook=(()=>{
       if(commit&&(route!==oldRoute||changes.some(p=>parent(p.role))))peopleStories.switchRoute(route,route!==oldRoute);
       if(commit&&changed()){syncWorld();contactsSig='';cny.actors=null;cny.v={};}
       if(first)lifeFlags.peoplePending=false;
-      await kinDismiss(modal);studio.destroy();gameAudio.sound('ui-close',.5);
-      if((first||commit&&changed())&&!await saveGame())showHint('本次修改已应用，存档写入失败，请手动保存。');
+      stopStudio();await kinDismiss(modal);gameAudio.sound('ui-close',.5);
+      if((first||commit&&changed())&&!await saveGame())showHint(fateText('failed'));
     }
+    const actions={backup:fateText('backup'),back:fateText('back'),add:fateText('add'),remove:fateText('remove'),
+      cancel:first?fateText('initial'):uiLabel('取消'),done:uiLabel('完成')};
+    for(const [key,text]of Object.entries(actions))act(key).textContent=text;
+    act('back').title=fateText('backHint');act('done').title=fateText('pendingHint');
+    $('.kin-list-title h3').textContent=fateText('book');
+    pages.ariaLabel=fateText('tabs');
+    for(const key of ['profile','appearance','personality']){
+      const tab=button(key==='personality'?uiLabel('性格'):fateText(key),()=>edit(current,key),pages);
+      tab.dataset.page=key;
+    }
+    bio.addEventListener('change',()=>status());
     modal.onkeydown=e=>e.stopPropagation();
-    modal.oncancel=e=>{e.preventDefault();if(!first)finish(false);};
-    modal.onclick=e=>{
-      const button=e.target.closest('button');if(!button)return;
-      gameAudio.sound('ui-message',.18);
-      const act=button.dataset.act;
-      if(act==='backup')download();
-      if(act==='remove'&&current.fresh){people.splice(people.indexOf(current),1);select(people[0]);}
-      if(act==='cancel'||act==='done')finish(act==='done');
+    modal.oncancel=e=>{
+      e.preventDefault();
+      if(saving)return;
+      if(current)roster(current);
+      else if(!first)finish(false);
     };
-    index.onwheel=e=>{if(index.scrollWidth>index.clientWidth){e.preventDefault();index.scrollLeft+=e.deltaY||e.deltaX;}};
-    modal.showModal();select(people.find(c=>c.role==='mom')||people[0]);gameAudio.sound('ui-open',.5);
+    modal.onclick=async e=>{
+      const button=e.target.closest('button');if(!button||saving)return;
+      gameAudio.sound('ui-message',.18);
+      const key=button.dataset.act;
+      if(key==='backup')download();
+      if(key==='add')add();
+      if(key==='back')roster(current);
+      if(key==='remove'&&current?.fresh&&await kinAsk(fateText('removeTitle'),fateText('removeBody',{name:nameText(current)}),fateText('remove'),true)){
+        people.splice(people.indexOf(current),1);roster(current);
+      }
+      if(key==='cancel'||key==='done')finish(key==='done');
+    };
+    modal.showModal();roster();gameAudio.sound('ui-open',.5);
   }
   return {open,label,loadContact,syncWorld,...peopleStories};
 })();

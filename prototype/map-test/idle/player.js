@@ -138,6 +138,7 @@ window.idleDesk=(()=>{
  find('#idleMore').onclick=()=>tools(!stage.classList.contains('tools'));
  function expand(id=''){
   if(id&&panel===id)id='';
+  if(panel==='idleTimer'&&id!==panel)focusControls.cancel();
   panel=id;
   find('output').hidden=true;
   sheet.inert=!id;
@@ -197,11 +198,36 @@ window.idleDesk=(()=>{
  function start(){
   if(mode==='music'&&audio.getAttribute('src'))audio.play().catch(e=>{if(e.name!=='AbortError')failed();});
  }
+ // A single color tween drives both panes, including the pixel clock.
+ // Interruptions start from the last painted frame, not the previous target.
+ let colors=null,themeFrame=0;
+ function trackTheme(i){
+  cancelAnimationFrame(themeFrame);
+  const [,tint,ink]=albumPalettes[albumMotifs[i][0]];
+  const rgb=hex=>hex.slice(1).match(/../g).map(pair=>parseInt(pair,16));
+  const target=[...rgb(ink),...rgb(tint)],from=colors;
+  const started=performance.now();
+  const instant=!from||target.every((v,j)=>v===from[j])||matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function paint(now){
+   const t=instant?1:Math.min(1,Math.max(0,(now-started)/760)),mix=t*t*(3-2*t);
+   colors=t===1?target:target.map((v,j)=>Math.round(from[j]+(v-from[j])*mix));
+   const css=values=>'rgb('+values.join(',')+')';
+   const accent=colors.slice(0,3),light=colors.slice(3);
+   const ink=css(accent.map(v=>Math.round(22+v*.49)));
+   const shade=css(accent.map((v,j)=>Math.round(v*.48+light[j]*.24+67)));
+   stage.style.setProperty('--song',css(accent));
+   stage.style.setProperty('--bloom',css(light));
+   stage.style.setProperty('--song-ink',ink);
+   focusControls.tint(ink,shade,css(accent));
+   themeFrame=t<1?requestAnimationFrame(paint):0;
+  }
+  paint(started);
+ }
  function select(i,autoplay){
   audio.pause();index=i;
   const a=idleAlbums[i],ok=enabled(i);
-  paintSleeve(cover,sleeve(i));
-  cover.animate?.([{opacity:.45,transform:'translateY(5%)'},{opacity:1,transform:'none'}],matchMedia('(prefers-reduced-motion: reduce)').matches?0:240);
+  paintSleeve(cover,sleeve(i),true);
+  trackTheme(i);
   const title=find('#idleDeck strong');title.title=title.textContent=ok?trackText(a,'title'):uiLabel('歌单空了');
   find('#idleDeck small').title=find('#idleDeck small').textContent=ok?trackText(a,'scene'):uiLabel('点封面选歌');
   if(ok)audio.src=new URL('audio/BGM/'+a.key+'.mp3?v='+GAME_AUDIO_VERSION,document.baseURI).href;
@@ -256,10 +282,7 @@ window.idleDesk=(()=>{
   find('#idleMix').classList.toggle('active',state.levels.some(Boolean));
  }
 
- const presets=[15,25,45,60].map(n=>{
-  const b=document.createElement('button');b.textContent=hudText('minutes',{n});
-  b.onclick=()=>timer.preset(n);find('#idleMinutes').append(b);return b;
- });
+ const focusControls=idleFocusControls(find('#idleTimer'),timer);
  function refreshClock(){
   const t=timer.read(),active=t.running||t.paused;
   const label=t.rest?uiLabel('休息'):uiLabel('专注');
@@ -271,19 +294,19 @@ window.idleDesk=(()=>{
   find('#idleMini').textContent=active?(t.paused?'Ⅱ ':label+' ')+fmt(t.seconds):'';
   if(panel!=='idleTimer')return;
   badge.textContent=hudText('rounds',{n:t.rounds});
-  find('.idle-count b').textContent=t.paused?uiLabel('已暂停'):t.rest?uiLabel('休息一下'):t.running?uiLabel('专注中'):uiLabel('专注时间');
-  find('.idle-count time').textContent=fmt(t.seconds).padStart(5,'0');
-  find('.idle-count').style.setProperty('--rounds',((t.rounds%4|| (t.rounds?4:0))*25)+'%');
-  find('.idle-count progress').value=t.fraction;
-  find('#idleGo').textContent=t.running?uiLabel('暂停'):t.paused?uiLabel('继续'):uiLabel('开始专注');
-  find('#idleReset').textContent=t.rest?uiLabel('结束休息'):uiLabel('重置');
-  for(const b of presets){
-   b.disabled=t.running;b.setAttribute('aria-pressed',!t.rest&&parseInt(b.textContent)===t.minutes);
-  }
+  focusControls.render(t,fmt(t.seconds).padStart(5,'0'));
  }
- find('#idleGo').onclick=timer.toggle;find('#idleReset').onclick=timer.reset;
 
  function localizePlayer(){
+  if(panel)find('header strong').textContent=uiLabel(panels[panel]);
+  if(panel==='idleShelf')showRecords();
+  if(mode==='music'){
+   const ok=enabled(index),a=idleAlbums[index];
+   const title=find('#idleDeck strong'),scene=find('#idleDeck small');
+   title.title=title.textContent=ok?trackText(a,'title'):uiLabel('歌单空了');
+   scene.title=scene.textContent=ok?trackText(a,'scene'):uiLabel('点封面选歌');
+   updateOrder();updatePlay();
+  }
   for(const [id,key] of Object.entries({idleHide:'隐藏所有 UI',idleMusic:'音乐播放器',idleInfo:'游戏信息',idlePrev:'上一首',idleNext:'下一首',idleCover:'打开歌单',idleMore:'更多工具'})){
    const b=document.getElementById(id);b.title=b.ariaLabel=uiLabel(key);
   }
@@ -299,7 +322,7 @@ window.idleDesk=(()=>{
    const name=uiLabel(channels[i][0]);
    el.previousSibling.nodeValue=name;el.ariaLabel=hudText('volume',{name});
   });
-  presets.forEach(b=>b.textContent=hudText('minutes',{n:parseInt(b.textContent)}));
+  focusControls.localize();
   rows.forEach((row,i)=>{
    const [check,button]=row.children,a=idleAlbums[i],title=trackText(a,'title');
    check.ariaLabel=uiLabel('加入歌单')+' · '+title;
@@ -325,14 +348,14 @@ window.idleDesk=(()=>{
    paintSleeve(b.firstChild,tile);
    b.children[1].textContent=uiLabel(name);
    b.lastChild.textContent=owned?(on?uiLabel('换回原版'):uiLabel('启用封面')):hint;
-   b.title=owned?idleAlbums[track].title:hint;
-   b.setAttribute('aria-label',name+' · '+b.title+' · '+b.lastChild.textContent);
+   b.title=owned?trackText(idleAlbums[track],'title'):hint;
+   b.setAttribute('aria-label',uiLabel(name)+' · '+b.title+' · '+b.lastChild.textContent);
    b.classList.toggle('locked',!owned);b.setAttribute('aria-pressed',on);
    if(!owned)b.insertAdjacentHTML('beforeend',glyph('lock','#8290a5'));
    b.onclick=()=>{
     if(!owned){notice(hudText('record',{hint}));return;}
     state.special=on?state.special.filter(k=>k!==id):state.special.concat(id);saveSettings();
-    if(index===track&&enabled(track)){paintSleeve(cover,sleeve(track));syncList();expand();}
+    if(index===track&&enabled(track)){paintSleeve(cover,sleeve(track),true);syncList();expand();}
     else listen(track);
    };
    shelf.append(b);
@@ -346,7 +369,7 @@ window.idleDesk=(()=>{
  }
  setInterval(()=>{
   if(!booted)return;
-  const msg=timer.tick();
+  const event=timer.tick(),msg=event&&buddyI18n.text('focus.'+event.id,event);
   if(msg){
    if(mode==='music')notice(msg);
    else if(!mode&&!wiping&&!ringOf&&ringEl.hidden&&!guideOn&&!card&&!phoneHolds())showHint(msg);
@@ -375,7 +398,7 @@ window.idleDesk=(()=>{
   const gameFont=prefs.fontSize==='auto'?1:prefs.fontSize;
   const u=Math.min(width/342,Math.max(.75,sh/412));
   const text=Math.min(1.28,Math.max(.94,gameFont*factor,1/u));
-  const row=Math.ceil(44*u),extra=show?row+8*u:0;
+  const row=Math.ceil(44*u),extra=show?row+12*u:0;
   const height=Math.round(Math.max(144*u+extra+32*u*(text-1),Math.min(width*118/342,sh-200*u,156*u+extra)));
   const gap=Math.round(12*u);
   const card=Math.max(0,Math.min(sh-height-gap,Math.round(188*u)));
@@ -428,12 +451,13 @@ window.idleDesk=(()=>{
   }
  }
  function exit(){
-  if(mode==='music'){audio.pause();mix.close();release();offset=null;gameAudio.isolatePlayer(false);expand();tools(false);}
+  if(mode==='music'){cancelAnimationFrame(themeFrame);colors=null;stopSleeve(cover);audio.pause();mix.close();release();offset=null;gameAudio.isolatePlayer(false);expand();tools(false);}
   document.body.classList.remove('idle-mode','idle-'+mode);stage.hidden=true;mode='';
  }
  find('#idleExit').onclick=exit;
  document.addEventListener('keydown',e=>{
   if(!mode)return;
+  if(panel==='idleTimer'&&focusControls.keyDown(e)){e.stopImmediatePropagation();return;}
   if(e.key==='Escape'){if(panel)expand();else if(stage.classList.contains('tools'))tools(false);else exit();}
   e.stopImmediatePropagation();
  },true);

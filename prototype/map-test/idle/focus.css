@@ -1,0 +1,132 @@
+/* The timer lives entirely inside the existing player drawer. */
+#idleStage #idleTimer{
+ --plum:var(--song-ink,#493e57);--berry:var(--song);--pulp:color-mix(in srgb,var(--bloom) 46%,white);
+ --juice:color-mix(in srgb,var(--bloom) 20%,white);
+ --step:var(--unit,1px);--edge:calc(2 * var(--step));--ease:var(--ui-spring,var(--spring));
+ padding:0 calc(4 * var(--step));display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:calc(9 * var(--step));
+ align-items:stretch;color:var(--plum);font-family:var(--buddy-round,inherit);
+}
+#idleStage #idleTimer[data-phase=rest]{--juice:color-mix(in srgb,var(--bloom) 11%,#e2f6e9)}
+#idleTimer .idle-count{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:center;position:relative;
+ min-width:0;container-type:size;isolation:isolate;color:var(--plum);
+ background:color-mix(in srgb,var(--song) 43%,white);clip-path:var(--glass-inset);padding:var(--edge);
+}
+#idleTimer .idle-count::after{
+ content:"";position:absolute;inset:var(--edge);z-index:-1;clip-path:var(--clock-inner);
+ background:var(--juice);box-shadow:inset 0 calc(-3 * var(--step)) #81476113,inset 0 calc(2 * var(--step)) #fff;
+}
+#idleStage #idleTimer #idleAdjust{
+ display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:0;
+ width:100%;height:100%;color:inherit;background:none;translate:none;border-radius:0;
+}
+#idleTimer .focus-head{
+ display:flex;align-items:center;justify-content:space-between;width:89%;gap:3cqw;
+ font-size:min(6.8cqw,15cqh,calc(13 * var(--f)));line-height:1.22;white-space:nowrap;
+}
+#idleTimer .focus-head i,#idleTimer .focus-head em{
+ display:inline-flex;align-items:center;font-style:normal;gap:2cqw;color:var(--berry);font-weight:700;
+}
+#idleTimer .focus-head b{font:inherit}
+:root:lang(en) #idleStage[data-clock=paused] #idleTimer .focus-head{font-size:min(5.9cqw,14cqh);gap:1cqw}
+#idleTimer .focus-head svg{width:11cqw;max-height:20cqh;transition:transform .35s var(--ease)}
+#idleTimer .focus-head em{
+ color:var(--plum);font-size:.88em;padding:1.6cqw 3.6cqw 2cqw;
+ border-image:var(--ui-pill) 12 fill / 4cqw;
+}
+#idleTimer .focus-head em::before{
+ content:"";width:5cqw;height:5cqw;background:currentColor;
+ clip-path:polygon(0 100%,0 66%,11% 66%,11% 55%,22% 55%,22% 44%,33% 44%,33% 33%,44% 33%,44% 22%,55% 22%,55% 11%,66% 11%,66% 0,89% 0,89% 11%,100% 11%,100% 33%,89% 33%,89% 44%,78% 44%,78% 55%,67% 55%,67% 66%,56% 66%,56% 77%,45% 77%,45% 88%,34% 88%,34% 100%);
+}
+#idleTimer #idleAdjust:is(:hover,:focus-visible) .focus-head em{border-image-source:var(--ui-rose)}
+#idleTimer #idleAdjust:is(:hover,:focus-visible) svg{transform:translateY(-1.5cqw)}
+#idleStage #idleTimer time{
+ display:flex;align-items:center;justify-content:center;gap:min(2.3cqw,3.6cqh);
+ font-size:0;line-height:0;width:100%;
+}
+#idleTimer time canvas{width:min(18cqw,27cqh);height:auto;transform-origin:50% 95%}
+#idleTimer time canvas:nth-child(3){width:min(6cqw,9cqh)}
+#idleTimer .idle-count progress{
+ appearance:none;display:block;width:88%;height:5cqh;min-height:3px;margin:1cqh auto 10cqh;
+ overflow:hidden;background:#62475621;border:none;border-radius:0;
+}
+#idleTimer .idle-count progress::-webkit-progress-bar{background:transparent}
+#idleTimer .idle-count progress::-webkit-progress-value{background:var(--berry);transition:width .3s linear}
+#idleTimer .idle-count progress::-moz-progress-bar{background:var(--berry)}
+#idleTimer .idle-count:has(progress:not([hidden]))::before{
+ content:"";position:absolute;bottom:3.6cqh;left:39%;width:22%;height:3.6cqh;
+ background:linear-gradient(90deg,var(--berry) var(--rounds),#5e485c2c var(--rounds));
+ mask:repeating-linear-gradient(90deg,#000 0 16%,transparent 16% 25%);pointer-events:none;
+}
+#idleTimer>.idle-count+div{
+ display:flex;flex-direction:column;gap:calc(6 * var(--step));min-width:0;min-height:0;
+}
+#idleStage #idleTimer #idleMinutes,#idleTimer .idle-run,#idleTimer .focus-confirm{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+ flex:1 1 0;min-height:0;gap:calc(5 * var(--step));margin:0;
+}
+#idleTimer .idle-run,#idleTimer .focus-confirm{grid-template-columns:minmax(0,1fr);grid-template-rows:1.25fr 1fr;flex-grow:1.1}
+#idleTimer .focus-confirm{justify-content:center;grid-template-rows:34% 29%;align-content:center}
+#idleStage #idleTimer :is(#idleMinutes,.idle-run,.focus-confirm) button{
+ min-width:0;width:100%;height:100%;padding-bottom:calc(2 * var(--step));white-space:nowrap;
+ --face:var(--ui-pill);border-radius:0;border-image:var(--face) 12 fill / calc(10 * var(--step));
+ background:none;color:var(--plum);font-size:clamp(10px,calc(11.5 * var(--f)),calc(13 * var(--step)));font-weight:650;
+}
+#idleStage #idleTimer #idleMinutes button[aria-pressed=true]{color:var(--plum)}
+#idleStage #idleTimer :is(.idle-run,.focus-confirm) :is(#idleGo,#idleApply){
+ font-size:min(calc(15 * var(--f)),calc(16 * var(--step)));font-weight:800;
+}
+#idleStage #idleTimer .idle-run #idleGo::before{
+ content:"";width:.8em;height:.8em;background:currentColor;
+ clip-path:polygon(0 0,25% 0,25% 12%,50% 12%,50% 25%,75% 25%,75% 37%,100% 37%,100% 63%,75% 63%,75% 75%,50% 75%,50% 88%,25% 88%,25% 100%,0 100%);
+}
+#idleStage:is([data-clock=focus],[data-clock=break]) #idleTimer .idle-run #idleGo::before{
+ clip-path:none;background:linear-gradient(90deg,currentColor 35%,transparent 35% 65%,currentColor 65%);width:.65em;
+}
+
+#idleStage #idleTimer :is(#idleMinutes,.idle-run,.focus-confirm) button:enabled:hover{filter:brightness(1.04);color:var(--song)}
+#idleStage #idleTimer :is(.idle-run,.focus-confirm) :is(#idleGo,#idleApply),
+#idleStage #idleTimer #idleMinutes button[aria-pressed=true]{
+ border-image:none;clip-path:var(--clock-key);background:linear-gradient(165deg,var(--juice),var(--pulp));
+ box-shadow:inset 0 calc(2 * var(--step)) #fff9,inset 0 calc(-3 * var(--step)) #0002;
+}
+#idleTimer button:disabled{cursor:default;opacity:.5}
+#idleTimer.editing .idle-count{display:flex;align-items:stretch}
+#idleTimer #idleEdit{
+ display:grid;grid-template-rows:19% minmax(0,1fr) 18%;align-items:center;justify-items:center;
+ width:100%;padding:1cqh 3cqw 4cqh;font-size:min(7cqw,12cqh);font-weight:700;
+}
+#idleTimer #idleEdit>[role=status]{font-size:.82em;color:var(--berry)}
+#idleTimer #idleEdit.invalid>[role=status]{color:#a62446}
+#idleTimer .focus-fields{
+ display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;
+ gap:3cqw;font-family:var(--buddy-display,var(--mono));font-size:min(18cqw,28cqh);line-height:1;
+}
+#idleTimer .focus-fields>div{
+ display:grid;grid-template-rows:26% minmax(0,1fr) 26%;align-items:center;justify-items:center;
+ width:37%;height:100%;min-height:0;
+}
+#idleStage #idleTimer .focus-fields button{
+ width:100%;height:100%;min-height:0;color:var(--berry);font-size:0;border-radius:0;clip-path:var(--clock-small);
+}
+#idleTimer .focus-fields button::before{
+ content:"";width:min(6cqw,10cqh);height:min(1.6cqw,2.6cqh);background:currentColor;
+}
+#idleTimer .focus-fields button:first-child::before{
+ height:min(6cqw,10cqh);
+ clip-path:polygon(0 37%,37% 37%,37% 0,63% 0,63% 37%,100% 37%,100% 63%,63% 63%,63% 100%,37% 100%,37% 63%,0 63%);
+}
+#idleStage #idleTimer .focus-fields button:hover{background:var(--pulp);translate:none}
+#idleStage #idleTimer .focus-fields input{
+ width:100%;min-width:0;min-height:0;height:100%;cursor:text;user-select:text;text-align:center;line-height:1;
+ appearance:none;border-radius:0;background:none;color:var(--plum);
+ border-image:var(--ui-pill) 12 fill / calc(8 * var(--step));
+}
+#idleStage #idleTimer .focus-fields input:focus{outline:none;border-image:none;background:var(--pulp);clip-path:var(--clock-small);box-shadow:inset 0 calc(-2 * var(--step)) var(--song)}
+#idleStage #idleTimer .focus-fields input::selection{background:var(--song);color:white}
+@media(prefers-reduced-motion:no-preference){
+ #idleTimer .focus-confirm,#idleTimer #idleEdit,#idleTimer #idleAdjust{animation:focus-pop .26s var(--ease)}
+ #idleStage:is([data-clock=focus],[data-clock=break]) #idleTimer time canvas:nth-child(3){animation:focus-dots 1s steps(2) infinite}
+ @keyframes focus-pop{from{transform:translateY(3%) scale(.96);opacity:0}}
+ @keyframes focus-dots{50%{opacity:.55}}
+}

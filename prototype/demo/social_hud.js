@@ -56,7 +56,12 @@ function drawContactAvatar(canvas,c){
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,40,40);
   ctx.fillStyle='#eef3f1';ctx.fillRect(0,0,40,40);ctx.drawImage(body,0,0,DW,17,0,2,40,34);
 }
-function displayContact(c){return c.family&&!c.nickname?uiLabel(contactName(c)):contactName(c);}
+function displayContact(c){
+  // A nickname can itself be a UI word (e.g. “妈妈”). Only localize default family titles.
+  if(typeof c.nickname==='string'&&c.nickname.trim())return c.nickname;
+  if(c.family==='dad'||c.family==='mom')return uiLabel(c.family==='dad'?'爸爸':'妈妈');
+  return typeof c.name==='string'&&c.name.trim()?c.name:uiLabel('朋友');
+}
 function fillContacts(){
   const contacts=sortedContacts(),sig=JSON.stringify([buddyI18n.locale,Math.floor(sim.t/1440),contacts.map(c=>[c.id,c.name,c.family,c.affinity,c.look,!!c.forgotten,knownPersonalityTraits(c)])]);if(sig===contactsSig)return;
   contactsSig=sig;const scrollTop=contactsList.scrollTop;contactsList.replaceChildren();

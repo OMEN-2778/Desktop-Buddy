@@ -104,7 +104,9 @@ const assert=require('node:assert/strict');
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   await run(()=>{prefs.fontSize=1.2;});
   await click('idleFocus');
-  assert.ok(await run(()=>getComputedStyle(idlePlayer).color==='rgb(243, 246, 255)'&&
+  assert.ok(await run(()=>getComputedStyle(idlePlayer).color==='rgb(52, 52, 52)'&&
+   getComputedStyle(idlePlayer).backgroundColor.startsWith('rgba(255, 255, 255,')&&
+   getComputedStyle(idlePlayer).backdropFilter.includes('blur(')&&
    idleDrawer.getBoundingClientRect().bottom<idlePlayer.getBoundingClientRect().top&&
    idleTimer.scrollWidth<=idleTimer.clientWidth+1));
   await click('idleFold');
@@ -124,6 +126,6 @@ const assert=require('node:assert/strict');
   assert.deepEqual(await run(()=>[prefs.idle.off.length,prefs.idle.mode,prefs.idle.calls]),[37,2,true]);
   assert.deepEqual(await run(()=>[prefs.idle.levels,prefs.idle.musicLevel,prefs.idle.timer.rounds,prefs.idle.special,prefs.idle.records]),[[30,40,50,60],20,1,["focus"],["focus","park"]]);
   assert.deepEqual(errors,[]);
-  console.log('PASS idle controls, media transitions, drag, mixer, timer, collection, four scales, dark mode, playlist and persistence');
+  console.log('PASS idle controls, media transitions, drag, mixer, timer, collection, four scales, white glass in dark mode, playlist and persistence');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

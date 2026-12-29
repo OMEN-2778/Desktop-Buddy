@@ -1,0 +1,21 @@
+{
+  "edit": {"zh-CN":"调整","en":"Edit"},
+  "default": {"zh-CN":"设置专注时长","en":"Set focus time"},
+  "remaining": {"zh-CN":"调整本轮剩余时间","en":"Set time left"},
+  "minutes": {"zh-CN":"分钟","en":"Minutes"},
+  "seconds": {"zh-CN":"秒钟","en":"Seconds"},
+  "addMinutes": {"zh-CN":"加一分钟","en":"Add a minute"},
+  "addSeconds": {"zh-CN":"加一秒","en":"Add a second"},
+  "lessMinutes": {"zh-CN":"减一分钟","en":"Subtract a minute"},
+  "lessSeconds": {"zh-CN":"减一秒","en":"Subtract a second"},
+  "save": {"zh-CN":"确定","en":"Apply"},
+  "cancel": {"zh-CN":"取消","en":"Cancel"},
+  "rest": {"zh-CN":"休息一下","en":"On break"},
+  "pausedRest": {"zh-CN":"休息暂停中","en":"Break paused"},
+  "pausedFocus": {"zh-CN":"专注暂停中","en":"Focus paused"},
+  "restDone": {"zh-CN":"休息结束，准备好再开始吧","en":"Break’s over! Start again when you’re ready."},
+  "focusDone": {"zh-CN":"这一轮完成啦，休息 {minutes} 分钟","en":"Nice work! Take a {minutes}-minute break."},
+  "range": {"zh-CN":"可设置 00:01 到 99:59","en":"Enter 00:01 to 99:59"},
+  "zero": {"zh-CN":"至少设置 1 秒","en":"Set at least 1 second"},
+  "invalid": {"zh-CN":"分 00–99，秒 00–59","en":"Min 00–99, sec 00–59"}
+}

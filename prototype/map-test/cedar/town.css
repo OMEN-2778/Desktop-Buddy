@@ -4,7 +4,7 @@
 .cedar-sheet .social-sheet-content button:disabled { opacity:.64;cursor:default; }
 .cedar-sheet .social-sheet-content button img { width:32px;height:30px;object-fit:contain;image-rendering:pixelated; }
 :root:lang(en) .cedar-sheet .cedar-grid button { text-wrap:balance; }
-.cedar-sheet .cedar-grid p { margin:0;padding:6px 8px;white-space:pre-line;background:var(--panel-2);border-left:3px solid #6d9088; }
+.cedar-sheet .cedar-grid p { margin:0;padding:6px 8px;white-space:pre-line;border-image:var(--ui-well) 12 fill / 12px / 0 stretch;image-rendering:pixelated; }
 .cedar-sheet canvas { display:block;width:100%;max-width:600px;height:auto;image-rendering:pixelated;margin-inline:auto; }
 .cedar-sheet .cedar-game { touch-action:none;cursor:crosshair; }
 .cedar-sheet strong { display:block;text-align:center; }
@@ -25,14 +25,13 @@
 .cedar-sheet .cedar-grid .fu-btn { justify-content:flex-start;text-align:left; }
 /* Use the same pixel frames, focus treatment and motion as the other town
    sheets. No viewport overlay or absolute-positioned controls on the map. */
-.social-sheet.cedar-sheet { --frame:var(--px-panel);padding:8px;color:#614453; }
-.cedar-sheet .fu-btn,.cedar-sheet .social-sheet-close { --frame:var(--px-cream);color:#694557; }
-.cedar-sheet .cedar-grid .fu-btn:not(:disabled):hover,.cedar-sheet .cedar-round .fu-btn { --frame:var(--px-mint);color:#365654; }
+.social-sheet.cedar-sheet { --cedar-frame:var(--ui-shell);padding:8px;color:var(--ui-ink); }
+.cedar-sheet .fu-btn,.cedar-sheet .social-sheet-close { --cedar-frame:var(--ui-pill);color:var(--ui-ink); }
+.cedar-sheet .cedar-round .fu-btn { --cedar-frame:var(--ui-primary);color:#365654; }
 .social-sheet.cedar-sheet,.cedar-sheet .fu-btn,.cedar-sheet .social-sheet-close {
  background:none!important;border-color:transparent!important;border-radius:0!important;
- border-image:var(--frame)!important;box-shadow:none!important;clip-path:none!important;image-rendering:pixelated;
+ border-image:var(--cedar-frame) 12 fill / 12px / 0 stretch!important;box-shadow:none!important;clip-path:none!important;image-rendering:pixelated;
 }
-.social-sheet.cedar-sheet h3 { color:#764751;margin:0 44px 4px 6px; }
 .cedar-sheet .cedar-recipes { grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr)); }
 .cedar-sheet .social-sheet-content > p { margin:0 0 4px;line-height:1.4; }
 .cedar-sheet .social-sheet-content .fu-btn img { width:28px!important;height:28px!important;object-fit:contain; }
@@ -49,7 +48,7 @@
 .cedar-sheet.cedar-gift { --wool:#953857;--thread:#ce8268; }
 .social-sheet.cedar-sheet h3 {
  display:flex;align-items:center;gap:7px;line-height:1.2;min-height:26px;
- color:var(--wool);margin:0 54px 4px 4px;
+ overflow-wrap:anywhere;color:var(--wool);margin:0 54px 4px 4px;
 }
 .social-sheet.cedar-sheet h3 img { width:24px;height:24px;object-fit:contain; }
 .social-sheet.cedar-sheet h3::after {
@@ -63,7 +62,7 @@
  display:flex;flex-direction:column;gap:6px;overflow:hidden;min-width:0;padding:0 4px 4px;
 }
 .social-sheet.cedar-sheet .cedar-round > * { margin:0; }
-.social-sheet.cedar-sheet .cedar-round > p { color:#574653;line-height:1.28;font-size:clamp(12px,2.4cqw,19px); }
+.social-sheet.cedar-sheet .cedar-round > p { color:var(--ui-ink);line-height:1.28;font-size:clamp(12px,2.4cqw,19px); }
 .cedar-sheet .cedar-round .cedar-stage {
  flex:1 1 0;min-height:0;min-width:0;display:grid;place-items:center;
  background:#eacfaa;box-shadow:inset 0 0 0 2px #a07668;
@@ -72,7 +71,7 @@
 .cedar-sheet .cedar-game { box-shadow:0 0 0 2px #4d4256; }
 .cedar-sheet .cedar-foot { display:flex;align-items:center;gap:12px;min-height:34px; }
 .cedar-sheet .cedar-score { flex:1;display:flex;flex-direction:column;gap:5px; }
-.cedar-sheet .cedar-note { color:#514159;font-size:clamp(12px,2.5cqw,20px);line-height:1.2; }
+.cedar-sheet .cedar-note { color:var(--ui-ink);font-size:clamp(12px,2.5cqw,20px);line-height:1.2; }
 .cedar-sheet .cedar-meter { height:6px;border:2px solid #b58b71;background:#f9e3c0; }
 .cedar-sheet .cedar-fill { height:100%;background:var(--wool);box-shadow:inset 0 2px var(--thread); }
 .cedar-sheet .cedar-foot button.fu-btn { width:32%;min-width:86px;font-size:clamp(13px,2.5cqw,20px);min-height:clamp(34px,11cqh,52px); }
@@ -91,7 +90,7 @@
  .cedar-sheet .cedar-result .cedar-loot img { width:16px;height:16px; }
 }
 @media (prefers-reduced-motion:no-preference) {
- .cedar-sheet .cedar-loot span { animation:cedar-prize .36s cubic-bezier(.25,1.65,.48,1) both; }
+ .cedar-sheet .cedar-loot span { animation:cedar-prize .36s var(--ui-spring) both; }
  .cedar-sheet .cedar-fill { transition:width 100ms linear; }
  @keyframes cedar-prize { from { transform:translateY(6px) scale(.85);opacity:0; } }
 }
@@ -100,7 +99,7 @@
 .cedar-award {
  position:absolute;pointer-events:none;z-index:99;display:flex;align-items:center;gap:10px;
  left:calc(var(--pick-left) + var(--pick-w)/2);translate:-50% 0;top:calc(var(--pick-top) + 5px);
- border:6px solid transparent;border-image:var(--px-panel);padding:5px 12px;white-space:nowrap;
+ border:6px solid transparent;border-image:var(--ui-shell) 12 fill / 12px / 0 stretch;padding:5px 12px;white-space:nowrap;
  font:inherit;font-weight:bold;font-size:clamp(12px,calc(var(--pick-w)*.025),18px);
  color:#477265;line-height:1.5;image-rendering:pixelated;text-align:left;
 }
@@ -108,5 +107,5 @@
 .cedar-award b { color:#934452; }
 .cedar-award img,.cedar-award canvas { width:36px;height:38px;object-fit:contain;image-rendering:pixelated; }
 @media(prefers-reduced-motion:no-preference) {
- .cedar-award:not([hidden]) { animation:cedar-prize .35s cubic-bezier(.2,1.5,.35,1) both; }
+ .cedar-award:not([hidden]) { animation:cedar-prize .35s var(--ui-spring) both; }
 }
