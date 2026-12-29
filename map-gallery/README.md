@@ -1,6 +1,10 @@
 # Desktop Buddy · 场景与住宅图册
 
-点图名可以查看原尺寸 PNG。
+[溪桥视差动图](valley-walk.gif)　·　[茵菲谷确认稿](spring.png)　·　[整套场景总览](overview.png)
+
+![走过茵菲谷的溪桥](valley-walk.gif)
+
+取自 PC 测试版。沿着溪桥往右走，远山挪动 3 像素，林带和村屋挪动 8 像素，桥面和近景不受影响。动图压缩过颜色，静态图可以点开看原色。
 
 [局部修改对照](details.png)　·　[治理后的栗尾市](city-main.png)　·　[栗尾市四季](city-seasons.png)　·　[茵菲谷树木](trees.png)
 
