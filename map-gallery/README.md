@@ -1,5 +1,7 @@
 # Desktop Buddy · 场景与住宅图册
 
+[命运重来器圆角](rounded.png)　·　[需求面板毛玻璃](needs-glass.png)　·　[商场、季节地图和装修](rounded-panels.png)
+
 [界面与街坊总览](ui.md)　·　[播放器切歌动图](listen.gif)　·　[航天设置](flight-deck.png)
 
 [地图双语招牌](signs.png)　·　[栗尾市英文全景](city-map-en.png)

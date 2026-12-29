@@ -1,5 +1,17 @@
 # Desktop Buddy · 界面与街坊
 
+## 本次界面调整
+
+[命运重来器](rounded.png)　·　[需求面板](needs-glass.png)　·　[更多窗口](rounded-panels.png)
+
+![命运重来器的内外圆角与选中状态](rounded.png)
+
+![中英文需求面板，含桌面缩放和移动端横屏](needs-glass.png)
+
+背景色用于观察透明度。桌面端在游戏页面内模拟背景，移动端为 Chromium 模拟窗口。
+
+![商场、雪松镇、草帽湾、栗尾市和装修工具栏](rounded-panels.png)
+
 ## 音乐播放器与番茄钟
 
 [切歌动图](listen.gif)　·　[中英文与专注设定](listening.png)　·　[38 张封面](sleeves.png)
@@ -14,7 +26,7 @@
 
 ![火箭和飞碟设置的同心圆角](flight-deck.png)
 
-## 命运重来器
+## 命运重来器 · 上一版的完整操作流程
 
 [资料、造型、性格](rewrite-fate.png)　·　[造型细节](fate-looks.png)
 
