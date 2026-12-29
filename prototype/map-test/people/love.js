@@ -204,19 +204,22 @@ window.loveBook=(()=>{
    box.innerHTML='<header><b>浪漫总览</b><button>关闭</button></header><section><canvas width="40" height="40"></canvas><i class="pixel-heart" aria-hidden="true"></i><canvas width="40" height="40"></canvas></section><h3></h3><div class="heart-stats"></div><p></p><nav></nav><article aria-label="聊天记录" tabindex="0"></article>';
    document.body.append(box);
    const $=s=>box.querySelector(s);
+   $('header b').textContent=uiLabel('浪漫总览');
+   $('header button').textContent=uiLabel('关闭');
+   $('article').ariaLabel=uiLabel('聊天记录');
    drawContactAvatar($('canvas'),{look});drawContactAvatar($('canvas:last-child'),c);
    box.onkeydown=e=>e.stopPropagation();
    box.oncancel=e=>{e.preventDefault();kinDismiss(box);};$('button').onclick=()=>kinDismiss(box);
    function button(label,fn){
-     const b=document.createElement('button');b.textContent=label;
+     const b=document.createElement('button');b.textContent=uiLabel(label);
      b.onclick=()=>{gameAudio.sound('ui-message',.25);fn();};$('nav').append(b);
    }
    function render(note){
      const r=c.love,s=status(c),near=!loveTrips[sim.place]&&contactWithHero(id);
-     $('h3').textContent=nameOf()+' × '+contactName(c)+' · '+(label(c)||contactRelation(c));
+     $('h3').textContent=nameOf()+' × '+contactName(c)+' · '+uiLabel(label(c)||contactRelation(c));
      const stats=$('.heart-stats');stats.replaceChildren();
      bars(stats,null,c);
-     $('p').textContent=note||(s==='dating'?(r.fight?'上次的话还没说完。':'在一起的第 '+(1+Math.floor(Math.max(0,sim.t-r.since)/1440))+' 天'):partner()?'已经有恋人了。':sim.t<r.retryAt?'给彼此一点时间，过一天再聊。':score(c)<70?'再多了解彼此一点，等时机到了再说吧。':'想把心里话告诉对方吗？');
+     $('p').textContent=note||uiLabel(s==='dating'?(r.fight?'上次的话还没说完。':hudText('together',{n:1+Math.floor(Math.max(0,sim.t-r.since)/1440)})):partner()?'已经有恋人了。':sim.t<r.retryAt?'给彼此一点时间，过一天再聊。':score(c)<70?'再多了解彼此一点，等时机到了再说吧。':'想把心里话告诉对方吗？');
      $('nav').replaceChildren();
      renderHistory($('article'),c);
      function remember(title,text){
@@ -225,7 +228,7 @@ window.loveBook=(()=>{
        }
        addSocialMemory(c,title,text);log(contactName(c)+' · '+title+'　'+text);render(text);}
 
-     if(s==='off'){if(!note)$('p').textContent='做朋友也很好。';return;}
+     if(s==='off'){if(!note)$('p').textContent=uiLabel('做朋友也很好。');return;}
      if(s!=='dating'){
        if(partner())return;
        if(canConfess(c))button('表白',()=>confess(c,render));
@@ -297,9 +300,9 @@ window.loveBook=(()=>{
    const meters=[['友谊',Math.round(c.affinity)]];
    if(allowed(c))meters.push(['感情',score(c)]);
    for(const [name,n] of meters){
-     const row=document.createElement('span');row.textContent=name;
+     const row=document.createElement('span');row.textContent=uiLabel(name);
      const track=document.createElement('i');track.append(document.createElement('b'));
-     track.firstChild.style.width=n+'%';row.append(track);row.ariaLabel=name+'，'+degree(n);wrap.append(row);
+     track.firstChild.style.width=n+'%';row.append(track);row.ariaLabel=uiLabel(name)+' · '+uiLabel(degree(n));wrap.append(row);
    }
    if(old){old.remove();host.classList.add('love-contact');host.ariaLabel+=meters.map(([name,n])=>'，'+name+degree(n)).join('');}
    host.append(wrap);

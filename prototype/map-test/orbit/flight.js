@@ -445,9 +445,9 @@ function createOrbitFlight(art,onLand){
   // a regular window. Keep the native controls and their handlers intact.
   setPop.addEventListener('click',e=>{
     const b=e.target.closest('button');
-    if(!flying||!b||!['教程','重生！','导入','调整房屋'].includes(b.textContent.trim()))return;
+    if(!flying||!b||!['guide','reset','import','edit'].includes(b.dataset.action))return;
     e.stopImmediatePropagation();e.preventDefault();
-    setSettingsOpen(false);say('先点返航，落地再打开这个吧');
+    setSettingsOpen(false);say(settingText('landFirst'));
   },true);
   // The original iterative padding solver grows roomTop forever under a fixed HUD.
   const oldRoom=makeRoom;

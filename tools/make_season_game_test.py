@@ -290,7 +290,7 @@ def main():
         # switch and polling a disabled bridge in a long-running offline session.
         source += '''
 startUpdateChecks = () => {};
-const pcUpdateRow = SETTINGS.findIndex(row => row.label === '更新');
+const pcUpdateRow = SETTINGS.findIndex(row => row.id === 'updates');
 if (pcUpdateRow >= 0) SETTINGS.splice(pcUpdateRow, 1);
 '''
     mark='(async function boot() {'

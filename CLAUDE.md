@@ -7,6 +7,8 @@ going out) and the player nudges her by clicking furniture and her.
 Buddy is the most colourful thing. Browser demo + Tauri app for Windows.
 
 The owner writes Chinese: answer in Chinese, briefly.
+
+**Owner rule for every update** — Read `docs/I18N.md`. Ship new or changed player-facing text in both Simplified Chinese and natural US English. Check both layouts, including tooltips and accessibility labels. Run `python tools/locale_catalog.py`.
 UI targets desktop: the owner does not plan a mobile version. Focus on desktop
 layouts and mouse interaction; do not spend work on phone-specific adaptation
 or mobile checks unless explicitly requested. They are short on

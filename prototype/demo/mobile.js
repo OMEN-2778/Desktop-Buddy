@@ -149,7 +149,7 @@ const deskEl = document.querySelector(".desk");
   };
 }
 // settings that mean nothing on a phone (music stays: it streams from audio/BGM next to the page, owner 2026-11-03)
-for (let i = SETTINGS.length - 1; i >= 0; i--) if (["界面大小", "置顶游戏", "更新", "文字大小"].includes(SETTINGS[i].label)) SETTINGS.splice(i, 1);
+for (let i = SETTINGS.length - 1; i >= 0; i--) if (["scale","onTop","updates","font"].includes(SETTINGS[i].id)) SETTINGS.splice(i, 1);
 {
   const apply = applySettings;
   applySettings = function (st) { apply(st); prefs.scale = "auto"; };

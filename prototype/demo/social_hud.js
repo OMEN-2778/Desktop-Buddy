@@ -56,18 +56,19 @@ function drawContactAvatar(canvas,c){
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,40,40);
   ctx.fillStyle='#eef3f1';ctx.fillRect(0,0,40,40);ctx.drawImage(body,0,0,DW,17,0,2,40,34);
 }
+function displayContact(c){return c.family&&!c.nickname?uiLabel(contactName(c)):contactName(c);}
 function fillContacts(){
-  const contacts=sortedContacts(),sig=JSON.stringify([Math.floor(sim.t/1440),contacts.map(c=>[c.id,c.name,c.family,c.affinity,c.look,!!c.forgotten,knownPersonalityTraits(c)])]);if(sig===contactsSig)return;
+  const contacts=sortedContacts(),sig=JSON.stringify([buddyI18n.locale,Math.floor(sim.t/1440),contacts.map(c=>[c.id,c.name,c.family,c.affinity,c.look,!!c.forgotten,knownPersonalityTraits(c)])]);if(sig===contactsSig)return;
   contactsSig=sig;const scrollTop=contactsList.scrollTop;contactsList.replaceChildren();
   for(const c of contacts){
     const card=document.createElement('button');card.type='button';card.className='contact-card';card.dataset.id=c.id;
-    card.setAttribute('aria-label',`${contactName(c)}，${contactRelation(c)}`);card.setAttribute('aria-expanded',String(selectedContact===c.id));
+    card.setAttribute('aria-label',`${displayContact(c)} · ${uiLabel(contactRelation(c))}`);card.setAttribute('aria-expanded',String(selectedContact===c.id));
     const avatar=document.createElement('canvas');avatar.width=avatar.height=40;avatar.setAttribute('aria-hidden','true');drawContactAvatar(avatar,c);
     const copy=document.createElement('span');copy.className='contact-copy';
-    copy.append(Object.assign(document.createElement('strong'),{textContent:contactName(c),title:contactName(c)}),Object.assign(document.createElement('small'),{textContent:contactRelation(c)}));
-    const meter=document.createElement('span');meter.className='affinity';meter.title=`友谊`;meter.style.setProperty('--affinity',c.affinity);meter.append(document.createElement('i'));
+    copy.append(Object.assign(document.createElement('strong'),{textContent:displayContact(c),title:displayContact(c)}),Object.assign(document.createElement('small'),{textContent:uiLabel(contactRelation(c))}));
+    const meter=document.createElement('span');meter.className='affinity';meter.title=uiLabel("友谊");meter.style.setProperty('--affinity',c.affinity);meter.append(document.createElement('i'));
     const traits=document.createElement('span');traits.className='contact-traits';
-    for(const label of knownPersonalityTraits(c)){const chip=document.createElement('span');chip.textContent=label;traits.append(chip);}
+    for(const label of knownPersonalityTraits(c)){const chip=document.createElement('span');chip.textContent=uiLabel(label);traits.append(chip);}
     traits.hidden=!traits.childElementCount;
     card.append(avatar,copy,traits,meter);if(window.loveBook)loveBook.bars(card,meter,c);contactsList.append(card);
   }
@@ -128,18 +129,19 @@ function openContactActions(id,page="root"){
   if(window.loveBook&&['spring_test','summer_test','autumn_test'].includes(sim.place)){
     for(let i=actions.length-1;i>=0;i--)if(['invite','visit','outing'].includes(actions[i][0]))actions.splice(i,1);
   }
-  for(const [i,[action,label]]of actions.entries()){
+  for(const [i,[action,raw]]of actions.entries()){
+    const label=uiLabel(raw);
     const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.action=action;b.setAttribute('role','menuitem');
     const a=-Math.PI/2+i*2*Math.PI/(actions.length-(page!=="root"?1:0));b.style.setProperty('--x',`${Math.cos(a)*112}px`);b.style.setProperty('--y',`${Math.sin(a)*72}px`);
     if(action==='root'){b.style.setProperty('--x','0px');b.style.setProperty('--y','0px');}
     if(action==='visit'&&c.family){
-      b.classList.add('parent-visit');b.style.setProperty('--x','72px');b.setAttribute('aria-disabled','true');b.title='老家离这里太远了。';b.setAttribute('aria-label',`${label}：${b.title}`);
+      b.classList.add('parent-visit');b.style.setProperty('--x','72px');b.setAttribute('aria-disabled','true');b.title=uiLabel('老家离这里太远了。');b.setAttribute('aria-label',`${label}：${b.title}`);
       b.append(Object.assign(document.createElement('small'),{textContent:b.title}));
     }
     if(['text','video'].includes(action)&&contactWithHero(id)){
-      b.setAttribute('aria-disabled','true');b.title='就在身边，当面说吧';b.setAttribute('aria-label',`${label}：${b.title}`);
+      b.setAttribute('aria-disabled','true');b.title=uiLabel('就在身边，当面说吧');b.setAttribute('aria-label',`${label}：${b.title}`);
     }else if(['text','video'].includes(action)&&contactTalkUnavailable(true)){
-      b.setAttribute('aria-disabled','true');b.title=asleep()?'等主角醒来再联系':sim.mode==='down'?'先唤醒晕倒的主角':'正在忙，稍后再联系';b.setAttribute('aria-label',`${label}：${b.title}`);
+      b.setAttribute('aria-disabled','true');b.title=asleep()?uiLabel('等主角醒来再联系'):sim.mode==='down'?uiLabel('先唤醒晕倒的主角'):uiLabel('正在忙，稍后再联系');b.setAttribute('aria-label',`${label}：${b.title}`);
     }
     contactActions.append(b);
   }
@@ -273,11 +275,11 @@ function showIncomingCall(){
   const now=performance.now();
   const c=socialState.contacts.find(c=>c.id===phoneCall.contactId);if(!c||phoneCall.kind!=='gift'&&contactWithHero(c.id)){phoneCall.phase='idle';return;}
   hidePeerSay(true);setContactsOpen(false);setNeedsOpen(false);showMoodTip(false);closeRing();closePicker();
-  incomingCall.querySelector('strong').textContent=window.loveBook?.status(c)==='both'?'暧昧对象'+contactName(c):c.family||c.affinity<20?contactName(c):contactRelation(c)+contactName(c);
+  incomingCall.querySelector('strong').textContent=buddyI18n.locale==='en'?displayContact(c):window.loveBook?.status(c)==='both'?'暧昧对象'+contactName(c):c.family||c.affinity<20?contactName(c):contactRelation(c)+contactName(c);
   incomingCall.classList.toggle('friend-home-invite',phoneCall.kind==='friend_home');
-  incomingCall.querySelector('.call-answer').textContent=phoneCall.kind==='friend_home'?'去你家':'接听';incomingCall.querySelector('.call-decline').textContent=phoneCall.kind==='friend_home'?'下次吧':'拒绝';
+  incomingCall.querySelector('.call-answer').textContent=phoneCall.kind==='friend_home'?uiLabel('去你家'):uiLabel('接听');incomingCall.querySelector('.call-decline').textContent=phoneCall.kind==='friend_home'?uiLabel('下次吧'):uiLabel('拒绝');
   for(const [selector,key]of [['.call-answer',phoneCall.kind==='friend_home'?'invite':'answer'],['.call-decline',phoneCall.kind==='friend_home'?'later':'decline']])incomingCall.querySelector(selector).style.setProperty('--hud-relief-img',`url(${D.uiRelief[key]})`);
-  incomingCall.querySelector('.caller-copy span').textContent=phoneCall.kind==='friend_home'?pick(FRIEND_VISIT_TEXT.invitations):phoneCall.kind==='video'?'打来视频':phoneCall.kind==='gift'?'打来电话道谢':'打来电话';
+  incomingCall.querySelector('.caller-copy span').textContent=phoneCall.kind==='friend_home'?(buddyI18n.locale==='en'?hudText('invite'):pick(FRIEND_VISIT_TEXT.invitations)):phoneCall.kind==='video'?uiLabel('打来视频'):phoneCall.kind==='gift'?uiLabel('打来电话道谢'):uiLabel('打来电话');
   drawContactAvatar(incomingCall.querySelector('canvas'),c);incomingCall.classList.remove('accepting','declining');incomingCall.hidden=false;
   moodTalk.classList.add('phone-active');phoneCall.phase='ringing';gameAudio.tick(true);phoneCall.deadline=now+INCOMING_RING_MS;incomingCall.style.setProperty('--call-remaining',1);
   phoneCall.returnFocus=document.activeElement;incomingCall.querySelector('.call-answer').focus({preventScroll:true,focusVisible:false});   // owner 2026-11-09: no dashed focus box on 接听 unless the keyboard moves there

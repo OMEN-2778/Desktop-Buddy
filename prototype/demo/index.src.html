@@ -201,6 +201,7 @@ if (TAURI) {
     if(w){w.theme().then(t=>{win=t||null;apply();}).catch(()=>{});w.onThemeChanged(({payload})=>{win=payload||null;apply();});}}catch(e){}
 })();
 // 界面大小 (% or "auto" = fit the page), 置顶游戏, 自动保存 (every 5 minutes, or never)
+/*__I18N_JS__*/
 const prefs = { speedNudge05: true, scale: TAURI ? 100 : "auto", onTop: false, bgm: false, sfx: false, bgmVolume:0, sfxVolume:0, autosave: true, guided: false, autoUpdate: true, fontSize: "auto" };   // guided: the guide has been seen
 let appVersion = "";
 // 界面大小 counts SCREEN pixels: 25% = one game pixel is one pixel of the
@@ -1766,7 +1767,7 @@ function festivalToday() {
   return f ? (f.chip || f.name) : day === 30 ? "生日" : day === 14 || day === 56 ? "纪念日" : null;
 }
 function placeFestTag(x, half, w) {
-  const name = festToday() ? null : festivalToday();   // festivals have their own bar now (user); birthdays / anniversaries keep the tag
+  const name = festToday() ? null : uiLabel(festivalToday());   // festivals have their own bar now (user); birthdays / anniversaries keep the tag
   if (!name) { skyFest.hidden = true; return; }
   if (skyFest.textContent !== name) skyFest.textContent = name;
   skyFest.hidden = false;
@@ -1776,7 +1777,7 @@ function placeFestTag(x, half, w) {
 }
 function skyText() {
   const se = seasonOf(sim.t);
-  return `${SEASONS[se.i].name}季 · 第 ${se.day} 天 · ${fmt(sim.t)} · ${weatherName()}`;
+  return hudText("sky", {season:uiLabel(SEASONS[se.i].name), day:se.day, time:displayTime(fmt(sim.t)), weather:uiLabel(weatherName())});
 }
 const skyHit = document.getElementById("skyHit");
 function skyTipShow() {
@@ -2365,14 +2366,14 @@ function setMood(key, level, { label = emoWord(key, level), scripted = false, qu
     moodState.t0 = realClock;
   }
   Object.assign(moodState, { key, level, label, scripted });
-  moodFace.setAttribute("aria-label", `情绪：${label}`);
+  moodFace.setAttribute("aria-label", hudText("mood",{label:uiLabel(label)}));
   if (!scripted && !quiet && changed && moodState.from && sim.mode !== "down" && !asleep() && key !== "asleep" && realClock >= quietUntil)
     speak(fill(pick(T.thoughts[key])));
 }
 function leftText(m, d) {
   if (m.until === null) return d.until || "";
   const left = m.until - sim.t;
-  return left >= 90 ? `还剩 ${Math.round(left / 60)} 小时` : `还剩 ${Math.max(1, Math.round(left))} 分钟`;
+  return left >= 90 ? hudText("hours",{n:Math.round(left/60)}) : hudText("mins",{n:Math.max(1,Math.round(left))});
 }
 // ---------- her moodlets as pills where her words usually are
 const moodTalk = document.getElementById("moodTalk"), moodrow = document.getElementById("moodrow");
@@ -2384,17 +2385,18 @@ function inkOn(hex) {
   return (L + 0.05) / 0.0722 > 1.05 / (L + 0.05);        // vs #2b2033 (L 0.0222) and white
 }
 function moodPills() {           // -> [{ cls, c, html, title, left }]
-  const { key: k, label, scripted } = moodState;
+  const { key: k, label: raw, scripted } = moodState;
+  const label = uiLabel(raw);
   const points = scripted ? 0 : emotion().pts;
-  const out = [{ cls: "head" + (inkOn(MOOD[k].color) ? "" : " on-dark"), c: MOOD[k].color, html: `${label}${points ? `<b>${points} 分</b>` : ""}`, title: `现在的情绪：${label}` }];
+  const out = [{ cls: "head" + (inkOn(MOOD[k].color) ? "" : " on-dark"), c: MOOD[k].color, html: `${label}${points ? `<b>${hudText("pts",{n:points})}</b>` : ""}`, title: hudText("mood",{label}) }];
   if (scripted) return out;
-  if (sim.mode === "down") { out.push({ c: "#8b8899", html: `晕倒了：长按${ta()} 5 秒叫醒${ta()}`, title: "" }); return out; }
+  if (sim.mode === "down") { out.push({ c: "#8b8899", html: hudText("down",{who:buddyI18n.locale==="en"?"them":ta()}), title: "" }); return out; }
   const list = [...moods].map(([id, m]) => [id, ML[id], m]).sort((a, b) => b[1].pts - a[1].pts || b[2].t - a[2].t);
-  if (!list.length) out.push({ c: MOOD.fine.color, html: "没有什么特别的心情", title: "" });
+  if (!list.length) out.push({ c: MOOD.fine.color, html: hudText("calm"), title: "" });
   for (const [id, d, m] of list) {
     const left = m.until === null ? 100 : Math.max(0, Math.min(100, (m.until - sim.t) / d.min * 100));
-    out.push({ id, c: MOOD[d.emo].color, left, html: `${d.name}<b>+${d.pts}</b>`,
-               title: `${d.name} · ${MOOD[d.emo].name} +${d.pts} · ${leftText(m, d)}` });
+    out.push({ id, c: MOOD[d.emo].color, left, html: `${uiLabel(d.name)}<b>+${d.pts}</b>`,
+               title: `${uiLabel(d.name)} · ${uiLabel(MOOD[d.emo].name)} +${d.pts} · ${leftText(m, d)}` });
   }
   return out;
 }
@@ -2668,7 +2670,7 @@ function syncUI() {
   const part = h < 5 ? "深夜" : h < 9 ? "早上" : h < 12 ? "上午" : h < 14 ? "中午" : h < 18 ? "下午" : h < 22 ? "晚上" : "深夜";
   const se = seasonOf(sim.t);
   document.getElementById("clock").textContent = `第 ${day} 天 · ${SEASONS[se.i].name} ${se.day}/${SEASON_DAYS} · ${fmt(sim.t)} · ${part} · ${weatherName()}`;
-  skyEl.setAttribute("aria-label", `时间与天气：${skyText()}`);
+  skyEl.setAttribute("aria-label", hudText("weather",{sky:skyText()}));
   if (!skyTip.hidden) skyTip.textContent = skyText();
   const doing = atFriendHome()?friendVisitDoing():npcInteraction ? (npcInteraction.phase === "approach" ? "走近"+npcTalkName(npcInteraction.n) : "和"+npcTalkName(npcInteraction.n)+"聊天")
     : sim.place === "mall" && mallS.toilet ? (mallToiletInside() ? "使用商场卫生间" : "寻找商场卫生间")
@@ -2725,9 +2727,10 @@ function glyphSvg(name, p = 2) {
   rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }));
   return `<svg width="${w * p}" height="${h * p}" viewBox="0 0 ${w} ${h}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
 }
-function pill(text, { glyph, label, pressed, disabled, cls, title, onClick } = {}) {
+function pill(text, { action, glyph, label, pressed, disabled, cls, title, onClick } = {}) {
   const b = document.createElement("button");
   b.type = "button";
+  if (action) b.dataset.action = action;
   if (glyph) { b.innerHTML = glyphSvg(glyph); b.classList.add("glyph"); b.setAttribute("aria-label", label || text); b.title = label || text; }
   else { b.textContent = text; if (label) b.setAttribute("aria-label", label); }
   if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
@@ -2738,36 +2741,53 @@ function pill(text, { glyph, label, pressed, disabled, cls, title, onClick } = {
   return b;
 }
 const scalePct = () => (prefs.scale === "auto" ? Math.round(devPx * 25) : prefs.scale);   // what the page shows now
-const FONT_SIZES = [[0.8, "小"], [1, "中"], [1.2, "大"]];
+const FONT_SIZES = [[0.8, "small"], [1, "medium"], [1.2, "large"]];
 function setScale(v) { prefs.scale = v; fit(); saveSettings(); buildSettings(); }
 const HOME_LAYOUT_ENABLED = false; // Enabled by the isolated map-test build.
+function chooseLanguage(code) {
+  if (code === buddyI18n.locale) return;
+  buddyI18n.apply(code);
+  saveSettings();
+  buildSettings();
+  setPop.querySelector('[data-setting="language"] [aria-pressed="true"]')?.focus({preventScroll:true});
+  makeRoom();
+}
+function labelSettings() {
+  for (const el of [setGear,setPop]) el.setAttribute("aria-label",settingText("settings"));
+}
+window.addEventListener("buddy:language",labelSettings);
 const SETTINGS = [
-  { label: "时间流速", role: "radiogroup", items: () => [[0, "暂停", "pause"], [1.5, "0.5 倍", "play"], [3, "一倍", "ff"], [6, "两倍", "fff"]].map(([v, name, g]) =>
+  { id: "speed", role: "radiogroup", items: () => [[0, settingText("pause"), "pause"], [1.5, settingText("half"), "play"], [3, settingText("normal"), "ff"], [6, settingText("double"), "fff"]].map(([v, name, g]) =>
       pill(name, { glyph: g, pressed: speed === v, onClick: b => {
         speed = v; saveSettings();
         b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       } })) },
-  { label: "界面大小", role: "group", items: () => {
+  { id: "scale", role: "group", items: () => {
       const cur = scalePct();
       const down = [...SCALES].reverse().find(v => v < cur), up = SCALES.find(v => v > cur);
       const out = [
-        pill("−", { label: "缩小", disabled: down === undefined, onClick: () => setScale(down) }),
+        pill("−", { label: settingText("down"), disabled: down === undefined, onClick: () => setScale(down) }),
         Object.assign(document.createElement("span"), { className: "set-value", textContent: `${cur}%`,
-          title: `每个游戏像素 = ${+(cur / 25).toFixed(2)} 个屏幕像素` }),
-        pill("+", { label: "放大", disabled: up === undefined, onClick: () => setScale(up) }),
+          title: settingText("ratio",{n:+(cur / 25).toFixed(2)}) }),
+        pill("+", { label: settingText("up"), disabled: up === undefined, onClick: () => setScale(up) }),
       ];
       return out;
     } },
   // 文字大小 (players on small screens found the text too big at 25%): 自动 shrinks it on a small house
-  { label: "文字大小", role: "radiogroup", items: () => [["auto", "自动"], ...FONT_SIZES].map(([v, name]) =>
-      pill(name, { pressed: prefs.fontSize === v, title: v === "auto" ? "小屋小的时候文字也跟着小一点" : "", onClick: () => { prefs.fontSize = v; fit(); saveSettings(); buildSettings(); } })) },
-  ...[['背景音乐','bgm'],['音效','sfx']].map(([label,channel])=>({label,role:'group',items:()=>{
+  { id: "language", role: "group", items: () => [["zh-CN","简体中文"],["en","English"]].map(([code,name]) => {
+      const b = pill(name,{pressed:buddyI18n.locale === code,onClick:()=>chooseLanguage(code)});
+      b.lang=code;
+      return b;
+    }) },
+  { id: "font", role: "radiogroup", items: () => [["auto", "auto"], ...FONT_SIZES].map(([v, name]) =>
+      pill(settingText(name), { pressed: prefs.fontSize === v, title: v === "auto" ? settingText("autoHint") : "", onClick: () => { prefs.fontSize = v; fit(); saveSettings(); buildSettings(); } })) },
+  ...['bgm','sfx'].map(channel=>({id:channel,role:'group',items:()=>{
     const box=document.createElement('div');box.className='audio-volume';
     const track=document.createElement('div');track.className='audio-slider';const fill=document.createElement('i');fill.className='audio-fill';fill.setAttribute('aria-hidden','true');
     const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=100;slider.step=1;
-    slider.value=prefs[channel+'Volume'];slider.dataset.audioChannel=channel;slider.setAttribute('aria-label',label+'音量');
+    slider.value=prefs[channel+'Volume'];slider.dataset.audioChannel=channel;slider.setAttribute('aria-label',settingText(channel+'Volume'));
     const value=document.createElement('output');value.htmlFor=slider.id='volume-'+channel;
-    const show=()=>{value.textContent=slider.value+'%';slider.style.setProperty('--volume',slider.value+'%');track.style.setProperty('--volume',slider.value+'%');slider.setAttribute('aria-valuetext',slider.value==='0'?'关闭':slider.value+'%');};
+    const show=()=>{value.textContent=slider.value+'%';slider.style.setProperty('--volume',slider.value+'%');track.style.setProperty('--volume',slider.value+'%');slider.setAttribute('aria-valuetext',slider.value==='0'?settingText('muted'):slider.value+'%');};
     slider.addEventListener('input',()=>{gameAudio.setVolume(channel,Number(slider.value));show();});
     slider.addEventListener('change',()=>{if(channel==='sfx')gameAudio.sound('ui-click',.65);});
     // Keep the range native (its thumb sets the exact travel), animate the pixel art separately.
@@ -2778,40 +2798,40 @@ const SETTINGS = [
     for(const evt of ['keyup','blur','pointercancel','pointerup','lostpointercapture'])slider.addEventListener(evt,release);
     show();track.append(fill,knob,slider);box.append(track,value);return [box];
   }})),
-  { label: "置顶游戏", role: "radiogroup", items: () => [[true, "开"], [false, "关"]].map(([v, name]) =>
-      pill(name, { pressed: prefs.onTop === v, disabled: !TAURI, title: TAURI ? "" : "桌面版里才能用",
+  { id: "onTop", role: "radiogroup", items: () => [[true, settingText("on")], [false, settingText("off")]].map(([v, name]) =>
+      pill(name, { pressed: prefs.onTop === v, disabled: !TAURI, title: TAURI ? "" : settingText("desktop"),
         onClick: b => { setOnTop(v); b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); } })) },
-  ...(HOME_LAYOUT_ENABLED ? [{ label: "房屋装修", role: "group", items: () => [
-      pill("调整房屋", { onClick: () => { setSettingsOpen(false); homeLayout.open(); } })
+  ...(HOME_LAYOUT_ENABLED ? [{ id: "home", role: "group", items: () => [
+      pill(settingText("edit"), { action:"edit", onClick: () => { setSettingsOpen(false); homeLayout.open(); } })
     ] }] : []),
-  { label: "存档", role: "group", spans: () => tapSave ? [8, 4, 8, 4] : [8, 4, 4, 4, 4],
-    under: () => pill("教程", { title: "重新看一遍新手教程", onClick: () => { setSettingsOpen(false); openGuide(); } }),
+  { id: "saves", role: "group", spans: () => tapSave ? [8, 4, 8, 4] : [8, 4, 4, 4, 4],
+    under: () => pill(settingText("guide"), { action:"guide", title: settingText("guideHint"), onClick: () => { setSettingsOpen(false); openGuide(); } }),
     items: () => [
       // 自动保存: one switch, every 5 minutes <-> never
-      pill(prefs.autosave ? "每 5 分钟自动保存" : "不自动保存", { pressed: prefs.autosave,
-        title: prefs.autosave ? "每 5 分钟、退出和切到后台时自动保存（再按一下关掉）" : "只在你点「保存」时保存（再按一下打开）",
+      pill(prefs.autosave ? settingText("autosave") : settingText("manual"), { pressed: prefs.autosave,
+        title: prefs.autosave ? settingText("autosaveHint") : settingText("manualHint"),
         onClick: () => { prefs.autosave = !prefs.autosave; saveSettings(); buildSettings(); } }),
-      pill(tapSave?.readError ? "重试读档" : "保存", { onClick: saveFromSettings }),
+      pill(tapSave?.readError ? settingText("reload") : settingText("save"), { onClick: saveFromSettings }),
       ...(tapSave ? [Object.assign(document.createElement("span"), {
-        className: "tap-save-note", textContent: "存档使用 TapTap 的云存档功能～",
+        className: "tap-save-note", textContent: settingText("tapNote"),
       })] : [
-        pill("导出", { title: "把存档另存成一个文件", onClick: exportSave }),
-        pill("导入", { title: "从存档文件读取", onClick: () => document.getElementById("importSave").click() }),
+        pill(settingText("export"), { title: settingText("exportHint"), onClick: exportSave }),
+        pill(settingText("import"), { action:"import", title: settingText("importHint"), onClick: () => document.getElementById("importSave").click() }),
       ]),
-      pill("重生！", { cls: "danger", title: "清空存档，从第 1 天重新开始（要按两下）", onClick: b => {
+      pill(settingText("reset"), { action:"reset", cls: "danger", title: settingText("resetHint"), onClick: b => {
         if (b.dataset.armed) { resetSave(); return; }
-        b.dataset.armed = "1"; b.textContent = "真的吗？";
-        setTimeout(() => { delete b.dataset.armed; b.textContent = "重生！"; }, 3000);
+        b.dataset.armed = "1"; b.textContent = settingText("confirm");
+        setTimeout(() => { delete b.dataset.armed; b.textContent = settingText("reset"); }, 3000);
       } }),
     ] },
-  { label: "云存档", role: "group", tapOnly: true, items: () => [
-      pill("查看状态", { onClick: openTapSaveStatus }),
+  { id: "cloud", role: "group", tapOnly: true, items: () => [
+      pill(settingText("status"), { onClick: openTapSaveStatus }),
     ] },
-  { label: "更新", role: "group", spans: () => [8, 4], items: () => [
-      pill(prefs.autoUpdate ? "有新版本自动更新" : "有新版本只提醒", { pressed: prefs.autoUpdate, disabled: !TAURI,
-        title: !TAURI ? "桌面版里才能用" : prefs.autoUpdate ? "在后台下载好，趁你没在操作时自动重启换上（再按一下改成只提醒）" : "有新版本时提醒你，点了才更新（再按一下改成自动）",
+  { id: "updates", role: "group", spans: () => [8, 4], items: () => [
+      pill(prefs.autoUpdate ? settingText("autoUpdate") : settingText("notify"), { pressed: prefs.autoUpdate, disabled: !TAURI,
+        title: !TAURI ? settingText("desktop") : prefs.autoUpdate ? settingText("autoHintUpdate") : settingText("notifyHint"),
         onClick: () => setAutoUpdate(!prefs.autoUpdate) }),
-      pill("检查更新", { disabled: !TAURI, title: !TAURI ? "桌面版里才能用" : appVersion ? `现在是 ${appVersion}` : "",
+      pill(settingText("check"), { disabled: !TAURI, title: !TAURI ? settingText("desktop") : appVersion ? settingText("version",{v:appVersion}) : "",
         onClick: () => { setSettingsOpen(false); updLater = false; checkUpdate(true); } }),
     ] },
 ];
@@ -2828,8 +2848,10 @@ function buildSettings() {
   for (const st of SETTINGS) {
     if (st.tapOnly && !tapSave) continue;
     const row = document.createElement("div");
-    row.className = "set-row"; row.setAttribute("role", st.role); row.setAttribute("aria-label", st.label);
-    const lab = document.createElement("span"); lab.className = "set-label"; lab.textContent = st.label; lab.dataset.label = st.label;
+    const heading = settingText(st.id);
+    row.dataset.setting = st.id;
+    row.className = "set-row"; row.setAttribute("role", st.role); row.setAttribute("aria-label", heading);
+    const lab = document.createElement("span"); lab.className = "set-label"; lab.textContent = heading; lab.dataset.label = buddyI18n.text("settings."+st.id, {}, "zh-CN");
     // the label, then its pills, which wrap onto more lines rather than run past the house
     const box = document.createElement("div"); box.className = "set-items";
     lab.style.setProperty("--k", 0);
@@ -2852,11 +2874,11 @@ function fitSetPop() {
   setPop.style.removeProperty('--sc');setPop.style.removeProperty('--lab-w');
 }
 
-function flashLabel(label, text) {
-  const el = setPop.querySelector(`[data-label="${label}"]`);
+function flashLabel(id, text) {
+  const el = setPop.querySelector(`[data-setting="${id}"] .set-label`);
   if (!el) return;
   el.textContent = text;
-  clearTimeout(el._t); el._t = setTimeout(() => { el.textContent = label; }, 1600);
+  clearTimeout(el._t); el._t = setTimeout(() => { el.textContent = settingText(id); }, 1600);
 }
 function setOnTop(on) {
   prefs.onTop = !!on;
@@ -2872,10 +2894,11 @@ const settingsStore = TAURI ? {
   save: async o => localStorage.setItem("buddy-settings", JSON.stringify(o)),
 };
 function saveSettings() {
-  settingsStore.save({ idle: prefs.idle, speed, speedNudge05: prefs.speedNudge05, scale: prefs.scale, onTop: prefs.onTop, bgm: prefs.bgm, sfx: prefs.sfx, bgmVolume:prefs.bgmVolume, sfxVolume:prefs.sfxVolume, autosave: prefs.autosave, guided: prefs.guided, autoUpdate: prefs.autoUpdate, fontSize: prefs.fontSize }).catch(() => {});
+  settingsStore.save({ language: buddyI18n.locale, idle: prefs.idle, speed, speedNudge05: prefs.speedNudge05, scale: prefs.scale, onTop: prefs.onTop, bgm: prefs.bgm, sfx: prefs.sfx, bgmVolume:prefs.bgmVolume, sfxVolume:prefs.sfxVolume, autosave: prefs.autosave, guided: prefs.guided, autoUpdate: prefs.autoUpdate, fontSize: prefs.fontSize }).catch(() => {});
 }
 function applySettings(st) {
   if (!st || typeof st !== "object") return;
+  buddyI18n.apply(st.language);
   if (st.idle && window.idleDesk) idleDesk.restore(st.idle);
   if ([0, 1.5, 3, 6].includes(st.speed)) speed = st.speed;
   // owner 2026-11-05: once, after this update, everyone plays at 0.5 倍 (one arrow); a speed picked after that is kept
@@ -2910,9 +2933,10 @@ function setSettingsOpen(open) {
     setDiaryOpen(false);
     setPop.hidden = false;
     buildSettings();
+    liftDiary();
     setPop.classList.remove("on"); void setPop.offsetWidth; setPop.classList.add("on");
     makeRoom();
-    afterPanelMotion(setPop,true,()=>{if(epoch===settingsEpoch)makeRoom();});
+    afterPanelMotion(setGear.parentElement,true,()=>{if(epoch===settingsEpoch)makeRoom();});
   } else {
     setPop.classList.remove("on");
     afterPanelMotion(setPop,true,()=>{if(epoch===settingsEpoch){setPop.hidden=true;makeRoom();}});
@@ -3072,6 +3096,20 @@ function layoutRing() {
   // the pet's menu (user): one column of pills to the right of its status card, the two side by side over the pet
   let extra = null;
   if (ringAt === "pet" && typeof petColumnLayout === "function") ({ pos, extra } = petColumnLayout(sz, gap));
+  if (!extra && buddyI18n.locale === "en") {
+    const width = view.offsetWidth - gap;
+    const left = Math.min(...pos.map(([x],i)=>x-sz[i][0]/2));
+    const right = Math.max(...pos.map(([x],i)=>x+sz[i][0]/2));
+    if (right-left > width) {
+      const dx = Math.max(...sz.map(([w])=>w)) + gap;
+      const dy = Math.max(...sz.map(([,h])=>h)) + gap;
+      const cols = Math.max(1, Math.floor((width+gap)/dx));
+      pos = els.map((_,i)=>{
+        const row = Math.floor(i/cols), count = Math.min(cols,n-row*cols);
+        return [Math.round((i%cols-(count-1)/2)*dx), Math.round((row-(Math.ceil(n/cols)-1)/2)*dy)];
+      });
+    }
+  }
   els.forEach((el, i) => { el.style.setProperty("--x", pos[i][0] + "px"); el.style.setProperty("--y", pos[i][1] + "px"); });
   // keep it all inside the house (margin 4px); if it can't fit, inside the window
   const c = ringCenter(), cx = view.offsetLeft + c.x * scale, cy = view.offsetTop + c.y * scale;
@@ -3099,7 +3137,7 @@ function openRing(which, at = which === "computer" ? "computer" : "buddy") {
   items.forEach(([id, label, cls], i) => {
     const b = document.createElement(cls === "label" ? "span" : "button");
     if (cls === "label") { b.className = "ring-label"; b.textContent = at === "pet" && petState.pet ? petState.pet.name : nameOf(); }   // her name tops the ring
-    else { b.type = "button"; b.textContent = label; b.setAttribute("role", "menuitem"); if (cls) b.className = cls; }
+    else { b.type = "button"; b.textContent = uiLabel(label); b.setAttribute("role", "menuitem"); if (cls) b.className = cls; }
     if(which==="outing")b.dataset.outingPlace=id.slice(7);
     b.style.setProperty("--k", i);
     if (cls !== "label") b.addEventListener("click", ev => { ev.stopPropagation(); ringPick(id); });
@@ -3310,9 +3348,13 @@ function openPicker(act, from = null) {
   closeRing(); setDiaryOpen(false);
   pressedPickerButton = null;
   pickOn = act;
-  pickerEl.querySelector(".rand").hidden = P_.random === false;
+  const random = pickerEl.querySelector(".rand");
+  random.firstChild.nodeValue = uiLabel("随便");
+  random.querySelector(".long").textContent = buddyI18n.locale==="en" ? "" : "来一个";
+  pickerEl.querySelector(".x").ariaLabel = uiLabel("关闭");
+  random.hidden = P_.random === false;
   const [place, ask] = P_.title.split(" · ");                 // a small house shows just the place
-  pickerEl.querySelector("h3").innerHTML = `${place}<span class="long"> · ${ask}</span>`;
+  pickerEl.querySelector("h3").innerHTML = `${uiLabel(place)}<span class="long"> · ${uiLabel(ask)}</span>`;
   pickBody.replaceChildren();
   for (const g of P_.groups()) {
     const h = document.createElement("div"); h.className = "pk-group"; h.textContent = g.name;
@@ -4917,11 +4959,11 @@ document.getElementById("testCard").addEventListener("click", () => {       // t
 // every recent line (the same list the save keeps) up above it.
 function diaryItem(li) {
   const out = document.createElement("li");
-  if (li.classList.contains("day")) { out.className = "day"; out.textContent = li.textContent; }
-  else { out.innerHTML = "<time></time><span></span>"; out.firstChild.textContent = li.querySelector("time").textContent; out.lastChild.textContent = li.querySelector("span").textContent; }
+  if (li.classList.contains("day")) { out.className = "day"; out.textContent = diaryDisplay(li.textContent); }
+  else { out.innerHTML = "<time></time><span></span>"; out.firstChild.textContent = displayTime(li.querySelector("time").textContent); out.lastChild.textContent = diaryDisplay(li.querySelector("span").textContent); }
   if (li._talk) {   // the whole conversation, folded under its line (user)
     const letter = li._talk[0]?.[0] === "@letter";   // a letter (写信日): its lines, no speaker names
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "talk-btn", textContent: letter ? "信件 · 展开" : li._talk.some(([w]) => w === "评论：" || w.startsWith("【")) ? `浏览记录 · ${li._talk.length} 条` : `聊天记录 · ${li._talk.length} 句` });
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "talk-btn", textContent: letter ? hudText("letter") : li._talk.some(([w]) => w === "评论：" || w.startsWith("【")) ? hudText("history",{n:li._talk.length}) : hudText("chat",{n:li._talk.length}) });
     const box = Object.assign(document.createElement("div"), { className: "talk-log" + (letter ? " letter" : "") });
     if (letter) for (const [, line] of li._talk.slice(1)) box.append(Object.assign(document.createElement("p"), { textContent: spaced(line) }));
     else for (const [who, line] of li._talk) {
@@ -4945,7 +4987,7 @@ function syncDiary() {
   // just the words: the times show in the opened list, so more of the line fits here
   const text = diaryBox.querySelector("span");
   const was = text.textContent;
-  text.textContent = !li ? "今天还没有写什么。" : li.classList.contains("day") ? li.textContent : li.querySelector("span").textContent;
+  text.textContent = !li ? hudText("empty") : diaryDisplay(li.classList.contains("day") ? li.textContent : li.querySelector("span").textContent);
   if (diaryPeekOk && was && text.textContent !== was) peekDiary(text.textContent);   // a new line: unfold it for a while
   fitDiary();
   if (diaryOn) fillDiary();
@@ -4953,7 +4995,7 @@ function syncDiary() {
 function fillDiary() {
   const ol = diaryList, atEnd = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 8;
   ol.replaceChildren(...[...logEl.children].reverse().map(diaryItem));     // oldest at the top, newest by the box
-  if (!ol.children.length) ol.append(Object.assign(document.createElement("li"), { className: "empty", textContent: "还没有发生什么事。" }));
+  if (!ol.children.length) ol.append(Object.assign(document.createElement("li"), { className: "empty", textContent: uiLabel("还没有发生什么事。") }));
   if (atEnd || !ol._seen) { ol.scrollTop = ol.scrollHeight; ol._seen = true; }
 }
 let diaryHideTimer;
@@ -5022,7 +5064,13 @@ function makeRoom() {
   if (wardrobeOpen) need = Math.max(need, rowH + 20 + studioEl.offsetHeight + 4 * u);
   if (guideOn) need = Math.max(need, rowH + 20 + guideEl.offsetHeight + 4 * u);
   if (diaryOn) need = Math.max(need, mTop - diaryBox.getBoundingClientRect().top + 8 + diaryPop.offsetHeight);
-  if (!setPop.hidden) need = Math.max(need, mTop - setPop.getBoundingClientRect().top + 8);
+  if (!setPop.hidden) {
+    // A just-opened settings group is still scaled down. Reserve its final
+    // height now, even with reduced motion or after changing HUD columns.
+    const lift = parseFloat(moodrow.style.getPropertyValue("--settings-lift")) || 0;
+    const top = setGear.parentElement.offsetTop + setPop.offsetTop - lift;
+    need = Math.max(need, 8 - top);
+  }
   const fbUnder = fbUnderTop();
   const upEl = document.getElementById("update");   // the update pill stays above the dialogue
   const stack = upEl.hidden ? 0 : upEl.offsetHeight + 6;
@@ -5166,12 +5214,12 @@ function sizeGuide() {
 function buildGuide() {
   GUIDE = guidePages(document.documentElement.classList.contains("m"), !!workshop, !!window.peopleBook);
   guideEl.classList.remove("toc");
-  guideEl.innerHTML = `<div class="gd-head"><span class="gd-name">小屋指南<span class="gd-count"></span></span>
-    <span class="gd-tools"><button type="button" class="gd-toc" aria-expanded="false">目录</button><button type="button" class="gd-x" aria-label="关闭教程">✕</button></span></div>
-    <div class="gd-body"><nav class="gd-nav" aria-label="目录"><ol>${GUIDE.map((g, i) =>
+  guideEl.innerHTML = `<div class="gd-head"><span class="gd-name">${guideText('name')}<span class="gd-count"></span></span>
+    <span class="gd-tools"><button type="button" class="gd-toc" aria-expanded="false">${guideText('contents')}</button><button type="button" class="gd-x" aria-label="${guideText('close')}">✕</button></span></div>
+    <div class="gd-body"><nav class="gd-nav" aria-label="${guideText('contents')}"><ol>${GUIDE.map((g, i) =>
       `<li><button type="button" data-p="${i}"><i>${i + 1}</i><span>${guideHtml(g.title)}</span></button></li>`).join("")}</ol></nav>
     <div class="gd-main"><article class="gd-page" tabindex="-1"></article>
-    <div class="gd-foot"><button type="button" class="gd-prev">‹ 上一页</button><div class="gd-dots" aria-hidden="true">${GUIDE.map(() => "<i></i>").join("")}</div><button type="button" class="gd-next">下一页 ›</button></div></div></div>`;
+    <div class="gd-foot"><button type="button" class="gd-prev">${guideText('prev')}</button><div class="gd-dots" aria-hidden="true">${GUIDE.map(() => "<i></i>").join("")}</div><button type="button" class="gd-next">${guideText('next')}</button></div></div></div>`;
 }
 function showGuidePage(i, dir = 0) {
   guidePage = Math.max(0, Math.min(GUIDE.length - 1, i));
@@ -5186,7 +5234,7 @@ function showGuidePage(i, dir = 0) {
     const ms = [...p.matchAll(/\[(\d+)\]/g)].map(m => m[1]);
     return `<li${ms.length ? ` data-m="${ms.join(" ")}"` : ' class="plain"'}>${guideHtml(p)}</li>`;
   }).join("")}</ul>`;
-  if (g.tip) h += `<aside class="gd-tip"><b>小贴士</b>${guideHtml(g.tip)}</aside>`;
+  if (g.tip) h += `<aside class="gd-tip"><b>${guideText('tip')}</b>${guideHtml(g.tip)}</aside>`;
   page.innerHTML = h; page.scrollTop = 0;
   page.classList.remove("in-l", "in-r");
   if (dir && !reduceMotionUI) { void page.offsetWidth; page.classList.add(dir > 0 ? "in-r" : "in-l"); }
@@ -5194,7 +5242,7 @@ function showGuidePage(i, dir = 0) {
   guideEl.querySelectorAll(".gd-nav button").forEach((b, k) => (k === guidePage ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   guideEl.querySelectorAll(".gd-dots i").forEach((d, k) => d.classList.toggle("on", k === guidePage));
   guideEl.querySelector(".gd-prev").disabled = guidePage === 0;
-  guideEl.querySelector(".gd-next").textContent = guidePage === GUIDE.length - 1 ? "开始玩吧！" : "下一页 ›";
+  guideEl.querySelector(".gd-next").textContent = guidePage === GUIDE.length - 1 ? guideText('play') : guideText('next');
   const cur = guideEl.querySelector(".gd-nav [aria-current]");
   if (cur) {
     const nav = cur.closest("nav");
@@ -5433,16 +5481,16 @@ async function copyTapText(input, hint) {
   try {
     if (!navigator.clipboard?.writeText) throw new Error("剪贴板接口不可用");
     await navigator.clipboard.writeText(input.value);
-    hint.textContent = "已复制";
+    hint.textContent = settingText("copied");
   } catch (error) {
     input.focus();
     input.setSelectionRange(0, input.value.length);
-    hint.textContent = "请长按文本，选择「全选」再复制";
+    hint.textContent = settingText("holdCopy");
   }
 }
 
 function openTapSaveStatus() {
-  const sheet = openSocialSheet("TapTap 云存档");
+  const sheet = openSocialSheet(settingText("tap"));
   const content = socialContent(sheet);
   const details = document.createElement("p");
   details.className = "tap-cloud-status";
@@ -5451,25 +5499,25 @@ function openTapSaveStatus() {
   id.className = "tap-cloud-id";
   const input = document.createElement("input");
   input.readOnly = true;
-  input.setAttribute("aria-label", "存档 UUID");
+  input.setAttribute("aria-label", settingText("uuid"));
   const hint = document.createElement("p");
   hint.setAttribute("role", "status");
-  id.append(input, pill("复制编号", { onClick: () => copyTapText(input, hint) }), hint);
+  id.append(input, pill(settingText("copy"), { onClick: () => copyTapText(input, hint) }), hint);
   content.append(details, id);
   renderTapSaveStatus();
 }
 
 function showTapBackup(text) {
-  const sheet = openSocialSheet("导出存档");
+  const sheet = openSocialSheet(settingText("backup"));
   sheet.classList.add("tap-backup-sheet");
   const content = socialContent(sheet);
   const input = document.createElement("textarea");
   input.readOnly = true;
-  input.setAttribute("aria-label", "存档备份文本");
+  input.setAttribute("aria-label", settingText("backupData"));
   input.value = text;
   const hint = document.createElement("p");
   hint.setAttribute("role", "status");
-  const copy = pill("复制备份", { onClick: () => copyTapText(input, hint) });
+  const copy = pill(settingText("copyBackup"), { onClick: () => copyTapText(input, hint) });
   content.append(input, copy, hint);
 }
 // Manual saves alone get a receipt. It survives closing or rebuilding Settings.
@@ -5494,22 +5542,22 @@ async function saveFromSettings(button) {
   if (manualSaving) return;
   if (tapSave?.readError) { location.reload(); return; }
   manualSaving = button.disabled = true;
-  button.textContent = tapSave ? "同步中…" : "保存中…";
+  button.textContent = tapSave ? settingText("syncing") : settingText("saving");
   showSaveReceipt("writing", button.textContent);
   try {
     const saved = await saveGame();
-    const label = tapSave ? (saved ? "已同步" : "同步失败") : (saved ? "已保存" : "没存上");
-    flashLabel("存档", label);
+    const label = tapSave ? (saved ? settingText("synced") : settingText("syncError")) : (saved ? settingText("saved") : settingText("saveError"));
+    flashLabel("saves", label);
     const time = new Date().toTimeString().slice(0,5);
-    showSaveReceipt(saved ? "done" : "error", saved ? label + "  " + time : label + " · " + (saveWhy || "请重试"));
+    showSaveReceipt(saved ? "done" : "error", saved ? label + "  " + displayTime(time) : label + " · " + (saveWhy || settingText("retry")));
   } finally {
     manualSaving = button.disabled = false;
-    button.textContent = tapSave?.readError ? "重试读档" : "保存";
+    button.textContent = tapSave?.readError ? settingText("reload") : settingText("save");
   }
 }
 async function saveGame() {
-  if (!booted) { saveWhy = "游戏还没开好"; return false; }
-  if (visitSleepPreview || friendHousePreview) { saveWhy = "正在预览别人家"; return false; }
+  if (!booted) { saveWhy = settingText("booting"); return false; }
+  if (visitSleepPreview || friendHousePreview) { saveWhy = settingText("preview"); return false; }
   if (tapSave) {
     try {
       await tapSave.save(snapshot());
@@ -5538,7 +5586,7 @@ async function saveGame() {
   write.then(clear, clear);
   let deadline;
   try {
-    await Promise.race([write, new Promise((_, no) => { deadline = setTimeout(() => no(new Error("写存档超时")), 12000); })]);
+    await Promise.race([write, new Promise((_, no) => { deadline = setTimeout(() => no(new Error(settingText("timeout"))), 12000); })]);
     saveWhy = "";
     // the 造型室 page (prototype/creator) shares her look through these two keys
     if (!TAURI && booted) try { localStorage.setItem("buddy-look-v2", savedLook); localStorage.setItem("buddy-look-at", String(Date.now())); } catch (e) { /* full */ }
@@ -5570,14 +5618,14 @@ async function exportSave() {
   if (tapSave) { showTapBackup(text); return; }
   if (TAURI) {                                    // the desktop app: a save dialog, the copy goes where you pick
     const at = await TAURI.core.invoke("export_save", { name: filename, data: text }).catch(() => undefined);
-    if (at) flashLabel("存档", "已导出"); else if (at === undefined) flashLabel("存档", "没导出");
+    if (at) flashLabel("saves", settingText("exported")); else if (at === undefined) flashLabel("saves", settingText("exportError"));
     return;
   }
   // on claude.ai the page may only hand over files through the viewer's own save prompt
   const downloads = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
   if (downloads) {
-    try { await downloads.save({ filename, data: text }); flashLabel("存档", "已导出"); }
-    catch (e) { if (!e || e.code !== "declined") flashLabel("存档", "没导出"); }
+    try { await downloads.save({ filename, data: text }); flashLabel("saves", settingText("exported")); }
+    catch (e) { if (!e || e.code !== "declined") flashLabel("saves", settingText("exportError")); }
     return;
   }
   const a = document.createElement("a");
@@ -5593,7 +5641,7 @@ async function replaceSave(data) {
     let timer;
     try {
       await Promise.race([saving.catch(() => {}), new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("等待存档超时")), 12000);
+        timer = setTimeout(() => reject(new Error(settingText("waitTimeout"))), 12000);
       })]);
     } finally { clearTimeout(timer); }
   }
@@ -5614,14 +5662,14 @@ document.getElementById("importSave").addEventListener("change", async e => {
   if (!sv || typeof sv.look !== "object" || Array.isArray(sv.look) ||
       typeof sv.sim !== "object" || Array.isArray(sv.sim) || !Number.isFinite(sv.sim.t) ||
       [sv.sim.queue, sv.sim.recent].some(list => list != null && !Array.isArray(list))) {
-    flashLabel("存档", "读不出来"); return;
+    flashLabel("saves", settingText("readError")); return;
   }
   if (!booted) return;
   booted = false;                                   // nothing may save over it before the reload
   try { await replaceSave(sv); } catch (error) {
     booted = true;
-    flashLabel("存档", "导入失败");
-    if (tapSave) showHint(tapSave.readError || "TapTap 云存档未更新");
+    flashLabel("saves", settingText("importError"));
+    if (tapSave) showHint(tapSave.readError || settingText("cloudError"));
     return;
   }
   // Imported audio choices belong to this save; the separate settings file
@@ -5635,8 +5683,8 @@ async function resetSave() {
   booted = false;
   try { await replaceSave(null); } catch (error) {
     booted = true;
-    flashLabel("存档", "重生失败");
-    if (tapSave) showHint(tapSave.readError || "TapTap 云存档未更新");
+    flashLabel("saves", settingText("resetError"));
+    if (tapSave) showHint(tapSave.readError || settingText("cloudError"));
     return;
   }
   location.reload();
@@ -5774,6 +5822,32 @@ if (TAURI) {
   TAURI.event.listen("on-top-changed", e => { prefs.onTop = !!e.payload; saveSettings(); buildSettings(); });
 }
 
+function localizeHUD() {
+  const labels = {
+    diaryList:"recent",peerHud:"peer",networkTrigger:"friends",contactsPanel:"contacts",
+    contactActions:"actions",incomingCall:"call",moodTip:"moods",needs:"needs",
+    picker:"picker",card:"chance",view:"home",ring:"interact",festBanner:"fest"
+  };
+  for (const [id,key] of Object.entries(labels))
+    document.getElementById(id)?.setAttribute("aria-label",hudText(key));
+  document.querySelector("#peerHud canvas")?.setAttribute("aria-label",hudText("avatar"));
+  document.querySelector("#networkTrigger")?.setAttribute("title",hudText("friends"));
+  document.querySelector("#diaryBox")?.setAttribute("title",hudText("look"));
+  document.querySelector("#diaryImg")?.setAttribute("alt",hudText("diary"));
+  for (const el of document.querySelectorAll("#needsPanel .need[data-k]")) {
+    const label = hudText("need."+el.dataset.k);
+    el.setAttribute("aria-label",label);
+    el.querySelector(".need-label").textContent = label;
+  }
+  if (!booted) return;
+  moodFace.setAttribute("aria-label",hudText("mood",{label:uiLabel(moodState.label)}));
+  if (listOpen) fillMoodTip(true);
+  if (ringOf) closeRing();
+  syncDiary();
+  syncUI();
+}
+window.addEventListener("buddy:language",localizeHUD);
+localizeHUD();
 /*__UPDATES_JS__*/
 
 /*__RESTROOMS_JS__*/

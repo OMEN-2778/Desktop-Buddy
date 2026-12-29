@@ -5,6 +5,12 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 中英文第 1–3 阶段（开发分支）
+- 语言入口、离线词表、HUD、常用菜单、教程文字和播放器见 docs/I18N.md。语言跟设备设置走，旧设置默认中文。
+- 用户要求后续更新同时做简中与自然美式英语。保留玩家输入，业务逻辑用稳定 ID。
+- Chromium 验证语言切换、四档布局、手机版与试玩版入口、人脉和音频。未实测原生桌面客户端。
+- 后续迁移物品、日志正文、对话、剧情和地图，教程配图仍为中文。未发正式版。
+
 ## 2026-12-29 · Codex · 初见与日常聊天（开发分支）
 - 改写 915 组。初识消息、语音和视频 179 组，九处碰面 270 组，四档日常 279 组，性格 163 组，初次做客 24 组。另修来访、留宿与性格描述。对照见 [20 段对白](story/FIRST_CHATS.md)。
 - 保留原始标题、说话人、条件和去重记录。日记使用具体话题。自定义普通联系人不再被六段短对白覆盖，亲属和农庄特例保留。

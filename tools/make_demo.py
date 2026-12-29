@@ -590,6 +590,9 @@ def main():
     }
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     html = mc.inline_shared(SRC.read_text().replace("/*__UI_CSS__*/", (SRC.parent / "ui.css").read_text())).replace("/*__LIFE_TEXT_JS__*/", (SRC.parent / "life_text.js").read_text()).replace("/*__CARDS_JS__*/", (SRC.parent / "cards_text.js").read_text()).replace("/*__CHATS_JS__*/", chats_js()).replace("/*__PLACES_JS__*/", places_js()).replace("/*__PLACE_CARDS_JS__*/", (SRC.parent / "place_cards.js").read_text()).replace("/*__GUIDE_JS__*/", (SRC.parent / "guide_text.js").read_text())
+    from locale_catalog import catalogs
+    messages = json.dumps(catalogs(), ensure_ascii=False).replace("<", r"\u003c")
+    html = html.replace("/*__I18N_JS__*/", (SRC.parent / "i18n.js").read_text().replace("/*__CATALOGS__*/{}", messages))
     html = html.replace("/*__UPDATES_JS__*/", (SRC.parent / "updates.js").read_text())
     html = html.replace("/*__BAR_TEXT_JS__*/", "const BAR_TEXT = " + json.dumps(bar_text, ensure_ascii=False) + ";")
     html = html.replace("/*__BAR_CARDS_JS__*/", "CARDS.push(..." + (SRC.parent / "bar_cards.json").read_text() + ");")

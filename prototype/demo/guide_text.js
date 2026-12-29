@@ -1,51 +1,34 @@
-// A numbered paragraph highlights the corresponding region of the screenshot.
-// Desktop-only chapters are added after the seasonal modules have loaded.
-function guidePages(mobile,home,people) {
-  return [
-    {title:"搬进小屋",shot:"overview",
-      lead:"你忙你的，{名字}饿了会找吃的，困了会自己睡。",
-      points:["[1] 点屋里的家具，安排下一件事。","[4] 看看{她}在念叨什么。","[5] 刚才没看清？翻翻日记。"],
-      tip:mobile?"左右滑动翻页，点右上角跳过教程。":"按 ← → 翻页，Esc 退出。设置里能重看教程。"},
-    {title:"先吃点什么",shot:"furniture",
-      lead:"试试点厨房的灶台，挑一道菜。饭做好了，{名字}就会去桌边吃。",
-      points:["[5] 厨房里能选菜，拿不定主意就点「随便」。","[1] 困了就点床。","[4] 想歇一会儿？看看电视，或者读本书。"]},
-    {title:"找{她}聊聊",shot:"ring",
-      lead:"点一下{名字}，身边就会冒出一圈选项。试试「摸摸头」，看看{她}什么反应。",
-      points:["[2] 点「玩手机」，挑个消遣。","[3] 想换个称呼，点「改名字」。"]},
-    {title:"饿了还是困了",shot:"needs",
-      lead:(mobile?"点一下":"把鼠标放到")+"小屋上方的绿色短条"+(mobile?"":"上")+"。哪一条变红了，就先照顾哪一项。",
-      points:["[1] 饿了去做饭","[2] 困了睡一觉","[3] 洗个澡","[4] 去洗手间","[5] 找人聊聊","[6] 玩一会儿"],
-      tip:"万一{名字}晕倒了，按住小人别松手，直到{她}醒来。"},
-    {title:"今天怎么了",shot:"mood",
-      lead:"刚刚还笑眯眯的，怎么突然蔫了？"+(mobile?"点一下表情。":"把鼠标放到表情上。"),
-      points:["[2] 这里写着{她}现在的心情。","[3] 再看看下面的小事，兴许就知道原因了。"]},
-    {title:"联系朋友",shot:"contacts",
-      lead:mobile?"点齿轮旁的人脉图标，找个朋友聊聊。":"把鼠标移到表情上，点左边出现的人脉图标。",
-      points:["[2] 这里能找到家人和朋友。","[3] 点头像，选「聊天」发消息。想见面也可以约着出门。"]},
-    ...(people?[
-      {title:"有点心动",shot:"heartMenu",lead:"有喜欢的人了？在人脉里点开对方，再选「心意」。",
-       points:["可以先问问对方喜欢什么样的人，或是分享一首歌。","聊得投缘，粉色的感情条就会变长。偶尔也会聊得有点尴尬。"],
-       tip:"想翻看之前聊过的话，点「浪漫总览」。"},
-      {title:"亲友和家人",shot:"family",lead:"教程结束后，你可以给亲友换个样子，也可以新建一个小人。",
-       points:["选爸爸或妈妈，分别设置你们相处得怎么样。","进游戏后想调整？点家里的电脑，打开「命运重来器」。"],
-       tip:"更改家庭故事会影响之后的剧情。拿不准时，先点「备份存档」。"},
-      {title:"自己画发型",shot:"paint",lead:"点衣柜打开造型室，选「发型」，再点「像素绘制」。",
-       points:["选个颜色，在格子里画。画错了用橡皮擦掉就行。","切到背面看一眼，满意了再点「穿上」。"]},
-    ]:[]),
-    ...(home?[{title:"重新布置家",shot:"rooms",lead:"在自己家点{名字}，选「装修房屋」。装修时，游戏里的时间会停下来。",
-      points:["挑家具、选颜色，再点屋里想放的位置。拖动就能挪走。","点已摆好的家具，可以翻转、换色、复制或移除。"],
-      tip:"点「完工」才会保存。家里有客人时，等客人走了再装修。"}]:[]),
-    {title:"照顾宠物",shot:"petBowl",lead:"想养只小动物？在电脑或手机里找「宠物」，最多可以养两只。",
-      points:["点喂食器看看还剩多少粮，快空了就点「加满！」。","想陪它玩，直接点点小家伙，看看能做什么。"]},
-    {title:"出门逛逛",shot:"door",lead:"点家里的大门，挑个想去的地方。到了外面，点地面就能走过去。",
-      points:["[3] 去公园认识新朋友。","[4] 去商场看场电影。","[5] 到海边走走。"],
-      tip:"过节时留意时间条下方的节日栏，点上面的按钮就能参加活动。"},
-    {title:"轮到你选了",shot:"card",lead:"有时候，{名字}会遇上一件拿不定主意的事。",
-      points:["[1] 先看看发生了什么。","[2] [3] 选一个你想试的做法。选完，留意{她}的反应。"],
-      tip:people?"收到带倒计时的消息时，进度条走完就会自动回复预选的那一句。":null},
-    {title:"把小屋安顿好",shot:"settings",lead:mobile?"点齿轮，调整时间流速、文字和声音。":"点齿轮调节大小。想挪个位置，按住小屋、设置或日记拖动就行。",
-      points:mobile?["[1] 暂停或加快时间。","[3] 文字太小？调大一档。"]:["[2] 调整整座小屋的大小。","[3] 只想看得更清楚？单独放大文字。","[6] 换电脑前，记得先导出存档。"],
-      tip:"想听音乐？把背景音乐的滑块往右拉一点。"}
+// Numbered markers refer to the same screenshot in both languages.
+const guideText = key => buddyI18n.text('guide.' + key);
+function guidePages(mobile, home, people) {
+  const chapters = [
+    ['overview', 3, true],
+    ['furniture', 3, false],
+    ['ring', 2, false],
+    ['needs', 6, true],
+    ['mood', 2, false],
+    ['contacts', 2, false],
+    ['heartMenu', 2, true],
+    ['family', 2, true],
+    ['paint', 2, false],
+    ['rooms', 2, true],
+    ['petBowl', 2, false],
+    ['door', 3, true],
+    ['card', 2, true],
+    ['settings', 3, true],
   ];
+  return chapters.filter(([shot]) => {
+    if (shot === 'rooms') return home;
+    if (['heartMenu','family','paint'].includes(shot)) return people;
+    return true;
+  }).map(([shot, count, tip]) => {
+    function line(id) {
+      const key = shot + '.' + id;
+      return guideText(mobile && buddyI18n.has('guide.' + key + '.mobile') ? key + '.mobile' : key);
+    }
+    const n = mobile && shot === 'settings' ? 2 : count;
+    return {shot, title:line(0), lead:line(1), points:Array.from({length:n},(_,i)=>line(i+2)),
+      tip:tip && (shot !== 'card' || people) ? line('tip') : null};
+  });
 }
-let GUIDE=[];
+let GUIDE = [];

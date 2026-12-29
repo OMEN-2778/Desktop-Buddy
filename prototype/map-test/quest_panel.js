@@ -18,7 +18,7 @@ const questBoard=(function(){
 .quest-trigger b:empty{display:none}
 .house-col>.quest-trigger{position:relative;left:auto!important;top:auto!important;justify-self:start;margin-top:6px;display:inline-flex;align-items:center;gap:6px;width:auto;min-height:44px;height:auto;padding:6px 12px;border:2px solid var(--edge);border-radius:10px;background:#fff4c4;color:var(--ink);font:inherit;transform:none;opacity:1;visibility:visible;pointer-events:auto}
 .house-col>.quest-trigger::before{content:none}
-.house-col>.quest-trigger::after{content:"任务";position:static;inset:auto;z-index:auto;clip-path:none;background:none;box-shadow:none}
+.house-col>.quest-trigger::after{content:attr(aria-label);position:static;inset:auto;z-index:auto;clip-path:none;background:none;box-shadow:none}
 .house-col>.quest-trigger img{width:24px;height:24px}
 .moodrow.quest-peek .quest-trigger img{animation:qb-peek .5s var(--hud-settle,ease-out)}@keyframes qb-peek{0%{scale:.6;rotate:-12deg}60%{scale:1.15;rotate:6deg}100%{scale:1;rotate:0deg}}
 .quest-bridge{position:absolute;z-index:22;width:72px;height:52px;display:none}
@@ -148,6 +148,13 @@ const questBoard=(function(){
  panel.innerHTML='<i class="quest-tail" aria-hidden="true"></i><header class="qb-head"><h3>任务</h3><small></small></header><div class="qb-list"></div><div class="qb-detail" role="region" aria-label="任务回顾"></div>';
  panel.querySelector('.qb-head').prepend(iconCanvas('scroll'));col.append(panel);
  const list=panel.querySelector('.qb-list'),detailEl=panel.querySelector('.qb-detail'),count=panel.querySelector('.qb-head small');
+ function translateQuests(){
+  trigger.title=trigger.ariaLabel=panel.ariaLabel=panel.querySelector('h3').textContent=hudText('quests');
+  detailEl.ariaLabel=hudText('recap');
+  if(panel.classList.contains('on'))fill();
+ }
+ window.addEventListener('buddy:language',translateQuests);
+ translateQuests();
  function place(){   // trigger: left of the diary circle; panel: right of it, from the diary's top to the house's bottom
   const mr=moodrow.getBoundingClientRect(),dr=diary.getBoundingClientRect(),cr=col.getBoundingClientRect(),vr=view.getBoundingClientRect();
   trigger.style.left=(dr.left-mr.left)+'px';trigger.style.top=(dr.top-mr.top+(dr.height-48)/2)+'px';
@@ -163,16 +170,16 @@ const questBoard=(function(){
  const expanded=new Map();
  function fill(){panel.classList.remove('detail');const qs=all(),live=qs.filter(q=>!q.done&&!q.offer),done=qs.filter(q=>q.done);
   for(const group of list.querySelectorAll('details'))expanded.set(group.dataset.group,group.open);
-  count.innerHTML=qs.length?`进行中 <i>${live.length}</i> · 已完成 ${done.length}`:'';list.replaceChildren();let i=0;
+  count.innerHTML=qs.length?`${hudText('active')} <i>${live.length}</i> · ${hudText('done')} ${done.length}`:'';list.replaceChildren();let i=0;
   const card=q=>{const c=document.createElement('div');c.className='qb-card '+(q.done?'done':'live')+(q.isNew?' new':'');c.setAttribute('role','listitem');c.style.setProperty('--i',i++);
    const ico=document.createElement('span');ico.className='qb-ico';ico.append(iconCanvas(q.kind));
-   const t=document.createElement('strong');t.textContent=q.title;const p=document.createElement('p');p.textContent=q.done?(q.end||'完成了'):q.step;
+   const t=document.createElement('strong');t.textContent=q.title;const p=document.createElement('p');p.textContent=q.done?(q.end||uiLabel('完成了')):q.step;
    const tags=document.createElement('span');tags.className='qb-tags';
-   if(q.done){const st=document.createElement('em');st.textContent='完成';tags.append(st);}
-   if(q.place){const s=document.createElement('span');s.textContent=q.place;tags.append(s);}
+   if(q.done){const st=document.createElement('em');st.textContent=uiLabel('完成');tags.append(st);}
+   if(q.place){const s=document.createElement('span');s.textContent=uiLabel(q.place);tags.append(s);}
    // owner 2026-11-10: clicking a live quest sends her there; if she can't go yet, a bubble says why (the panel stays open)
    const act=q.go&&!q.done?()=>go(q,c):()=>detail(q);
-   if(q.go&&!q.done&&q.log?.length){const b=document.createElement('button');b.type='button';b.className='qb-log';b.textContent='记录';b.onclick=e=>{e.stopPropagation();detail(q);};tags.prepend(b);}
+   if(q.go&&!q.done&&q.log?.length){const b=document.createElement('button');b.type='button';b.className='qb-log';b.textContent=uiLabel('记录');b.onclick=e=>{e.stopPropagation();detail(q);};tags.prepend(b);}
    c.tabIndex=0;c.onclick=act;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act();}};
    c.append(ico,t,tags,p);
    if(q.theme==='liwei-repair'){
@@ -192,15 +199,15 @@ const questBoard=(function(){
    group.className='qb-group';group.dataset.group=key;
    group.open=expanded.get(key)??members.length>0;
    const heading=document.createElement('summary');
-   heading.textContent=title;
+   heading.textContent=uiLabel(title);
    const body=document.createElement('div');body.className='qb-group-body';body.setAttribute('role','list');
    for(const q of members.filter(q=>!q.done))body.append(card(q));
    const finished=members.filter(q=>q.done);
    if(finished.length){
-    const sep=document.createElement('div');sep.className='qb-sep';sep.style.setProperty('--i',i++);sep.textContent='已完成';body.append(sep);
+    const sep=document.createElement('div');sep.className='qb-sep';sep.style.setProperty('--i',i++);sep.textContent=uiLabel('已完成');body.append(sep);
     for(const q of finished)body.append(card(q));
    }
-   if(!members.length){const empty=document.createElement('p');empty.className='qb-empty';empty.textContent='暂无任务';body.append(empty);}
+   if(!members.length){const empty=document.createElement('p');empty.className='qb-empty';empty.textContent=uiLabel('暂无任务');body.append(empty);}
    group.append(heading,body);list.append(group);
   }
  }
@@ -208,11 +215,11 @@ const questBoard=(function(){
  function tip(card,text,ok){tipEl?.remove();clearTimeout(tipT);const t=document.createElement('div');t.className='qb-tip'+(ok?' ok':'');t.textContent=text;panel.append(t);
   const pr=panel.getBoundingClientRect(),cr=card.getBoundingClientRect();t.style.left=Math.max(8,cr.left-pr.left+20)+'px';t.style.top=(cr.bottom-pr.top+6)+'px';tipEl=t;
   tipT=setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),250);},ok?1600:3200);}
- function go(q,card){let r;try{r=q.go();}catch(e){console.warn('quest go',e);r='现在去不了';}
-  if(typeof r==='string')tip(card,r,false);else tip(card,typeof r?.say==='string'?r.say:'这就过去～',true);}
+ function go(q,card){let r;try{r=q.go();}catch(e){console.warn('quest go',e);r=uiLabel('现在去不了');}
+  if(typeof r==='string')tip(card,r,false);else tip(card,typeof r?.say==='string'?r.say:uiLabel('这就过去～'),true);}
  // ---------------------------------------------------------------- one quest, replayed: what happened, what was said, letters
  function detail(q){const me=typeof nameOf==='function'?nameOf():'我',E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
-  detailEl.replaceChildren();const head=E('div','qb-dhead'),back=E('button','qb-back','‹ 返回');back.type='button';back.onclick=()=>{panel.classList.remove('detail');list.querySelector('.qb-card')?.focus({preventScroll:true});};
+  detailEl.replaceChildren();const head=E('div','qb-dhead'),back=E('button','qb-back',uiLabel('‹ 返回'));back.type='button';back.onclick=()=>{panel.classList.remove('detail');list.querySelector('.qb-card')?.focus({preventScroll:true});};
   head.append(back,iconCanvas(q.kind),E('h4',null,q.title));if(q.place)head.append(E('span',null,q.place));
   const tl=E('div','qb-tl'),entries=q.log||[];let i=0;
   for(const ent of entries){const box=E('section','qb-ent');box.style.setProperty('--i',i++);const h=E('h5');if(Number.isFinite(ent.day))h.append(E('small',null,`第 ${ent.day+1} 天`));if(ent.icon)h.append(iconCanvas(ent.icon));h.append(document.createTextNode(ent.title||''));box.append(h);
@@ -223,7 +230,7 @@ const questBoard=(function(){
     const row=E('div','qb-say'+(ln[0]===me?' me':''));if(ln[0]!==last)row.append(E('b',null,ln[0]));row.append(E('span',null,ln[1]));box.append(row);last=ln[0];}
    tl.append(box);}
   if(!q.done){const now=E('section','qb-ent now');now.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,'现在'),document.createTextNode(q.step||''));now.append(h);tl.append(now);}
-  else{const end=E('section','qb-ent');end.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,'结局'),document.createTextNode(q.end||'完成了'));end.append(h);tl.append(end);}
+  else{const end=E('section','qb-ent');end.style.setProperty('--i',i++);const h=E('h5');h.append(E('small',null,'结局'),document.createTextNode(q.end||uiLabel('完成了')));end.append(h);tl.append(end);}
   if(!entries.length)tl.prepend(E('p','qb-nolog','这件事还没留下对话记录。'));
   detailEl.append(head,tl);panel.classList.remove('detail');void panel.offsetWidth;panel.classList.add('detail');back.focus({preventScroll:true});
   requestAnimationFrame(()=>{tl.scrollTop=0;});}

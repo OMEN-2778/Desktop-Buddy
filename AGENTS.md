@@ -5,6 +5,8 @@
 Read `CLAUDE.md` first: project overview, where things are, and the steps after a change.
 The owner writes Chinese: answer in Chinese, briefly.
 
+**Owner rule for every update** — Read `docs/I18N.md`. Ship new or changed player-facing text in both Simplified Chinese and natural US English. Check both layouts, including tooltips and accessibility labels. Run `python tools/locale_catalog.py`.
+
 ## Two agents, one branch: keep the same granularity
 Claude Code and Codex both work on `claude/awesome-einstein-wtzgsw`. Work the same way so
 either can pick up the other's work:

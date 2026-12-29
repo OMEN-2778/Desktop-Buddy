@@ -136,24 +136,24 @@ function fbFollow() {
 function fbShow(f) {
   const [a, b, line, ...acts] = FEST_BAR[f.name] || ["#e1725b", "#f6a487", pick(f.say || ["节日快乐"])];
   fbEl.style.setProperty("--fb-a", a); fbEl.style.setProperty("--fb-b", b);
-  fbEl.querySelector(".fb-name").textContent = f.chip || f.name;
+  fbEl.querySelector(".fb-name").textContent = uiLabel(f.chip || f.name);
 
   fbDeco(f.name);
   const box = fbEl.querySelector(".fb-acts"), n = acts.length + 1;
   box.innerHTML = "";
   acts.forEach(([label, kind, what], i) => {
     const btn = document.createElement("button");
-    btn.type = "button"; btn.className = "fb-pill fb-act"; btn.setAttribute("aria-label", label);
+    btn.type = "button"; btn.className = "fb-pill fb-act"; btn.setAttribute("aria-label", uiLabel(label));
     btn.innerHTML = `<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path d="${FB_SHAPES[fbActIcon(label, kind, what)] || FB_SHAPES.star}"/></svg><span class="fb-lab"></span>`;
-    btn.querySelector(".fb-lab").textContent = label; btn.style.setProperty("--i", i); btn.style.setProperty("--n", n);
-    btn.title = kind === "place" ? `让${nameOf()}去${PLACE_NAME[what] || what}` : label;
+    btn.querySelector(".fb-lab").textContent = uiLabel(label); btn.style.setProperty("--i", i); btn.style.setProperty("--n", n);
+    btn.title = buddyI18n.locale==="en" ? uiLabel(label) : kind === "place" ? `让${nameOf()}去${PLACE_NAME[what] || what}` : label;
     btn.addEventListener("click", e => { e.stopPropagation(); fbGo(kind, what, btn); });
     box.appendChild(btn);
   });
   const say = document.createElement("span");
-  say.className = "fb-pill fb-act fb-say"; say.tabIndex = 0; say.setAttribute("aria-label", line);   // folded too (user): a speech-bubble icon
+  say.className = "fb-pill fb-act fb-say"; say.tabIndex = 0; say.setAttribute("aria-label", uiLabel(line));   // folded too (user): a speech-bubble icon
   say.innerHTML = `<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path d="${FB_SHAPES.bubble}"/></svg><span class="fb-lab"></span>`;
-  say.querySelector(".fb-lab").textContent = line; say.style.setProperty("--i", acts.length); say.style.setProperty("--n", n);
+  say.querySelector(".fb-lab").textContent = uiLabel(line); say.style.setProperty("--i", acts.length); say.style.setProperty("--n", n);
   box.appendChild(say);
   clearTimeout(fbTimer);
   fbEl.hidden = false; fbEl.className = "fest-bar"; void fbEl.offsetWidth;
@@ -167,6 +167,9 @@ function fbHide() {
   fbEl.classList.remove("in", "idle"); fbEl.classList.add("out");
   fbTimer = setTimeout(() => { fbEl.hidden = true; fbEl.parentElement.style.removeProperty("--festival-space"); fbEl.classList.remove("out"); makeRoom(); liftDiary(); }, 650);
 }
+window.addEventListener("buddy:language",()=>{
+  if (booted && !fbEl.hidden && fbName && festToday()?.name===fbName) fbShow(festToday());
+});
 function fbTick() {
   if (!booted) return;
   const f = friendHousePreview ? null : festToday(), name = f?.name || null;

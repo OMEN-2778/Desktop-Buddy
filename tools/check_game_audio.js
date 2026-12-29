@@ -8,9 +8,9 @@ const base=process.argv[2]||'http://127.0.0.1:8786/';
  const page=await b.newPage({viewport:{width:1700,height:1200},reducedMotion:'reduce'}),errors=[],requests=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('/audio/'))requests.push(r.url());});
  await page.goto(base);await page.waitForFunction(()=>booted);
- const layout=await page.evaluate(()=>{
+ const [layout,idle]=await page.evaluate(()=>{
   lifeFlags.peoplePending=false;closeGuide();prefs.guided=true;
-  return HOME_LAYOUT_ENABLED;
+  return [HOME_LAYOUT_ENABLED,!!window.idleDesk];
  });
  await page.waitForTimeout(1500);
  await page.evaluate(()=>{closeGuide();prefs.guided=true;prefs.autosave=false;saveSettings();speed=0;sim.mode='idle';sim.act=null;sim.windup=null;sim.idleUntil=Infinity;sim.t=720;sim.graceUntil=Infinity;sim.needs=Object.fromEntries(Object.keys(sim.needs).map(k=>[k,95]));cardMoment=rollCard=rollEvents=()=>false;socialState.nextCall=socialState.nextVisit=1e9;});
@@ -25,7 +25,7 @@ const base=process.argv[2]||'http://127.0.0.1:8786/';
     return {label:label.textContent,center:Math.abs(t.x+t.width/2-a.x-a.width/2),fits:t.width<=a.width-6,overlap:a.right>items.left,w:a.width};
    });
   });
-  assert.deepEqual(result.map(r=>r.label),['时间流速','界面大小','文字大小','背景音乐','音效','置顶游戏',...(layout?['房屋装修']:[]),'存档',...(pcTest?[]:['更新'])]);
+  assert.deepEqual(result.map(r=>r.label),['时间流速','界面大小','语言','文字大小',...(idle?['挂机禁用']:[]),'背景音乐','音效','置顶游戏',...(layout?['房屋装修']:[]),'存档',...(pcTest?[]:['更新'])]);
   for(const r of result){assert.ok(r.center<1&&r.fits&&!r.overlap,`${scale}% ${JSON.stringify(r)}`);}
   await page.screenshot({path:`/workspace/artifacts/audio/settings-${scale}.png`});scales.push(scale);
  }
@@ -75,6 +75,9 @@ const base=process.argv[2]||'http://127.0.0.1:8786/';
  await page.evaluate(()=>{remoteSocial=null;hidePeerSay(true);phoneCall.contactId='abu';showIncomingCall();});
  const began=Date.now();await page.waitForFunction(()=>phoneCall.phase!=='ringing',null,{timeout:13000});assert.ok(Date.now()-began>=9650,'Automatic answer decision after 10 real seconds');
  await page.waitForTimeout(650);
+ // A chance card can pause the simulation during the incoming call. Resolve it as a player would.
+ await page.evaluate(()=>{if(card?.phase==="ask")chooseCard("a",true);});
+ await page.waitForFunction(()=>!cardHolds());
  // Normal interactions start on arrival, and end when the action ends.
  for(const [act,expected]of [['bath','water'],['wash','water'],['cook','cook'],['tv','switch'],['read','page'],['computer','keyboard'],['water_study','watering']]){
   await page.evaluate(act=>{remoteSocial=null;hidePeerSay(true);audioMove('home');speed=3;startAct(act,true);sim.s=sim.target;arrive();sim.actEnd=sim.t+1000;gameAudio.tick(true);},act);

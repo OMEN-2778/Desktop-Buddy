@@ -47,9 +47,10 @@ function placeUpdate() {
 }
 function followUpdate() { if (updEl.hidden) return; placeUpdate(); requestAnimationFrame(followUpdate); }
 function showUpdate(text, { go = null, later = true } = {}) {
-  updText.textContent = text; updEl.title = "";
+  updText.textContent = uiLabel(text); updEl.title = "";
   updEl.querySelector(".up-go").hidden = !go;
-  updEl.querySelector(".up-go").textContent = go || "";
+  updEl.querySelector(".up-go").textContent = uiLabel(go) || "";
+  updEl.querySelector(".up-later").textContent = uiLabel("以后");
   updEl.querySelector(".up-later").hidden = !later;
   const fresh = updEl.hidden;
   if (fresh) { updEl.hidden = false; void updEl.offsetWidth; }
@@ -64,7 +65,7 @@ async function checkUpdate(asked = false) {
   if (upd.state === "ready") { if (asked) await applyUpdate(); else if(prefs.autoUpdate&&!updLater)waitForQuiet(); return; }
   if (upd.state !== "idle" && upd.state !== "offered") {        // already on it: when asked, say so (it used to stay silent)
     if (asked) {
-      if (upd.state === "downloading") { upd.shown = true; showUpdate(upd.version ? `正在下载 ${upd.version}……` : "下载中……", { later: false }); }
+      if (upd.state === "downloading") { upd.shown = true; showUpdate(upd.version ? hudText("download",{v:upd.version}) : "下载中……", { later: false }); }
       else if (upd.state === "checking") showUpdate("正在检查更新……", { later: false });
       else showUpdate("正在更新……", { later: false });
     }
@@ -77,11 +78,11 @@ async function checkUpdate(asked = false) {
   try { u = await TAURI.core.invoke("check_update"); }
   catch (e) { upd.state="idle";updateFailures++;retryUpdateCheck();if (asked) { showUpdate("没连上 GitHub，稍后再试"); hideUpdate(4000); } return; }
   upd.state="idle";clearTimeout(updateRetry);
-  if (!u) { updateFailures=0;if (asked) { showUpdate(appVersion ? `已是最新版 v${appVersion}` : "已经是最新版啦"); hideUpdate(3500); } return; }
+  if (!u) { updateFailures=0;if (asked) { showUpdate(appVersion ? hudText("version",{v:appVersion}) : "已经是最新版啦"); hideUpdate(3500); } return; }
   upd.version = u.version;
   if (asked) await downloadUpdate(true);
   else if (prefs.autoUpdate) await downloadUpdate(false);          // quietly, in the background
-  else { upd.state = "offered"; showUpdate(`有新版本 ${u.version}`, { go: "更新" }); }
+  else { upd.state = "offered"; showUpdate(hudText("available",{v:u.version}), { go: "更新" }); }
 }
 // shown: progress on the bar (asked for); quietly otherwise
 async function downloadUpdate(shown) {
@@ -107,7 +108,7 @@ const busyNow = () => !!(desktopDragging || card || pickOn || wardrobeOpen || gu
 function waitForQuiet() {
   clearTimeout(quietTimer);
   if (upd.state !== "ready") return;
-  if(!prefs.autoUpdate||updLater){showUpdate(`新版本 ${upd.version} 已下载`,{go:"更新"});return;}
+  if(!prefs.autoUpdate||updLater){showUpdate(hudText("ready",{v:upd.version}),{go:"更新"});return;}
   if (busyNow() || Date.now() - lastInput < 20000) { quietTimer=setTimeout(waitForQuiet, 5000); return; }
   applyUpdate();
 }
@@ -120,7 +121,7 @@ async function applyUpdate() {
   // the second failure in a row offers 仍然更新, which keeps the save on disk (the last autosave)
   if((typeof booted==="undefined"||booted)&&!updForce&&!await saveGame()){upd.state="ready";updSaveFails++;const saveWhy=typeof window.saveWhy==="string"?window.saveWhy:(typeof globalThis.saveWhyNow==="function"?globalThis.saveWhyNow():"");
    try{Promise.resolve(TAURI.core.invoke("log_js",{message:`update blocked by save: ${saveWhy}`})).catch(()=>{});}catch(e){}
-   if(updSaveFails>=2){showUpdate(`存档没存上（${saveWhy||"原因不明"}）`.slice(0,20),{go:"仍然更新"});updEl.title=`存档没存上：${saveWhy}\n「仍然更新」会用上次自动保存的存档（最多差几分钟）`;updForceNext=true;}
+   if(updSaveFails>=2){showUpdate(buddyI18n.locale==="en"?hudText("failed"):`存档没存上（${saveWhy||"原因不明"}）`.slice(0,20),{go:"仍然更新"});updEl.title=hudText("warning",{why:saveWhy});updForceNext=true;}
    else updFailed("存档还没保存好，再点一次重试");return;}                                     // always, even with 自动保存 off: it must come back as it was
   try { localStorage.setItem("buddy-updated", upd.version); } catch (e) { /* only for the note after */ }
   await new Promise(r => setTimeout(r, 1200));
@@ -136,9 +137,9 @@ async function applyUpdate() {
 // say why (user: it kept failing with no reason); the whole message on hover
 function updFailed(e) {
   const msg = String(e || "").replace(/^Error:\s*/, "");
-  const head = /^[\u4e00-\u9fff]/.test(msg) ? msg : msg ? `更新失败：${msg}` : "更新失败了";   // the app's own reasons start in Chinese
+  const head = buddyI18n.locale==="en" ? uiLabel("更新失败了") : /^[\u4e00-\u9fff]/.test(msg) ? msg : msg ? `更新失败：${msg}` : "更新失败了";   // the app's own reasons start in Chinese
   showUpdate(head.length > 18 ? head.slice(0, 18) + "…" : head, { go: "重试" });
-  updEl.title = msg ? `${msg}\n（详细记录在 update.log）` : "";
+  updEl.title = buddyI18n.locale==="en" ? msg+" (update.log)" : msg ? `${msg}\n（详细记录在 update.log）` : "";
 }
 let updSaveFails = 0, updForce = false, updForceNext = false;
 updEl.querySelector(".up-go").addEventListener("click", () => { if (upd.state === "ready") { updForce = updForceNext; applyUpdate(); } else { updLater = false; checkUpdate(true); } });
@@ -148,11 +149,11 @@ if (TAURI) {
   TAURI.event.listen("update-progress", e => {
     const { done, total, source } = e.payload || {};
     if (!upd.shown) return;
-    if (source && !/^https:\/\/github\.com\//.test(source)) { updText.textContent = "换个线路下载……"; updEl.style.setProperty("--p", "0%"); return; }
+    if (source && !/^https:\/\/github\.com\//.test(source)) { updText.textContent = uiLabel("换个线路下载……"); updEl.style.setProperty("--p", "0%"); return; }
     if (!total) return;
     const p = Math.min(100, Math.round(done / total * 100));
     updEl.style.setProperty("--p", p + "%");
-    updText.textContent = `下载中 ${p}%`;
+    updText.textContent = hudText("progress",{p});
   });
   TAURI.core.invoke("app_version").then(v => { appVersion = v || ""; }).catch(() => {});
   // just updated: say so

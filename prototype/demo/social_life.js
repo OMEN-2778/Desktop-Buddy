@@ -25,7 +25,7 @@ function openSocialSheet(title){
   cancelVisitOffer();socialSheet.className='social-sheet';fitSocialSheet();
   if(socialSheet.hidden || !socialSheet.contains(document.activeElement))sheetReturnFocus=document.activeElement;setContactsOpen(false);closeRing();closePicker();setDiaryOpen(false);setSettingsOpen(false);socialSheet.replaceChildren();
   const heading=document.createElement('h3');heading.id='socialSheetTitle';heading.textContent=title;socialSheet.append(heading);
-  const close=document.createElement('button');close.type='button';close.className='social-sheet-close';close.textContent='关闭';close.onclick=closeSocialSheet;socialSheet.append(close);socialSheet.hidden=false;window.popFrom?.(socialSheet);close.focus({preventScroll:true});return socialSheet;
+  const close=document.createElement('button');close.type='button';close.className='social-sheet-close';close.textContent=uiLabel('关闭');close.onclick=closeSocialSheet;socialSheet.append(close);socialSheet.hidden=false;window.popFrom?.(socialSheet);close.focus({preventScroll:true});return socialSheet;
 }
 socialSheet.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();if(!visitOffer.id&&!socialSheet.classList.contains('overnight-sheet'))closeSocialSheet();}if(e.key==='Tab'){const buttons=[...socialSheet.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);if(e.shiftKey&&i===0){e.preventDefault();buttons.at(-1).focus();}else if(!e.shiftKey&&i===buttons.length-1){e.preventDefault();buttons[0].focus();}}});
 function socialContent(sheet){const content=document.createElement('div');content.className='social-sheet-content';sheet.append(content);return content;}
@@ -41,10 +41,10 @@ function addSocialMemory(c,title,text,said){
 }
 function showSocialMemories(id){
   const c=socialState.contacts.find(c=>c.id===id);if(!c)return;
-  const sheet=openSocialSheet(`和${contactName(c)}的经历`),list=document.createElement('ol'),content=socialContent(sheet);list.className='social-memories';
-  const profile=document.createElement('button');profile.type='button';profile.textContent='性格';profile.title='了解对方 · 性格';profile.className='social-heading-action';profile.onclick=()=>showPersonality(c.id);sheet.classList.add('with-heading-action');sheet.append(profile);
-  const summary=document.createElement('p');summary.textContent=c.family?personalityTraits(c).join(' · '):c.personalitySeen?.length?PERSONALITY_AXES.filter(a=>c.personalitySeen.includes(a[0])).map(a=>personalityLabel(a,personalityOf(c)[a[0]])).join(' · '):'还不太了解：聊聊天，慢慢认识彼此。';content.append(summary);
-  if(!c.memories?.length){const p=document.createElement('p');p.textContent='共同的故事还没写下。下一次认真聊天，或者一起度过一段时光，就从这里开始。';content.append(p);}
+  const sheet=openSocialSheet(hudText("memories",{name:displayContact(c)})),list=document.createElement('ol'),content=socialContent(sheet);list.className='social-memories';
+  const profile=document.createElement('button');profile.type='button';profile.textContent=uiLabel('性格');profile.title=uiLabel('性格');profile.className='social-heading-action';profile.onclick=()=>showPersonality(c.id);sheet.classList.add('with-heading-action');sheet.append(profile);
+  const summary=document.createElement('p');summary.textContent=c.family?personalityTraits(c).map(uiLabel).join(' · '):c.personalitySeen?.length?PERSONALITY_AXES.filter(a=>c.personalitySeen.includes(a[0])).map(a=>personalityLabel(a,personalityOf(c)[a[0]])).map(uiLabel).join(' · '):uiLabel('还不太了解：聊聊天，慢慢认识彼此。');content.append(summary);
+  if(!c.memories?.length){const p=document.createElement('p');p.textContent=uiLabel('共同的故事还没写下。下一次认真聊天，或者一起度过一段时光，就从这里开始。');content.append(p);}
   for(const memory of [...(c.memories||[])].reverse()){
     const row=document.createElement('li'),time=document.createElement('time'),title=document.createElement('strong'),text=document.createElement('p');
     time.textContent=`第 ${Math.floor(memory.t/1440)+1} 天 · ${String(Math.floor(memory.t/60)%24).padStart(2,'0')}:${String(Math.floor(memory.t)%60).padStart(2,'0')}`;

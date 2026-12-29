@@ -1,0 +1,350 @@
+{
+  "settings": {
+    "zh-CN": "设置",
+    "en": "Settings"
+  },
+  "language": {
+    "zh-CN": "语言",
+    "en": "Language"
+  },
+  "speed": {
+    "zh-CN": "时间流速",
+    "en": "Speed"
+  },
+  "scale": {
+    "zh-CN": "界面大小",
+    "en": "Scale"
+  },
+  "font": {
+    "zh-CN": "文字大小",
+    "en": "Text size"
+  },
+  "bgm": {
+    "zh-CN": "背景音乐",
+    "en": "Music"
+  },
+  "sfx": {
+    "zh-CN": "音效",
+    "en": "Effects"
+  },
+  "bgmVolume": {
+    "zh-CN": "背景音乐音量",
+    "en": "Music volume"
+  },
+  "sfxVolume": {
+    "zh-CN": "音效音量",
+    "en": "Sound effects volume"
+  },
+  "onTop": {
+    "zh-CN": "置顶游戏",
+    "en": "Pin window"
+  },
+  "home": {
+    "zh-CN": "房屋装修",
+    "en": "Home"
+  },
+  "saves": {
+    "zh-CN": "存档",
+    "en": "Saves"
+  },
+  "cloud": {
+    "zh-CN": "云存档",
+    "en": "Cloud"
+  },
+  "updates": {
+    "zh-CN": "更新",
+    "en": "Updates"
+  },
+  "idle": {
+    "zh-CN": "挂机禁用",
+    "en": "Mute"
+  },
+  "cards": {
+    "zh-CN": "机会卡",
+    "en": "Events"
+  },
+  "choices": {
+    "zh-CN": "二选一",
+    "en": "Choices"
+  },
+  "calls": {
+    "zh-CN": "来电",
+    "en": "Calls"
+  },
+  "cardsHint": {
+    "zh-CN": "禁用机会卡",
+    "en": "Disable chance cards"
+  },
+  "choicesHint": {
+    "zh-CN": "禁用二选一",
+    "en": "Disable choice prompts"
+  },
+  "callsHint": {
+    "zh-CN": "禁用来电",
+    "en": "Disable incoming calls"
+  },
+  "ratio": {
+    "zh-CN": "每个游戏像素 = {n} 个屏幕像素",
+    "en": "Screen pixels per game pixel: {n}"
+  },
+  "version": {
+    "zh-CN": "现在是 {v}",
+    "en": "Current version: {v}"
+  },
+  "landFirst": {
+    "zh-CN": "先点返航，落地再打开这个吧",
+    "en": "Land before using this option."
+  },
+  "muted": {
+    "zh-CN": "关闭",
+    "en": "Muted"
+  },
+  "small": {
+    "zh-CN": "小",
+    "en": "S"
+  },
+  "medium": {
+    "zh-CN": "中",
+    "en": "M"
+  },
+  "large": {
+    "zh-CN": "大",
+    "en": "L"
+  },
+  "auto": {
+    "zh-CN": "自动",
+    "en": "Auto"
+  },
+  "pause": {
+    "zh-CN": "暂停",
+    "en": "Pause"
+  },
+  "half": {
+    "zh-CN": "0.5 倍",
+    "en": "0.5× speed"
+  },
+  "normal": {
+    "zh-CN": "一倍",
+    "en": "Normal speed"
+  },
+  "double": {
+    "zh-CN": "两倍",
+    "en": "2× speed"
+  },
+  "down": {
+    "zh-CN": "缩小",
+    "en": "Zoom out"
+  },
+  "up": {
+    "zh-CN": "放大",
+    "en": "Zoom in"
+  },
+  "autoHint": {
+    "zh-CN": "小屋小的时候文字也跟着小一点",
+    "en": "Scale text with the house"
+  },
+  "on": {
+    "zh-CN": "开",
+    "en": "On"
+  },
+  "off": {
+    "zh-CN": "关",
+    "en": "Off"
+  },
+  "desktop": {
+    "zh-CN": "桌面版里才能用",
+    "en": "Desktop app only"
+  },
+  "edit": {
+    "zh-CN": "调整房屋",
+    "en": "Decorate"
+  },
+  "guide": {
+    "zh-CN": "教程",
+    "en": "Guide"
+  },
+  "guideHint": {
+    "zh-CN": "重新看一遍新手教程",
+    "en": "Replay the tutorial"
+  },
+  "autosave": {
+    "zh-CN": "每 5 分钟自动保存",
+    "en": "Autosave · 5 min"
+  },
+  "manual": {
+    "zh-CN": "不自动保存",
+    "en": "Autosave off"
+  },
+  "autosaveHint": {
+    "zh-CN": "每 5 分钟、退出和切到后台时自动保存（再按一下关掉）",
+    "en": "Save every 5 minutes, on exit and in the background. Click to disable."
+  },
+  "manualHint": {
+    "zh-CN": "只在你点「保存」时保存（再按一下打开）",
+    "en": "Save manually. Click to enable autosave."
+  },
+  "reload": {
+    "zh-CN": "重试读档",
+    "en": "Retry"
+  },
+  "save": {
+    "zh-CN": "保存",
+    "en": "Save"
+  },
+  "tapNote": {
+    "zh-CN": "存档使用 TapTap 的云存档功能～",
+    "en": "Saves sync to TapTap Cloud."
+  },
+  "export": {
+    "zh-CN": "导出",
+    "en": "Export"
+  },
+  "exportHint": {
+    "zh-CN": "把存档另存成一个文件",
+    "en": "Save a copy to a file"
+  },
+  "import": {
+    "zh-CN": "导入",
+    "en": "Import"
+  },
+  "importHint": {
+    "zh-CN": "从存档文件读取",
+    "en": "Load a save file"
+  },
+  "reset": {
+    "zh-CN": "重生！",
+    "en": "Reset"
+  },
+  "resetHint": {
+    "zh-CN": "清空存档，从第 1 天重新开始（要按两下）",
+    "en": "Erase this save and start again from day one. Click twice."
+  },
+  "confirm": {
+    "zh-CN": "真的吗？",
+    "en": "Sure?"
+  },
+  "status": {
+    "zh-CN": "查看状态",
+    "en": "View status"
+  },
+  "autoUpdate": {
+    "zh-CN": "有新版本自动更新",
+    "en": "Auto-update"
+  },
+  "notify": {
+    "zh-CN": "有新版本只提醒",
+    "en": "Notify only"
+  },
+  "autoHintUpdate": {
+    "zh-CN": "在后台下载好，趁你没在操作时自动重启换上（再按一下改成只提醒）",
+    "en": "Download in the background and restart when idle. Click for notifications only."
+  },
+  "notifyHint": {
+    "zh-CN": "有新版本时提醒你，点了才更新（再按一下改成自动）",
+    "en": "Ask before updating. Click to update automatically."
+  },
+  "check": {
+    "zh-CN": "检查更新",
+    "en": "Check"
+  },
+  "copied": {
+    "zh-CN": "已复制",
+    "en": "Copied"
+  },
+  "holdCopy": {
+    "zh-CN": "请长按文本，选择「全选」再复制",
+    "en": "Touch and hold, select all, then copy."
+  },
+  "tap": {
+    "zh-CN": "TapTap 云存档",
+    "en": "TapTap Cloud"
+  },
+  "uuid": {
+    "zh-CN": "存档 UUID",
+    "en": "Save UUID"
+  },
+  "copy": {
+    "zh-CN": "复制编号",
+    "en": "Copy ID"
+  },
+  "backup": {
+    "zh-CN": "导出存档",
+    "en": "Export save"
+  },
+  "backupData": {
+    "zh-CN": "存档备份文本",
+    "en": "Save data"
+  },
+  "copyBackup": {
+    "zh-CN": "复制备份",
+    "en": "Copy backup"
+  },
+  "syncing": {
+    "zh-CN": "同步中…",
+    "en": "Syncing…"
+  },
+  "saving": {
+    "zh-CN": "保存中…",
+    "en": "Saving…"
+  },
+  "synced": {
+    "zh-CN": "已同步",
+    "en": "Synced"
+  },
+  "syncError": {
+    "zh-CN": "同步失败",
+    "en": "Sync error"
+  },
+  "saved": {
+    "zh-CN": "已保存",
+    "en": "Saved"
+  },
+  "saveError": {
+    "zh-CN": "没存上",
+    "en": "Failed"
+  },
+  "retry": {
+    "zh-CN": "请重试",
+    "en": "Try again"
+  },
+  "booting": {
+    "zh-CN": "游戏还没开好",
+    "en": "Game is still loading"
+  },
+  "preview": {
+    "zh-CN": "正在预览别人家",
+    "en": "Home preview in progress"
+  },
+  "timeout": {
+    "zh-CN": "写存档超时",
+    "en": "Save timed out"
+  },
+  "waitTimeout": {
+    "zh-CN": "等待存档超时",
+    "en": "Timed out waiting for save"
+  },
+  "exported": {
+    "zh-CN": "已导出",
+    "en": "Exported"
+  },
+  "exportError": {
+    "zh-CN": "没导出",
+    "en": "Failed"
+  },
+  "readError": {
+    "zh-CN": "读不出来",
+    "en": "Invalid file"
+  },
+  "importError": {
+    "zh-CN": "导入失败",
+    "en": "Failed"
+  },
+  "resetError": {
+    "zh-CN": "重生失败",
+    "en": "Failed"
+  },
+  "cloudError": {
+    "zh-CN": "TapTap 云存档未更新",
+    "en": "TapTap Cloud did not sync"
+  }
+}

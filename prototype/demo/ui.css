@@ -898,3 +898,27 @@ html.dark-ui .diary-pop ol { scrollbar-color: #5b566e transparent; }
 .peer-hud.quest.story-event .peer-bubble,
 .peer-hud.quest.story-event .peer-bubble .who { color:#fff0b9; }
 .peer-hud.quest.story-event :is(.bg,.dot)::after { background:linear-gradient(155deg,#53515b,#36353e); }
+
+/* English UI copy needs room for variable-width words, especially at 25%. */
+:root:lang(en) :is(.set-pop,.need-label,.sky-tip,.contact-actions,.contacts-panel,.ring,.diary-pop,.mood-list,.incoming-call,.quest-panel) {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+:root:lang(en) .set-row {grid-template-columns:88px minmax(0,1fr)}
+:root:lang(en) .set-pop :is(button,.set-label) {
+  font-family:inherit; letter-spacing:normal; padding-inline:4px; white-space:normal;
+  overflow-wrap:anywhere; line-height:1.25; min-width:0;
+}
+:root:lang(en) .need-label {font-size:min(var(--ui-font-label),12px)}
+:root:lang(en) :is(.ring,.contact-actions,.quest-panel,.incoming-call) button {font-family:inherit;letter-spacing:normal}
+:root:lang(en):not(.m) #needsPanel {
+  width: min(var(--house-w),max(100%,336px));
+  bottom: calc(100% + 6px);
+}
+:root:lang(en) :is(.guide,.fest-bar,.picker,.sky-tip,.update) {
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  letter-spacing:normal;
+}
+:root:lang(en) .sky-tip {max-width:var(--house-w);white-space:normal}
+:root:lang(en) .set-pop {max-height:calc(100vh - 64px);overflow-y:auto;overscroll-behavior:contain}
