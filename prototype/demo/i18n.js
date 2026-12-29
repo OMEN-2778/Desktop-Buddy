@@ -89,8 +89,23 @@ function activityDisplay(line) {
   }
   const choice = /^「([^」]+)」(?:（(.+?)自己拿了主意）)?(.+?)——(.+)$/.exec(line);
   if (choice && buddyI18n.has('labels.'+choice[1])) {
+    // Diaries store the rendered outcome. Recover the name at the time
+    // of this entry only from a matching card, choice and translated line.
+    let outcome=uiLabel(choice[4]);
+    if (outcome===choice[4] && typeof CARDS !== 'undefined') {
+      const card=CARDS.find(c=>c.title===choice[1]);
+      const branch=card && [card.a,card.b].find(b=>b.label.replace(/[。.]$/,'')===choice[3]);
+      for (const {text} of branch?.out || []) {
+        const [before,after]=text.split('{名字}');
+        if (after===undefined || !choice[4].startsWith(before) || !choice[4].endsWith(after)) continue;
+        const name=choice[4].slice(before.length,choice[4].length-after.length);
+        if (!name || uiLabel(text)===text) continue;
+        outcome=uiLabel(text).replace('{名字}',()=>name);
+        break;
+      }
+    }
     return systemText(choice[2]?'autoChoice':'choice',{title:uiLabel(choice[1]),name:choice[2],
-      option:uiLabel(choice[3]),outcome:uiLabel(choice[4])});
+      option:uiLabel(choice[3]),outcome});
   }
   return visitDiary(line) || moodDiary(line) || uiLabel(line);
 }
