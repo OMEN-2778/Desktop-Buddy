@@ -6,7 +6,7 @@ window.household=(()=>{
   const copy=o=>structuredClone(o);
   const get=id=>rules.member(state,id), hero=()=>get(state.activeId);
   const times=()=>Math.floor(sim.t/1440)+1;
-  let state, plan, life, damaged=null;
+  let state, plan, life, damaged=null, returning=null;
   const beds=(layout=plan)=>layout.items.filter(i=>model.spec(i).role==='bed')
     .sort((a,b)=>a.floor-b.floor||a.x-b.x);
   const ids=layout=>beds(layout).map(i=>i.id);
@@ -53,7 +53,7 @@ window.household=(()=>{
     return out;
   }
   function restore(raw,social){
-    ui.close();life.reset();damaged=null;init();
+    returning=null;ui.close();life.reset();damaged=null;init();
     if(!raw)return;
     if(!rules.valid(raw,ids())){
       // Preserve unsupported or broken data on re-save instead of overwriting it.
@@ -98,14 +98,63 @@ window.household=(()=>{
     workshop.useFamilyBed(bed.id);
     sim.route=[[model.center(bed),FLOOR_Y[bed.floor]]];sim.s=sim.target=0;sim.crossing=[];
   }
-  function busy(){
-    return !inHome()||sim.mode==='down'||wiping||wardrobeOpen||guideOn||workshop.editing||
+  function held(){
+    return sim.mode==='down'||wiping||wardrobeOpen||guideOn||workshop.editing||
       !!card||phoneHolds()||!petPanel.hidden||petWalkActive()||sim.act?.startsWith('pet_')||sim.windup?.act?.startsWith('pet_')||
       petState.pets.some(p=>p.carried||p.walk||p.interaction)||homeGuestPresent()||
       !!socialState.guest?.overnight||friendOutingActive()||cnyPresent()||
       socialBusy()||!!remoteSocial||storyLocked()||socialDialogHolds()||!!lifeFlags.peoplePending;
   }
+  const busy=()=>!inHome()||!!returning||held();
   const reason=()=>damaged?'damaged':busy()?'busy':'';
+  const outings=new Set(['front','park','beach','mall','disco','bar','friend_home','airport_test',
+    'orbit_test','spring_test','summer_test','autumn_test','winter_test']);
+  function showFaces(){
+    return !friendHousePreview&&(inHome()||outings.has(sim.place)&&!window.orbitPort?.flight.active);
+  }
+  function mayLeave(){
+    if(!showFaces()||inHome()||held()||returning||pickOn||sim.forced||sim.talk||
+       sim.act==='sleep'||state.joint||tripRun||document.querySelector('dialog[open]'))return false;
+    // Terminal and launch pad deliberately pause world time even while idle.
+    if(window.airportTravel?.flight.busy||(!['airport_test','orbit_test'].includes(sim.place)&&cardHolds()))return false;
+    if(sim.place==='mall'&&(mallS.toilet||mallS.visit))return false;
+    if(sim.place==='bar'&&sim.bar?.toilet)return false;
+    if(sim.place==='park'&&(parkInsideToilet()||parkEating()))return false;
+    if(sim.place==='orbit_test'&&orbitPort.state.phase!=='idle')return false;
+    if(window.seasonMapTest?.active()){
+      const controller=seasonMapTest.ctl(),s=controller.state;
+      if(s.door||s.inCabana||s.mapOpen||s.service||controller.modalOpen||window.seasonHouse?.busy())return false;
+      if(sim.place==='spring_test'&&(springFarm.X.F.phase!=='done'||window.infeiQuests?.busy))return false;
+      if(sim.place==='autumn_test'&&(window.liweiStory?.active||window.liweiStory?.locked()))return false;
+    }
+    return true;
+  }
+  // A switch is an explicit request to end a trip. The existing departure
+  // owns the map cleanup and transition. No timer swaps the actor off-screen.
+  function returnAs(id){
+    if(!get(id)||id===state.activeId||!mayLeave())return 'awayBusy';
+    const from=sim.place;
+    returning={id,from};
+    closeRing();sim.queue=[];sim.chosen=null;sim.windup=null;
+    if(window.seasonMapTest?.active()){
+      window.seasonAuto?.cancel();
+      if(from==='summer_test')ringPick('bay:leave');
+      else seasonMapTest.start('home');
+    }else throughDoor('home');
+    if(!wiping&&!inHome()&&sim.windup?.act!=='go_home'){
+      returning=null;return 'awayBusy';
+    }
+    return '';
+  }
+  function settleReturn(){
+    if(!returning||wiping||tripRun)return;
+    if(sim.place===returning.from&&sim.windup?.act==='go_home')return;
+    const {id}=returning;returning=null;
+    if(!inHome()||!get(id)){showHint(tr('awayBusy'));return;}
+    sim.player=false;sim.queue=[];sim.chosen=null;sim.talk=null;sim.item=null;sim.pendingLog=null;
+    const err=ui.switchTo(id);
+    showHint(err?tr(err):tr('backAs',{name:get(id).name}));
+  }
   function focus(id){
     if(id===state.activeId)return '';
     const trouble=reason();if(trouble)return trouble;
@@ -116,6 +165,7 @@ window.household=(()=>{
     book.remember(prev);
     life.stop();
     if(prev.act!=='sleep'&&!work.capture(prev))life.release(prev);
+    sim.routineItem=null;sim.routineTarget=null;
     life.invalidate(prev.id);life.invalidate(id);
     state.activeId=id;life.markSwitch();
     book.activate(target);
@@ -267,7 +317,7 @@ window.household=(()=>{
     refresh();life.stop();ui.open(id,bed);
   }
   const ctx={rules,tr,copy,get,hero,others,inHome,beds,ids,model,pair,defaults,newMember,
-    times,refresh,reason,focus,movable,leave,availableContact,hasDate,draft,add,unite,validateAssignments,assign,open,
+    times,refresh,reason,focus,returnAs,showFaces,movable,leave,availableContact,hasDate,draft,add,unite,validateAssignments,assign,open,
     get state(){return state;},get plan(){return plan;}};
   const book=householdContacts(ctx),work=ctx.work=householdWork(ctx);
   init();
@@ -275,13 +325,14 @@ window.household=(()=>{
   const ui=householdUI(ctx,life);
   return {open,save,restore,canMarryIn,propose,get full(){return state.members.length>=rules.limit;},allowLook,remodel,prepareRestore:init,
     resident:id=>state.members.some(p=>p.contactId===id),
-    get members(){return state.members;},get activeId(){return state.activeId;},
+    get floorPlan(){return plan;},get members(){return state.members;},get activeId(){return state.activeId;},
     get isKid(){return !!hero().kid;},get multiple(){return state.members.length>1;},
     get bedId(){return hero().bed;},get paused(){return ui.paused;},
     get unavailable(){return !!(hero().kid||rules.mate(state,state.activeId));},
     needsBeds(layout){return this.multiple && !!validateAssignments(layout.familyBeds||ui.assignments(),layout);},
     assignDraft:ui.assignDraft,
     bedClick(id){if(!this.multiple&&beds().length<2)return false;open(null,id||hero().bed);return true;},
+    settleReturn,get switching(){return !!returning;},
     tick(from,to,dt){
       if(state.members.length>1){
         refresh();life.tick(from,to,dt);

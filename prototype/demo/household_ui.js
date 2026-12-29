@@ -511,7 +511,7 @@ function householdUI(c,life){
   }
   function identify(el,who){
     const show=()=>{
-      if(!others().length||panel.open||!c.inHome()||!who()||flights.length)return;
+      if(!others().length||panel.open||!c.showFaces()||!who()||flights.length)return;
       clearTip();tipHost=el;
       portrait(tip,who());node('strong',tip,'',who().name);
       tip.hidden=false;
@@ -591,6 +591,7 @@ function householdUI(c,life){
   }
   function switchTo(id){
     clearTip();settle();
+    if(!c.inHome())return c.returnAs(id);
     const outgoing=hero().id;
     const before=reduceMotionUI||strip.hidden||getComputedStyle(strip).opacity==='0'?null:slotMap(true);
     const err=c.focus(id);if(err)return err;
@@ -606,7 +607,7 @@ function householdUI(c,life){
     if(realClock<tickAt)return;
     tickAt=realClock+.24;
     if(returnToForm&&!workshop.editing)afterEdit();
-    const members=others(),visible=!!members.length&&c.inHome()&&!wardrobeOpen&&!guideOn&&!moodrow.classList.contains("contacts-open")&&
+    const members=others(),visible=!!members.length&&c.showFaces()&&!wardrobeOpen&&!guideOn&&!moodrow.classList.contains("contacts-open")&&
       !phoneHolds()&&!storySpeechOpen()&&!document.body.classList.contains('idle-mode');
     const key=visible?members.map(p=>p.id+p.name).join()+'|'+c.state.mode:'hidden';
     if(signature!==key){
@@ -627,7 +628,7 @@ function householdUI(c,life){
       const b=strip.children[i],cv=b.firstChild,ctx=cv.getContext('2d');
       const mood=life.face(p),key=IMG_MOOD[mood]?mood:'fine';
       if(!IMG_MOOD[key])return;
-      b.ariaLabel=tr('faceTip',{name:p.name,activity:action(p)});
+      b.ariaLabel=c.inHome()?tr('faceTip',{name:p.name,activity:action(p)}):tr('backToSwitch',{name:p.name});
       const frames=IMG_MOOD[key],index=reduceMotionUI?0:Math.floor(realClock*2)%frames.length;
       if(b.dataset.mood===key&&b.dataset.frame===String(index))return;
       b.dataset.mood=key;b.dataset.frame=index;
@@ -637,5 +638,5 @@ function householdUI(c,life){
     });
   }
   window.addEventListener('buddy:language',()=>{signature='';if(panel.open)render();});
-  return {propose(p){launch();newForm('partners',p,true);},revisit(id){launch();show('visit',id);},open,close,assignDraft,assignments,tick,afterEdit,get paused(){return panel.open;}};
+  return {propose(p){launch();newForm('partners',p,true);},revisit(id){launch();show('visit',id);},open,close,assignDraft,assignments,tick,afterEdit,switchTo,get paused(){return panel.open;}};
 }

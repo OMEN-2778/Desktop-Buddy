@@ -517,7 +517,8 @@ function choose() {
   if(remoteSocial||homeVisitActive()||!socialState.contacts.length)for(const act of ["phone_call","phone_video","phone_text","pc_video"])score[act]=0;
   if(homeVisitActive()){score.host=20+(100-n.social)*.6;score.go_out=0;}
   if(homeGuestPresent())score.go_out=0;
-  for (const a of sim.recent) score[a] *= 0.3;   // don't repeat the last few things
+  window.homeMoments?.auto(score);
+  for (const a of sim.recent) if(a in score)score[a] *= 0.3;   // don't repeat the last few things
   const best = Object.entries(score).filter(([act])=>!workshop?.active() || workshop.available(act)).sort((a, b) => b[1] - a[1])[0][0];
   if (best === "go_out") setOuting(h);
   return ['cook','snack'].includes(best)&&homeMeal()?'eat':best;
@@ -620,7 +621,7 @@ function startAct(name, quiet = false) {
   }
   // spot null: right where she is (stepping off the stairs first)
   const fallback = a.spot ? (name==="sleep"?heroSleepTarget():D.spots[a.spot]) : [storeyOfY(p.y), Math.round(p.x)];
-  const [st,x] = workshop?.active() ? workshop.target(name,fallback) : fallback;
+  const [st,x] = window.homeMoments?.target(name) ?? (workshop?.active() ? workshop.target(name,fallback) : fallback);
   sim.route = planRoute(Math.round(p.x), Math.round(p.y), x, FLOOR_Y[st]);
   sim.s = 0; sim.target = routeLength(sim.route); sim.crossing = doorsOn(sim.route);
   sim.mode = "walk";
@@ -629,6 +630,7 @@ function startAct(name, quiet = false) {
   sim.pendingLog = !quiet && (talk ? talk.start : a.log) || null;   // written when she gets there and starts (user), not when she sets off
 }
 function arrive() {
+  if(window.homeMoments?.arrive(sim.act))return;
   if (sim.place === "park" && ["park_toilet","park_eat"].includes(sim.act)) { parkServiceArrive(); return; }
   if (sim.place === "park" && parkCrossEdge()) return;
   if (sim.place === "park" && sim.act === "bench") {
@@ -908,7 +910,9 @@ const shadeDrawn = state => state === 'drawn' || state === 'drawnOpen';
 function openWindowMenu(state, at, commit) {
   const open = paneOpen(state), drawn = shadeDrawn(state);
   RINGS.pane = [['pane:air', open ? '关窗' : '开窗'], ['pane:shade', drawn ? '拉开窗帘' : '拉上窗帘']];
+  const gaze=window.homeMoments?.windowOption(at,drawn,commit);
   changePane = key => {
+    if(key==='gaze'){gaze?.();return;}
     const air = key === 'air', nextOpen = air ? !open : open, nextDrawn = air ? drawn : !drawn;
     commit(nextDrawn ? (nextOpen ? 'drawnOpen' : 'drawn') : (nextOpen ? 'open' : 'closed'));
     gameAudio.sound(air ? 'switch' : 'fabric', .5);
@@ -1248,7 +1252,7 @@ function baseActivityFrame(ms) {
 
 // Emotion changes the face without changing clothes, pose or the chosen eye type.
 function activityFrame(ms){
-  const frame=baseActivityFrame(ms);
+  const frame=(sim.mode==='act'&&sim.place==='home'&&window.houseProps?.frame(sim.act,ms,sim.facing))||baseActivityFrame(ms);
   if(sim.mode==='down'||asleep()||frame.back)return frame;
   const key=emotion().key,pulse=Math.floor(ms/1800)%4;
   const faces={angry:'angry',embarrassed:'embarrassed',dazed:'dazed',focused:'focused',bored:'unimpressed',sad:'unimpressed',tense:'confused',scared:'confused',uncomfortable:'unimpressed'};
@@ -1460,6 +1464,7 @@ function render() {
     const p = buddyFeet();
     const x = Math.round(p.x - DW / 2), y = Math.round(p.y - DH + 1);
     homeActorsCtx.drawImage(fr.back ? backCanvas(full, fr.pose) : dollCanvas(full, fr.pose), x, y);
+    window.houseProps?.draw(homeActorsCtx,act,p.x,p.y,sim.facing,window.household?.isKid,realClock,sim.routineItem);
     if (act === "tv"||act === "host") drawOverlay(homeActorsCtx, "coffee_table");
     if (act && act.startsWith("phone_")) {          // her phone: at the ear on a call, in her hands otherwise
       if (act === "phone_call") homeActorsCtx.drawImage(IMG.fx.phone_call[0], x + 16, y + 8 + full.bob);
@@ -1485,7 +1490,7 @@ function render() {
     if (pic && pic.complete) bctx.drawImage(pic, D.fx.meal.x + 3 - (pic.width >> 1), D.fx.meal.y + 13 - pic.height + 1);
     else bctx.drawImage(frameOf(IMG.fx.meal, 4), D.fx.meal.x, D.fx.meal.y);
   }
-  if (act === "water_living" || act === "water_study") bctx.drawImage(frameOf(IMG.fx[act], 6), D.fx[act].x, D.fx[act].y);
+  if (!window.houseProps && (act === "water_living" || act === "water_study")) bctx.drawImage(frameOf(IMG.fx[act], 6), D.fx[act].x, D.fx[act].y);
   const down = sim.mode === "down";
   if (sleeping && !sleepoverChatAwake()) {
     // Zs drift up from the pillow; now and then a dream bubble instead (user:
@@ -1495,6 +1500,7 @@ function render() {
     else bctx.drawImage(frameOf(IMG.fx.sleep_z, 4), emoteAt[0] - 2, emoteAt[1] - 6);
   } else if (fr.emote || down) bctx.drawImage(emoteCanvas(down ? "skull" : fr.emote), emoteAt[0], emoteAt[1] + (down ? Math.floor(realClock * 2) % 2 : 0));
   if (down) drawRevive(bctx);
+  drawWalkMark(bctx);
   window.household?.marker(bctx,fr.emote);
   drawClickFx(bctx);
   drawMailBubble(bctx);
@@ -3083,9 +3089,15 @@ for (const ev of ["pointercancel", "lostpointercapture"]) view.addEventListener(
 });
 window.addEventListener("blur", cancelRescue);
 document.addEventListener("visibilitychange", () => { if (document.hidden) cancelRescue(); });
-view.addEventListener("contextmenu", e => { if (sim.mode === "down") e.preventDefault(); });
+view.addEventListener('contextmenu', e => {
+  if(sim.mode==='down')e.preventDefault();
+  if(!window.homeMoments||sim.place!=='home'||sim.mode==='down'||atFriendHome()||wiping||cardHolds()||guideOn||phoneHolds())return;
+  const [x,y]=canvasXY(e);
+  if(clickableAt(x,y)||buddyHit(x,y)||petHit(x,y))return;
+  e.preventDefault();closeRing();window.homeMoments.ground(x,y,true);
+});
 view.addEventListener("click", e => {
-  if (realClock < rescueClickUntil) return;
+  if (realClock < rescueClickUntil || wiping || phoneHolds() || cardHolds()) return;
   const [x, y] = canvasXY(e);
   const wasOpen = !!ringOf;
   closeRing();
@@ -3104,7 +3116,7 @@ view.addEventListener("click", e => {
   const person=npcAt(x,y);if(person){requestNpcTalk(person);return;}
   if(sim.place!=="home")stopNpcTalk("先忙眼前的事");
   const id = clickableAt(x, y);
-  if (workshop?.active()) { const item=workshop.hit(x,y);if(item)workshop.interact(item);return; }
+  if (workshop?.active()) { const item=workshop.hit(x,y);if(item)workshop.interact(item);else window.homeMoments?.ground(x,y);return; }
   if(id==="bed" && window.household?.bedClick())return;
   if (id === "computer") { useFurniture(id, true); openRing("computer"); return; }
   if (id === "front_door") { useFurniture(id, true); openRing("door", "door"); return; }
@@ -3112,7 +3124,9 @@ view.addEventListener("click", e => {
   if(workshop && !atFriendHome() && ['plant_living','plant_study'].includes(id)){
     workshop.plantMenu(id,pickFrom(id));return;
   }
+  if(id&&window.homeMoments?.interact(homeMoments.legacy(id)))return;
   if (id) useFurniture(id);
+  else window.homeMoments?.ground(x,y);
 });
 
 // ================================================================ ring menu
@@ -3159,7 +3173,10 @@ function placeRing() {
 // the window, for a house too small to hold it).
 function layoutRing() {
   const els = [...ringEl.children].filter(el => el.matches("button, .ring-label"));
-  const n = els.length, sz = els.map(el => [el.offsetWidth, el.offsetHeight]), gap = 8;
+  const domestic=window.homeMoments&&['buddy','routines','pane'].includes(ringOf)&&sim.place==='home';
+  const compact=domestic&&view.offsetWidth<500;
+  for(const el of els)el.classList.toggle('compact-home',!!compact);
+  const n = els.length, sz = els.map(el => [el.offsetWidth, el.offsetHeight]), gap = compact?6:8;
   if (!n) return;
   const avgW = sz.reduce((a, [w]) => a + w, 0) / n, avgH = sz.reduce((a, [, h]) => a + h, 0) / n;
   const aspect = Math.max(1.25, Math.min(2.2, avgW / avgH * 0.42));
@@ -3175,18 +3192,58 @@ function layoutRing() {
   // the pet's menu (user): one column of pills to the right of its status card, the two side by side over the pet
   let extra = null;
   if (ringAt === "pet" && typeof petColumnLayout === "function") ({ pos, extra } = petColumnLayout(sz, gap));
-  if (!extra && buddyI18n.locale === "en") {
+  // Preserve the wheel on wide, short houses. First flatten its ellipse,
+  // then pack evenly spaced rows if even the widest ellipse would collide.
+  if(!extra&&domestic){
+    const rx=(view.offsetWidth-Math.max(...sz.map(s=>s[0]))-gap-2)/2;
+    const ry=(view.offsetHeight-Math.max(...sz.map(s=>s[1]))-gap-2)/2;
+    if(ry>0&&R>ry){
+      for(let w=Math.min(rx,aspect*ry);w<=rx+3;w+=4){
+        const flat=ang.map(a=>[Math.round(Math.cos(a)*Math.min(rx,w)),Math.round(Math.sin(a)*ry)]);
+        if(apart(flat)){pos=flat;break;}
+      }
+    }
+  }
+  if (!extra && (domestic||buddyI18n.locale === "en")) {
     const width = view.offsetWidth - gap;
     const left = Math.min(...pos.map(([x],i)=>x-sz[i][0]/2));
     const right = Math.max(...pos.map(([x],i)=>x+sz[i][0]/2));
-    if (right-left > width) {
-      const dx = Math.max(...sz.map(([w])=>w)) + gap;
+    const extent=Math.max(...pos.map(([,y],i)=>y+sz[i][1]/2))-Math.min(...pos.map(([,y],i)=>y-sz[i][1]/2));
+    if (right-left > width || domestic&&extent>view.offsetHeight-gap) {
       const dy = Math.max(...sz.map(([,h])=>h)) + gap;
-      const cols = Math.max(1, Math.floor((width+gap)/dx));
-      pos = els.map((_,i)=>{
-        const row = Math.floor(i/cols), count = Math.min(cols,n-row*cols);
-        return [Math.round((i%cols-(count-1)/2)*dx), Math.round((row-(Math.ceil(n/cols)-1)/2)*dy)];
-      });
+      if(domestic){
+        // A single wide label (e.g. a name) must not widen every column.
+        // Preserve reading order and balance the widths of the shortest stack of rows.
+        const rows=[{cost:0,ends:[]}];
+        for(let end=1;end<=n;end++){
+          let used=-gap;
+          for(let start=end-1;start>=0;start--){
+            used+=sz[start][0]+gap;
+            if(used>width&&start<end-1)break;
+            const prev=rows[start],cost=prev.cost+(width-used)**2;
+            const count=prev.ends.length+1,old=rows[end];
+            if(!old||count<old.ends.length||(count===old.ends.length&&cost<old.cost))
+              rows[end]={cost,ends:[...prev.ends,end]};
+          }
+        }
+        const {ends}=rows[n];
+        pos=[];
+        ends.forEach((end,r)=>{
+          const start=ends[r-1]||0;
+          let x=(gap-sz.slice(start,end).reduce((w,[a])=>w+a+gap,0))/2;
+          for(let i=start;i<end;i++){
+            pos.push([Math.round(x+sz[i][0]/2),Math.round((r-(ends.length-1)/2)*dy)]);
+            x+=sz[i][0]+gap;
+          }
+        });
+      }else{
+        const dx = Math.max(...sz.map(([w])=>w)) + gap;
+        const cols = Math.max(1, Math.floor((width+gap)/dx));
+        pos = els.map((_,i)=>{
+          const row = Math.floor(i/cols), count = Math.min(cols,n-row*cols);
+          return [Math.round((i%cols-(count-1)/2)*dx), Math.round((row-(Math.ceil(n/cols)-1)/2)*dy)];
+        });
+      }
     }
   }
   els.forEach((el, i) => { el.style.setProperty("--x", pos[i][0] + "px"); el.style.setProperty("--y", pos[i][1] + "px"); });
@@ -3218,6 +3275,7 @@ function openRing(which, at = which === "computer" ? "computer" : "buddy") {
           (['call','video'].includes(id)&&!['friend','mom','dad'].some(canDial)))items.splice(i,1);
     }
   }
+  if(window.homeMoments&&which==='buddy'&&sim.place==='home'&&!atFriendHome())items.push(['moment:self',buddyI18n.text('household.routines'),'more']);
   if(window.household && ['buddy','computer'].includes(which) && sim.place==='home' && !atFriendHome())items.push(['household',buddyI18n.text('household.title')]);
   if(window.peopleBook && which==='computer' && sim.place==='home')items.push(['fate','命运重来器']);
   if(workshop && which==="buddy" && sim.place==="home" && !atFriendHome())items.push(["renovate","装修房屋"]);
@@ -3305,6 +3363,7 @@ document.addEventListener("pointerdown", e => { if (ringOf && !ringEl.contains(e
 document.addEventListener("keydown", e => { if (e.key === "Escape" && ringOf) closeRing(); });
 let lastChat = -1e9;
 function ringPick(id) {
+  if(id.startsWith('moment:')){window.homeMoments?.select(id.slice(7));return;}
   if(id.startsWith('pane:')){
     const apply=changePane;closeRing();
     if(sim.place==='home'&&!atFriendHome())apply?.(id.slice(5));
@@ -3720,7 +3779,19 @@ function outsideClick(id, x, y) {
   if (id === "out_door") { useFurniture(id, true); command("go_home"); return; }
   const O = OUT[sim.place];
   if (O.kind === "sit") return;                   // on the park bench she stays put (user)
-  if (O.kind === "scroll") { const it = itemAt(x, y); if (it) mallGoTo(it); return; }
+  if (O.kind === "scroll") {
+    const it=itemAt(x,y);
+    if(it)mallGoTo(it);
+    else if(!mallS.toilet&&!mallS.emergency){
+      // The arcade scrolls beneath a fixed camera. Target a world position,
+      // not a synthetic shop (which would also trigger a purchase or a card).
+      const to=Math.round(Math.max(8,Math.min(W-8,x)));
+      mallS.stop=null;mallS.visit=null;mallS.menuShop=null;mallS.foodFront=null;
+      mallS.goal={x:mallS.x+to-MALL.at,ground:true};clickFx(to,MALL.feet);
+      if(sim.act!=='mall'||sim.mode!=='act')command('mall');
+    }
+    return;
+  }
   sim.strollX = Math.round(Math.max(O.walk[0], Math.min(O.walk[1], x)));
   clickFx(sim.strollX, O.feet);
   if (sim.act === "stroll" && (sim.mode === "walk" || sim.mode === "act") && !sim.windup) { startAct("stroll"); return; }   // already out strolling: straight to the new spot
@@ -4353,7 +4424,14 @@ function mallStep(dtReal) {
   const v = WALK * Math.min(speed, 4) * dtReal;
   if (!v) return;
   if (mallS.goal) {
+    if(mallS.goal.pause){
+      if(sim.t<mallS.goal.pause)return;
+      mallS.goal=null;return;
+    }
     const d = mallS.goal.x - mallS.x;
+    if(mallS.goal.ground&&Math.abs(d)<=v){
+      mallS.x=mallS.goal.x;mallS.dist+=Math.abs(d);mallS.goal.pause=sim.t+8;return;
+    }
     mallS.dir = d < 0 ? -1 : 1;
     if (Math.abs(d) <= v) { mallS.x = mallS.goal.x; mallS.dist += Math.abs(d); stopAt(mallS.goal.it); return; }
   }
@@ -4369,7 +4447,7 @@ function mallFrame(ms) {
   const st = mallS.stop;
   if (st && st.turned) return { f: { expr: "happy", bob: Math.floor(ms / 300) % 2, look: 0 }, pose: "stand", emote: STALL[st.it.id].emote };
   if (st) return { f: { bob: Math.floor(ms / 1300) % 2 }, pose: "stand", emote: null, back: true };   // looking at it (or gone in)
-  if (!speed) return { f: { look: mallS.dir }, pose: "stand", emote: null };
+  if (!speed||mallS.goal?.pause) return { f: { look: mallS.dir }, pose: "stand", emote: null };
   const i = Math.floor(mallS.dist / 4) % 4;
   return { f: { look: mallS.dir, bob: i % 2 ? 0 : 1, sway: i % 2 }, pose: ["walkL", "stand", "walkR", "stand"][i], emote: null };
 }
@@ -5555,7 +5633,7 @@ function snapshot() {
     version: SAVE_VERSION, savedAt: Date.now(), homeLayout: homeLayout.saved,
     look,
     settings: { speed, speedNudge05: prefs.speedNudge05, scale: prefs.scale, onTop: prefs.onTop, bgm: prefs.bgm, sfx: prefs.sfx, bgmVolume:prefs.bgmVolume, sfxVolume:prefs.sfxVolume },
-    sim: { t: sim.t, needs: sim.needs, mode: sim.mode, act: sim.act, actEnd: sim.actEnd, nap: !!sim.nap,
+    sim: { t: sim.t, routineItem:sim.place==='home'&&window.homeMoments?.canDo(sim.act)?sim.routineItem:undefined, needs: sim.needs, mode: sim.mode, act: sim.act, actEnd: sim.actEnd, nap: !!sim.nap,
            at: [Math.round(p.x), storeyOfY(p.y)], facing: sim.facing, queue: sim.windup ? [sim.windup.act] : sim.queue, recent: sim.recent,
            lastDay: sim.lastDay, sleepPlace:sim.sleepPlace||null, sleptTonight: sim.sleptTonight, meal: sim.meal, down: sim.down,
            graceUntil: sim.graceUntil, quickFoodAt: sim.quickFoodAt || 0, insomnia: !!sim.insomnia, place: sim.place, lastOut: sim.lastOut ?? null, outBack: sim.outBack ?? null, outWhy: sim.outWhy ?? null, bar: sim.place === "bar" ? sim.bar : null,
@@ -5601,6 +5679,7 @@ function restore(sv) {
   applySettings(sv.settings);         // older saves carried the settings; the settings file wins (boot)
   restorePets(sv.pets);
   const m = sv.sim;
+  sim.routineTarget=null;sim.routineItem=typeof m.routineItem==='string'?m.routineItem:null;
   if (Number.isFinite(m.t)) sim.t = m.t;
   for (const k of Object.keys(sim.needs)) if (Number.isFinite(m.needs?.[k])) sim.needs[k] = clamp(m.needs[k]);
   for (const k of ["facing", "lastDay", "sleptTonight", "graceUntil"]) if (Number.isFinite(m[k])) sim[k] = m[k];
@@ -5611,7 +5690,7 @@ function restore(sv) {
   let [x, storey] = Array.isArray(m.at) ? m.at : [D.spots.bed[1], D.spots.bed[0]];
   if (m.mode === "act" && ACTS[m.act] && m.act !== "dress" && m.act !== "npc_chat") {
     sim.mode = "act"; sim.act = m.act; sim.actEnd = m.actEnd;
-    if (!(workshop?.hasPlan && m.place==="home") && D.spots[ACTS[m.act].spot]) [storey, x] = m.act==="sleep"&&m.sleepPlace==="sofa"?D.spots.sofa:D.spots[ACTS[m.act].spot];       // back at her spot
+    if (!sim.routineItem && !(workshop?.hasPlan && m.place==="home") && D.spots[ACTS[m.act].spot]) [storey, x] = m.act==="sleep"&&m.sleepPlace==="sofa"?D.spots.sofa:D.spots[ACTS[m.act].spot];       // back at her spot
   } else if (m.mode === "down" && m.down && (["hunger","energy",...EXTREME].includes(m.down.cause) || sim.needs.hunger<=0 || sim.needs.energy<=0)) {
     sim.mode = "down"; sim.act = null; sim.down = {...m.down,cause:sim.needs.hunger<=0?"hunger":sim.needs.energy<=0?"energy":m.down.cause};
   } else {
@@ -6097,6 +6176,7 @@ function frame(now) {
   if(window.idleDesk?.playing || workshop?.editing){requestAnimationFrame(frame);return;}
   if(window.household?.paused){requestAnimationFrame(frame);return;}
   realClock += dt;
+  window.household?.settleReturn();
   tickPeerSpeech(now);
   tickSocial(dt,now);
   tickSocialLife(dt);

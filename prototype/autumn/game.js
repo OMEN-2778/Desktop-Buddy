@@ -1389,8 +1389,8 @@ function makeSeason_autumn(opts, DATA) {
             x = (x - ox) / sc;
             y /= sc;
             state.mapOpen = false;
-            const p = nearest(x, y);
-            if(town && p.d>13){opts.hint(liweiLabel("点地图上的灰色街道或栈桥"));return;}
+            const p = navigation&&!state.inside?navigation.project(state,x,y):nearest(x,y);
+            if(!p)return;
             goTo(p.x, p.y);
             return;
         }
@@ -1408,11 +1408,8 @@ function makeSeason_autumn(opts, DATA) {
             } else if (p.npc) approachNpc(p); else visit(p.id);
             return;
         }
-        const dest = nearest(x, y);
-        if (dest.d > (navigation&&!state.inside ? 13 : 36)) {
-            opts.hint(liweiLabel(town&&!state.inside ? "点街道或栈桥就能走过去" : "沿石阶或街道走吧，楼梯口可以上下换层"));
-            return;
-        }
+        const dest = navigation&&!state.inside?navigation.project(state,x,y):nearest(x,y);
+        if(!dest)return;
         close();
         goTo(dest.x, dest.y);
     }

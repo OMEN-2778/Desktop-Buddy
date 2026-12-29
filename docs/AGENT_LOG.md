@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 日常动作、点地移动与外出换人（PC 测试）
+- 自家地面和家具可指定动作，家人按日程自主活动。点场景空白处按所在层或可达路面移动。单独外出可点家人表情，正常返家后再交接。详见 [家庭系统](HOUSEHOLD.md)。
+- Chromium 测试三层布局、指定盆栽、窗帘、座位、存读档、双语三档菜单和 13 处返家。另测四层装修。Windows x64 交叉编译，未在原生 Windows 运行。
+- [GitHub 家庭版测试包与动作预览](https://github.com/OMEN-2778/Desktop-Buddy-Releases/tree/pc-test-family)，测试存档独立，未发正式版。
+
 ## 2026-12-29 · Codex · 六人四宠与家庭相处（桌面开发分支）
 - 旧档自动沿用，新增可切换主控、手动选床、NPC 婚后迁入、收养生育、楼梯地板改色与最多四宠。共用任务、平板、仓库与宠物好感，独立人脉、日常工作和心情。
 - 家庭互动 696 组日常、169 张选择、529 组因果。中英同 ID，含婚后专属 147 组。挂机倒计时优先安全结果，详见 [家庭系统](HOUSEHOLD.md)。

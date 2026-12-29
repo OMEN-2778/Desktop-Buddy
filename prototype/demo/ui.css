@@ -890,6 +890,10 @@ button.fb-pill:focus-visible { outline: 2px dashed var(--fb-deep); outline-offse
 @media (prefers-reduced-motion: reduce) { #update.update, #update.update .up-bar::after { transition: none; animation: none; } }
 /* the pet's menu stands in one column (pet_hud.js petColumnLayout): pills one width */
 .ring.over-hud > button { min-width: 7.2em; text-align: center; }
+.ring.over-hud > .compact-home {
+  min-width: 5em; padding: 6px 9px; font-size: 12px; line-height: 16px; text-align: center;
+}
+.ring.over-hud > .ring-label.compact-home { max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
 
 /* Story speech lives in the conversation rows (story_bubbles.js, owner 2026-11-02):
    the 对方 row above the house for other people, Buddy's own bubble below. Click = next;

@@ -68,7 +68,7 @@ function restoreFriendVisit(raw){
  if(booted){fit();makeRoom();}
 }
 function friendVisitRoom(h,x,y){return h.rooms.reduce((best,r)=>{
- const distance=Math.abs(y-r.floor)*4+Math.max(r.x-x,0,x-(r.x+r.w));return !best||distance<best.d?{r,d:distance}:best;
+ const distance=Math.max(r.y-y,0,y-r.floor-6)*4+Math.max(r.x-x,0,x-(r.x+r.w));return !best||distance<best.d?{r,d:distance}:best;
  },null).r;}
 function friendVisitRoute(from,to){
  const h=visitingHouse(),off=(W-h.w)/2,a=friendVisitRoom(h,from.x-off,from.y),b=friendVisitRoom(h,to.x-off,to.y),q=[a.id],prev=new Map([[a.id,null]]);
@@ -292,7 +292,9 @@ function friendVisitClick(x,y){
  if(hit?.kind==='door'){leaveFriendHome();return true;}
  if(hit?.kind==='furniture'){interactFriendFurniture(hit.f);return true;}
  const h=visitingHouse(),off=(W-h.w)/2,r=friendVisitRoom(h,x-off,y);
- if(y>=r.y&&y<=r.floor+6){v.objectId=v.seatId=null;friendVisitWalk({x:Math.max(off+r.x+9,Math.min(off+r.x+r.w-9,x)),y:r.floor});}return true;
+ v.objectId=v.seatId=null;
+ friendVisitWalk({x:Math.max(off+r.x+9,Math.min(off+r.x+r.w-9,x)),y:r.floor});
+ return true;
 }
 function renderFriendHome(){
  if(!atFriendHome())return false;const v=friendVisit,h=visitingHouse(),imgs=IMG.friendHouses[v.houseId],off=(W-h.w)/2;

@@ -56,8 +56,8 @@ function householdLife(c){
   function inRoom(f,x,end){
     return others().some(p=>!asleep(p)&&FLOOR_Y[f]===p.y&&p.x>=x&&p.x<end);
   }
-  function occupied(q){
-    return others().some(p=>!asleep(p)&&(apart(q,p)<9||p.goal&&apart(q,p.goal)<9));
+  function occupied(q,except){
+    return others().some(p=>p!==except&&!asleep(p)&&(apart(q,p)<9||p.goal&&apart(q,p.goal)<9));
   }
   function release(p){
     p.act=null;p.mode='idle';p.until=sim.t+3;p.dy=0;
@@ -91,10 +91,13 @@ function householdLife(c){
     eat:{hunger:2.4},sleep:{energy:.32},wash:{hygiene:3.8},toilet:{bladder:8},
     read:{fun:1.2},tv:{fun:1.4},computer:{fun:1.25},dance:{fun:1.6},draw:{fun:1.3},
     pet:{social:1.4,fun:1},chat:{social:1.7},sweep:{hygiene:.3},cook:{fun:.7},
+    sip_seat:{energy:.45,fun:.26},sip_stand:{fun:.24},window:{fun:.42},dust:{fun:.22},fold:{fun:.22},breathe:{energy:.3},doodle:{fun:.62},floor_read:{fun:.68},
     stretch:{energy:.6},water:{fun:.5},duet:{fun:1,social:1},play:{fun:1.4,social:1}
   };
   const roles={reflect:['vanity','bathtub','shower','toilet'],eat:['table'],cook:['stove'],wash:['vanity','shower','bathtub'],toilet:['toilet'],
     computer:['computer'],tv:['sofa','guest_chair'],read:['bookshelf','guest_chair'],draw:['art','table'],
+    window:['win_living','win_bed','win_study'],sip_seat:['guest_chair','sofa'],
+    fold:['wardrobe','washer','bed'],dust:['stand','cupboard','table','bookshelf'],doodle:['table','art'],
     water:['plant_living','plant_study'],sweep:['rug','stand','front_door']};
   const durations={reflect:100,sleep:450,toilet:10,wash:18,eat:30,cook:14,pet:15,stretch:12,chat:25,duet:28,dance:20};
   function walk(p,act,q,object=null){
@@ -132,6 +135,12 @@ function householdLife(c){
         !others().some(o=>o!==p&&o.item===i.id));
       while(possible.length){
         const i=possible.splice(Math.floor(Math.random()*possible.length),1)[0];
+        if(['window','water','sip_seat','dust','doodle','fold'].includes(act)){
+          if(act==='window'&&shadeDrawn(workshop.active()?workshop.windowStateOf(i.id):windowState[i.kind]))continue;
+          const at=homeMoments.spot(act,i,p,p);
+          if(!at||inHome()&&apart(at,here())<14||others().some(q=>p!==q&&apart(at,q.goal||q)<14))continue;
+          walk(p,act,at,i);return true;
+        }
         const q={x:m.center(i),y:FLOOR_Y[i.floor]};
         const where=freePoint(p,q,act==='eat'?8:0);
         if(!where||Math.abs(where.x-q.x)>Math.max(12,m.spec(i).w/2))continue;
@@ -150,6 +159,7 @@ function householdLife(c){
     if(urgent&&start(p,urgent))return;
     const social=p.traits.social>25;
     const options=['tv','read','stretch','water','dance','draw','computer','sweep','wander',
+      'window','sip_stand','sip_seat','fold','dust','breathe','doodle','floor_read',
       p.kid?'play':'cook',social?'dance':'read',p.traits.care>20?'sweep':'tv'];
     if(petsHome().length)options.push('pet','pet');
     if(n.social<42&&inHome()&&!asleep(hero()))options.push('chat','chat');
@@ -183,7 +193,9 @@ function householdLife(c){
       p.dir=Math.sign(q.x-p.x)||p.dir||1;p.x=q.x;p.y=q.y;p.dy=q.dy;
       if(p.dist<len)return;
       p.mode='act';delete p.path;p.dy=0;
-      p.until=sim.t+(durations[p.act]||22+Math.random()*25);
+      const target=p.item&&item(p.item);
+      if(target)p.dir=Math.sign(m.center(target)-p.x)||p.dir||1;
+      p.until=sim.t+(durations[p.act]||homeMoments.definitions[p.act]?.[0]||22+Math.random()*25);
       if(p.act==='pet'){
         const a=petsHome().find(q=>q.uid===p.pet);
         if(a)withPet(a,()=>{if(apart(p,petPoint())<34)gainPetAffinity(2,'family');});
@@ -235,7 +247,8 @@ function householdLife(c){
     const chatting=talk?.who===p.id, paired=party?.ids.includes(p.id);
     const f=Math.floor(t*3)%2, wave=chatting||paired||['dance','duet','stretch','chat','wash','water','pet'].includes(a);
     const dancing=!moving&&['dance','duet','play'].includes(a);
-    const sit=!moving&&['tv','pet','toilet','eat','read'].includes(a);
+    const detail=!moving&&!travel&&!chatting&&!paired&&houseProps.frame(p.act,t*1000,p.dir);
+    const sit=!moving&&['tv','pet','toilet','eat','read','guest_seat','sip_seat'].includes(a);
     const bob=moving?Math.floor(t*6)%2:dancing?f:0;
     const cue=travel?'':threads.mark(p);
     const angry=p.upset>sim.t||talk?.story.tone==='bicker'&&chatting;
@@ -243,7 +256,9 @@ function householdLife(c){
       look:p.dy?0:Math.sign(chatting&&inHome()?here().x-p.x:p.dir||1),bob,sway:f,wave:wave&&!moving?f:null};
     const pose=moving||dancing?['walkL','stand','walkR','stand'][Math.floor(t*6)%4]:sit?'sit':'stand';
     const ox=Math.round(x-DW/2),oy=Math.round(y-DH+1-(sit?3:0)-(dancing?f*2:0));
-    ctx.drawImage(npcCanvas(sprite(p),frame,pose,!!(p.dy<0&&!travel)),ox,oy);
+    if(detail&&!cue&&!angry)Object.assign(frame,detail.f);
+    ctx.drawImage(npcCanvas(sprite(p),frame,detail?.pose||pose,!!(detail?.back||p.dy<0&&!travel)),ox,oy);
+    if(detail)houseProps.draw(ctx,p.act,x,y-(sit?3:0),p.dir,p.kid,t,p.work?.routineItem||p.item,p.look.skin);
     if(cue){
       const sad=cue==='sad',color=sad?'#68688c':cue==='waiting'?'#a16a51':'#357962';
       const top=Math.max(0,oy+(p.kid?4:0)-11+(reduceMotionUI?0:Math.round(Math.sin(t*3))));
@@ -260,14 +275,14 @@ function householdLife(c){
       ctx.fillStyle='#634957';ctx.fillRect(ox+4,oy+17,13,7);
       ctx.fillStyle='#ffe9bb';ctx.fillRect(ox+5,oy+17,5,5);ctx.fillRect(ox+11,oy+17,5,5);
       ctx.fillStyle='#b17c68';ctx.fillRect(ox+6,oy+18,3,1);ctx.fillRect(ox+12,oy+19,3,1);
-    }else if(a==='sweep'){
+    }else if(a==='sweep'&&!detail){
       ctx.fillStyle='#6b4757';ctx.fillRect(ox+17+f,oy+13,2,12);
       ctx.fillStyle='#db9751';ctx.fillRect(ox+15+f,oy+23,6,4);ctx.fillStyle='#fff2ce';ctx.fillRect(ox+15+f,oy+23,6,1);
     }else if(a==='eat'||a==='cook'){
       ctx.fillStyle='#77525d';ctx.fillRect(ox+5,oy+20-f,10,4);ctx.fillStyle='#ebf6ff';ctx.fillRect(ox+5,oy+20-f,10,2);
       ctx.fillStyle='#ffbe63';ctx.fillRect(ox+7,oy+18-f,6,2);
     }else if(a==='computer')ctx.drawImage(frameOf(IMG.fx.phone,2),ox+8,oy+17);
-    else if(a==='water'||a==='wash'){
+    else if(!detail&&(a==='water'||a==='wash')){
       ctx.fillStyle='#80c3e9';for(let j=0;j<3;j++)ctx.fillRect(ox+15+j*2,oy+14+(j+Math.floor(t*10))%8,1,2);
     }
     if(paired||chatting||a==='pet'||dancing){

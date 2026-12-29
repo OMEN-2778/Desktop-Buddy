@@ -295,7 +295,7 @@ def main():
         modules = ('household_rules', 'household_stories', 'household_cards', 'household_more_cards', 'household_spouse_stories',
                    'household_threads_kin', 'household_threads_bonds', 'household_threads_play',
                    'household_threads_married', 'household_promises', 'household_deck', 'household_threads', 'household_life',
-                   'household_contacts', 'household_work', 'household_ui', 'household')
+                   'household_contacts', 'household_work', 'household_ui', 'household_routines', 'household_props', 'household')
         source += '\n;(() => {\n' + '\n'.join((demo / (name+'.js')).read_text() for name in modules) + '\n})();\n'
         add_style('household-skin', (demo / 'household.css').read_text())
     if PC_TEST:

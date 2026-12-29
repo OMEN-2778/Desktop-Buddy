@@ -31,9 +31,9 @@ function makeHomeWorkshop(assets) {
     const count=m.spec(i).seats;
     return Array.from({length:count},(_,n)=>({x:Math.round(i.x+(n+.5)*m.spec(i).w/count),y:m.feet(plan,i.floor)}));
   }
-  function occupied(p,hero=false,includeGuest=true){
+  function occupied(p,hero=false,includeGuest=true,except){
     const g=socialState.guest, nearby=q=>q && Math.abs(q.y-p.y)<4 && Math.abs(q.x-p.x)<7;
-    if(window.household?.occupied(p))return true;
+    if(window.household?.occupied(p,except))return true;
     if(includeGuest && g?.phase==='visiting' && (nearby(homeGuestPoint(g))||nearby(g.destination)))return true;
     if(petState.pets.some(q=>q.status==='home'&&q.perch?.id==='sofa'&&nearby(q.perch.slot)))return true;
     if(cnyPresent() && Object.values(cnyActors()).some(a=>a.pose==='sit'&&nearby({x:a.tx,y:a.homeY??FLOOR_Y[0]})))return true;
@@ -252,6 +252,7 @@ function makeHomeWorkshop(assets) {
     picked=i.id;
     const r=role(i), where=pos(i);
     if(choices(i,r,{x:where.x,y:m.top(plan,i)+m.spec(i).h/2}))return;
+    if(window.homeMoments?.interact(i))return;
     if(m.spec(i).seats){
       if(!freeSeat(i,i)){speak(r==='sofa'?'沙发已经坐满了。':'这把椅子有人坐啦。',true);return;}
       command('guest_seat');return;
@@ -445,6 +446,7 @@ function makeHomeWorkshop(assets) {
         const stand=['tv','guest_seat'].includes(act)&&!seat;
         const p=stand?hero:buddyFeet(),pose=stand?'stand':fr.pose;
         ctx.drawImage(fr.back?backCanvas(full,pose):dollCanvas(full,pose),Math.round(p.x-DW/2),Math.round(p.y-DH+1));
+        window.houseProps?.draw(ctx,act,p.x,p.y,sim.facing,window.household?.isKid,realClock,sim.routineItem);
         if(act?.startsWith('phone_'))ctx.drawImage(act==='phone_call'?IMG.fx.phone_call[0]:frameOf(IMG.fx.phone,2),Math.round(p.x-DW/2)+(act==='phone_call'?16:8),Math.round(p.y-DH+1)+(act==='phone_call'?8+full.bob:17));
       }
     }
@@ -470,7 +472,7 @@ function makeHomeWorkshop(assets) {
     shadeRooms(ctx,light,hero,act!=='sleep' && sim.mode!=='down');
     if(fr.emote && sim.mode!=='down')ctx.drawImage(emoteCanvas(fr.emote),Math.round(act==='bath'?D.bathHead[0]+13:hero.x+3),Math.round(act==='bath'?D.bathHead[1]-15:hero.y-DH-13));
     window.household?.marker(ctx,fr.emote);
-    drawClickFx(ctx);drawMailBubble(ctx);
+    drawWalkMark(ctx);drawClickFx(ctx);drawMailBubble(ctx);
     vctx.imageSmoothingEnabled=false;vctx.clearRect(0,0,view.width,view.height);vctx.drawImage(actorLayer,0,0,view.width,view.height);
   }
   function resetActors(){
@@ -522,6 +524,9 @@ function makeHomeWorkshop(assets) {
   const editor=makeWorkshopEditor(assets,m,paint);
   return {active,install,render,target,room,interact,resetActors,load:paint.load,
     interiors:{m,paint,catalog:assets.catalog,...homePresets(assets,paint)},
+    get pendingItem(){return picked;},pickItem(id){picked=id;},
+    seatTaken:(p,except)=>occupied(p,false,true,except),windowStateOf:id=>byId(id)?.state,
+    routineAt(id,point){picked=null;acting=id??null;seat=point?{x:point.x,y:point.y}:null;},
     frame:activities.frame,finish:activities.finish,select,plantMenu:(r,at)=>choices(null,r,at),
     hasAir:()=>plan.items.some(i=>role(i).startsWith('win_')&&paneOpen(i.state)),
     windowSound(p){

@@ -459,7 +459,7 @@ function makeCedar(drawHero){
   walkable[k]=x>=land.west+12&&x<=land.west+land.wide-12&&y<=354&&!land.atSea(x,y)&&!land.lake(x,y)&&!land.fence(x,y)&&
    !land.objects.some(o=>o.r&&Math.abs(x-o.x)<o.r+4&&y>=o.y-(o.pic.startsWith('house')?35:11)&&y<=o.y+3);
  }
- function path(x,y,from=s){
+ function path(x,y,from=s,project=false){
   let best=Infinity,start=0;
   for(let k=0;k<walkable.length;k++)if(walkable[k]){
    const d=(gx(k)-from.x)**2+(gy(k)-from.y)**2;
@@ -468,8 +468,9 @@ function makeCedar(drawHero){
   const prev=new Int16Array(walkable.length).fill(-1),queue=[start];
   prev[start]=start;let end=start;best=Infinity;
   for(let i=0;i<queue.length;i++){
-   const k=queue[i],d=(gx(k)-x)**2+(gy(k)-y)**2;
-   if(d<best){best=d;end=k;if(best<=9)break;}
+   const k=queue[i],dx=Math.abs(gx(k)-x),dy=Math.abs(gy(k)-y);
+   const d=project?dx*(land.high+1)+dy:dx*dx+dy*dy;
+   if(d<best){best=d;end=k;if(!project&&best<=9)break;}
    for(const j of [1,-1,cols,-cols,cols+1,cols-1,-cols+1,-cols-1]){
     if(!walkable[k+j]||prev[k+j]!==-1)continue;
     if(Math.abs(j)!==1&&Math.abs(j)!==cols){
@@ -489,9 +490,9 @@ function makeCedar(drawHero){
  function stop(){
   route=[];s.walk=false;s.target=null;onArrival=null;s.pose=null;s.iy=0;s.hideHero=false;input();
  }
- function move(x,y,after){
+ function move(x,y,after,project=false){
   stop();seasonHouse.explore();sim.queue=[];sim.chosen=null;
-  route=s.inside?[{x:Math.max(15,Math.min(327,x)),y:inn.floor}]:path(x,y);
+  route=s.inside?[{x:Math.max(15,Math.min(327,x)),y:inn.floor}]:path(x,y,s,project);
   onArrival=after;s.target=route.at(-1);
  }
  function camera(){
@@ -600,7 +601,7 @@ function makeCedar(drawHero){
  }
  function pickPoint(x,y){
   const o=hit(x,y);hover=null;
-  if(!o)return move(x,y);
+  if(!o)return move(x,y,null,true);
   if(s.inside)return use(o.id);
   visit(o.id);
  }

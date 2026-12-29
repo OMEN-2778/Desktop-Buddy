@@ -242,7 +242,7 @@ function barClick(id, x, y) {
   if (id === 'bar_counter') { openPicker('bar_drink', { x: 156, y: 68 }); return; }
   if (id === 'bar_stage') { barWatch(); return; }
   if (id?.startsWith('bar_seat:')) { const s = barSeat(id.slice(9)); barWalk(s.id, s.x); return; }
-  if (y > 80) barWalk(null, x);
+  barWalk(null, x);
 }
 
 function barGlow(x, y, rx, ry, color, alpha) {

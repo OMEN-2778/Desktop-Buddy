@@ -36,9 +36,7 @@ function autumnTownNavigation({width,height}, {streets,obstacles}) {
     }
     const previous = new Int32Array(floor.length), queue = new Int32Array(floor.length);
     let searchStart = -1, head = 0, tail = 0;
-    function route(from,x,y) {
-        const first=nearest(from.x,from.y), last=nearest(x,y);
-        if (!first || !last) return [];
+    function search(first,end) {
         if (searchStart!==first.index) {
             searchStart=first.index;
             previous.fill(-1);
@@ -51,13 +49,32 @@ function autumnTownNavigation({width,height}, {streets,obstacles}) {
             previous[next]=here;queue[tail++]=next;
         }
         // Leave the frontier ready for another destination from the same cell.
-        while (head<tail && previous[last.index]===-1) {
+        while (head<tail && (end===null || previous[end]===-1)) {
             const here=queue[head++];
             add(here-cols,here);
             if (here%cols) add(here-1,here);
             if (here%cols<cols-1) add(here+1,here);
             add(here+cols,here);
         }
+    }
+    // Only for an explicit tap, never for quest waypoints or NPC routes.
+    // Search the reachable component once. Prefer the clicked column, then
+    // the closest street in that column, even across a river or a building.
+    function project(from,x,y) {
+        const first=nearest(from.x,from.y);
+        if(!first)return null;
+        search(first,null);
+        let best=first.index,bx=Infinity,by=Infinity;
+        for(let i=0;i<tail;i++){
+            const k=queue[i],dx=Math.abs(k%cols*cell+half-x),dy=Math.abs(Math.floor(k/cols)*cell+half-y);
+            if(dx<bx||dx===bx&&dy<by){best=k;bx=dx;by=dy;}
+        }
+        return point(best);
+    }
+    function route(from,x,y) {
+        const first=nearest(from.x,from.y), last=nearest(x,y);
+        if (!first || !last) return [];
+        search(first,last.index);
         if (previous[last.index]===-1) return [];
         const bends=[];
         let index=last.index, direction=0;
@@ -92,5 +109,5 @@ function autumnTownNavigation({width,height}, {streets,obstacles}) {
         }
         return points;
     }
-    return {nearest,route,step,nearby};
+    return {nearest,route,project,step,nearby};
 }

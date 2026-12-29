@@ -11,7 +11,7 @@ function householdWork(c) {
   // wardrobe dialogs or transactions. They have their own completion paths.
   const allowed=new Set(['cook','eat','snack','bath','toilet','wash','towel','computer','tv',
     'read','art','window','water_living','water_study','dance','pc_code','phone_game','phone_feed',
-    'sip_water','laundry','tidy_shelf','tidy_rug',...Object.keys(furnitureMood)]);
+    'sip_water','laundry','tidy_shelf','tidy_rug','guest_seat',...Object.keys(window.homeMoments.definitions),...Object.keys(furnitureMood)]);
   const alias={bath:'wash',towel:'wash',snack:'eat',water_living:'water',water_study:'water',
     pc_code:'computer',phone_game:'computer',phone_feed:'computer',record_dance:'dance',
     leaf_clean:'water',leaf_check:'water',leaf_chat:'water',fill_can:'water',laundry:'wash',
@@ -47,7 +47,7 @@ function householdWork(c) {
     const walking=walkingToEat();
     if(!walking&&sim.mode!=='act')return null;
     const w={act:sim.act,last:sim.t,player:!!sim.player,quick:!!sim.quickMeal,
-      facing:sim.facing,item:selection(sim.item),spot:c.copy(workshop?.activity||null)};
+      routineItem:sim.routineItem,facing:sim.facing,item:selection(sim.item),spot:c.copy(workshop?.activity||null)};
     if(sim.act==='cook')w.mood=emotion().key;
     if(walking)w.walk={path:c.copy(sim.route),dist:sim.s};
     return w;
@@ -88,7 +88,7 @@ function householdWork(c) {
   function install(w,path,dist){
     // Never call arrive() for an action that already arrived. That would
     // reroll the duration, consume a second meal or trigger a second card.
-    sim.item=w.item;sim.quickMeal=!!w.quick;sim.player=!!w.player;sim.facing=w.facing<0?-1:1;
+    sim.routineItem=w.routineItem;sim.item=w.item;sim.quickMeal=!!w.quick;sim.player=!!w.player;sim.facing=w.facing<0?-1:1;
     sim.act=w.act;sim.mode=path?'walk':'act';sim.talk=null;sim.pendingLog=null;
     if(path){
       sim.route=path;sim.s=dist;sim.target=routeLength(path);sim.crossing=doorsOn(path);
