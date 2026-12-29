@@ -4,10 +4,17 @@ function makeWorkshopEditor(assets,m,paint) {
   dialog.innerHTML='<header class="ws-bar"><button data-cmd="undo">撤回</button><button data-cmd="cancel">取消</button><button data-cmd="finish">完工</button></header><section class="ws-shelf"><nav aria-label="家具分类"></nav><div class="ws-cards"></div></section><div class="ws-tools"></div><div class="ws-stage"><canvas aria-label="房屋摆放区域"></canvas><div class="ws-menu" hidden></div></div><div class="ws-colors" hidden></div><output aria-live="polite"></output><section class="ws-confirm" role="alertdialog" hidden></section>';
   const $=s=>dialog.querySelector(s),cv=$('canvas'),menu=$('.ws-menu'),palette=$('.ws-colors'),prompt=$('.ws-confirm'),nav=$('nav'),cards=$('.ws-cards'),tools=$('.ws-tools');
   const groups=['桌子','椅子','沙发','床','橱柜','电器','厨卫','盆栽','挂画','灯具','宠物用品','窗户','门','杂项'];
+  const brushIcons={floorDye:paint.finishIcon(false),stairDye:paint.finishIcon(true)};
+  let brushes;
+  const dyeMode=()=>tool==='floorDye'||tool==='stairDye';
   let paletteAnchor,drawFrame, draft,save,category,tool,selected,placing,hover,press,paper,history,uid,dragged,applyAnswer,landscape;
   const button=(name,parent,click,title=name)=>{
+    const icon=parent===menu&&assets.icons[title];
     name=uiLabel(name);title=uiLabel(title);
     const b=document.createElement('button');b.type='button';b.textContent=name;b.title=title;b.setAttribute('aria-label',title);
+    if(icon){
+      const img=document.createElement('img');img.src=icon;img.alt='';b.replaceChildren(img);
+    }
     b.onclick=click;parent.append(b);return b;
   };
   const say=text=>{$('output').textContent=uiLabel(text);};
@@ -37,6 +44,9 @@ function makeWorkshopEditor(assets,m,paint) {
         const stairs=/^第(\d+)层还没有楼梯$/.exec(line);
         return stairs?systemText('stairs',{floor:stairs[1]}):uiLabel(line);
       }).join(' · '));return;}
+    if(window.household?.needsBeds(draft)){
+      window.household.assignDraft(draft,changes=>{remember();draft.familyBeds=changes;draw();});return;
+    }
     confirm('就照这样布置，收工吗？',()=>{const result=copy(draft);close();save(result);},'完工');
   }
   dialog.addEventListener('cancel',e=>{e.preventDefault();if(!prompt.hidden){prompt.querySelector('button').click();return;}if(!palette.hidden){palette.hidden=true;return;}if(placing||selected||tool!=='pick'){clear();refresh();return;}askCancel();});
@@ -48,20 +58,35 @@ function makeWorkshopEditor(assets,m,paint) {
     const controls=[
       ['＋','加一层',()=>{if(draft.floors<4){remember();draft.floors++;draft.paper.push(Array(8).fill('warm'));clear();refresh();}}],
       ['−','减一层',()=>{if(draft.floors===1)return;
-        const remove=()=>{remember();const f=--draft.floors;draft.items=draft.items.filter(i=>i.floor<f);draft.walls=draft.walls.filter(w=>w.floor<f);draft.stairs=draft.stairs.filter(s=>s.floor+1<f);draft.paper.pop();clear();refresh();};
+        const remove=()=>{remember();const f=--draft.floors;
+          for(const room of m.floorRooms(draft,f))m.setFloorColor(draft,room.key,'');
+          draft.items=draft.items.filter(i=>i.floor<f);draft.walls=draft.walls.filter(w=>w.floor<f);draft.stairs=draft.stairs.filter(s=>s.floor+1<f);draft.paper.pop();clear();refresh();};
         if(draft.items.some(i=>i.floor===draft.floors-1))confirm('该层房间还有家具，是否移除？',remove,'移除');else remove();}],
       ['┃','隔墙',()=>switchTool('wall')],['▟','楼梯',()=>switchTool('stairs')],['▧','墙纸',()=>{
         if(tool!=='paper')switchTool('paper');
         if(palette.hidden)colors(tools.children[4],true);
         else palette.hidden=true;
       }],
+      ['floorDye','地板色',()=>openBrush('floorDye')],
+      ['stairDye','楼梯色',()=>openBrush('stairDye')],
       ['↖','选取',()=>{clear();refresh();}]];
-    const buttons=controls.map(([,name,fn])=>{
+    function openBrush(mode){
+      if(tool!==mode)switchTool(mode);
+      if(!palette.hidden){palette.hidden=true;return;}
+      colors(tools.querySelector('[data-brush="'+mode+'"]'));
+    }
+    const buttons=controls.map(([key,name,fn])=>{
       const b=button(name,tools,fn),img=document.createElement('img');
-      img.src=assets.icons[name];img.alt='';b.prepend(img);return b;
+      img.src=brushIcons[key]||assets.icons[name];img.alt='';b.prepend(img);
+      if(brushIcons[key]){
+        b.dataset.brush=key;
+        b.classList.toggle('has-dye',!!brushes[key]);
+        if(brushes[key])b.style.setProperty('--brush',paint.swatches[brushes[key]]);
+      }
+      return b;
     });
     buttons[0].disabled=draft.floors===4;buttons[1].disabled=draft.floors===1;
-    ['wall','stairs','paper','pick'].forEach((t,n)=>buttons[n+2].setAttribute('aria-pressed',String(tool===t)));
+    ['wall','stairs','paper','floorDye','stairDye','pick'].forEach((t,n)=>buttons[n+2].setAttribute('aria-pressed',String(tool===t)));
     function switchTool(t){const was=tool;clear();tool=was===t?'pick':t;toolbar();draw();}
   }
   function thumb(kind,host){
@@ -131,6 +156,13 @@ function makeWorkshopEditor(assets,m,paint) {
   function colors(anchor,wall=false){
     const item=chosen()||placing;palette.replaceChildren();
     palette.classList.toggle('wall-finish',wall);
+    palette.classList.toggle('structure-finish',dyeMode());
+    palette.scrollTop=0;
+    if(dyeMode()){
+      const hint=document.createElement('strong');
+      hint.textContent=uiLabel(tool==='floorDye'?'选好颜色，点房间铺地板':'选好颜色，点楼梯或栏杆');
+      palette.append(hint);
+    }
     if(wall){
       const [color,pattern='plain']=paper.split('|');
       const row=label=>{label=uiLabel(label);const group=document.createElement('div');group.setAttribute('role','group');group.setAttribute('aria-label',label);
@@ -159,10 +191,20 @@ function makeWorkshopEditor(assets,m,paint) {
     const names={sage:'鼠尾草',clay:'陶红',oak:'蜜橡',blue:'雾蓝',rose:'烟粉',linen:'亚麻',teal:'孔雀绿',slate:'石青',walnut:'胡桃',white:'浅白',gray:'中灰',graphite:'深灰'};
     const choices=[['','原色','#f3ede3'],...Object.entries(paint.swatches).map(([k,c])=>[k,names[k],c])];
     for(const [k,name,color] of choices){
-      const b=button('',palette,()=>{gameAudio.sound('fabric',.36);if(chosen())remember();item.color=k;palette.hidden=true;draw();},name);
-      b.style.setProperty('--chip',color);b.className='ws-swatch';b.setAttribute('aria-pressed',String(k===item.color));
+      const b=button('',palette,()=>{
+        gameAudio.sound('fabric',.36);palette.hidden=true;
+        if(dyeMode()){
+          brushes[tool]=k;anchor.classList.toggle('has-dye',!!k);
+          if(k)anchor.style.setProperty('--brush',color);else anchor.style.removeProperty('--brush');
+          say('');
+        }else{if(chosen())remember();item.color=k;}
+        draw();
+      },name);
+      b.style.setProperty('--chip',color);b.className='ws-swatch';
+      b.setAttribute('aria-pressed',String(k===(dyeMode()?brushes[tool]:item.color)));
+      if(dyeMode()&&!k)b.classList.add('ws-original');
     }
-    if(!wall && m.spec(item).role==='bed')for(const [n,name] of ['素面','斜纹','点花'].entries())
+    if(!dyeMode() && m.spec(item).role==='bed')for(const [n,name] of ['素面','斜纹','点花'].entries())
       button(name,palette,()=>{if(chosen())remember();item.pattern=n;palette.hidden=true;draw();});
     popup(palette,anchor);
   }
@@ -170,6 +212,10 @@ function makeWorkshopEditor(assets,m,paint) {
     selected=item.id;placing=null;tool='pick';menu.replaceChildren();menu.hidden=false;
     button('◀▶',menu,()=>{gameAudio.sound('switch',.35);remember();item.flip=!item.flip;draw();},'镜像');
     const dye=button('◈',menu,()=>colors(dye),'换色');
+    if(m.spec(item).role==='bed'&&window.household?.multiple){
+      const label=buddyI18n.text('household.assign');
+      button('⚑',menu,()=>window.household.assignDraft(draft,changes=>{remember();draft.familyBeds=changes;draw();},item.id),label).ariaLabel=label;
+    }
     button('▣',menu,()=>{gameAudio.sound('page',.36);placing={...item,id:id()};selected=null;tool='place';menu.hidden=true;draw();},'复制');
     button('×',menu,()=>{
       const children=contents(item), remove=()=>{
@@ -179,9 +225,6 @@ function makeWorkshopEditor(assets,m,paint) {
       if(children.length)confirm(systemText('putAway',{items:children.map(i=>goodsName(i.kind,m.spec(i).name,'f_')).join(buddyI18n.locale==='en'?', ':'、')}),remove,'一起收起');
       else remove();
     },'移除');
-    for(const b of menu.children){
-      const img=document.createElement('img');img.src=assets.icons[b.title];img.alt='';b.replaceChildren(img);
-    }
     positionMenu(item);draw();
   }
   function positionMenu(item){
@@ -203,13 +246,40 @@ function makeWorkshopEditor(assets,m,paint) {
     const nearest=draft.walls.filter(w=>w.floor===p.floor && Math.abs(w.x-p.x)<8)[0];
     return nearest?.x??m.edge(Math.max(1,Math.min(7,Math.round((p.x-m.left)*8/(m.right-m.left)))));
   }
+  function targetAt(p){
+    if(tool==='floorDye')return m.floorRoomAt(draft,p.floor,p.x);
+    if(tool==='stairDye')return m.stairAt(draft,p.x,p.y);
+  }
+  function applyBrush(plan,target){
+    const color=brushes[tool];
+    if(tool==='floorDye')m.setFloorColor(plan,target.key,color);
+    else if(color)target.color=color;
+    else delete target.color;
+  }
+  function preview(target){
+    // Keep previews out of undo, saves and subsequent hover frames.
+    if(!target)return draft;
+    if(tool==='floorDye'){
+      const plan={...draft,floorColors:{...draft.floorColors}};
+      applyBrush(plan,target);return plan;
+    }
+    const stair={...target};applyBrush(draft,stair);
+    return {...draft,stairs:draft.stairs.map(s=>s===target?stair:s)};
+  }
   function structure(p){
+    if(dyeMode()){
+      const target=targetAt(p);
+      if(!target){say(tool==='floorDye'?'点隔墙里面的房间':'点要换色的楼梯或栏杆');return;}
+      say('');
+      if((target.color||'')===brushes[tool])return;
+      gameAudio.sound('fabric',.42);remember();applyBrush(draft,target);draw();return;
+    }
     if(tool==='paper'){if(draft.paper[p.floor][p.bay]===paper)return;gameAudio.sound('fabric',.5);remember();draft.paper[p.floor][p.bay]=paper;draw();return;}
     if(tool==='wall'){
       const x=wallX(p),old=draft.walls.find(w=>w.floor===p.floor&&w.x===x);
       if(!old&&(draft.items.some(i=>i.floor===p.floor && i.x<x+4 && i.x+m.spec(i).w>x)||
         draft.stairs.some(s=>(s.floor===p.floor||s.floor+1===p.floor)&&!m.stairClear(m.stairX(s),x,4)))){say('这里有东西挡着墙');return;}
-      gameAudio.sound('seat',.45);remember();if(old)draft.walls=draft.walls.filter(w=>w!==old);else draft.walls.push({floor:p.floor,x});draw();return;
+      gameAudio.sound('seat',.45);remember();m.partition(draft,p.floor,x,old);draw();return;
     }
     const floor=p.floor===draft.floors-1?p.floor-1:p.floor;
     if(floor<0){say('先加一层，再搭楼梯');return;}
@@ -230,7 +300,8 @@ function makeWorkshopEditor(assets,m,paint) {
     if(cv.width!==W)cv.width=W;
     if(cv.height!==height)cv.height=height;
     const ctx=cv.getContext('2d');
-    ctx.clearRect(0,0,W,height);ctx.setLineDash([]);paint.shell(ctx,draft);
+    const target=hover&&dyeMode()&&targetAt(hover);
+    ctx.clearRect(0,0,W,height);ctx.setLineDash([]);paint.shell(ctx,preview(target));
     const moving=press?.item && dragged?press.item:null, ghosts=hover&&(moving||placing)?moveSet(moving||placing,hover,moving):[];
     const hidden=new Set(ghosts.map(i=>i.id));
     if(landscape?.height!==cv.height){
@@ -244,13 +315,20 @@ function makeWorkshopEditor(assets,m,paint) {
       }
     };
     for(const i of m.ordered(draft))if(!hidden.has(i.id))drawItem(i);
+    if(target){
+      const floor=tool==='floorDye',x=floor?target.x:m.stairX(target)-m.stairHalf;
+      const width=floor?target.end-target.x:m.stairHalf*2,feet=m.feet(draft,target.floor);
+      ctx.save();ctx.strokeStyle='#48776f';ctx.setLineDash([2,2]);
+      ctx.strokeRect(x-.5,feet-(floor?4.5:72.5),width+1,floor?8:74);
+      ctx.restore();
+    }
     if(hover && ['wall','paper','stairs'].includes(tool)){
       const p=hover,y=m.feet(draft,p.floor)-48;
       ctx.fillStyle=tool==='stairs'?'#9f865f88':'#679b9180';
       if(tool==='wall')ctx.fillRect(wallX(p),y,4,51);
       else if(tool==='paper')ctx.fillRect(m.edge(p.bay),y,m.edge(p.bay+1)-m.edge(p.bay),45);
       else if(draft.floors>1){const floor=Math.min(p.floor,draft.floors-2),target=m.stairTarget(draft,floor,p.x);
-        ctx.globalAlpha=target.blocked?.25:.55;paint.flight(ctx,target.x,m.feet(draft,floor));ctx.globalAlpha=1;}
+        ctx.globalAlpha=target.blocked?.25:.55;paint.flight(ctx,target.x,m.feet(draft,floor),target.existing?.color);ctx.globalAlpha=1;}
     }
     for(const g of ghosts)drawItem(g,.65);
     const sel=ghosts[0]||chosen();
@@ -265,7 +343,7 @@ function makeWorkshopEditor(assets,m,paint) {
   cv.onpointerup=e=>{
     if(!press||press.id!==e.pointerId)return;const p=point(e),r=cv.getBoundingClientRect();
     if(e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom){
-      if(['wall','paper','stairs'].includes(tool))structure(p);
+      if(dyeMode()||['wall','paper','stairs'].includes(tool))structure(p);
       else if(placing || (dragged && press.item)){
         const old=placing?null:press.item,group=moveSet(placing||old,p,old),error=invalid(group);
         if(error){say(error);gameAudio.sound('switch',.26);}else{gameAudio.sound('drawer',.4);remember();if(old){for(const item of group)Object.assign(draft.items.find(i=>i.id===item.id),item);}
@@ -281,6 +359,6 @@ function makeWorkshopEditor(assets,m,paint) {
     for(const [cmd,title] of Object.entries({undo:'撤回',cancel:'取消',finish:'完工'}))
       $('[data-cmd='+cmd+']').textContent=uiLabel(title);
     dialog.ariaLabel=uiLabel('装修房屋');nav.ariaLabel=uiLabel('家具分类');cv.ariaLabel=uiLabel('房屋摆放区域');
-    draft=copy(plan);save=commit;category='桌子';paper='warm|plain';uid=0;history=[];clear();prompt.hidden=true;
+    draft=copy(plan);brushes={floorDye:'',stairDye:''};save=commit;category='桌子';paper='warm|plain';uid=0;history=[];clear();prompt.hidden=true;
     gameAudio.sound('ui-open',.5);document.body.classList.add('home-workshop-open');dialog.showModal();refresh();}};
 }

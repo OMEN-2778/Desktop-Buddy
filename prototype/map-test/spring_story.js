@@ -364,7 +364,9 @@ const springFarm=(()=>{
   if(f.eat&&g.length)delete F.beds[pick(g)[0]];
   X.applyMore?.(f,title);
  }
- const oldNeeds=cardNeeds;cardNeeds=function(){const r=oldNeeds();if(card?.cd.at==='spring_test'&&card.o.farm)applyFarm(card.o.farm,fill(card.cd.title,card.vars));return r;};
+ const oldNeeds=cardNeeds;cardNeeds=function(){const r=oldNeeds();
+  if(card?.auto&&cardSpendsSupplies(card.o))return r;
+  if(card?.cd.at==='spring_test'&&card.o.farm)applyFarm(card.o.farm,fill(card.cd.title,card.vars));return r;};
  const oldChat=chatItem;chatItem=function(kind,who,via,contactId){
   const it=oldChat.apply(this,arguments);
   if(it?.talk?.liwei||!inSpring()||!['call','text','video'].includes(kind)||Math.random()<.3)return it;

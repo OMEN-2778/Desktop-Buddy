@@ -71,8 +71,9 @@
       </div>
       <section class="picker" id="picker" hidden aria-label="选择"><div class="pk-head"><h3></h3><button type="button" class="rand">随便<span class="long">来一个</span></button><button type="button" class="x" aria-label="关闭">✕</button></div><div class="pk-body"></div></section>
       <section class="card" id="card" hidden role="dialog" aria-label="机会卡"><div class="cd-copy"><h3></h3><p></p></div>
-        <div class="cd-opts"><button type="button" class="cd-opt" data-k="a"></button><button type="button" class="cd-opt" data-k="b"></button></div>
-        <i class="cd-clock" aria-hidden="true"></i></section>
+        <div class="cd-opts"><button type="button" class="cd-opt" data-k="a"></button><button type="button" class="cd-opt" data-k="b"></button>
+          <div class="cd-countdown"><span class="cd-lapse"></span><span class="cd-rail" aria-hidden="true"><i class="cd-clock"></i></span></div>
+        </div></section>
       <div class="wipe" id="wipe" hidden aria-hidden="true"><i></i><i></i></div>
       <canvas class="trip" id="trip" hidden aria-hidden="true"></canvas>
       <div class="card-res" id="cardRes" hidden aria-live="polite"><div class="cr-moodwrap"><i class="cr-burst" aria-hidden="true"></i><span class="mp cr-mood"></span></div><div class="cr-box"></div></div>
@@ -265,14 +266,14 @@ function dollCanvas(f, pose = "stand", cropRows = DH) {
   const key = JSON.stringify([f.expr, f.look, f.bob, f.sway, f.wave ?? null, pose, cropRows, curMask()]);
   if (dollCache.has(key)) return dollCache.get(key);
   const px = new Uint8ClampedArray(doll.pixels(look, pose==="sit"?{...f,sitting:true}:f, ramps)), dressed = dressBuddy(px, f);   // 怪兽夜: her mask
-  const c = doll.toCanvas(applyPose(px, pose, look, f.bob), DW, DH, cropRows);
+  const c = doll.toCanvas(window.household?.isKid ? kidBody(applyPose(px, pose, look, f.bob),look) : applyPose(px, pose, look, f.bob), DW, DH, cropRows);
   if (dressed) dollCache.set(key, c);
   return c;
 }
 function backCanvas(f, pose = "stand") {   // seen from behind, climbing the stairs
   const key = JSON.stringify(["back", f.bob, f.sway, pose]);
   if (dollCache.has(key)) return dollCache.get(key);
-  const c = doll.toCanvas(applyPose(doll.pixelsBack(look, f, ramps), pose), DW, DH);
+  const c = doll.toCanvas(window.household?.isKid ? kidBody(applyPose(doll.pixelsBack(look, f, ramps),pose),look) : applyPose(doll.pixelsBack(look, f, ramps), pose), DW, DH);
   dollCache.set(key, c);
   return c;
 }
@@ -466,14 +467,21 @@ const diaryPop = document.getElementById("diaryPop"), diaryList = document.getEl
 let diaryOn = false;
 let diaryPeekUntil = 0, diaryHover = false, diaryTimer = 0, diaryPeekOk = false, diaryMissed = false;   // the diary folds into a round button (syncDiaryFold)
 setTimeout(() => { diaryPeekOk = true; }, 2500);   // lines written while the page loads do not unfold it
-function log(text, cls, talk = null) {   // talk: [[who, line], ...], a whole conversation kept with the line
+const DIARY_LIMIT = 400, DIARY_PAGE = 40;
+let diaryShown = DIARY_PAGE;
+function log(text, cls, talk = null, family = null) {   // talk: [[who, line], ...], a whole conversation kept with the line
   text = spaced(text);
   const li = document.createElement("li");
   if (cls) { li.className = cls; li.textContent = text; }
   else li.innerHTML = `<time>${fmt(sim.t)}</time><span></span>`, li.querySelector("span").textContent = text;
-  if (talk && talk.length) li._talk = talk;
+  if (talk && talk.length) {
+    li._talk = talk;
+    // The foreground character may be different when this entry is reread.
+    if (talk.some(([speaker])=>!speaker)) li._writer = nameOf();
+  }
+  if (family) li._family = family;
   logEl.prepend(li);
-  while (logEl.children.length > 40) logEl.lastChild.remove();
+  while (logEl.children.length > DIARY_LIMIT) logEl.lastChild.remove();
   syncDiary();
 }
 
@@ -505,7 +513,8 @@ function choose() {
   personalityChoices(score);
   // how she feels tips the scales (Sims-style)
   for (const [a, v] of Object.entries(EMO_PULL[emotion().key] || {})) if (a !== "go_out" || canOut) score[a] += v;
-  if(remoteSocial||homeVisitActive())for(const act of ["phone_call","phone_video","phone_text","pc_video"])score[act]=0;
+  if(window.household?.multiple&&!canDial('friend'))score.phone_video=score.phone_text=0;
+  if(remoteSocial||homeVisitActive()||!socialState.contacts.length)for(const act of ["phone_call","phone_video","phone_text","pc_video"])score[act]=0;
   if(homeVisitActive()){score.host=20+(100-n.social)*.6;score.go_out=0;}
   if(homeGuestPresent())score.go_out=0;
   for (const a of sim.recent) score[a] *= 0.3;   // don't repeat the last few things
@@ -568,6 +577,11 @@ const EMO_PULL = {
   embarrassed: { bath: 15, go_out: 10 }, uncomfortable: { go_out: 15 }, dazed: { window: 10, go_out: 10 },
 };
 function startAct(name, quiet = false) {
+  if(window.household?.multiple&&['phone_call','phone_text','phone_video','pc_video'].includes(name)&&
+    (!socialState.contacts.length||!sim.chosen?.item&&['phone_text','phone_video'].includes(name)&&!canDial('friend'))){
+    if(sim.player)showHint(buddyI18n.text('household.emptyContacts'));
+    sim.chosen=null;sim.player=false;sim.mode='idle';sim.act=null;sim.idleUntil=sim.t+1;return;
+  }
   if (storyLocked() && (name === "go_home" || name === "go_out")) return;   // she does not walk off mid-story
   // owner 2026-11-10: hunger red and nothing on the table — no cooking: grab something ready from the fridge, then eat it at the table
   if (name === "cook" && !sim.player && sim.place === "home" && sim.needs.hunger < 25 && !homeMeal()) { sim.quickMeal = true; name = "snack"; }
@@ -850,7 +864,7 @@ function updateRoomLights(room, on) {
   glowClock = realClock;
   const target = on ? ROOM_KEYS.indexOf(room) + 1 : -1;
   for (let i = 1; i < roomGlow.length; i++) {
-    const want = i === target ? 1 : 0;
+    const want = i === target || window.household?.lit(ROOM_KEYS[i-1]) ? 1 : 0;
     roomGlow[i] += (want - roomGlow[i]) * Math.min(1, dt * 7);
     if (Math.abs(want - roomGlow[i]) < 0.01) roomGlow[i] = want;
   }
@@ -1116,7 +1130,7 @@ function fit() {
   const split = N >= 3 && wPx >= 650 && typeof mobileScale !== "function";
   widget.classList.toggle("split-hud",split);
   widget.classList.toggle("stack-settings",split && wPx < 936);
-  sizeSky(((split ? wPx/2-8 : wPx) - 6) / 2, hPx, u);
+  sizeSky((window.household?.multiple && skyEl.clientWidth) || ((split ? wPx/2-8 : wPx) - 6) / 2, hPx, u);
   if (!fbEl.hidden) fbPlace();
   syncPeerDiary();
   // The studio shares the house width, including on small screens.
@@ -1417,6 +1431,7 @@ function render() {
   drawChair(homeActorsCtx);
   drawSleepoverBedding(homeActorsCtx);
   drawHomeGuest(homeActorsCtx);drawOutingFriend(homeActorsCtx);
+  window.household?.draw(homeActorsCtx);
   const petAfter = sleeping && sim.mode !== "down";   // while she sleeps the pet goes over the duvet, never behind the bed (user)
   if (!petAfter) drawPetActor(homeActorsCtx);
   // Buddy
@@ -1430,7 +1445,7 @@ function render() {
     const x = Math.round(p.x - body.width / 2), y = Math.round(p.y) - 17;
     homeActorsCtx.drawImage(body, x, y);
     emoteAt = [x + 10, y - 13];
-  } else if (sleeping && drawHeroSleepover(homeActorsCtx,full)) {
+  } else if (sleeping && (window.household?.sharedSleep() || drawHeroSleepover(homeActorsCtx,full))) {
     emoteAt=heroSleepingOnSofa()?[D.sleepover.sofa[0]+8,D.sleepover.sofa[1]-12]:[D.sleepLying[0]+10,D.sleepLying[1]-14];
   } else if (sleeping) {
     const [lx, ly] = D.sleepLying;
@@ -1480,6 +1495,7 @@ function render() {
     else bctx.drawImage(frameOf(IMG.fx.sleep_z, 4), emoteAt[0] - 2, emoteAt[1] - 6);
   } else if (fr.emote || down) bctx.drawImage(emoteCanvas(down ? "skull" : fr.emote), emoteAt[0], emoteAt[1] + (down ? Math.floor(realClock * 2) % 2 : 0));
   if (down) drawRevive(bctx);
+  window.household?.marker(bctx,fr.emote);
   drawClickFx(bctx);
   drawMailBubble(bctx);
   drawStorm(bctx);
@@ -1938,9 +1954,10 @@ const CATALOG = {
   computer: () => ["games", "games", "游戏"], phone_game: () => ["phoneGames", "games", "游戏"],
 };
 function pickItem(act) {
-  if (act === "pc_video") return chatItem("video", weighted([["friend", 3], ["mom", 1.2], ["dad", 1]]));
+  const dial=list=>weighted(window.household?.multiple?list.filter(([who])=>canDial(who)):list);
+  if (act === "pc_video") return chatItem("video", dial([["friend", 3], ["mom", 1.2], ["dad", 1]]));
   if (act === "pc_forum") return chatItem("forum", pick(Object.keys(CHATS.forum)));
-  if (act === "phone_call") return chatItem("call", weighted([["mom", 3], ["friend", 2.5], ["dad", 1.5]]), "call");
+  if (act === "phone_call") return chatItem("call", dial([["mom", 3], ["friend", 2.5], ["dad", 1.5]]), "call");
   if (act === "phone_video") return chatItem("video", "friend", "phone");
   if (act === "phone_text") return chatItem("text", "friend", "phone");
   if (act === "cook") {   // hungry: she goes for something filling
@@ -3075,6 +3092,7 @@ view.addEventListener("click", e => {
   if (sim.mode === "down") return;
   if (mailBubbleHit(x, y)) { readMail(); return; }   // a letter came (写信日)
   const petTarget=petHit(x,y);if(petTarget){if(petTarget==='pet'&&petHoverPet)focusPet(petHoverPet);if(petTarget==='feeder')openPetFeeder();else if(petTarget==='mat')openPetMatColors();else openPetInteractions();return;}
+  if(window.household?.hit(x,y))return;
   if(friendVisitClick(x,y))return;
   if(springClick(x,y))return;                    // 春节: a word with 爸爸 or 妈妈
   if (buddyHit(x, y)) {
@@ -3087,6 +3105,7 @@ view.addEventListener("click", e => {
   if(sim.place!=="home")stopNpcTalk("先忙眼前的事");
   const id = clickableAt(x, y);
   if (workshop?.active()) { const item=workshop.hit(x,y);if(item)workshop.interact(item);return; }
+  if(id==="bed" && window.household?.bedClick())return;
   if (id === "computer") { useFurniture(id, true); openRing("computer"); return; }
   if (id === "front_door") { useFurniture(id, true); openRing("door", "door"); return; }
   if (sim.place !== "home") { outsideClick(id, x, y); return; }
@@ -3191,6 +3210,15 @@ function openRing(which, at = which === "computer" ? "computer" : "buddy") {
   ringEl.classList.add("over-hud");   // every ring stays above the needs / time bar (user: 需求条遮挡选择气泡; was the pet ring only)
   if (at === "pet") skyTipHide();
   const items = [...festRing4(which, festLetterRing(which, festRingItems(which, RINGS[which])))];
+  if(window.household?.multiple){
+    for(let i=items.length-1;i>=0;i--){
+      const id=items[i][0];
+      if((/^(dial|talk):/.test(id)&&!canDial(id.split(':')[1]))||
+          (['phone_text','phone_video'].includes(id)&&!canDial('friend'))||
+          (['call','video'].includes(id)&&!['friend','mom','dad'].some(canDial)))items.splice(i,1);
+    }
+  }
+  if(window.household && ['buddy','computer'].includes(which) && sim.place==='home' && !atFriendHome())items.push(['household',buddyI18n.text('household.title')]);
   if(window.peopleBook && which==='computer' && sim.place==='home')items.push(['fate','命运重来器']);
   if(workshop && which==="buddy" && sim.place==="home" && !atFriendHome())items.push(["renovate","装修房屋"]);
   ringEl.innerHTML = "";
@@ -3235,7 +3263,7 @@ function openRename() {
   });
   const done = () => { rename(input.value); closeRing(); };
   input.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") done(); if (e.key === "Escape") closeRing(); });
-  row.querySelector(".die").addEventListener("click", e => { e.stopPropagation(); input.value = doll.randomName(look.gender, input.value); input.focus(); });
+  row.querySelector(".die").addEventListener("click", e => { e.stopPropagation(); input.value = doll.randomName(look.gender, input.value,window.household?.members.map(p=>p.name)); input.focus(); });
   row.querySelector(".ok").addEventListener("click", e => { e.stopPropagation(); done(); });
   ringEl.appendChild(row);
   ringEl.hidden = false; ringShift = { x: 0, y: 0 }; placeRing();
@@ -3247,6 +3275,8 @@ let namedAs = null, nameT = null;
 function rename(raw) {
   const n = doll.cleanName(raw);
   if (!n || n === nameOf()) return;
+  const blocked=window.household?.allowLook({...look,name:n});
+  if(blocked){showHint(buddyI18n.text('household.'+blocked));return;}
   setLook({ ...look, name: n });
   saveLook();
   if (wardrobeOpen && studio) studio.setLook(look);
@@ -3281,6 +3311,7 @@ function ringPick(id) {
     return;
   }
   if(id.startsWith('furn:')){closeRing();workshop?.select(id.slice(5));return;}
+  if(id==='household'){closeRing();window.household.open();return;}
   if(id==='fate'){closeRing();peopleBook.open();return;}
   if(id==="renovate"){closeRing();homeLayout.open();return;}
   if (id.startsWith("pet:")) { petRingPick(id.slice(4)); return; }
@@ -4358,6 +4389,7 @@ function benchFrame(ms) {                        // on the park bench: watching 
 
 // ---------------------------------------------------------------- drawing her out there
 function drawOutBuddy(ctx, fr) {
+  window.household?.drawTrip(ctx,buddyFeet());
   if (parkInsideToilet()) return { emoteAt: [parkLayout().facility.x, 50], dollAt: null };
   const full = { expr: "neutral", look: 0, bob: 0, sway: 0, wave: null, ...fr.f };
   const p = buddyFeet();
@@ -4908,12 +4940,31 @@ function fromBuddy(el) {                         // grow out of / shrink into he
 }
 function showCard(cd) {
   closeRing(); setDiaryOpen(false); showMoodTip(false);
-  card = { cd, vars: cardVars(), phase: "ask", hold: true };
+  const pending = card = { cd, vars: cardVars(), phase: "ask", hold: true, autoChoice: cardAutoChoice(cd) };
   dimHouse(true);
   const title=cardEl.querySelector("h3");title.textContent=fill(uiLabel(cd.title),card.vars);title.title=title.textContent;
   cardEl.style.setProperty("--card-title-color",hour()>=19||hour()<6?"#bddfff":"#ffdaa1");
-  cardEl.querySelector("p").textContent = spaced(fill(uiLabel(cd.text), card.vars));
-  for (const b of cardOpts) { b.textContent = spaced(fill(uiLabel(cd[b.dataset.k].label), card.vars)).replace(/[。.]$/, ""); b.classList.remove("chosen"); }
+  let question = uiLabel(cd.text);
+  // Contact cards arrive with the caller's current nickname already inserted.
+  // Match the template, keeping nicknames and the saved source text intact.
+  if (cd.kinId && buddyI18n.locale === "en" && question === cd.text) {
+    const caller = socialState.contacts.find(c => c.id === cd.kinId);
+    const name = caller && contactName(caller);
+    if (name && question.startsWith(name)) {
+      const template = "{人}" + question.slice(name.length);
+      question = uiLabel(template).replace("{人}", () => name);
+    }
+  }
+  cardEl.querySelector("p").textContent = spaced(fill(question, card.vars));
+  cardEl.dataset.auto = pending.autoChoice;
+  cardEl.querySelector(".cd-lapse").textContent = pending.autoChoice === "skip" ? uiLabel("超时跳过") : "";
+  for (const b of cardOpts) {
+    b.textContent = spaced(fill(uiLabel(cd[b.dataset.k].label), card.vars)).replace(/[。.]$/, "");
+    b.title = b.textContent;
+    b.classList.remove("chosen");
+    if (b.dataset.k === pending.autoChoice) b.setAttribute("aria-description", uiLabel("倒计时结束后会自动选这项"));
+    else b.removeAttribute("aria-description");
+  }
   placeCard(cardEl);
   cardEl.style.setProperty("--wait", CARD_WAIT / 1000 + "s");
   cardEl.hidden = false;
@@ -4922,18 +4973,63 @@ function showCard(cd) {
   cardEl.querySelector('p').scrollTop = 0;
   fromBuddy(cardEl);
   cardEl.classList.remove("on", "picked"); void cardEl.offsetWidth; cardEl.classList.add("on");
-  card.timer = setTimeout(() => chooseCard(Math.random() < 0.5 ? "a" : "b", true), CARD_WAIT);
+  card.timer = setTimeout(() => {
+    if (card === pending) chooseCard(pending.autoChoice, true);
+  }, CARD_WAIT);
+}
+// A timed-out choice must not commit another household member's money
+// or goods. Inspect every possible outcome before the random draw, so the
+// highlighted choice, diary, reward and actual inventory all agree.
+function cardSpendsSupplies(outcome) {
+  return [outcome.farm, outcome.bay].some(f => f && (
+    f.coins < 0 || f.sellPremium || f.sellPlain || f.giveCrop ||
+    f.loseStock || f.eat || f.fruitLose || f.fruitItem < 0 ||
+    (f.item && Object.values(f.item).some(n => n < 0))
+  ));
+}
+// A confession always needs a real answer. A single possible loss disqualifies
+// the whole option, even when its other outcome would be great.
+function cardNeedsPlayer(o) {
+  return cardSpendsSupplies(o) || o.friendship < 0 || o.householdBond < 0 ||
+    o.householdTension || o.farm?.love < 0 || ["yes", "no", "fight"].includes(o.heart);
+}
+function cardAutoChoice(cd) {
+  function risk(option) {
+    if (!option.out.length || option.out.some(cardNeedsPlayer)) return Infinity;
+    let mood = 0, needs = 0;
+    for (const o of option.out) {
+      const m = o.mood || ML[o.id];
+      if (m && (LOW_EMO.has(m.emo) || m.emo === "scared" || m.emo === "bored")) mood += m.pts || 1;
+      for (const n of Object.values(o.need || {})) needs += Math.max(0, -n);
+    }
+    // Prefer a safe mood first, then fewer lost needs. Don't always pick
+    // the first answer just because both would work equally well.
+    return mood + needs / (needs + 1);
+  }
+  const a = risk(cd.a), b = risk(cd.b);
+  if (a === b) return a === Infinity ? "skip" : pick(["a", "b"]);
+  return a < b ? "a" : "b";
 }
 function chooseCard(k, auto = false) {
   if (!card || card.phase !== "ask") return;
   clearTimeout(card.timer);
-  if(auto&&card.cd.a.out[0].heart==='yes'){
-    card.cd={...card.cd,b:{label:'晚点再答复',out:Array(2).fill({text:'还需要想一想。',need:{},friendship:0,heart:'wait'})}};k='b';
+  if (auto) k = card.autoChoice;
+  if (auto && (k === "skip" || card.cd[k].out.some(cardNeedsPlayer))) {
+    // No safe default. Leave choices, memories, moods and rewards untouched.
+    const expired = card;
+    expired.phase = "closing"; expired.hold = false;
+    fromBuddy(cardEl); cardEl.classList.remove("on"); dimHouse(false);
+    setTimeout(() => {
+      if (card === expired) { cardEl.hidden = true; card = null; }
+    }, reduceMotionUI ? 0 : 320);
+    return;
   }
-  Object.assign(card, { phase: "wait", k, auto, o: card.cd[k].out[Math.random() < 0.5 ? 0 : 1] });
+  const chosen = card;
+  Object.assign(card, { phase: "wait", k, auto, o: pick(card.cd[k].out) });
   cardEl.classList.add("picked");
   cardOpts.find(b => b.dataset.k === k).classList.add("chosen");
   setTimeout(() => {                             // let the press show, then back into her
+    if (card !== chosen) return;
     fromBuddy(cardEl);
     cardEl.classList.remove("on");
     setTimeout(() => { if (!card || card.phase !== "ask") cardEl.hidden = true; }, reduceMotionUI ? 0 : 320);
@@ -4942,10 +5038,12 @@ function chooseCard(k, auto = false) {
   }, reduceMotionUI ? 0 : 420);
 }
 function cardDiary() {
+  if(card.cd.familyEvent)return;
   const { cd, k, o, vars, auto } = card;
   log(`「${fill(cd.title, vars)}」${auto ? `（${nameOf()}自己拿了主意）` : ""}${fill(cd[k].label, vars).replace(/[。.]$/, "")}——${fill(o.text, vars)}`);
 }
 function cardNeeds() {
+  if(card.cd.familyEvent)window.household?.resolve(card);
   if(card.cd.kinId)window.peopleBook?.resolve(card);
   applyFriendOutingCard();
   if(card.cd.service==='visit'){const c=socialState.contacts.find(c=>c.id===card.vars.visitorId);if(c){const old=contactRelation(c),before=c.affinity;c.affinity=clamp(c.affinity+(card.o.friendship||0));if(c.affinity>before){discoverPersonality(c,c.affinity-before);showFriendshipGain(c,c.affinity-before);}contactsSig='';addSocialMemory(c,fill(card.cd.title,card.vars),fill(card.o.text,card.vars));if(old!==contactRelation(c))log(`和${contactName(c)}的关系变成了${contactRelation(c)}。`);if(c.affinity<=0)removeSocialContact(c,'这次相处后，彼此选择不再联系。');}}
@@ -5024,18 +5122,22 @@ document.getElementById("testCard").addEventListener("click", () => {       // t
 // ================================================================ diary
 // A box over her speech bubble with the latest diary line; clicking it pops
 // every recent line (the same list the save keeps) up above it.
+function familyDiary(li) {
+  return li?._family && window.household?.recap(li._family);
+}
 function diaryItem(li) {
+  const family = familyDiary(li), talk = family?.talk || li._talk;
   const out = document.createElement("li");
   if (li.classList.contains("day")) { out.className = "day"; out.textContent = diaryDisplay(li.textContent); }
-  else { out.innerHTML = "<time></time><span></span>"; out.firstChild.textContent = displayTime(li.querySelector("time").textContent); out.lastChild.textContent = diaryDisplay(li.querySelector("span").textContent); }
-  if (li._talk) {   // the whole conversation, folded under its line (user)
-    const letter = li._talk[0]?.[0] === "@letter";   // a letter (写信日): its lines, no speaker names
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "talk-btn", textContent: letter ? hudText("letter") : li._talk.some(([w]) => w === "评论：" || w.startsWith("【")) ? hudText("history",{n:li._talk.length}) : hudText("chat",{n:li._talk.length}) });
+  else { out.innerHTML = "<time></time><span></span>"; out.firstChild.textContent = displayTime(li.querySelector("time").textContent); out.lastChild.textContent = family?.title || diaryDisplay(li.querySelector("span").textContent); }
+  if (talk?.length) {   // the whole conversation, folded under its line (user)
+    const letter = talk[0]?.[0] === "@letter";   // a letter (写信日): its lines, no speaker names
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "talk-btn", textContent: letter ? hudText("letter") : talk.some(([w]) => w === "评论：" || w.startsWith("【")) ? hudText("history",{n:talk.length}) : hudText("chat",{n:talk.length}) });
     const box = Object.assign(document.createElement("div"), { className: "talk-log" + (letter ? " letter" : "") });
-    if (letter) for (const [, line] of li._talk.slice(1)) box.append(Object.assign(document.createElement("p"), { textContent: spaced(line) }));
-    else for (const [who, line] of li._talk) {
+    if (letter) for (const [, line] of talk.slice(1)) box.append(Object.assign(document.createElement("p"), { textContent: spaced(line) }));
+    else for (const [who, line] of talk) {
       const p = document.createElement("p");
-      const speaker = who || nameOf() + "：";
+      const speaker = who || (li._writer || nameOf()) + "：";
       if (who) p.className = "other";
       p.append(Object.assign(document.createElement("em"), { textContent: buddyI18n.locale==='en' ? speaker.replace(/：$/,': ') : speaker }));
       p.append(spaced(uiLabel(line)));
@@ -5055,7 +5157,7 @@ function syncDiary() {
   // just the words: the times show in the opened list, so more of the line fits here
   const text = diaryBox.querySelector("span");
   const was = text.textContent;
-  text.textContent = !li ? hudText("empty") : diaryDisplay(li.classList.contains("day") ? li.textContent : li.querySelector("span").textContent);
+  text.textContent = !li ? hudText("empty") : familyDiary(li)?.title || diaryDisplay(li.classList.contains("day") ? li.textContent : li.querySelector("span").textContent);
   if (diaryPeekOk && was && text.textContent !== was) {
     if (diaryEl.classList.contains("open") && !peerDiaryReserved() && !reduceMotionUI) {
       // Restart only for new words, never for a resize or a repeated sync.
@@ -5069,11 +5171,25 @@ function syncDiary() {
   fitDiary();
   if (diaryOn) fillDiary();
 }
-function fillDiary() {
+function fillDiary(earlier = false) {
   const ol = diaryList, atEnd = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 8;
-  ol.replaceChildren(...[...logEl.children].reverse().map(diaryItem));     // oldest at the top, newest by the box
+  const height = ol.scrollHeight, top = ol.scrollTop;
+  ol.replaceChildren(...[...logEl.children].slice(0,diaryShown).reverse().map(diaryItem));
+  if (logEl.children.length > diaryShown) {
+    const li = document.createElement("li");
+    li.className = "day";
+    const more = Object.assign(document.createElement("button"), {
+      type:"button", className:"talk-btn", textContent:uiLabel("查看更早的日记")
+    });
+    more.addEventListener("click", () => {
+      diaryShown = Math.min(DIARY_LIMIT,diaryShown + DIARY_PAGE);
+      fillDiary(true);
+    });
+    li.append(more);ol.prepend(li);
+  }
   if (!ol.children.length) ol.append(Object.assign(document.createElement("li"), { className: "empty", textContent: uiLabel("还没有发生什么事。") }));
-  if (atEnd || !ol._seen) { ol.scrollTop = ol.scrollHeight; ol._seen = true; }
+  if (earlier) ol.scrollTop = Math.max(0, top + ol.scrollHeight - height - ol.clientHeight * .65);
+  else if (atEnd || !ol._seen) { ol.scrollTop = ol.scrollHeight; ol._seen = true; }
 }
 let diaryHideTimer;
 function setDiaryOpen(on) {
@@ -5084,7 +5200,7 @@ function setDiaryOpen(on) {
   diaryEl.classList.toggle("listing", on);   // the open list lies over everything, the gear too (user)
   diaryBox.setAttribute("aria-expanded", String(on));
   if (on) {
-    diaryList._seen = false;
+    diaryList._seen = false;diaryShown = DIARY_PAGE;
     // a page has no room to grow upward for free: keep the list within the
     // space above the box (the app window grows instead)
     if (!TAURI) diaryPop.style.setProperty("--diary-max", Math.max(140, Math.min(320, diaryBox.getBoundingClientRect().top - 48)) + "px");
@@ -5220,6 +5336,10 @@ function saveLook() {
   lookSaveTimer = setTimeout(flushLookSave, 280);
 }
 function changeLook(l) {
+  const blocked=window.household?.allowLook(l);
+  if(blocked){
+    studio.setLook(look);showHint(buddyI18n.text('household.'+blocked));return;
+  }
   const named = l.name !== look.name;
   setLook(l);
   saveLook();
@@ -5442,13 +5562,14 @@ function snapshot() {
            park: sim.place === "park" ? parkState() : null,
            mall: sim.place === "mall" ? mallSnapshot() : null },
     moods: [...moods].filter(([id]) => ML[id] && !id.startsWith("test_")).map(([id, m]) => [id, m.until, m.t]),
-    pets: petSnapshot(),
+    pets: petSnapshot(), household: window.household?.save(),
     social: socialSnapshot(),
     flags: lifeFlags, events: eventLast, lastFestivalDay, namedAs,
     house: { lamps, windows: windowState },
     weather: { plan: [...weather.plan], snowCover: weather.snowCover, season: weather.season, skySeed:weather.skySeed, nextLightning:weather.nextLightning, lastStormReaction:weather.lastStormReaction, lastStormEvent:weather.lastStormEvent },
     diary: [...logEl.children].map(li => li.classList.contains("day") ? ["day", li.textContent]
-      : ["", li.querySelector("time").textContent, li.querySelector("span").textContent, ...(li._talk ? [li._talk] : [])]),
+      : ["", li.querySelector("time").textContent, li.querySelector("span").textContent, ...(li._family || li._writer
+        ? [li._talk || null, {by:li._writer, family:li._family}] : li._talk ? [li._talk] : [])]),
   };
 }
 // older saves are brought up to date here, one version step at a time
@@ -5473,6 +5594,8 @@ function restore(sv) {
   stopNpcTalk("",false);npcPointer=null;hoverNpc=null;
   sayQueue.length=0;clearTimeout(popSay._t);clearTimeout(popSay._t2);popSay.hidden=true;
   sayGrow=0;sayBusy=0;lastSaid="";sayShownAt=-Infinity;nextSay=realClock+14;liftDiary();
+  // Clear the previous hero's relationship guards before importing a new roster.
+  window.household?.prepareRestore();
   setLook(sv.look);
   restoreSocial(sv.social);
   applySettings(sv.settings);         // older saves carried the settings; the settings file wins (boot)
@@ -5545,12 +5668,15 @@ function restore(sv) {
     weather.season = sv.weather.season ?? seasonOf(sim.t).i;
   }
   logEl.innerHTML = "";
-  for (const e of sv.diary || []) {
+  for (const e of (sv.diary || []).slice(0,DIARY_LIMIT)) {
     const li = document.createElement("li");
     if (e[0] === "day") { li.className = "day"; li.textContent = e[1]; }
     else { li.innerHTML = "<time></time><span></span>"; li.firstChild.textContent = e[1]; li.lastChild.textContent = parkDiaryText(e[2]); if (Array.isArray(e[3])) li._talk = e[3].map(([who,text])=>[who,parkDiaryText(text)]); }
+    if(typeof e[4]?.by==='string')li._writer=e[4].by;
+    if(e[4]?.family)li._family=e[4].family;
     logEl.appendChild(li);
   }
+  window.household?.restore(sv.household,sv.social);
   syncDiary();
   restorePetActivityLocation();
 }
@@ -5969,6 +6095,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if(window.idleDesk?.playing || workshop?.editing){requestAnimationFrame(frame);return;}
+  if(window.household?.paused){requestAnimationFrame(frame);return;}
   realClock += dt;
   tickPeerSpeech(now);
   tickSocial(dt,now);
@@ -5978,6 +6105,7 @@ function frame(now) {
   const petFrom=sim.t;
   step(dt * run * fast, dt * (run ? 1 : 0));
   tickPets(petFrom,sim.t);
+  window.household?.tick(petFrom,sim.t,dt);
   tickFriendOuting(run ? dt : 0);
   tickStorm(run ? dt : 0);
   updateDoors(run ? dt : 0);

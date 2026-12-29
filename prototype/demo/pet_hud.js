@@ -76,7 +76,7 @@ function fitPetHud(){
  petHud.style.setProperty('--pc-fs',Math.round(12+growth*3)+'px');petHud.style.setProperty('--pc-col',Math.round(34+growth*8)+'px');
  if(petNameButton.textContent!==p.name){petNameButton.textContent=p.name;petNameButton.title=petLabel('renameTip',{name:p.name});}
  for(const [key,{column,fill,val,label}]of petStatNodes){
-  const value=Math.round(key==='affinity'?(p.affinity??30):p.needs[key]);
+  const value=Math.round(key==='affinity'?petAffinity(p):p.needs[key]);
   if(column.getAttribute('aria-valuenow')!==String(value)){column.setAttribute('aria-valuenow',value);column.title=label+' '+value;val.textContent=value;fill.style.setProperty('--v',value/100);
    fill.style.setProperty('--c',key==='affinity'?'#e9a1c0':value<20?'var(--need-low)':value<40?'var(--need-warn)':'var(--need-ok)');column.classList.toggle('low',key!=='affinity'&&value<20);}
  }

@@ -1,9 +1,22 @@
 window.loveBook=(()=>{
  const states={none:'朋友',off:'只做朋友',crush:'我喜欢对方',secret:'对方喜欢我',both:'暧昧',dating:'恋人',ex:'前任'};
  const options={auto:'随性格',bold:'主动',slow:'慢热',quiet:'含蓄'};
- const allowed=c=>!!c&&!c.family&&!c.child&&!c.forgotten&&!/^(bay_|autumn_|dad$|mom$)/.test(c.id)&&['friend','new'].includes(c.kin||'friend');
+ const allowed=c=>!window.household?.unavailable&&!!c&&!c.family&&!c.child&&!c.forgotten&&!window.household?.resident?.(c.id)&&!/^(bay_|autumn_|dad$|mom$)/.test(c.id)&&['friend','new'].includes(c.kin||'friend');
  const status=c=>allowed(c)&&Object.hasOwn(states,c.love?.stage)?c.love.stage:'none';
  const partner=()=>socialState.contacts.find(c=>status(c)==='dating');
+ // A wedding is committed by the household confirmation, after bed selection.
+ // The ordinary dating menu remains available even when nobody can move in.
+ function canPropose(c){
+   return status(c)==='dating'&&!c.love.fight&&window.household?.canMarryIn?.(c.id);
+ }
+ function marriageButton(button){
+   button.dataset.action='marry-in';
+   if(!window.household.full)return;
+   button.disabled=true;
+   button.setAttribute('aria-disabled','true');
+   button.title=buddyI18n.text('household.full');
+   button.append(Object.assign(document.createElement('small'),{className:'contact-unavailable',textContent:button.title}));
+ }
  const pair=c=>look.gender===c.look.gender?(look.gender==='m'?'mm':'ff'):'mf';
  const style=c=>c.love?.style&&c.love.style!=='auto'?c.love.style:personalityOf(c).social>30?'bold':personalityOf(c).social<-30?'slow':'quiet';
  const label=c=>({dating:'♡ 恋人',both:'暧昧',crush:'心动',ex:'前任'})[status(c)];
@@ -213,6 +226,7 @@ window.loveBook=(()=>{
    function button(label,fn){
      const b=document.createElement('button');b.textContent=uiLabel(label);
      b.onclick=()=>{gameAudio.sound('ui-message',.25);fn();};$('nav').append(b);
+     return b;
    }
    function render(note){
      const r=c.love,s=status(c),near=!loveTrips[sim.place]&&contactWithHero(id);
@@ -262,6 +276,10 @@ window.loveBook=(()=>{
          });
        }
      }
+     if(canPropose(c))marriageButton(button(fateText('marryIn'),async()=>{
+       await kinDismiss(box);
+       window.household.propose(id);
+     }));
      button('更多',()=>{
        $('nav').replaceChildren();
        button('返回',()=>render());
@@ -401,5 +419,5 @@ window.loveBook=(()=>{
    if(!loveMoments.show(c,'date',sim.place))return false;
    st.seen.push('date-choice');st.nextTalk=realClock+20;return true;
  }
- return {incoming,dateMoment,respond:loveMoments.show,bars,menu,act,score,odds,allowed,status,restore,set,edit,label,open,tick,completed,partner,offer};
+ return {incoming,dateMoment,respond:loveMoments.show,bars,menu,act,score,odds,allowed,status,restore,set,edit,label,open,tick,completed,partner,offer,canPropose,marriageButton};
 })();

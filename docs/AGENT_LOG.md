@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 六人四宠与家庭相处（桌面开发分支）
+- 旧档自动沿用，新增可切换主控、手动选床、NPC 婚后迁入、收养生育、楼梯地板改色与最多四宠。共用任务、平板、仓库与宠物好感，独立人脉、日常工作和心情。
+- 家庭互动 696 组日常、169 张选择、529 组因果。中英同 ID，含婚后专属 147 组。挂机倒计时优先安全结果，详见 [家庭系统](HOUSEHOLD.md)。
+- 31 游戏日抽样、关系和床位规则、主控交接、亲属关系、婚姻、存读档与旧版迁移、四宠、卡片与装修 Chromium 检查。Windows x64 交叉编译，测试与正式版分开存档，未在原生 Windows 运行。
+
 ## 2026-12-29 · Codex · 日记摘要前两行保留胶囊，增加翻页与逐条展开动效（开发分支，已完成）
 - 仅日记摘要三行起切换圆角矩形。展开前按最终宽度排字，框高与上移同步，修复长记录一度遮住下方对白的问题。保留日夜主题和其他文本框原有换行规则。
 - 日记有新内容时轻翻书页，打开列表时最近五条依次出现，手机角标随后弹出。支持减少动态效果。[实机动图，使用演示记录](https://github.com/OMEN-2778/Desktop-Buddy/blob/bfec1225ccffc60b01c5a4232f371f57ada40b0a/map-gallery/diary-motion.gif)。

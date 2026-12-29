@@ -55,7 +55,7 @@
   "rooms.3": {"zh-CN": "点已摆好的家具，可以翻转、换色、复制或移除。", "en": "Select a piece to flip, recolor, copy, or remove it."},
   "rooms.tip": {"zh-CN": "点「完工」才会保存。家里有客人时，等客人走了再装修。", "en": "Finish to save your changes. Got company? Wait until they leave."},
   "petBowl.0": {"zh-CN": "照顾宠物", "en": "Pets"},
-  "petBowl.1": {"zh-CN": "想养只小动物？在电脑或手机里找「宠物」，最多可以养两只。", "en": "Check Pets on the phone or computer to adopt up to two pets."},
+  "petBowl.1": {"zh-CN": "想养只小动物？在电脑或手机里找「宠物」，每家最多养四只。", "en": "Check Pets on the phone or computer to adopt up to four pets."},
   "petBowl.2": {"zh-CN": "点喂食器看看还剩多少粮，快空了就点「加满！」。", "en": "Check the feeder and top it off when it’s running low."},
   "petBowl.3": {"zh-CN": "想陪它玩，直接点点小家伙，看看能做什么。", "en": "Select your pet to see how you can play together."},
   "door.0": {"zh-CN": "出门逛逛", "en": "Out and about"},

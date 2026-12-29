@@ -28,7 +28,7 @@ const PET_BOND = { greet: 360, company: 240, keyboard: 300, beg: 240, bathroom: 
 let petBondPlace = "home", petBondNext = 0;
 function petBondFree() {
   const p = petState.pet;
-  return petCanSee() && !p.carried && !p.motion && !p.interaction && !(p.reservedUntil > sim.t) && !petWalkActive() && sim.place === "home" && sim.mode !== "down";
+  return petCanSee() && !p.carried && !p.motion && !p.perch && !p.meal && !p.interaction && !(p.reservedUntil > sim.t) && !petWalkActive() && sim.place === "home" && sim.mode !== "down";
 }
 function petBondGo(kind, x, y, action, dur, say = 0.4) {
   const p = petState.pet;
@@ -38,7 +38,9 @@ function petBondGo(kind, x, y, action, dur, say = 0.4) {
   if (p.activityNow === "sleep") petStartAction("wake", 2);
   petWalkTo(Math.max(20, Math.min(325, Math.round(x))), y, action, dur);
   p.reservedUntil = sim.t + dur;
+  const owner=petOwnerId();
   setTimeout(() => withPet(p, () => {             // once it's on its way: the line and a little warmth (said of this pet)
+    if(owner!==petOwnerId()||p.status!=='home'||!petState.pets.includes(p)||!petIsHome())return;
     log(petText(kind));
     if (Math.random() < say) speak(petText("hero_" + kind));
     p.needs.company = clamp(p.needs.company + 10); sim.needs.social = clamp(sim.needs.social + 2);

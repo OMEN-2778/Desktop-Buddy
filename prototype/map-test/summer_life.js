@@ -430,7 +430,9 @@ const summerLife=(function(){
   c('夕阳','太阳落进海里，整片海都被染成了橘红色。',{label:'坐在沙滩上看完。',out:[o('看到天完全黑下来，才发现忘了收摊。','明天再收',M('看日落','happy',3)),o('看着看着，阿洛也坐了过来，两个人谁都没说话。','这样就很好',M('安静的傍晚','happy',3))]},{label:'拍一张寄给家人。',out:[o('妈妈回了三个字：“真好看。”','是吧',M('寄出夕阳','happy')),o('爸爸回：“你那边几点了？我这边也看见太阳下山了。”','我们看的是同一个太阳',M('同一个太阳','happy'))]}),
   c('椰子掉了','“咚”的一声，一个椰子砸在沙滩椅旁边的沙子里。',{label:'捡起来。',out:[o('又是一个好椰子，摇一摇咣当咣当。','今天的椰子水有了',M('椰子雨','happy'),{item:{coconut:1}}),o('捡起来才发现是裂的，椰子水流了一地。','好可惜',M('裂开的椰子','sad'))]},{label:'抬头看看还有没有。',out:[o('又掉下来一个，差点砸到脑袋。','这树在跟我开玩笑',M('惊险','dazed'),{item:{coconut:1}}),o('树上的松鼠冲你叽叽叫了两声。','原来是你干的',M('松鼠的恶作剧','playful'))]})];})();
  CARDS.push(...BAY_CARDS);for(const cd of BAY_CARDS)for(const k of ['a','b'])cd[k].out.forEach((oo,i)=>{if(oo.mood)ML[oo.id=`card${cd.n}${k}${i}`]={...oo.mood};});
- const oldNeeds=cardNeeds;cardNeeds=function(){const r=oldNeeds();try{if(card?.cd.at==='summer_test'&&card.o.bay){const f=card.o.bay,b=B();
+ const oldNeeds=cardNeeds;cardNeeds=function(){const r=oldNeeds();
+  if(card?.auto&&cardSpendsSupplies(card.o))return r;
+  try{if(card?.cd.at==='summer_test'&&card.o.bay){const f=card.o.bay,b=B();
   if(f.coins){const v=f.coins<0?-Math.min(S().coins,-f.coins):f.coins;if(v)X.record('coin',fill(card.cd.title,card.vars),v);}
   if(f.item)for(const [k,v]of Object.entries(f.item))X.addItem(k,v);
   if(f.loseStock&&b.stock.length)b.stock.splice(Math.floor(Math.random()*b.stock.length),1);}}catch(e){console.error(e);}return r;};

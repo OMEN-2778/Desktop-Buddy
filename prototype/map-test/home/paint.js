@@ -124,6 +124,63 @@ function homeWorkshopPainter(assets,m) {
     }
     textures.set(key,c);return c;
   }
+  // The furniture swatches have different numbers of shades. Derive a
+  // common ramp from the actual chip, so pale finishes retain their edges
+  // and the darkest finishes still catch the light on the step nosings.
+  const finishes=new Map();
+  for(const [color,chip] of Object.entries(swatches)){
+    const tint=(other,t)=>[1,3,5].map(i=>Math.round(
+      parseInt(chip.slice(i,i+2),16)*(1-t)+parseInt(other.slice(i,i+2),16)*t
+    ).toString(16).padStart(2,'0')).join('');
+    const shade=t=>'#'+tint('#211923',t),sun=t=>'#'+tint('#fffaf0',t);
+    finishes.set(color,[shade(.72),shade(.54),shade(.34),shade(.16),chip,sun(.22),sun(.48),sun(.69)]);
+  }
+  function stairSprite(part,color){
+    const original=images[part],ramp=finishes.get(color);
+    if(!ramp)return original;
+    const key='stairs/'+part+'/'+color;
+    if(textures.has(key))return textures.get(key);
+    const c=canvas(original.width,original.height),ctx=c.getContext('2d');
+    ctx.drawImage(original,0,0);
+    const frame=ctx.getImageData(0,0,c.width,c.height),data=frame.data;
+    const material=new Map();
+    // Match the native oak/walnut pixels from the original house asset,
+    // leaving the plaster between the treads and the shaft untouched.
+    for(const [wood,levels] of [['oak',[1,2,4,5,6]],['walnut',[0,1,3,5,6]]]){
+      assets.ramps[wood].forEach((hex,i)=>material.set(parseInt(hex.slice(1),16),levels[i]));
+    }
+    for(let i=0;i<data.length;i+=4){
+      if(!data[i+3])continue;
+      const tone=material.get(data[i]<<16|data[i+1]<<8|data[i+2]);
+      if(tone==null&&part!=='rail')continue;
+      const rgb=parseInt(ramp[tone??(data[i+1]>155?7:4)].slice(1),16);
+      data[i]=rgb>>16;data[i+1]=rgb>>8&255;data[i+2]=rgb&255;
+    }
+    ctx.putImageData(frame,0,0);textures.set(key,c);return c;
+  }
+  function flooring(rect,room,y){
+    const palette=finishes.get(room.color);
+    if(!palette)return;
+    const {x,end}=room,w=end-x;
+    rect(x,y,w,1,palette[2]);rect(x,y+1,w,5,palette[4]);
+    rect(x,y+2,w,1,palette[6]);rect(x,y+5,w,1,palette[3]);
+    // Anchor grain to the house, not to a wall that can move.
+    for(let a=m.left+12;a<end+8;a+=26){
+      if(a>=x&&a<end)rect(a,y+3,1,3,palette[2]);
+      if(a+1>=x&&a+1<end)rect(a+1,y+3,1,2,palette[5]);
+      const start=Math.max(x,a-8),stop=Math.min(end,a-4);
+      if(start<stop)rect(start,y+4,stop-start,1,palette[3]);
+    }
+  }
+  function finishIcon(stairs){
+    const c=canvas(11,11),ctx=c.getContext('2d');
+    const ink={o:assets.ramps.walnut[1],h:assets.ramps.cover[4],w:assets.ramps.oak[2],s:swatches.sage,p:swatches.rose,b:swatches.blue};
+    const rows=stairs?
+      ['.....ooo...','.....oho...','...ooowo...','...ohhwo...','.ooowwwo...','.ohhhwwooo.','.owwwwohbbo','.owwwwopbbo','.ooooooppo.','......ooo..']:
+      ['...........','..ooooooo..','..ohwosso..','.ohwooohso.','.ooohhwowo.','ohsoowwoooo','ossoooohbbo','ooooooopbbo','owwwwwoopp.','ooooooooo..'];
+    rows.forEach((row,y)=>[...row].forEach((k,x)=>{if(ink[k]){ctx.fillStyle=ink[k];ctx.fillRect(x,y,1,1);}}));
+    return c.toDataURL();
+  }
   function shell(ctx,plan,openWalls=[]){
     const h=m.height(plan);
     const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
@@ -137,6 +194,7 @@ function homeWorkshopPainter(assets,m) {
         rect(x,y+43,w,2,shade);rect(x,y+45,w,1,'#ae9580');rect(x,y+46,w,5,style==='tile'?'#c5c2b8':'#b99069');
         rect(x,y+47,w,1,style==='tile'?'#e6e2d9':'#dcbb92');rect(x+Math.min(w-1,13+b%3*6),y+48,1,3,style==='tile'?'#aba9a2':'#987251');
       }
+      if(plan.floorColors)for(const room of m.floorRooms(plan,f))flooring(rect,room,y+45);
       rect(8,y+51,326,2,'#4a3c39');rect(8,y+53,326,1,'#766661');
       for(const w of walls){
         const open=openWalls.includes(w);
@@ -144,7 +202,7 @@ function homeWorkshopPainter(assets,m) {
         if(open){rect(w.x,y+8,4,2,'#493934');rect(w.x+3,y+10,2,34,'#aa8e73');}
       }
     }
-    for(const s of plan.stairs)flight(ctx,m.stairX(s),m.feet(plan,s.floor));
+    for(const s of plan.stairs)flight(ctx,m.stairX(s),m.feet(plan,s.floor),s.color);
   }
   let pane;
   const weatherKinds=['rain','storm','snow','heavySnow'];
@@ -278,11 +336,11 @@ function homeWorkshopPainter(assets,m) {
     local.drawImage(mask,0,0);
     ctx.drawImage(pane,item.x,y);
   }
-  function flight(ctx,center,feet){
+  function flight(ctx,center,feet,color){
     const x=center-m.stairHalf,w=m.stairHalf*2;
     ctx.save();ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(images.stairs,x,feet-53,w,images.stairs.height);
-    ctx.drawImage(images.rail,x,feet-72,w,images.rail.height);
+    ctx.drawImage(stairSprite('stairs',color),x,feet-53,w,images.stairs.height);
+    ctx.drawImage(stairSprite('rail',color),x,feet-72,w,images.rail.height);
     ctx.restore();
   }
   function furniture(ctx,plan,item,alpha=1,native=null,model=m){
@@ -311,5 +369,5 @@ function homeWorkshopPainter(assets,m) {
     const list=m.ordered(plan).map(i=>({item:i,img:sprite(i),x:i.x,y:m.top(plan,i)}));
     return sceneTargetAt(list,x,y)?.item;
   }
-  return {canvas,load,sprite,shell,flight,furniture,twinkle,hit,wallpaper,papers,patterns,paperSample,swatches,images,windowWeather,outside,windowView};
+  return {canvas,load,sprite,shell,flight,finishIcon,furniture,twinkle,hit,wallpaper,papers,patterns,paperSample,swatches,images,windowWeather,outside,windowView};
 }

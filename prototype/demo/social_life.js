@@ -2,8 +2,15 @@
 function makeSocialWorld(){
   let seed=2778;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),take=a=>a[Math.floor(random()*a.length)];
   const names=new Set(LEGACY_CONTACT_SEEDS.map(c=>c.name)),looks=new Set(),world=LEGACY_CONTACT_SEEDS.filter(c=>!c.family).map(c=>({id:c.id,name:c.name,look:doll.normalize(c.look),child:false}));
+  const displayed=new Set(names);
   for(let i=world.length;i<200;i++){
-    const gender=i%2?'m':'f',pool=doll.NAMES[gender].filter(n=>!names.has(n)),name=doll.drawName(pool,random);names.add(name);
+    const gender=i%2?'m':'f',pool=doll.NAMES[gender].filter(n=>!names.has(n)),raw=doll.drawName(pool,random);
+    names.add(raw);
+    // A pair of different characters may have identical pinyin. Keep the same
+    // seeded draw count so changing the locale never rerolls outfits or IDs.
+    let name=doll.rolledName(raw);
+    if(displayed.has(name))name=pool.map(doll.rolledName).find(v=>!displayed.has(v))||name;
+    displayed.add(name);
     let lk,key;do{const colors=D.doll.swatches,options=D.doll.options;
       lk=doll.normalize({...doll.PRESETS[gender],name,gender,style:take(options.style.filter(o=>D.doll.shortStyles.includes(o[0])===(gender==='m')))[0],eyes:take(options.eyes)[0],topStyle:take(options.top)[0],bottomStyle:take(options.bottom)[0],socks:take(options.socks)[0],acc:random()<.35?[take(options.acc)[0]]:[],hair:take(colors.hair)[1],skin:take(colors.skin)[1],top:take(colors.cloth)[1],bottom:take(colors.cloth)[1],eye:take(colors.eye)[1]});
       key=JSON.stringify({...lk,name:undefined});
@@ -35,6 +42,7 @@ function memoryLines(said){
     .slice(-30).map(([who,text])=>[!!who,text.slice(0,500)]);
 }
 function addSocialMemory(c,title,text,said){
+  if(!c)return;
   const dialogue=memoryLines(said);
   c.memories||=[];const last=c.memories.at(-1);if(!dialogue?.length&&last&&last.title===title&&Math.abs(last.t-sim.t)<60)return;
   c.memories.push({t:sim.t,title,text,dialogue});
@@ -54,12 +62,13 @@ function showSocialMemories(id){
   }content.append(list);
 }
 function worldNpcIdentity(role){
-  if(role==='bartender'&&friendOutingState?.id!=='person_10')return socialState.world.find(c=>c.id==='person_10');
+  if(role==='bartender'&&!window.household?.resident('person_10')&&friendOutingState?.id!=='person_10')return socialState.world.find(c=>c.id==='person_10');
   const occupied=new Set((life.npcs||[]).map(n=>n.personId));if(typeof barScene!=='undefined'&&barScene){for(const n of [barScene.bartender,...(barScene.guests||[])])if(n)occupied.add(n.personId);}
   if(friendOutingState)occupied.add(friendOutingState.id);
-  const pool=socialState.world.filter(c=>c.child===(role==='kid')&&!occupied.has(c.id)&&!(c.look.style===look.style&&c.look.hair===look.hair));return pick(pool.length?pool:socialState.world);
+  const pool=socialState.world.filter(c=>c.child===(role==='kid')&&!window.household?.resident(c.id)&&!occupied.has(c.id)&&!(c.look.style===look.style&&c.look.hair===look.hair));return pick(pool.length?pool:socialState.world.filter(c=>!window.household?.resident(c.id)));
 }
 function meetWorldNpc(n){
+  if(window.household?.resident(n.personId))return null;
   const person=socialState.world.find(c=>c.id===n.personId);if(!person)return null;
   let c=socialState.contacts.find(c=>c.id===person.id);
   if(!c){c={...person,family:null,affinity:8,lastContact:sim.t,lastSeen:sim.t,metAt:sim.t,byPlayer:!!(life.talkQ?.manual&&life.talkQ.n===n),memories:[...(socialState.archive[person.id]?.memories||[])]};const returning=!!socialState.archive[person.id];socialState.contacts.push(c);delete socialState.archive[person.id];
@@ -110,7 +119,6 @@ function socialCallDue(c){const gap=c.family?1440:c.affinity>90?600:c.affinity>=
 function socialLifeSnapshot(){return {homeSeed:friendHomeSeed,homes:friendHomes,friendVisit:friendVisitSnapshot(),friendOuting:friendOutingSnapshot(),heroPersonality:{...heroPersonality},heroPersonalityChosen,namePoolVersion:2,worldStyleVersion:2,world:socialState.world,archive:socialState.archive,decayDay:socialState.decayDay,nextVisit:socialState.nextVisit,guest:socialState.guest?{...socialState.guest,npc:undefined}:null};}
 function restoreSocialLife(data){
   restoreFriendHomes(data);
-  const memories=value=>Array.isArray(value)?value.filter(m=>m&&Number.isFinite(m.t)&&typeof m.title==='string'&&typeof m.text==='string').map(m=>({t:m.t,title:m.title.slice(0,100),text:m.text.slice(0,2000),dialogue:memoryLines(m.dialogue)})):[];
   socialState.world=makeSocialWorld();
   const worldData=new Map((Array.isArray(data?.world)?data.world:[]).filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string').map(p=>[p.id,p]));
   // Existing friends and archived memories keep their identities; only unmet people
@@ -125,12 +133,27 @@ function restoreSocialLife(data){
     if(keep&&saved){p.name=doll.cleanName(known.get(p.id)?.name||saved.name)||p.name;used.add(p.name);}
   }
   for(const p of socialState.world){if(data?.namePoolVersion===2||known.has(p.id))continue;
-    const pool=doll.NAMES[p.look.gender].filter(n=>!used.has(n));
-    if(used.has(p.name)||!doll.NAMES[p.look.gender].includes(p.name))p.name=pool[0]||p.name;
+    const pool=doll.NAMES[p.look.gender].map(doll.rolledName).filter(n=>!used.has(n));
+    if(!pool.includes(p.name))p.name=pool[0]||p.name;
     used.add(p.name);p.look.name=p.name;
   }
+  // A character created with the editor can belong to a background member.
+  // Keep the shared NPC even if the foreground member hasn't met them yet.
+  const ids=new Set(socialState.world.map(p=>p.id));
+  for(const [id,v] of worldData)if(/^kin_[a-z0-9]+$/.test(id)&&!ids.has(id)&&v.name.trim()){
+    socialState.world.push({id,name:v.name.slice(0,24),look:doll.normalize(v.look),child:false});
+  }
+  restoreContactHistory(data);
+  restorePersonalities(data);window.peopleBook?.syncWorld();restoreFriendOuting(data?.friendOuting,false);closeSocialSheet();
+}
+
+// Switching people restores only relationship state. The world, NPC homes,
+// travel state and shared quest flags belong to the desktop save.
+function restoreContactHistory(data){
+  const memories=value=>Array.isArray(value)?value.filter(m=>m&&Number.isFinite(m.t)&&typeof m.title==='string'&&typeof m.text==='string').map(m=>({t:m.t,title:m.title.slice(0,100),text:m.text.slice(0,2000),dialogue:memoryLines(m.dialogue)})):[];
   socialState.archive={};for(const [id,c]of Object.entries(data?.archive||{})){if(!socialState.world.some(p=>p.id===id)||!c||typeof c!=='object')continue;socialState.archive[id]={id,name:socialState.world.find(p=>p.id===id).name,memories:memories(c.memories)};}
   for(const c of socialState.contacts){const saved=(Array.isArray(data?.contacts)?data.contacts:[]).find(p=>p&&p.id===c.id)||{};if(window.peopleBook)peopleBook.loadContact(c,saved);
+    if(typeof saved.lastTopic==='string')c.lastTopic=saved.lastTopic.slice(0,256);
     c.memories=memories(saved.memories);for(const key of ['metAt','lastSeen','lastIncoming','rejectDay','rejectLoss','lastVisitOffer'])c[key]=Number.isFinite(saved[key])?saved[key]:key==='rejectLoss'?0:null;
     c.contactCounts={};for(const key of SOCIAL_CHANNELS)c.contactCounts[key]=Number.isFinite(saved.contactCounts?.[key])?Math.max(0,Math.min(10000,Math.floor(saved.contactCounts[key]))):0;
     c.parentVisitRoll=saved.parentVisitRoll&&Number.isInteger(saved.parentVisitRoll.period)?{period:saved.parentVisitRoll.period,available:saved.parentVisitRoll.available===true}:null;c.parentLastVisit=Number.isFinite(saved.parentLastVisit)?saved.parentLastVisit:null;c.bedTalkSeen=Array.isArray(saved.bedTalkSeen)?saved.bedTalkSeen.filter(t=>typeof t==='string').slice(-100):[];
@@ -141,9 +164,8 @@ function restoreSocialLife(data){
   const guest=data?.guest;if(guest&&socialState.contacts.some(c=>c.id===guest.id)&&Number.isFinite(guest.until)){
     socialState.guest={id:guest.id,phase:['scheduled','entering','visiting','leaving'].includes(guest.phase)?guest.phase:'scheduled',at:Number.isFinite(guest.at)?guest.at:sim.t,until:guest.until,s:Number.isFinite(guest.s)?guest.s:0,next:0,said:[],count:0,activity:guest.activity||'chat'};
       restoreHomeVisitProgress(socialState.guest,guest);
-  }restorePersonalities(data);window.peopleBook?.syncWorld();restoreFriendOuting(data?.friendOuting,false);closeSocialSheet();
+  }
 }
-
 D.spots.host=[D.spots.sofa[0],D.spots.sofa[1]-6,'sit'];
 ACTS.host={spot:'host',label:'招待朋友',emote:'chat',dur:45,log:null};EFFECT.host={social:.3,fun:.2};D.seatLifts.host=4;
 const guestBubble=makeNpcPill(document.getElementById('widget'));guestBubble.hidden=true;

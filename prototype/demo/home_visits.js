@@ -84,7 +84,7 @@ function homeGuestDestination(g){
   return visitRoomTarget(room);
 }
 
-function canStayOver(c){return !!c&&!c.family&&!c.child&&c.affinity>=60&&c.affinity<=90&&doll.normalize(c.look).gender===look.gender;}
+function canStayOver(c){return (!window.household?.multiple||!workshop?.active()||workshop.hasCouch())&&!!c&&!c.family&&!c.child&&c.affinity>=60&&c.affinity<=90&&doll.normalize(c.look).gender===look.gender;}
 function showOvernightChoice(g,c,kind){
   const sheet=openSocialSheet(kind==='invite'?`${contactName(c)}想在你家过夜，可以吗？`:`${contactName(c)}：今晚我睡哪里呀？`);
   sheet.classList.add('overnight-sheet');sheet.dataset.nightKind=kind;sheet.querySelector('.social-sheet-close').remove();
@@ -92,7 +92,8 @@ function showOvernightChoice(g,c,kind){
   const badge=document.createElement('span');badge.className='overnight-badge';badge.textContent=kind==='invite'?'留宿邀请':'今晚的安排';
   sheet.prepend(avatar,badge);const actions=document.createElement('div');actions.className='overnight-actions';
   const choices=kind==='invite'?[['接受','accept'],['拒绝','decline']]:[['你睡沙发','guest-sofa'],['我睡沙发','hero-sofa'],['一起睡吧','shared']];
-  if(kind!=='invite'&&workshop?.active()&&!workshop.hasCouch())choices.splice(0,2);
+  if(kind!=='invite'&&window.household?.multiple)choices.splice(1);
+  else if(kind!=='invite'&&workshop?.active()&&!workshop.hasCouch())choices.splice(0,2);
   actions.style.setProperty('--night-choices',choices.length);
   for(const [label,value]of choices){const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.choice=value;button.onclick=()=>resolveOvernightChoice(g.id,kind,value);actions.append(button);}
   sheet.append(actions);actions.firstElementChild.focus({preventScroll:true});
@@ -105,6 +106,7 @@ function resolveOvernightChoice(id,kind,value){
     o.accepted=true;o.until=(Math.floor(sim.t/1440)+1)*1440+10*60;g.until=o.until;g.talk=null;
     showSay(pick(HOME_VISIT_TEXT.stayAccept),contactName(c)+'：',c);addSocialMemory(c,'答应留宿',`答应让${contactName(c)}在家留宿一晚。`);log(`${contactName(c)}今晚留宿，先把洗漱和睡觉的位置慢慢安排好。`);
   }else if(['guest-sofa','hero-sofa','shared'].includes(value)){
+    if(window.household?.multiple&&value!=='guest-sofa')return;
     if(value!=='shared'&&workshop?.active()&&!workshop.hasCouch())return;
     o.berth=value;g.talk=null;g.sleeping=false;g.destination=null;
     const label={'guest-sofa':'朋友睡沙发，主角睡床','hero-sofa':'把床让给朋友，主角睡沙发',shared:'两个人一起睡床，各盖各的被子'}[value];

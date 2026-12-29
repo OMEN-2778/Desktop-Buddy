@@ -1193,3 +1193,9 @@ Enter / Space = next line, a blinking pixel ▼ marks more. Choices (owner follo
 own bubble row while she is silent: same height and round ends as her bubble, the row split evenly
 by the number of choices. Esc folds. Rows never time out while a talk waits.
 `story_bubbles.js` drives `showPeerSay` / `showSay`; same API for autumn/spring/summer.
+
+## 家庭界面（2026-12-29）
+
+- 主控头顶使用悬浮倒三角。其他成员按加入顺序显示在缩略需求条左侧，不占用聊天气泡宽度。最多五个小表情，缩略需求与时钟各分剩余一半，展开后的需求面板尺寸不变。鼠标悬停时上方圆框显示头像和名字。换人时按实际位置和五次曲线交接，成员只为需要补位的空隙移动。
+- 新成员分角色、关系、床位三步，姓名骰子和随机外观各自独立。使用像素胶囊底图时去掉普通按钮的四边方形阴影。地板按房间、楼梯按段换色，栏杆与楼梯同色，保留描边和明暗。
+- 家庭面板外圆角按内控件半径加间距计算，保持同心。自动选择的倒计时放到预选项下方，必须容纳英文双行和高系统缩放。双方都有风险时显示超时跳过。

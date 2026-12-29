@@ -45,6 +45,54 @@ function makeHomeModel(assets) {
     return [...plan.items].sort((a,b)=>depth(a)-depth(b));
   }
   function wallsOn(plan,floor) { return plan.walls.filter(w=>w.floor===floor); }
+  // Wallpaper follows fixed bays. Flooring follows the real room boundaries,
+  // including legacy rooms whose walls fall between bays. A room keeps its
+  // left edge as its key when a different room is partitioned or removed.
+  function floorRooms(plan,floor) {
+    const rooms=[];
+    let x=left;
+    const add=end=>{
+      const key=floor+':'+x;
+      if(end>x)rooms.push({floor,x,end,key,color:plan.floorColors?.[key]||''});
+    };
+    for(const wall of wallsOn(plan,floor).sort((a,b)=>a.x-b.x)){
+      add(wall.x);x=wall.x+4;
+    }
+    add(right);
+    return rooms;
+  }
+  const floorRoomAt=(plan,floor,x)=>floorRooms(plan,floor).find(r=>x>=r.x&&x<r.end);
+  function setFloorColor(plan,key,color){
+    if(color)(plan.floorColors??={})[key]=color;
+    else if(plan.floorColors){
+      delete plan.floorColors[key];
+      if(!Object.keys(plan.floorColors).length)delete plan.floorColors;
+    }
+  }
+  function partition(plan,floor,x,existing){
+    if(existing){
+      const old=floorRoomAt(plan,floor,x+4);
+      plan.walls=plan.walls.filter(w=>w!==existing);
+      if(!old?.color)return;
+      const merged=floorRoomAt(plan,floor,x);
+      setFloorColor(plan,old.key,'');
+      if(merged&&!merged.color)setFloorColor(plan,merged.key,old.color);
+    }else{
+      const old=floorRoomAt(plan,floor,x);
+      plan.walls.push({floor,x});
+      if(old?.color)setFloorColor(plan,floor+':'+(x+4),old.color);
+    }
+  }
+  // A handrail is one level above its own treads. Match the rendered
+  // flight itself, not the current floor or the nearest build slot.
+  function stairAt(plan,x,y){
+    let hit,dist=Infinity;
+    for(const stair of plan.stairs){
+      const dx=Math.abs(stairX(stair)-x),dy=feet(plan,stair.floor)-y;
+      if(dy>=-1&&dy<=72&&dx<=stairHalf+1&&dx<dist){hit=stair;dist=dx;}
+    }
+    return hit;
+  }
   function inRoom(plan,floor,x,item) {
     const end=center(item);
     return floor===item.floor && !wallsOn(plan,floor).some(w=>within(Math.min(x,end),Math.max(x,end),w.x,w.x+4));
@@ -128,6 +176,18 @@ function makeHomeModel(assets) {
       raw.paper.every(row=>Array.isArray(row)&&row.length===8&&row.every(p=>typeof p==='string')) && raw.paper.length===raw.floors;
   }
   function upgrade(raw) {
+    // Extra finishes are optional in both save versions. A damaged or
+    // retired swatch should never invalidate the rest of a furnished home.
+    const known=k=>typeof k==='string'&&Object.hasOwn(assets.ramps||{},k);
+    for(const stair of raw.stairs)if(!known(stair.color))delete stair.color;
+    if('floorColors' in raw){
+      const colors={};
+      for(let f=0;f<raw.floors;f++)for(const room of floorRooms(raw,f)){
+        if(known(room.color))colors[room.key]=room.color;
+      }
+      if(Object.keys(colors).length)raw.floorColors=colors;
+      else delete raw.floorColors;
+    }
     if(raw.version>=2)return;
     for(const item of raw.items.filter(i=>layer(i)==='top')){
       const base=raw.items.find(b=>spec(b).rise && b.floor===item.floor &&
@@ -171,5 +231,5 @@ function makeHomeModel(assets) {
     }
     points.push([tx,ty]);return points;
   }
-  return {left,right,pitch,edge,bayAt,height,feet,spec,layer,upgrade,center,top,stairX,stairHalf,stairClear,stairTarget,ordered,inRoom,sameRoom,staircaseAt,support,collision,snap,check,valid,fromLegacy,route};
+  return {left,right,pitch,edge,bayAt,height,feet,spec,layer,upgrade,center,top,stairX,stairHalf,stairClear,stairTarget,stairAt,floorRooms,floorRoomAt,setFloorColor,partition,ordered,inRoom,sameRoom,staircaseAt,support,collision,snap,check,valid,fromLegacy,route};
 }

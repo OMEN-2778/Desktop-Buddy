@@ -57,7 +57,7 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
       return {failures,wholeStar,clearAtOldWall:pixel(17,13)===base};
     });
     assert.deepEqual(seams,{failures:[],wholeStar:true,clearAtOldWall:true});
-    const originalSave=await page.evaluate(()=>{speed=0;closeGuide();prefs.guided=true;return snapshot();});
+    const originalSave=await page.evaluate(()=>{speed=0;lifeFlags.peoplePending=false;document.querySelector("dialog.kin[open]")?.close();closeGuide();prefs.guided=true;return snapshot();});
     // Open from Buddy's actual hit region while she is still under the blanket.
     const head=await page.evaluate(()=>{const r=view.getBoundingClientRect();return [r.x+(D.sleepLying[0]+7)*r.width/W,r.y+(D.sleepLying[1]+8)*r.height/H];});
     await page.mouse.click(...head);
@@ -161,7 +161,7 @@ async function openPage(browser, save, formal = process.env.HOME_LAYOUT_RELEASE 
     const restored=await openPage(browser,save);
     assert.deepEqual(await restored.evaluate(()=>homeLayout.saved.free.items),design.items);
     assert.equal(await restored.evaluate(()=>here().y),53);
-    await restored.evaluate(()=>{speed=0;homeLayout.open();});
+    await restored.evaluate(()=>{speed=0;closeGuide();homeLayout.open();});
     await restored.getByRole('button',{name:'减一层'}).click();
     await restored.getByRole('alertdialog').getByRole('button',{name:'移除'}).click();
     await restored.getByRole('button',{name:'取消',exact:true}).click();

@@ -103,7 +103,15 @@ fn save_dir(app: &AppHandle) -> Result<(PathBuf, bool), String> {
 }
 
 fn save_file(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(save_dir(app)?.0.join("save.json"))
+    let (dir, custom) = save_dir(app)?;
+    // Keep the existing PC-test default save. When both editions pick the
+    // same custom folder, also separate the active file, backup and temp file.
+    let name = if custom && app.config().identifier == "com.desktopbuddy.pctest" {
+        "save.pctest.json"
+    } else {
+        "save.json"
+    };
+    Ok(dir.join(name))
 }
 
 #[tauri::command]

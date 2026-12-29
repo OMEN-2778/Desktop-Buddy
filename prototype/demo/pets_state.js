@@ -1,9 +1,18 @@
 // Pure, game-minute pet state. No wall-clock catch-up and no save-file side effects.
-// Up to two pets (user): s.pets, and s.pet is the one being looked at (s.sel). The
+// Up to four pets (user): s.pets, and s.pet is the one being looked at (s.sel). The
 // game runs each pet's routine with s.sel pointed at it (withPet in pets.js).
 const PetRules = (()=>{
  const DAY=1440,MAX=100,clamp=n=>Math.max(0,Math.min(MAX,n));
- const MAX_PETS=2,KEEP_DAYS=3;
+ const MAX_PETS=4,KEEP_DAYS=3;
+ // One bond per pet. Import the highest personal value from early household
+ // tests, never add them together. A missing pet keeps this same value.
+ function sharedAffinity(p){
+  let value=Number.isFinite(p.affinity)?p.affinity:30;
+  for(const [id,n] of Object.entries(p.bonds||{}))if(/^p\d+$/.test(id)&&Number.isFinite(n))value=Math.max(value,n);
+  return clamp(value);
+ }
+ // Keep the two latest notices as before, plus open cases if the whole pack went missing.
+ const notices=list=>list.filter((p,i)=>i<2||!p.replaced).slice(0,MAX_PETS);
  const withPet=s=>Object.defineProperty(s,'pet',{enumerable:false,configurable:true,
   get(){return this.pets[this.sel]??this.pets[0]??null;},
   set(v){const i=this.pets.indexOf(this.pet);if(v==null){if(i>=0)this.pets.splice(i,1);this.sel=0;}else if(i>=0)this.pets[i]=v;else{this.pets.push(v);this.sel=this.pets.length-1;}}});
@@ -21,8 +30,8 @@ const PetRules = (()=>{
   if(!activeCount(s)){s.installed=false;s.feeder=0;}
  }
  function missingPet(p,lostAt,searchReadyAt=0){
-  const {id,uid,breed,name,activity,attachment,arrivalAt,affinity,helped,rescued}=p;
-  return {id,uid,breed,name,activity,attachment,arrivalAt,affinity,helped,rescued,lostAt,searchReadyAt,replaced:p.replaced===true};
+  const {id,uid,breed,name,activity,attachment,arrivalAt,helped,rescued}=p;
+  return {id,uid,breed,name,activity,attachment,arrivalAt,affinity:sharedAffinity(p),helped,rescued,lostAt,searchReadyAt,replaced:p.replaced===true};
  }
  function findMissing(s,uid){return s.missing.find(p=>p.uid===uid);}
  function postNotice(s,uid,t){
@@ -47,21 +56,37 @@ const PetRules = (()=>{
  const abandonable=(s,t)=>s.pets.filter(p=>p.status==='home'&&t>=p.arrivalAt+KEEP_DAYS*DAY);
  function abandon(s,p,t){const i=s.pets.indexOf(p);if(i<0||!abandonable(s,t).includes(p))return false;removePet(s,p);
   s.banUntil=Math.max(s.banUntil,t+7*DAY);s.banWhy='abandon';return true;}
- function adopt(s,offer,name,t){if(refusal(s,t)||!s.offers.some(o=>o.id===offer?.id))return false;name=[...String(name).trim()].slice(0,8).join('');if(!name)return false;
+ function adopt(s,offer,name,t){if(refusal(s,t)||s.pets.some(p=>p.id===offer?.id&&p.status!=='lost')||!s.offers.some(o=>o.id===offer?.id))return false;name=[...String(name).trim()].slice(0,8).join('');if(!name)return false;
   const o=s.offers.find(o=>o.id===offer.id);s.pets=s.pets.filter(p=>p.status!=='lost');s.sel=Math.min(s.sel,Math.max(0,s.pets.length-1));
   s.pets.push({...o,uid:o.id+'@'+t,name,status:'pending',arrivalAt:t+DAY,affinity:30,needs:{hunger:100,energy:100,company:100},low:{hunger:0,energy:0,company:0},warned:{},motion:null,activityNow:'idle',nextEvent:t+DAY+120});
   for(const p of s.missing)p.replaced=true;
+  s.missing=notices(s.missing);
   s.installed=true;s.feeder=900;return true;
  }
  function restore(raw,breeds){const s=fresh();if(!raw||![1,2].includes(raw.version))return s;const ids=new Set(breeds.map(b=>b.id)),number=(n,d=0)=>Number.isFinite(n)?Math.max(0,n):d;
   s.seed=Number.isInteger(raw.seed)?raw.seed>>>0:s.seed;s.week=Number.isInteger(raw.week)?raw.week:-1;s.offers=(Array.isArray(raw.offers)?raw.offers:[]).filter(o=>ids.has(o?.breed)&&['lazy','active'].includes(o.activity)&&['independent','clingy'].includes(o.attachment)).slice(0,12);if(s.offers.length!==12)s.week=-1;
   for(const k of ['feeder','banUntil','sadUntil'])s[k]=number(raw[k]);s.feeder=Math.min(900,s.feeder);s.matColor=['sage','blue','rose','cream','lilac','clay'].includes(raw.matColor)?raw.matColor:'sage';
+  if(raw.recentText&&typeof raw.recentText==='object'){
+   s.recentText=Object.fromEntries(Object.entries(raw.recentText)
+     .filter(([k,v])=>/^[a-zA-Z0-9._-]{1,100}$/.test(k)&&Array.isArray(v))
+     .slice(0,512).map(([k,v])=>[k,v.filter(Number.isInteger).slice(-128)]));
+  }
   s.banWhy=raw.banWhy==='abandon'?'abandon':'';
   const legacy=raw.version===1?[raw.pet]:Array.isArray(raw.pets)?raw.pets:[];
   for(const p of legacy.slice(0,MAX_PETS))if(p&&ids.has(p.breed)&&['pending','home','away','lost'].includes(p.status)){
-   const q={...p,uid:typeof p.uid==='string'&&p.uid?p.uid:String(p.id||'pet')+'@'+s.pets.length,name:[...String(p.name||'团子')].slice(0,8).join(''),needs:{},low:{},warned:p.warned&&typeof p.warned==='object'?p.warned:{},motion:null,activityNow:'idle',nextEvent:number(p.nextEvent)};s.pets.push(q);
+   const q={...p,uid:typeof p.uid==='string'&&p.uid?p.uid:String(p.id||'pet')+'@'+s.pets.length,name:[...String(p.name||'团子')].slice(0,8).join(''),needs:{},low:{},warned:p.warned&&typeof p.warned==='object'?p.warned:{},motion:null,activityNow:'idle',nextEvent:number(p.nextEvent)};delete q.bonds;delete q.pair;q.meal=false;
+   if(s.pets.some(o=>o.uid===q.uid))continue;
+   if(q.bondAt){
+    const times={};
+    for(const [key,t] of Object.entries(q.bondAt)){
+     const action=key.replace(/^p\d+:/,'');
+     if(/^[a-z][a-z0-9_]*$/i.test(action)&&Number.isFinite(t))times[action]=Math.max(times[action]??-Infinity,t);
+    }
+    q.bondAt=times;
+   }
+   s.pets.push(q);
    for(const k of ['hunger','energy','company']){q.needs[k]=clamp(number(p.needs?.[k],100));q.low[k]=number(p.low?.[k]);}
-   for(const k of ['arrivalAt','returnAt','escapedAt'])q[k]=number(p[k]);q.position=p.position&&Number.isFinite(p.position.x)&&Number.isFinite(p.position.y)?{x:p.position.x,y:p.position.y}:null;q.interaction=null;q.reservedUntil=0;q.affinity=clamp(number(p.affinity,30));q.carried=p.carried===true;q.walk=p.walk&&['front','park','beach'].includes(p.walk.dest)&&['departing','active'].includes(p.walk.phase)?{dest:p.walk.dest,phase:p.walk.phase,startedAt:number(p.walk.startedAt),until:number(p.walk.until),position:null}:null;q.willReturn=p.willReturn===true;q.activity=p.activity==='active'?'active':'lazy';q.attachment=p.attachment==='clingy'?'clingy':'independent';
+   for(const k of ['arrivalAt','returnAt','escapedAt'])q[k]=number(p[k]);q.position=p.position&&Number.isFinite(p.position.x)&&Number.isFinite(p.position.y)?{x:p.position.x,y:p.position.y}:null;q.interaction=null;q.reservedUntil=0;q.affinity=sharedAffinity(p);q.carried=p.carried===true;q.walk=p.walk&&['front','park','beach'].includes(p.walk.dest)&&['departing','active'].includes(p.walk.phase)?{dest:p.walk.dest,phase:p.walk.phase,startedAt:number(p.walk.startedAt),until:number(p.walk.until),position:null}:null;q.willReturn=p.willReturn===true;q.activity=p.activity==='active'?'active':'lazy';q.attachment=p.attachment==='clingy'?'clingy':'independent';
   }
   s.sel=Math.max(0,Math.min(s.pets.length-1,Number.isInteger(raw.sel)?raw.sel:0));
   const selected=s.pet;
@@ -75,7 +100,7 @@ const PetRules = (()=>{
    if(seen.has(p.uid))continue;
    seen.add(p.uid);
    const identity={...p,name:[...String(p.name||'团子')].slice(0,8).join(''),arrivalAt:number(p.arrivalAt),
-     affinity:clamp(number(p.affinity,30)),activity:p.activity==='active'?'active':'lazy',attachment:p.attachment==='clingy'?'clingy':'independent'};
+     affinity:sharedAffinity(p),activity:p.activity==='active'?'active':'lazy',attachment:p.attachment==='clingy'?'clingy':'independent'};
    const lostAt=number(p.lostAt);
    // Older saves only record an adoption through the delivery date of that pet.
    const notice=missingPet(identity,lostAt,number(p.searchReadyAt));
@@ -83,11 +108,12 @@ const PetRules = (()=>{
    s.missing.push(notice);
    if(s.missing.length===MAX_PETS)break;
   }
+  s.missing=notices(s.missing);
   s.installed=activeCount(s)>0;
   if(!s.installed)s.feeder=0;
   return s;
  }
- function escape(s,t,emit,p=s.pet){p.status='away';p.walk=null;p.carried=false;p.escapedAt=t;p.returnAt=t+2*DAY;p.willReturn=random(s)<.5;p.motion=null;s.banUntil=t+7*DAY;s.sadUntil=t+2*DAY;emit('escape',p);}
+ function escape(s,t,emit,p=s.pet){p.status='away';p.walk=p.pair=p.perch=p.interaction=null;p.carried=p.meal=false;p.reservedUntil=0;p.escapedAt=t;p.returnAt=t+2*DAY;p.willReturn=random(s)<.5;p.motion=null;s.banUntil=t+7*DAY;s.sadUntil=t+2*DAY;emit('escape',p);}
  function tick(s,from,to,context,emit=()=>{}){if(!(to>from)||!s.pet)return;
   // One-minute integration keeps fast sleep and ordinary speed equivalent.
   for(let t=from;t<to;){const end=Math.min(to,t+1),dt=end-t,p=s.pet;t=end;
@@ -100,8 +126,8 @@ const PetRules = (()=>{
      emit('return',p);
     }else{
      p.status='lost';
-     s.missing=[missingPet(p,p.returnAt),...s.missing.filter(q=>q.uid!==p.uid)]
-       .sort((a,b)=>b.lostAt-a.lostAt).slice(0,MAX_PETS);
+     s.missing=notices([missingPet(p,p.returnAt),...s.missing.filter(q=>q.uid!==p.uid)]
+       .sort((a,b)=>b.lostAt-a.lostAt));
      removePet(s,p);
      emit('lost',p);
      return; // a different pet may now have focus; its own tick handles it

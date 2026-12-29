@@ -33,6 +33,7 @@ function makeHomeWorkshop(assets) {
   }
   function occupied(p,hero=false,includeGuest=true){
     const g=socialState.guest, nearby=q=>q && Math.abs(q.y-p.y)<4 && Math.abs(q.x-p.x)<7;
+    if(window.household?.occupied(p))return true;
     if(includeGuest && g?.phase==='visiting' && (nearby(homeGuestPoint(g))||nearby(g.destination)))return true;
     if(petState.pets.some(q=>q.status==='home'&&q.perch?.id==='sofa'&&nearby(q.perch.slot)))return true;
     if(cnyPresent() && Object.values(cnyActors()).some(a=>a.pose==='sit'&&nearby({x:a.tx,y:a.homeY??FLOOR_Y[0]})))return true;
@@ -55,6 +56,14 @@ function makeHomeWorkshop(assets) {
     if(sofa)D.sleepover.sofa=[sofa.x,m.top(plan,sofa)-6];
     if(bath)D.bathHead=[m.center(bath)-10,m.top(plan,bath)+(role(bath)==='shower'?3:4)];
   }
+  function restoreActivity(state){
+    if(!plan||!state)return;
+    picked=null;
+    acting=byId(state.item)?.id;table=byId(state.table)?.id;tv=byId(state.tv)?.id;
+    pcOrigin=Number.isFinite(state.pcOrigin)?state.pcOrigin:null;
+    seat=Number.isFinite(state.seat?.x)&&Number.isFinite(state.seat?.y)?state.seat:null;
+    anchors();
+  }
   function install(raw){
     plan=m.valid(raw) && !m.check(raw,false).length?structuredClone(raw):null;
     menuItem=picked=acting=seat=table=tv=null;cachedShell=null;
@@ -65,9 +74,7 @@ function makeHomeWorkshop(assets) {
     const chair=byId('f'+chairIndex);
     if(chair?.kind==='chair' && chair.flip===undefined)chair.flip=true;
     const state=plan.activity||{};
-    acting=byId(state.item)?.id;table=byId(state.table)?.id;tv=byId(state.tv)?.id;
-    if(Number.isFinite(state.pcOrigin))pcOrigin=state.pcOrigin;
-    if(state.seat && Number.isFinite(state.seat.x)&&Number.isFinite(state.seat.y))seat=state.seat;
+    restoreActivity(state);
     FLOOR_Y.splice(0,FLOOR_Y.length,...Array.from({length:Math.max(2,plan.floors)},(_,f)=>m.feet(plan,Math.min(plan.floors-1,f))));
     const mappings={front_door:['front_door'],cook:['stove'],eat:['table'],fridge:['fridge'],bed:['bed'],sofa:['sofa','guest_chair','tv'],
       guest_seat:['guest_chair','sofa'],guest_study:['guest_chair','sofa'],bath:['bathtub','shower'],toilet:['toilet'],vanity:['vanity','stove'],
@@ -158,7 +165,10 @@ function makeHomeWorkshop(assets) {
     }
     if(act==='eat' && homeMeal() && role(preferred||byId(table))!=='table')preferred=byId(table);
     let i=preferred && wanted.includes(role(preferred))?preferred:nearest(byRole(...wanted),source);
-    if(act==='sleep' && heroSleepingOnSofa())i=couch()||i;
+    if(act==='sleep'){
+      if(heroSleepingOnSofa())i=couch()||i;
+      else i=byId(window.household?.bedId)||i;
+    }
     if(!i)return [storeyOfY(source.y),source.x];
     acting=i.id;seat=null;
     if(act==='cook') {table=nearest(byRole('table'),pos(i))?.id;}
@@ -238,6 +248,7 @@ function makeHomeWorkshop(assets) {
     command(key);
   }
   function interact(i){
+    if(role(i)==='bed' && window.household?.bedClick(i.id))return;
     picked=i.id;
     const r=role(i), where=pos(i);
     if(choices(i,r,{x:where.x,y:m.top(plan,i)+m.spec(i).h/2}))return;
@@ -296,7 +307,7 @@ function makeHomeWorkshop(assets) {
       const bounds=[0,...walls,W];
       for(let n=0;n<bounds.length-1;n++){
         const x=bounds[n],end=bounds[n+1],id=f+':'+x;
-        const occupied=awake && floor===f && hero.x>=x && hero.x<end;
+        const occupied=(awake && floor===f && hero.x>=x && hero.x<end) || window.household?.inRoom(f,x,end);
         const manual=lamps.some(i=>i.floor===f && m.center(i)>=x && m.center(i)<end);
         const want=occupied?1:manual?.68:0,previous=roomLights.get(id)??want;
         const level=previous+(want-previous)*fade;
@@ -324,8 +335,8 @@ function makeHomeWorkshop(assets) {
     ctx.drawImage(paint.images.keyboard,setup.x+2,setup.y+paint.images.computer.height-1);
     ctx.restore();
   }
-  function sleepLayer(ctx,layer,guest=null,hero=null){
-    const bed=byRole('bed').find(i=>i.id===acting)||byRole('bed')[0];
+  function sleepLayer(ctx,layer,guest=null,hero=null,bedId=null){
+    const bed=byId(bedId)||byRole('bed').find(i=>i.id===acting)||byRole('bed')[0];
     if(!bed)return;
     const w=m.spec(bed).w,shared=layer!=='single',top=m.top(plan,bed);
     ctx.save();
@@ -333,8 +344,8 @@ function makeHomeWorkshop(assets) {
     if(bed.flip)ctx.scale(-1,1);
     if(shared)ctx.translate(Math.floor((w-42)/2),0);
     if(layer==='base')ctx.drawImage(IMG.fx.shared_bed[0],0,0);
-    if(guest)ctx.drawImage(guest,shared?1:3,shared?9:-7);
-    if(hero)ctx.drawImage(hero,shared?4:3,shared?9:-7);
+    if(guest)ctx.drawImage(guest,shared?1:3,bedId&&shared?3:shared?9:-7);
+    if(hero)ctx.drawImage(hero,shared?4:3,bedId&&shared?15:shared?9:-7);
     const cover=shared?IMG.fx.shared_cover[0]:IMG.ov.sleep_cover;
     ctx.drawImage(paint.sprite({...bed,flip:false},cover),shared?0:18,shared?0:-12);
     ctx.restore();
@@ -413,9 +424,9 @@ function makeHomeWorkshop(assets) {
       }
     }
     if(!pc && !chairLevel)temporarySetup=null;
-    drawSleepoverBedding(ctx);drawHomeGuest(ctx);drawOutingFriend(ctx);drawPetActor(ctx);
+    drawSleepoverBedding(ctx);drawHomeGuest(ctx);drawOutingFriend(ctx);window.household?.draw(ctx);drawPetActor(ctx);
     if(sim.mode==='down'){ctx.drawImage(lyingBody({...full,expr:'sleepy'}),Math.round(hero.x)-14,Math.round(hero.y)-17);drawRevive(ctx);}
-    else if(act==='sleep' && !drawHeroSleepover(ctx,full)){
+    else if(act==='sleep' && !window.household?.sharedSleep() && !drawHeroSleepover(ctx,full)){
       sleepLayer(ctx,'single',null,lyingHead({...full,expr:'sleepy'}));
     }else if(act!=='sleep'){
       if(act==='bath' && i && role(i)==='shower'){
@@ -458,6 +469,7 @@ function makeHomeWorkshop(assets) {
     }
     shadeRooms(ctx,light,hero,act!=='sleep' && sim.mode!=='down');
     if(fr.emote && sim.mode!=='down')ctx.drawImage(emoteCanvas(fr.emote),Math.round(act==='bath'?D.bathHead[0]+13:hero.x+3),Math.round(act==='bath'?D.bathHead[1]-15:hero.y-DH-13));
+    window.household?.marker(ctx,fr.emote);
     drawClickFx(ctx);drawMailBubble(ctx);
     vctx.imageSmoothingEnabled=false;vctx.clearRect(0,0,view.width,view.height);vctx.drawImage(actorLayer,0,0,view.width,view.height);
   }
@@ -518,7 +530,9 @@ function makeHomeWorkshop(assets) {
       return panes.find(i=>paneOpen(i.state))?.state || (panes.length&&panes.every(i=>shadeDrawn(i.state))?'drawn':'closed');
     },
     stuffy:()=>plan.items.some(i=>role(i).startsWith('win_')&&i.state==='drawn'&&sim.t-i.since>1440),
-    listeningPlace,sleepLayer,
+    listeningPlace,sleepLayer,restoreActivity,
+    get activity(){return {item:acting,table,tv,seat,pcOrigin};},
+    useFamilyBed(id){if(!plan)return;picked=null;acting=byId(id)?.id;seat=null;anchors();},
     instrument:()=>['acoustic_guitar','trip_uke'].includes(byId(acting)?.kind)?'guitar':'keys',
     hasCouch:()=>!!couch(),
     get retarget(){return picked && picked!==acting;},get hasPlan(){return !!plan;},get editing(){return editor.opened;},get height(){return plan?m.height(plan):H;},
@@ -589,7 +603,10 @@ function makeHomeWorkshop(assets) {
       }
       furnishPets(draft);
       resetActors();
-      editor.open(draft,next=>{save(next);resetActors();fit();autoSave();});
+      editor.open(draft,next=>{
+        const beds=next.familyBeds;delete next.familyBeds;
+        save(next);resetActors();window.household?.remodel(beds);fit();autoSave();
+      });
     }
   };
 }

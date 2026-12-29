@@ -40,6 +40,7 @@
   "orchardHint": {"zh-CN":"果农桑禾来信，在农舍门口等你。","en":"Sang He writes to you and meets you at the farmhouse."},
   "shared": {"zh-CN":"父母共用同一条故事线。","en":"This applies to both parents."},
   "romance": {"zh-CN":"心意与相处","en":"Romance"},
+  "marryIn": {"zh-CN":"结婚并搬入","en":"Marry & move in"},
   "stage": {"zh-CN":"感情关系","en":"Relationship status"},
   "style": {"zh-CN":"表达方式","en":"Flirting style"},
   "stage.none": {"zh-CN":"朋友","en":"Friends"},

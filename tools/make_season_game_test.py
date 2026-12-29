@@ -290,6 +290,14 @@ def main():
         source += '\n' + '\n'.join((idle / f).read_text() for f in ('albums.js','studio.js','player.js'))
         from pixel_frames import listening_fonts, listening_shapes
         add_style('idle-ui', listening_fonts() + listening_shapes() + (idle/'player.css').read_text() + (idle/'focus.css').read_text())
+    if not MOBILE:
+        demo = ROOT / 'prototype/demo'
+        modules = ('household_rules', 'household_stories', 'household_cards', 'household_more_cards', 'household_spouse_stories',
+                   'household_threads_kin', 'household_threads_bonds', 'household_threads_play',
+                   'household_threads_married', 'household_promises', 'household_deck', 'household_threads', 'household_life',
+                   'household_contacts', 'household_work', 'household_ui', 'household')
+        source += '\n;(() => {\n' + '\n'.join((demo / (name+'.js')).read_text() for name in modules) + '\n})();\n'
+        add_style('household-skin', (demo / 'household.css').read_text())
     if PC_TEST:
         # The independent host has no updater. Avoid a misleading auto-update
         # switch and polling a disabled bridge in a long-running offline session.

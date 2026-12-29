@@ -443,5 +443,6 @@ const homeLayout = (() => {
     editor.querySelector("select").focus();
   }
   return { open, assetsReady, install, normalize, point:homePoint, baseDoors:base.doors,
+    familyPlan:()=>workshop.saved() || workshop.interiors.m.fromLegacy(design,base,placement(design.plan)),
     get editing() { return editor.open || !!workshop?.editing; }, get saved() { const out=JSON.parse(JSON.stringify(design));const free=workshop?.saved();if(free)out.free=free;return out; } };
 })();

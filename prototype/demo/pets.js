@@ -2,7 +2,7 @@
 let petState=PetRules.fresh(),petPanelPage=null,petSelection=null,petHover=null;
 const petImages=new Map(),petFurnitureImages={},petClips=new Map(D.pets.breeds.map(b=>[b.id,new Map(b.clips.map(c=>[c.id+':'+c.direction,c]))]));
 const petBreed=id=>D.pets.breeds.find(b=>b.id===id);
-// Two pets (user): petState.pet is the one in focus. Each pet's routine, drawing and lines
+// Multiple pets: petState.pet is the one in focus. Each pet's routine, drawing and lines
 // run with the focus moved onto it (withPet), and the focus comes back afterwards.
 function withPet(p,fn){const s=petState,i=s.pets.indexOf(p);if(i<0)return;const old=s.pet;s.sel=i;try{return fn(p);}finally{const j=s.pets.indexOf(old);s.sel=j>=0?j:Math.min(s.sel,Math.max(0,s.pets.length-1));}}
 function eachPet(fn){for(const p of [...petState.pets])withPet(p,fn);}
@@ -14,20 +14,38 @@ const petLivingX = x => {
   return feeder && [85,91,103,119].includes(x) ? feeder.x+x-91 : homeLayout.point("living",x,0).x;
 };
 const petLivingY = (kind="mat") => (workshop?.active() && workshop.petPoint(kind)?.y) || FLOOR_Y[D.spots.sofa[0]];
-const petMatXs=()=>(petState.pets.filter(p=>p.status!=='lost').length>1?[145,117]:[142]).map(petLivingX);
+function petMatXs(){
+ const count=PetRules.activeCount(petState);
+ return (count<=1?[142]:[145,117,58,30].slice(0,count)).map(petLivingX);
+}
 const petBedX=(p=petState.pet)=>{if(workshop?.active()&&workshop.petItem("mat"))return workshop.petPoint("mat",p).x;const xs=petMatXs();return xs[Math.min(xs.length-1,Math.max(0,petState.pets.filter(q=>q.status!=='lost').indexOf(p)))]+13;};
 const petLabel=(key,params)=>buddyI18n.text('pet.'+key,params);
 const petBreedLabel=id=>petLabel('breed_'+id);
 const petName=()=>petState.pet?.name||petLabel('buddy');
+// Draw each line once before the next lap, even after a save/load.
+// Store indices only, keeping pet and household names out of the deck.
+function petLineIndex(key,n,roll){
+ if(n<2)return 0;
+ const history=petState.recentText||={};
+ const recent=Array.isArray(history[key])?history[key].filter(i=>Number.isInteger(i)&&i>=0&&i<n):[];
+ let available=Array.from({length:n},(_,i)=>i).filter(i=>!recent.includes(i));
+ if(!available.length){
+   const last=recent.at(-1);recent.length=0;
+   available=Array.from({length:n},(_,i)=>i).filter(i=>i!==last);
+ }
+ const index=available[Math.floor(roll*available.length)];
+ recent.push(index);history[key]=recent;
+ return index;
+}
 // English pools include both shared and species-specific quips. Keep the
 // original random draw count so switching languages doesn't reroll pet events.
-function petEnglishLine(groups,vars,roll){
+function petLocaleLine(groups,vars,roll){
  const ids=[];
  for(const group of groups){
   const prefix='petLines.'+group+'_';
   for(let i=0;buddyI18n.has(prefix+i);i++)ids.push(prefix+i);
  }
- return ids.length?buddyI18n.text(ids[Math.floor(roll*ids.length)],vars):'';
+ return ids.length?buddyI18n.text(ids[petLineIndex(buddyI18n.locale+'.'+groups.join('.'),ids.length,roll)],vars):'';
 }
 function petText(key,pet=petState.pet){
  const species=pet?petBreed(pet.breed).species:'';
@@ -36,11 +54,11 @@ function petText(key,pet=petState.pet){
  if(buddyI18n.locale==='en'){
   const groups=key==='train'?['train','trick_'+species]:key==='hero_train'?['hero_train','hero_trick']:
    [PET_TEXT[key+'_'+species]?key+'_'+species:key];
-  const line=petEnglishLine(groups,{pet:name,owner:nameOf(),them:'them'},roll);
+  const line=petLocaleLine(groups,{pet:name,owner:nameOf(),them:'them'},roll);
   if(line)return line;
  }
  const list=PET_TEXT[key+'_'+species]||PET_TEXT[key]||[''];
- return list[Math.floor(roll*list.length)].replace(/\{(宠物|名字|她)\}/g,(_,tag)=>tag==='宠物'?name:tag==='名字'?nameOf():ta());
+ return list[petLineIndex('zh.'+key+'.'+species,list.length,roll)].replace(/\{(宠物|名字|她)\}/g,(_,tag)=>tag==='宠物'?name:tag==='名字'?nameOf():ta());
 }
 const petIsHome=()=>sim.place==='home'&&!atFriendHome()&&!friendHousePreview;
 const petCanSee=()=>petState.pet?.status==='home'&&(petIsHome()||petWalkActive());
@@ -69,7 +87,7 @@ function closePetPanel(){petPanel.hidden=true;petPanelPage=null;petSelection=nul
 function petSheet(title,page){closePetHud();closeRing();closePicker();setContactsOpen(false);setNeedsOpen(false);petPanelPage=page;petPanel.dataset.page=page;petPanel.querySelector('h3').textContent=title;petPanel.hidden=false;const body=petPanel.querySelector('.pet-panel-body');body.replaceChildren();fitPetPanel();petPanel.focus({preventScroll:true});return body;}
 function petRefusal(){const reason=PetRules.refusal(petState,sim.t);if(!reason)return false;const body=petSheet(petLabel('shelter'),'notice');const days=Math.ceil((petState.banUntil-sim.t)/1440);body.append(petNode('p',reason==='ban'?(petLabel((petState.banWhy==='abandon'?'returnedBan':'missingBan')+(days===1?'One':''),{days})):reason==='pending'?petLabel('pending'):petLabel('full')));body.append(petButton(petLabel('ok'),closePetPanel));return true;}
 function openPetAdoption(){if(!booted||wiping||phoneHolds()||card||sim.mode==='down')return;if(petRefusal())return;const body=petSheet(petLabel('weekly'),'list');
- const note=petNode('p',petState.pets.some(p=>p.status!=='lost')?petLabel('room'):petLabel('offers'),'pet-list-note');body.append(note);const grid=petNode('div',undefined,'pet-grid');
+ const note=petNode('p',petState.pets.some(p=>p.status!=='lost')?petLabel('room',{n:PetRules.activeCount(petState)}):petLabel('offers'),'pet-list-note');body.append(note);const grid=petNode('div',undefined,'pet-grid');
  for(const offer of PetRules.weekly(petState,sim.t,D.pets.breeds).filter(o=>!petState.pets.some(p=>p.id===o.id))){const breed=petBreedLabel(offer.breed),b=petButton('',()=>petConfirm(offer),'pet-offer');b.dataset.offer=offer.id;b.setAttribute('aria-label',breed+' · '+petTraits(offer));const c=petNode('canvas');c.width=64;c.height=56;paintPetPortrait(c,offer.breed);b.append(c,petNode('strong',breed),petNode('span',petTraits(offer)));grid.append(b);}body.append(grid);autoSave();
 }
 function openPetNotices(message=''){
@@ -169,8 +187,11 @@ function petPassingDoor(x,y){
     });
  });
 }
-function petWalkTo(x,y,after='idle',duration=20){const p=petState.pet,from=petPoint();p.motion={route:planRoute(from.x,from.y,x,y),s:0,after,duration};p.activityNow='walk';}
-function petStartAction(action,duration){const p=petState.pet;p.animTime=0;p.activityNow=action;if(action==='eat')p.direction='left';p.actionUntil=sim.t+duration;p.motion=null;}
+function petWalkTo(x,y,after='idle',duration=20){
+ const p=petState.pet,from=petPoint();
+ const meal=after==='eat'&&x===petLivingX(119)&&y===petLivingY('feeder');
+ p.motion={meal,route:planRoute(from.x,from.y,x,y),s:0,after,duration};p.activityNow='walk';}
+function petStartAction(action,duration){const p=petState.pet;p.meal=action==='eat'&&!!p.motion?.meal;p.animTime=0;p.activityNow=action;if(action==='eat')p.direction='left';p.actionUntil=sim.t+duration;p.motion=null;}
 function petInteract(kind){closePetHud();if(!petCanSee()){closePetPanel();showHint(petLabel('home'));return;}const p=petState.pet;
  if(['bath','toilet','sleep'].includes(sim.act)||sim.mode==='down'){closePetPanel();showHint(petLabel('busy'));return;}
  closePetPanel();if(petWalkActive()){petOutdoorInteraction(kind);return;}if(kind==='hold'&&petState.pet.carried){dropCarriedPet();return;}if(kind!=='call'){command('pet_'+kind);return;}const h=here();petWalkTo(Math.max(20,Math.min(325,h.x+(h.x>160?-16:16))),h.y,kind==='play'?'play':kind==='pat'?'nuzzle':'happy',kind==='play'?25:12);
@@ -186,18 +207,57 @@ function petEvent(type,p){if(type==='arrival'){p.position={x:Math.max(18,D.spots
  else if(type==='lost'){workshop?.releasePetKit();closePetHud();closePetMini();log(petText('lost',p)+' '+petLabel('lostHint'));autoSave();}
  else if(type.startsWith('warning:')){log(petText(type.replace('warning:','warning_')));}
 }
+// Prefer a familiar family member, even while the player controls someone else.
+function petCompanionSpot(p,h){
+ const y=FLOOR_Y[storeyOfY(h.y)],used=[];
+ for(const q of petState.pets){
+   if(q===p||q.status!=='home'||q.walk||q.carried)continue;
+   const dest=q.motion?.route?.at(-1);
+   const pt=dest?{x:dest[0],y:dest[1]}:q.position;
+   if(pt&&Math.abs(pt.y-y)<5)used.push(pt);
+ }
+ return petGroupSpot(h,used);
+}
+function petVisitFavorite(p,to){
+ const family=window.household;
+ if(!petIsHome()||!(family?.members?.length>1)||to<(p.favoriteNext||0)||p.needs.hunger<50||p.needs.energy<35)return false;
+ p.favoriteNext=to+150+PetRules.random(petState)*120;
+ const loved=family.members.filter(m=>m.id!==petOwnerId());
+ // Rotate visits so a shared bond doesn't make one person the perpetual favorite.
+ const offset=Math.floor(PetRules.random(petState)*loved.length);
+ loved.push(...loved.splice(0,offset));
+ for(const m of loved){
+   const at=family.point?.(m.id);
+   if(!at||at.dy||['bath','stairs'].includes(roomAt(at)))continue;
+   const spot=petCompanionSpot(p,at);
+   if(!spot||roomAt(spot)!==roomAt(at))continue;
+   petWalkTo(spot.x,spot.y,'lie_down',36);
+   p.motion.friend=m.id;
+   return true;
+ }
+ return false;
+}
+function petMeetFavorite(id){
+ const m=window.household?.members?.find(m=>m.id===id),point=m&&window.household.point?.(id);
+ const p=petState.pet;
+ if(!point||!petIsHome()||Math.hypot(point.x-p.position.x,point.y-p.position.y)>38)return;
+ p.needs.company=clamp(p.needs.company+12);
+ p.direction=point.x<p.position.x?'left':'right';
+ gainPetAffinity(1,'favorite');petHearts(2);
+ log(petLocaleLine(['favorite'],{pet:p.name,owner:m.name},Math.random()));
+}
 function tickPets(from,to){if(!(to>from)||friendHousePreview||visitSleepPreview)return;const p=petState.pet;if(!p)return;
  tickPetActivities(from,to);
- const point=petPoint(),near=petNearby(),atFeeder=Math.hypot(point.x-petLivingX(119),point.y-petLivingY("feeder"))<4;
+ const point=petPoint(),near=petNearby(),atFeeder=p.meal&&Math.hypot(point.x-petLivingX(119),point.y-petLivingY("feeder"))<4;
  PetRules.tick(petState,from,to,{nearby:near,atFeeder,pal:petState.pets.some(q=>q!==p&&q.status==='home'),rescue:q=>typeof petRescue==='function'&&petRescue(q),slow:typeof petAwaySlow==='function'?petAwaySlow():1,lowHelp:(q,k)=>typeof petLowHelp==='function'&&petLowHelp(q,k)},petEvent);
  if(p.status!=='home')return;
  p.animTime=(p.animTime||0)+(to-from);
  if(p.walk||p.carried){/* Walking/carrying owns the actor, needs still advance above. */}
  else if(p.motion){const m=p.motion,old=petPoint();m.s=Math.min(routeLength(m.route),m.s+(to-from)*(p.activity==='active'?8:5));const now=petPoint();p.direction=Math.abs(now.y-old.y)>.01?(now.y<old.y?'back':'front'):now.x<old.x?'left':'right';
-  if(m.s>=routeLength(m.route)){p.position={x:now.x,y:now.y};petStartAction(m.after,m.duration);if(p.interaction){p.needs.company=clamp(p.needs.company+(p.interaction.kind==='play'?30:18));sim.needs.social=clamp(sim.needs.social+4);sim.needs.fun=clamp(sim.needs.fun+3);log(petText(p.interaction.kind));speak(petText('hero_'+p.interaction.kind));addMood('pet_company',{diary:false,words:false});p.interaction=null;}}
+  if(m.s>=routeLength(m.route)){p.position={x:now.x,y:now.y};petStartAction(m.after,m.duration);if(m.groupPlay)startPetPlay();if(m.friend)petMeetFavorite(m.friend);if(p.interaction){p.needs.company=clamp(p.needs.company+(p.interaction.kind==='play'?30:18));sim.needs.social=clamp(sim.needs.social+4);sim.needs.fun=clamp(sim.needs.fun+3);log(petText(p.interaction.kind));speak(petText('hero_'+p.interaction.kind));addMood('pet_company',{diary:false,words:false});p.interaction=null;}}
  }else if(p.reservedUntil>to){/* Let a person approach without chasing a moving target. */}
- else if(p.activityNow==='eat'&&(p.needs.hunger>=97||petState.feeder<=0))petStartAction('groom',8);
- else if(p.activityNow==='eat'){p.actionUntil=to+10;}
+ else if(p.activityNow==='eat'&&p.meal&&(p.needs.hunger>=97||petState.feeder<=0))petStartAction('groom',8);
+ else if(p.activityNow==='eat'&&p.meal&&atFeeder){p.actionUntil=to+10;}
  else if(p.activityNow==='sleep'&&p.needs.energy<90){p.actionUntil=to+10;}
  else if(p.needs.hunger<60&&petState.feeder>0&&!petFeederTaken(p))petWalkTo(petLivingX(119),petLivingY('feeder'),'eat',30);
  else if(p.needs.energy<25&&!['sleep','rest'].includes(p.activityNow)){
@@ -205,17 +265,21 @@ function tickPets(from,to){if(!(to>from)||friendHousePreview||visitSleepPreview)
    if(mat)petWalkTo(mat.x,mat.y,'sleep',300);else petStartAction('rest',15);
  }
  else if(!p.motion&&(!p.actionUntil||to>=p.actionUntil)){
-  if(p.attachment==='clingy'&&near&&PetRules.random(petState)<.45){const h=here();petWalkTo(Math.max(20,Math.min(325,h.x-17)),h.y,'sit',25);}
-  else if(p.attachment==='clingy'&&petIsHome()&&!['bath','toilet'].includes(sim.act)&&PetRules.random(petState)<.35){const h=here();petWalkTo(Math.max(20,Math.min(325,h.x-17)),h.y,'nuzzle',20);}
+  if(petVisitFavorite(p,to))return;
+  if(p.attachment==='clingy'&&petIsHome()&&!['bath','toilet'].includes(sim.act)&&PetRules.random(petState)<(near?.60:.35)){
+    const spot=petCompanionSpot(p,here());
+    if(spot)petWalkTo(spot.x,spot.y,near?'sit':'nuzzle',25);else petStartAction('sit',12);
+  }
   else{const active=p.activity==='active',roll=PetRules.random(petState);if(roll<(active?.35:.16)){if(workshop?.active()){const spot=workshop.petRoamPoint();petWalkTo(spot.x,spot.y,'sniff',15);}
      else{const level=PetRules.random(petState)<.25?1:0;const xs=level?[30,85,125,260,300]:[28,90,112,155,255,300];petWalkTo(xs[Math.floor(PetRules.random(petState)*xs.length)],FLOOR_Y[level],'sniff',15);}}
    else if(roll<(active?.72:.85)){const rest=PetRules.random(petState)<(active?.35:.8);petStartAction(rest?'rest':'sit',(rest?45:30)+PetRules.random(petState)*(rest?55:35));}
    else{const a=petBreed(p.breed).species==='cat'?['curious','content','drowsy','surprised','blink','look','groom','scratch','stretch','play','knead','pounce','roll']:['curious','content','drowsy','surprised','blink','look','groom','scratch','stretch','play','wag','pant','bark','shake'];petStartAction(a[Math.floor(PetRules.random(petState)*a.length)],15+PetRules.random(petState)*25);}}
  }
- if(to>=p.nextEvent){p.nextEvent=to+120+PetRules.random(petState)*150;if(petIsHome()){log(petText(p.activityNow==='sleep'?'sleep':p.needs.hunger<20?'hungry':p.needs.company<25?'lonely':petBreed(p.breed).species+'_daily'));if(near&&!asleep()&&PetRules.random(petState)<.5)speak(petText('hero_daily'));}}
+ if(to>=p.nextEvent){p.nextEvent=to+(120+PetRules.random(petState)*150)*Math.max(1,PetRules.activeCount(petState)/2);if(petIsHome()){log(petText(p.activityNow==='sleep'?'sleep':p.needs.hunger<20?'hungry':p.needs.company<25?'lonely':petBreed(p.breed).species+'_daily'));if(near&&!asleep()&&PetRules.random(petState)<.5)speak(petText('hero_daily'));}}
 }
-// one feeder for two: whoever gets there first eats, the other waits its turn
-const petFeederTaken=p=>petState.pets.some(o=>o!==p&&o.status==='home'&&(o.activityNow==='eat'||o.motion?.after==='eat'));
+// Shared feeder: a pet enjoying a treat elsewhere does not block dinner.
+const petFeederTaken=p=>petState.pets.some(o=>o!==p&&o.status==='home'&&!o.walk&&!o.carried&&
+ (o.motion?.after==='eat'&&o.motion.meal || o.activityNow==='eat'&&o.meal));
 function petClip(){const p=petState.pet;if(!p)return null;const id=p.activityNow||'idle',direction=p.direction||'right';return petClips.get(p.breed)?.get(id+':'+direction)||petClips.get(p.breed)?.get('idle:right');}
 function petSpriteFrame(){const c=petClip(),p=petState.pet;return c?Math.floor((p?.animTime||0)*1000/c.ms)%c.frames:0;}
 function drawPetKit(ctx){if(!petState.installed||!petIsHome())return;const mat=petMatImage(),feeder=petFurnitureImages.pet_feeder;if(mat)for(const x of petMatXs())ctx.drawImage(mat,x,petLivingY()-5);if(feeder)ctx.drawImage(feeder,petLivingX(91),petLivingY()-21);if(petHover==='feeder'&&feeder)drawObjectHover(ctx,feeder,petLivingX(91),petLivingY()-21);if(petHover==='mat'&&mat)for(const x of petMatXs())drawObjectHover(ctx,mat,x,petLivingY()-5);}
@@ -234,7 +298,7 @@ const petImageLoads=new Map();
 function ensurePetImage(id){if(petImages.has(id))return Promise.resolve(petImages.get(id));if(!petImageLoads.has(id))petImageLoads.set(id,loadImg(petBreed(id).image).then(img=>{petImages.set(id,img);return img;}));return petImageLoads.get(id);}
 async function loadPets(){await Promise.all(petState.pets.map(p=>ensurePetImage(p.breed)));await Promise.all(Object.entries(D.pets.furniture).map(async([id,src])=>petFurnitureImages[id]=await loadImg(src)));}
 function petSnapshot(){const data=JSON.parse(JSON.stringify(petState));data.pets.forEach((d,i)=>withPet(petState.pets[i],()=>{const p=petPoint();d.position={x:p.x,y:p.y};d.motion=null;d.interaction=null;d.reservedUntil=0;delete d.pair;if(d.walk)d.walk={dest:d.walk.dest,phase:d.walk.phase,startedAt:d.walk.startedAt,until:d.walk.until};}));return data;}
-function restorePets(raw){petState=PetRules.restore(raw,D.pets.breeds);for(const p of petState.pets){if(p.position){p.position.x=Math.max(18,Math.min(324,p.position.x));p.position.y=FLOOR_Y[storeyOfY(p.position.y)];}p.actionUntil=0;ensurePetImage(p.breed);}closePetHud();closePetPanel();closePetMini();petHover=null;petHoverPet=null;}
+function restorePets(raw){petPairNext=0;petBondNext=0;petActFor=null;petGroup=null;petMenuGroup=null;petState=PetRules.restore(raw,D.pets.breeds);for(const p of petState.pets){if(p.position){p.position.x=Math.max(18,Math.min(324,p.position.x));p.position.y=FLOOR_Y[storeyOfY(p.position.y)];}p.actionUntil=0;ensurePetImage(p.breed);}closePetHud();closePetPanel();closePetMini();petHover=null;petHoverPet=null;}
 RINGS.phone.splice(RINGS.phone.length-1,0,['pet_adopt','领养宠物']);
 window.addEventListener('resize',fitPetPanel);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!petPanel.hidden){e.preventDefault();closePetPanel();}});
 
@@ -249,16 +313,22 @@ function petChoiceScores(score){const p=petState.pet;if(!petCanSee()||p.activity
  if(hungry)score.pet_feed=130;
  else{const id=['pet_pat','pet_play','pet_groom','pet_train','pet_talk'][Math.floor(PetRules.random(petState)*5)];score[id]=p.needs.company<50?90:sim.t>(p.nextHero??0)+60?62:32;}
 }
-function preparePetHumanAction(act){if(act==='pet_feed'&&petState.installed){D.spots.pet_interact=[storeyOfY(petLivingY('feeder')),petLivingX(85)];if(!petCanSee())return true;}const p=petState.pet;if(!petCanSee()||p.activityNow==='sleep')return false;const point=petPoint();if(point.dy)return false;
+function preparePetHumanAction(act){if(act==='pet_feed'&&petState.installed){
+ // Refilling belongs to the bowl. It must still work if the selected pet is asleep, perched, or in transit.
+ D.spots.pet_interact=[storeyOfY(petLivingY('feeder')),petLivingX(85)];return true;
+ }const p=petState.pet;if(!petCanSee()||p.activityNow==='sleep')return false;const point=petPoint();if(point.dy)return false;
  if(p.carried)dropCarriedPet();
- const feed=act==='pet_feed';D.spots.pet_interact=[feed?storeyOfY(petLivingY('feeder')):storeyOfY(point.y),feed?petLivingX(85):Math.max(21,Math.min(320,point.x+(point.x>160?-17:17)))];
+ D.spots.pet_interact=[storeyOfY(point.y),Math.max(21,Math.min(320,point.x+(point.x>160?-17:17)))];
  p.position={x:point.x,y:point.y};p.playUntil=0;p.toyUntil=0;petStartAction('look',40);p.reservedUntil=sim.t+80;p.interaction=null;return true;
 }
-function onPetHumanArrive(act){const p=petState.pet;if(act==='pet_feed'&&!petCanSee()){petState.feeder=900;log(petText('refill'));autoSave();return;}if(!petCanSee())return;const kind=act.slice(4);
+function onPetHumanArrive(act){const p=petState.pet;if(act==='pet_feed'){
+   if(!petState.installed)return;
+   petState.feeder=900;log(petText('refill'));if(petCanSee())speak(petText('hero_feed'));
+   autoSave();return;
+ }if(!petCanSee())return;const kind=act.slice(4);
  if(kind==='hold'){petHearts(2);p.carried=true;p.direction=(sim.facing||1)>0?'right':'left';p.motion=null;petStartAction('rest',1e6);p.needs.company=clamp(p.needs.company+12);gainPetAffinity(3,'hold');log(petText('hold'));speak(petText('hero_hold'));return;}
  if(kind==='treat'){servePetTreat(p.pendingTreat);delete p.pendingTreat;return;}p.nextHero=sim.t+75+PetRules.random(petState)*75;p.reservedUntil=sim.t+(ACTS[act]?.dur||15);
- if(kind==='feed'){petState.feeder=900;log(petText('refill'));petWalkTo(petLivingX(119),petLivingY('feeder'),'eat',30);speak(petText('hero_feed'));}
- else{if(kind==='play')startPetPlay();petStartAction(({pat:'nuzzle',play:petPlayAction(),groom:'sit',train:petBreed(p.breed).species==='dog'?'wag':'pounce',talk:'look',belly:'roll',kiss:'content',photo:'curious',toy:petBreed(p.breed).species==='cat'?'pounce':'run'})[kind]||'happy',ACTS[act].dur);petHearts(kind==='photo'?0:2.5);if(kind==='photo')petFlash=realClock;if(kind==='toy')startPetPlay();p.needs.company=clamp(p.needs.company+(kind==='play'?30:20));gainPetAffinity(kind==='play'?4:2,kind);log(petText(kind));speak(petText('hero_'+kind));addMood('pet_company',{diary:false,words:false});}
+ if(kind==='play')startPetPlay();petStartAction(({pat:'nuzzle',play:petPlayAction(),groom:'sit',train:petBreed(p.breed).species==='dog'?'wag':'pounce',talk:'look',belly:'roll',kiss:'content',photo:'curious',toy:petBreed(p.breed).species==='cat'?'pounce':'run'})[kind]||'happy',ACTS[act].dur);petHearts(kind==='photo'?0:2.5);if(kind==='photo')petFlash=realClock;if(kind==='toy')startPetPlay();p.needs.company=clamp(p.needs.company+(kind==='play'?30:20));gainPetAffinity(kind==='play'?4:2,kind);log(petText(kind));speak(petText('hero_'+kind));addMood('pet_company',{diary:false,words:false});
 }
 function tickGuestPet(g,c){const p=petState.pet;if(!petCanSee()||g.sleeping||asleep()||sim.mode==='down'||remoteSocial||sim.talk||['bath','toilet'].includes(sim.act)){g.petVisit=null;return;}
  const visit=g.petVisit;

@@ -70,7 +70,7 @@ function renderFriendHousePreview(){
  vctx.save();vctx.setTransform(1,0,0,1,0,0);vctx.clearRect(0,0,view.width,view.height);vctx.scale(devPx,devPx);vctx.imageSmoothingEnabled=false;
  vctx.drawImage(workshop?.interiors?.friend(p.id,p.night) || (p.night?imgs.night:imgs.day),x,0);
  if(p.figures){
-  const c=contactFor('friend','abu')||contactFor('mom'),[hx,hy]=h.host;
+  const c=contactFor('friend','abu')||contactFor('mom')||{look:doll.PRESETS.f},[hx,hy]=h.host;
   const n=p.npc||={look:c.look,ramps:doll.rampsOf(c.look),cache:new Map(),kid:false};
   const f={expr:Math.floor(realClock/3)%5===0?'blink':'neutral',look:0,bob:0,sway:0,wave:null};
   vctx.drawImage(npcCanvas(n,f,h.hostSeated?'sit':'stand'),Math.round(x+hx-DW/2),hy-DH+1);

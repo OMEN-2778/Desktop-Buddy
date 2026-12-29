@@ -27,6 +27,10 @@ const seasonalTest=(function(){
   if(sea&&s.suit!=='clothes'){
    bodyCtx.clearRect(0,0,20,28);bodyCtx.drawImage(sea.sheet,4,14,20,14,0,14,20,14);bodyCtx.drawImage(dc,0,0,20,15,0,0,20,15);dc=body;
   }
+  if(!s.inside&&!swimming&&!sea?.floating&&!sea?.under){
+    window.household?.drawTrip(ctx,{x,y},true);
+    window.household?.marker(ctx,false,{x,y});
+  }
   ctx.save();ctx.translate(x,y+(sea?0:s.iy||0)+(sea?.floating?Math.sin(s.time*2.2)*.65:0));   // iy: raised onto a seat in the 茵菲谷 farmhouse (the lodge adds its own)
   if(sea&&(s.diveBlend||0)>.001){ctx.translate(0,-14);ctx.scale(s.facing||1,1);ctx.rotate(Math.PI/2*s.diveBlend);ctx.drawImage(dc,-10,-14);}
   else if(sim.mode==='down'){ctx.rotate(-Math.PI/2);ctx.drawImage(dc,-10,-18);}

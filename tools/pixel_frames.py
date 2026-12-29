@@ -43,6 +43,12 @@ def theme_frames():
     # Radius = 12px control corner + the inset of the containing panel.
     for size, radius in [('md', 18), ('lg', 22), ('xl', 24)]:
         tiles += f"--ui-shell-{size}:{_frame(radius, 2, colors['shell'])};"
+    # 36px capsule controls in a sheet with a 20px inset. Draw the two
+    # concentric curves at native resolution to keep the rim two pixels wide.
+    tiles += f"--ui-shell-wide:{_frame(38, 2, colors['shell'])};"
+    for name in ('pill', 'primary', 'warm'):
+        tiles += f"--ui-{name}-lg:{_frame(18, 2, colors[name])};"
+    tiles += f"--ui-field-lg:{_frame(18, 2, 'bab7c9 fcfbf9 ecebe8 ffffff')};"
     return tiles + f'--ui-glass-rim:{_glass_rim(22)};'
 
 

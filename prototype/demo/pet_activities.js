@@ -1,5 +1,14 @@
 // Pet intimacy is a relationship value, separate from the three needs.
-function gainPetAffinity(amount,kind){const p=petState.pet;if(!p)return;p.bondAt||={};if(sim.t-(p.bondAt[kind]??-Infinity)<10)return;p.bondAt[kind]=sim.t;p.affinity=clamp((p.affinity??30)+amount);}
+const petOwnerId=()=>window.household?.activeId||'p0';
+function petAffinity(p){return Number.isFinite(p.affinity)?p.affinity:30;}
+function gainPetAffinity(amount,kind){
+ const p=petState.pet;if(!p)return;
+ p.bondAt||={};
+ // Switching people does not bypass the cooldown.
+ if(sim.t-(p.bondAt[kind]??-Infinity)<10)return;
+ p.bondAt[kind]=sim.t;
+ p.affinity=clamp(petAffinity(p)+amount);
+}
 function petWalkActive(){return !!(petState.pet?.walk?.phase==='active'&&['front','park','beach'].includes(sim.place)&&!atFriendHome());}
 function dropCarriedPet(){const p=petState.pet;if(!p?.carried)return;const h=here();p.carried=false;p.position={x:Math.max(19,Math.min(W-19,h.x-17)),y:FLOOR_Y[storeyOfY(h.y)]};p.motion=null;if(petWalkActive())p.walk.position={x:Math.max(18,Math.min(W-18,h.x-18)),y:OUT[sim.place].feet};petStartAction('stretch',8);}
 function beginPetWalk(place){const p=petState.pet;if(!petCanSee()||!['front','park','beach'].includes(place))return false;

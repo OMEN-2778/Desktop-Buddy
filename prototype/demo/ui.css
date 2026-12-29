@@ -591,9 +591,18 @@ body {
 .short-card .cd-copy { display:block; width:100%; height:100%; min-height:18px; line-height:1.2; overflow-y:auto; scrollbar-width:thin; }
 .short-card h3 { display:inline; font-size:var(--ui-font-heading); line-height:1.2; }
 .short-card p { display:inline; margin:auto; max-height:none; overflow:visible; line-height:1.35; }
-.short-card .cd-opts { margin-top:0; }
-.short-card .cd-opt { padding:3px 4px; letter-spacing:0; line-height:1.1; }
-.cd-opts { justify-content: center; width: 100%; margin-top: calc(4px * var(--cs, 1)); display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+/* At 200% DPI the entire card may be only 59 CSS px high. Leave one
+   scrollable line of copy, the frame and the countdown outside each button. */
+.short-card .cd-opts { row-gap:2px; --cd-extra:32px; }
+.short-card .cd-opt {
+  min-height:18px; max-height:max(18px,calc(var(--pick-h) - var(--cd-extra)));
+  padding:1px 4px; letter-spacing:0; line-height:1.05; align-content:safe center;
+  overflow-y:auto; scrollbar-width:none;
+}
+.short-card .cd-rail { height:3px; }
+.short-card .cd-countdown { width:calc(100% - 16px); }
+.short-card[data-auto="skip"] .cd-opt { --cd-extra:40px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.cd-opts { justify-content: center; width: 100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 6px; }
 .cd-opt { position: relative; isolation: isolate; margin: 0; line-height: 1.3; font-weight: 700; letter-spacing: .03em; color: #f7f6fb; background: none; box-shadow: none; filter: drop-shadow(3px 3px 0 var(--shadow)); transition: transform .18s, opacity .25s, filter .25s; font-size:var(--ui-font-control); width:100%; min-width:0; padding:clamp(4px,calc(8px * var(--cs)),10px); overflow-wrap:anywhere; }
 .cd-opt::before, .cd-opt::after { content: ""; position: absolute; z-index: -1; }
 .cd-opt::before { inset: 0; background: var(--rim); clip-path: var(--clip-btn); }
@@ -607,12 +616,29 @@ body {
 .cd-opt.chosen { animation: chosen .5s cubic-bezier(.3, 1.6, .5, 1); filter: drop-shadow(1px 1px 0 var(--shadow)); }
 .cd-opt.chosen::after { background: var(--accent); box-shadow: inset 0 2px 0 0 var(--accent-lo), inset 0 -2px 0 0 var(--accent-hi); }
 @keyframes chosen { 0% { transform: translate(2px, 2px) scale(.92); } 45% { transform: scale(1.08); } 100% { transform: none; } }
-/* a minute to choose, then she decides by herself: a thin bar runs out */
-.cd-clock { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: rgba(255, 255, 255, .55); transform-origin: left; opacity: 0; }
-
-.card.on .cd-clock { animation: cdShow .35s ease-out .75s forwards, cdClock var(--wait, 60s) linear forwards; }   /* only once the card and its choices are out (user) */
+/* Keep the countdown in its choice's column, even with wrapped labels.
+   A timeout with no safe default sits below both buttons in neutral gray. */
+.cd-countdown {
+  grid-row:2; grid-column:1; justify-self:center; width:calc(100% - 24px);
+  display:flex; align-items:center; gap:6px; pointer-events:none;
+  font-size:clamp(11px,calc(var(--ui-font-control) * .82),16px); line-height:1;
+  font-weight:600; color:#665f70; opacity:0;
+}
+.card[data-auto="b"] .cd-countdown { grid-column:2; }
+.card[data-auto="skip"] .cd-countdown { grid-column:1 / -1; max-width:22em; }
+.card[data-auto="a"]:not(.picked) .cd-opt[data-k="a"],
+.card[data-auto="b"]:not(.picked) .cd-opt[data-k="b"] { --tile:var(--ui-primary); color:#2f5a48; }
+.cd-lapse:empty { display:none; }
+.cd-rail {
+  flex:1; height:clamp(4px,calc(5px * var(--cs)),6px); background:#d8d4df;
+  clip-path:polygon(1px 0,calc(100% - 1px) 0,calc(100% - 1px) 1px,100% 1px,100% calc(100% - 1px),calc(100% - 1px) calc(100% - 1px),calc(100% - 1px) 100%,1px 100%,1px calc(100% - 1px),0 calc(100% - 1px),0 1px,1px 1px);
+}
+#card .cd-rail .cd-clock { display:block; width:100%; height:100%; background:linear-gradient(90deg,#417b68,#69b59a); transform-origin:left; }
+#card[data-auto="skip"] .cd-clock { background:#868196; }
+.card.on .cd-countdown { animation:cdShow .25s ease-out .35s forwards; }
+.card.on .cd-clock { animation:cdClock var(--wait,60s) linear forwards; }
 @keyframes cdShow { to { opacity: 1; } }
-.card.picked .cd-clock { animation-play-state: paused; visibility: hidden; }
+.card.picked .cd-countdown { visibility:hidden; }
 @keyframes cdClock { to { transform: scaleX(0); } }
 .card-res { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(10px * var(--cs, 1)); pointer-events: none; overflow:hidden; padding:clamp(4px,calc(10px * var(--cs)),14px); }
 .cr-box { position: relative; isolation: isolate; text-align: center; line-height: 1.45; font-weight: 700; letter-spacing: .03em; color: #f7f6fb; transform-origin: var(--from-x, 50%) var(--from-y, 50%); transform: scale(.05); opacity: 0; transition: transform .28s cubic-bezier(.45, 0, .8, .5), opacity .12s .16s; flex:0 1 auto; min-height:0; max-height:80%; max-width:100%; overflow:hidden; display:flex; padding:clamp(5px,calc(12px * var(--cs)),16px); filter:none; font-size:var(--ui-font-card-body); }

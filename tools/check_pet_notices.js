@@ -76,7 +76,7 @@ async function noticeMenu(page) {
     assert.deepEqual(await page.evaluate(()=>ringCenter()),anchor);
     await ringItem(page,'宠物 ▸').click();
     await ringItem(page,'寻宠启事').click();
-    await page.getByRole('button',{name:'栗子，可发布启事',exact:true}).click();
+    await page.getByRole('button',{name:'栗子 · 可发布启事',exact:true}).click();
     await page.getByRole('button',{name:'发布启事',exact:true}).click();
     await page.getByRole('button',{name:'关闭宠物窗口'}).click();
     const saved=await page.evaluate(() => snapshot());
@@ -85,14 +85,14 @@ async function noticeMenu(page) {
 
     const reopened=await open(browser,saved);
     await noticeMenu(reopened);
-    await reopened.getByRole('button',{name:'栗子，寻找中',exact:true}).click();
+    await reopened.getByRole('button',{name:'栗子 · 寻找中',exact:true}).click();
     assert.equal(await reopened.getByRole('button',{name:'接回家'}).count(),0);
     await reopened.close();
     saved.sim.t=saved.pets.missing[0].searchReadyAt;
     saved.sim.lastDay=Math.floor(saved.sim.t/1440)+1;
     const ready=await open(browser,saved);
     await noticeMenu(ready);
-    await ready.getByRole('button',{name:'栗子，已找到',exact:true}).click();
+    await ready.getByRole('button',{name:'栗子 · 已找到',exact:true}).click();
     await ready.getByRole('button',{name:'接回家',exact:true}).click();
     const result=await ready.evaluate(() => ({
       pet:petState.pet.name,uid:petState.pet.uid,affinity:petState.pet.affinity,
@@ -135,7 +135,7 @@ async function noticeMenu(page) {
     assert.equal(replaced.pets.pets[0].status,'pending');
     const checkClosed=async(page)=>{
       await noticeMenu(page);
-      await page.getByRole('button',{name:'栗子，已结束',exact:true}).click();
+      await page.getByRole('button',{name:'栗子 · 已结束',exact:true}).click();
       await page.getByText('你已经领养了新的宠物，这条寻宠启事已结束。',{exact:true}).waitFor();
       assert.equal(await page.getByRole('button',{name:'接回家'}).count(),0);
       assert.equal(await page.getByRole('button',{name:'发布启事'}).count(),0);

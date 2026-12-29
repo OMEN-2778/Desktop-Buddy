@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');requ
 (async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
  const page=await browser.newPage({viewport:{width:1100,height:850}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(process.argv[2]||'http://127.0.0.1:8786/');await page.waitForFunction(()=>booted);await page.waitForTimeout(1600);
- async function prepare(){await page.evaluate(()=>{closeGuide();closePicker();closeRing();closeSocialSheet();hidePeerSay(true);restoreSocial(socialSnapshot());cardMoment=()=>false;rollCard=()=>false;rollEvents=()=>false;speed=0;sim.t=720;sim.place='home';sim.mode='idle';sim.act=null;sim.talk=null;sim.item=null;sim.windup=null;sim.chosen=null;sim.idleUntil=Infinity;sim.needs=Object.fromEntries(Object.keys(sim.needs).map(k=>[k,95]));socialState.guest=null;socialState.nextCall=1e9;socialState.nextVisit=1e9;});}
+ async function prepare(){await page.evaluate(()=>{lifeFlags.peoplePending=false;document.querySelector("dialog.kin[open]")?.close();closeGuide();closePicker();closeRing();closeSocialSheet();hidePeerSay(true);restoreSocial(socialSnapshot());cardMoment=()=>false;rollCard=()=>false;rollEvents=()=>false;speed=0;sim.t=720;sim.place='home';sim.mode='idle';sim.act=null;sim.talk=null;sim.item=null;sim.windup=null;sim.chosen=null;sim.idleUntil=Infinity;sim.needs=Object.fromEntries(Object.keys(sim.needs).map(k=>[k,95]));socialState.guest=null;socialState.nextCall=1e9;socialState.nextVisit=1e9;});}
  await prepare();
  await page.evaluate(()=>{
   for(const g of ['f','m']){if(doll.NAME_GROUPS[g][0].length!==57||doll.NAME_GROUPS[g][2].length!==33)throw Error('Name balance');}
@@ -31,9 +31,16 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');requ
  await page.evaluate(()=>setNeedsOpen(false));
  // A new utterance fades the old text before replacing it; bursts keep the latest.
  await page.evaluate(()=>showSay('旧台词','阿布：',contactFor('friend','abu')));await page.waitForTimeout(750);
- await page.evaluate(()=>showSay('第一句新台词','阿布：',contactFor('friend','abu')));
- assert.ok((await page.locator('#peerBubble span').textContent()).includes('旧台词'));
- await page.waitForTimeout(65);const mid=await page.locator('#peerBubble>span').evaluate(e=>+getComputedStyle(e).opacity);assert.ok(mid>0&&mid<1);
+ // Sample the actual CSS transition in the same task. A busy browser may
+ // otherwise deliver the next automation command after the entire 130 ms fade.
+ const [old,mid]=await page.evaluate(()=>{
+   const span=document.querySelector('#peerBubble>span');
+   showSay('第一句新台词','阿布：',contactFor('friend','abu'));
+   const fade=span.getAnimations().find(a=>a.transitionProperty==='opacity');
+   if(fade)fade.currentTime=fade.effect.getTiming().duration/2;
+   return [span.textContent,+getComputedStyle(span).opacity];
+ });
+ assert.ok(old.includes('旧台词'));assert.ok(mid>0&&mid<1);
  await page.evaluate(()=>showSay('最后一句新台词','阿布：',contactFor('friend','abu')));await page.waitForTimeout(380);
  assert.ok((await page.locator('#peerBubble span').textContent()).includes('最后一句'));assert.equal(await page.locator('#peerBubble>span').evaluate(e=>+getComputedStyle(e).opacity),1);
  await page.evaluate(()=>{peerSpeech.until=performance.now()+10;showSay('读完新台词再收起','阿布：',contactFor('friend','abu'));tickPeerSpeech(performance.now()+20);if(peerSpeech.phase!=='visible')throw Error('Old expiry cancelled a new line');});await page.waitForTimeout(350);

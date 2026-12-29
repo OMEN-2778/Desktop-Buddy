@@ -80,3 +80,16 @@
 :root:lang(en) #petPanel[data-compact=true] .pet-name-row{margin:1px 0 4px}
 :root:lang(en) #petPanel[data-compact=true] .pet-options{margin:3px 0}
 :root:lang(en) #petPanel .pet-options button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+/* A single row of up to four portraits, including on the two-floor 25% home. */
+:root #petPanel[data-page=roster] .pet-panel-body .pet-grid{grid-template-columns:repeat(var(--count),minmax(0,1fr));max-width:calc(var(--count)*165px);margin-inline:auto}
+#petPanel[data-page=roster] .pet-panel-body{display:grid;align-items:safe center}
+#petPanel[data-page=roster] .pet-grid{width:100%}
+#petPanel[data-page=roster] .pet-offer{justify-content:center;overflow-wrap:anywhere}
+#petPanel[data-page=roster] .pet-offer:disabled{opacity:.68;cursor:default}
+#petPanel[data-page=roster] .pet-pack div{display:flex;justify-content:center;max-width:100%}
+#petPanel[data-page=roster] .pet-pack canvas{width:40px;height:35px}
+#petPanel[data-page=roster] .pet-pack canvas+canvas{margin-left:-14px}
+#petPanel[data-page=roster][data-compact=true] .pet-offer{padding:2px 4px;gap:0}
+#petPanel[data-page=roster][data-compact=true] .pet-offer :is(strong,span){font-size:11px;line-height:1.2}
+#petPanel[data-page=roster][data-compact=true] .pet-pack canvas{width:22px;height:19px}
+#petPanel[data-page=roster][data-compact=true] .pet-pack canvas+canvas{margin-left:-8px}

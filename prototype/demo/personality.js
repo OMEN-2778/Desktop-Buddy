@@ -13,6 +13,9 @@ function restorePersonalities(data){
  heroPersonality=normalizePersonality(data?.heroPersonality||{social:0,care:0,sensitivity:0});heroPersonalityChosen=data?.heroPersonalityChosen===true;
  const saved=new Map((Array.isArray(data?.world)?data.world:[]).filter(p=>p&&typeof p.id==='string').map(p=>[p.id,p]));
  for(const p of socialState.world)p.personality=normalizePersonality(saved.get(p.id)?.personality,p.id);
+ restoreContactPersonalities(data);
+}
+function restoreContactPersonalities(data){
  for(const c of socialState.contacts){const old=(data?.contacts||[]).find?.(p=>p?.id===c.id);c.personality=normalizePersonality(old?.personality||socialState.world.find(p=>p.id===c.id)?.personality,c.id);c.personalityTalks=Number.isFinite(old?.personalityTalks)?Math.max(0,Math.min(1000,Math.floor(old.personalityTalks))):0;c.personalityBond={gain:Number.isFinite(old?.personalityBond?.gain)?Math.max(0,Math.min(1000,old.personalityBond.gain)):0,days:Array.isArray(old?.personalityBond?.days)?[...new Set(old.personalityBond.days.filter(Number.isInteger))].slice(-180):[]};c.personalityTextSeen={};for(const [key,indices]of Object.entries(old?.personalityTextSeen||{}))if(Array.isArray(indices))c.personalityTextSeen[key]=indices.filter(i=>Number.isInteger(i)&&i>=0&&i<1000).slice(-4);c.personalitySeen=Array.isArray(old?.personalitySeen)?[...new Set(old.personalitySeen.filter(k=>PERSONALITY_AXES.some(a=>a[0]===k)))]:[];}
 }
 const PERSONALITY_DISCOVERY=[{gain:6,days:2,affinity:30},{gain:14,days:4,affinity:60},{gain:24,days:7,affinity:80}];

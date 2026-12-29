@@ -98,3 +98,26 @@ dialog.workshop[open]{display:flex;flex-direction:column;gap:8px;align-items:str
 :root:lang(en) .ws-colors strong {width:auto;min-width:50px}
 :root:lang(en) .workshop output {white-space:normal;max-height:5em;overflow:auto}
 @media(max-height:490px){:root:lang(en) .ws-cards{grid-auto-columns:140px;grid-template-rows:52px}}
+
+/* Keep the brush and the structure tools distinct, even at icon size. */
+.workshop .ws-tools button.has-dye::after{
+  content:"";position:absolute;bottom:4px;left:19px;width:7px;height:7px;
+  background:var(--brush,#f3ede3);box-shadow:0 -1px #644c47,0 1px #644c47,1px 0 #644c47,-1px 0 #644c47
+}
+.workshop .structure-finish{width:min(446px,calc(100% - 8px));justify-content:center;align-content:start;gap:3px;padding:8px}
+.workshop .structure-finish strong{flex:1 0 100%;text-align:center;font-size:12px;line-height:16px;margin-bottom:2px}
+.workshop .structure-finish .ws-swatch{flex:none}
+.workshop .structure-finish .ws-original{background:linear-gradient(135deg,#f3ede3 42%,#c2736a 43% 57%,#f3ede3 58%)}
+.workshop .structure-finish .ws-swatch[aria-pressed=true]{outline:2px solid #365b4a;outline-offset:-3px}
+@media(max-width:485px){.workshop .structure-finish{width:min(256px,calc(100% - 8px))}}
+:root:lang(en) .workshop .ws-tools button:not(.ws-swatch){padding-inline:6px;gap:2px}
+:root:lang(en) .workshop .ws-tools img{width:18px;height:18px}
+:root:lang(en) .workshop .ws-tools button.has-dye::after{left:16px}
+@media(max-width:805px){
+  :root:lang(en) .ws-tools{gap:1px}
+  :root:lang(en) .ws-tools button{font-size:0;width:32px;justify-content:center}
+}
+@media(max-width:690px){
+  .ws-tools{gap:1px}.ws-tools button{font-size:0;width:32px;justify-content:center}
+  .ws-tools img{width:18px;height:18px}
+}

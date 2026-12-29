@@ -50,6 +50,8 @@ function phoneHolds(){return ['ringing','accepting','declining'].includes(phoneC
 function contactName(c){return c.nickname|| (c.family==='dad'?'爸爸':c.family==='mom'?'妈妈':c.name);}
 function contactRelation(c){return window.loveBook?.label(c)||window.peopleBook?.label(c)||( c.family?'家人':c.affinity>90?'最好的朋友':c.affinity>=60?'挚友':c.affinity>=20?'朋友':c.affinity>0?'面熟':'陌生');}
 function sortedContacts(){const rank=c=>c.family==='dad'?0:c.family==='mom'?1:2;return [...socialState.contacts].sort((a,b)=>rank(a)-rank(b)||b.affinity-a.affinity||a.id.localeCompare(b.id));}
+// Only contacts this member actually knows can appear as call targets.
+function canDial(who){return socialState.contacts.some(c=>who==='friend'?!c.family:c.family===who);}
 function contactFor(who,id=null){return socialState.contacts.find(c=>c.id===id)||socialState.contacts.find(c=>c.family===who)|| (who==='friend'?sortedContacts().find(c=>!c.family):null);}
 function drawContactAvatar(canvas,c){
   if(c.forgotten&&!c.family){const ctx=canvas.getContext('2d');ctx.clearRect(0,0,40,40);ctx.fillStyle='#e4e1ec';ctx.fillRect(0,0,40,40);ctx.fillStyle='#666078';for(const [y,row]of ['01110','11011','00011','00110','00100','00000','00100'].entries())for(let x=0;x<row.length;x++)if(row[x]==='1')ctx.fillRect(10+x*4,6+y*4,4,4);return;}
@@ -67,6 +69,12 @@ function displayContact(c){
 function fillContacts(){
   const contacts=sortedContacts(),sig=JSON.stringify([buddyI18n.locale,Math.floor(sim.t/1440),contacts.map(c=>[c.id,c.name,c.family,c.affinity,c.look,!!c.forgotten,knownPersonalityTraits(c)])]);if(sig===contactsSig)return;
   contactsSig=sig;const scrollTop=contactsList.scrollTop;contactsList.replaceChildren();
+  if(!contacts.length&&window.household){
+    const empty=document.createElement('p');
+    empty.textContent=buddyI18n.text('household.emptyContacts');
+    empty.style.cssText='grid-column:1/-1;text-align:center;padding:12px;line-height:1.6;overflow-wrap:anywhere';
+    contactsList.append(empty);
+  }
   for(const c of contacts){
     const card=document.createElement('button');card.type='button';card.className='contact-card';card.dataset.id=c.id;
     card.setAttribute('aria-label',`${displayContact(c)} · ${uiLabel(contactRelation(c))}`);card.setAttribute('aria-expanded',String(selectedContact===c.id));
@@ -128,6 +136,7 @@ function openContactActions(id,page="root"){
     if(loveBook.status(c)==='dating')actions[2][1]=friendOutingState?.id===id?'结束约会':'约会';
     actions.pop();actions.splice(0,2,['chat','聊天']);
     if(loveBook.allowed(c))actions.splice(1,0,['love','心意']);
+    if(page==='root'&&loveBook.canPropose(c))actions.push(['marry-in',fateText('marryIn')]);
     if(page!=='root'){
       const sub=page==='chat'?[['text','发消息'],['video','视频通话']]:loveBook.menu(c,page);
       actions.splice(0,actions.length,...sub,['root','返回']);
@@ -141,6 +150,7 @@ function openContactActions(id,page="root"){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.action=action;b.setAttribute('role','menuitem');
     const a=-Math.PI/2+i*2*Math.PI/(actions.length-(page!=="root"?1:0));b.style.setProperty('--x',`${Math.cos(a)*112}px`);b.style.setProperty('--y',`${Math.sin(a)*72}px`);
     if(action==='root'){b.style.setProperty('--x','0px');b.style.setProperty('--y','0px');}
+    if(action==='marry-in')loveBook.marriageButton(b);
     if(action==='visit'&&c.family){
       b.classList.add('parent-visit');b.style.setProperty('--x','72px');b.setAttribute('aria-disabled','true');b.title=uiLabel('老家离这里太远了。');b.setAttribute('aria-label',`${label}：${b.title}`);
       b.append(Object.assign(document.createElement('small'),{textContent:b.title}));
@@ -179,6 +189,7 @@ contactActions.addEventListener('click',e=>{
   const id=selectedContact;closeContactActions();if(b.dataset.action==='cancel')return;
   const action=b.dataset.action;
   if(['chat','love','moreLove','root'].includes(action)){openContactActions(id,action);return;}
+  if(action==='marry-in'){setContactsOpen(false);window.household.propose(id);return;}
   setContactsOpen(false);if(action==='overview')loveBook.open(id);else if(action.startsWith('heart-'))loveBook.act(id,action.slice(6));else if(b.dataset.action==='memories')showSocialMemories(id);else if(b.dataset.action==='invite'){if(socialState.guest?.id===id)endHomeVisit('主角和客人道别，约好下次再聚。');else inviteHome(id);}else if(b.dataset.action==='visit')requestFriendVisit(id);else if(b.dataset.action==='outing')openFriendOuting(id);else{playerCall=true;try{startContactTalk(id,b.dataset.action);}finally{playerCall=false;}}
 });
 document.addEventListener('pointerdown',e=>{if(!contactsPanel.contains(e.target)&&!contactActions.contains(e.target)&&!networkTrigger.contains(e.target)&&!moodFace.contains(e.target))setContactsOpen(false);});
@@ -369,12 +380,25 @@ function tickSocial(dt,now){
     showSay(text,who,socialState.contacts.find(c=>c.id===session.item.contactId),tk.kind);session.said.push([who,text]);session.wait=Math.min(4.6,Math.max(2.6,1.4+(who+text).length*.13));
   }
 }
-function socialSnapshot(){return {...socialLifeSnapshot(),giftCalls:giftCalls.slice(),rosterVersion:socialState.rosterVersion,contacts:socialState.contacts.map(c=>({love:c.love,kin:c.kin,nickname:c.nickname,customTraits:c.customTraits,personality:{...personalityOf(c)},personalityBond:{gain:c.personalityBond?.gain||0,days:[...(c.personalityBond?.days||[])]},parentVisitRoll:c.parentVisitRoll||null,parentLastVisit:c.parentLastVisit??null,bedTalkSeen:c.bedTalkSeen||[],contactCounts:Object.fromEntries(SOCIAL_CHANNELS.map(k=>[k,c.contactCounts?.[k]||0])),personalityTalks:c.personalityTalks||0,personalitySeen:c.personalitySeen||[],personalityTextSeen:c.personalityTextSeen||{},id:c.id,name:c.name,family:c.family||null,affinity:c.affinity,look:doll.normalize(c.look),lastContact:c.lastContact??null,gainDay:c.gainDay??null,dailyGain:c.dailyGain||0,memories:c.memories||[],metAt:c.metAt??null,lastSeen:c.lastSeen??null,forgotten:!!c.forgotten,lastIncoming:c.lastIncoming??null,rejectDay:c.rejectDay??null,rejectLoss:c.rejectLoss||0,farewellTried:!!c.farewellTried,farewellPending:!!c.farewellPending,byPlayer:!!c.byPlayer,lastVisitOffer:c.lastVisitOffer??null})),nextCall:socialState.nextCall};}
+// Keep the active book at the legacy save location. Background members
+// store this same personal subset, without another copy of the map or homes.
+function phoneBookSnapshot(){
+  const pending=['waiting','ringing'].includes(phoneCall.phase)&&phoneCall.kind!=='gift';
+  return {householdMember:window.household?.activeId||'p0',
+    waitingCall:pending?{id:phoneCall.contactId,kind:phoneCall.kind}:null,
+    giftCalls:giftCalls.slice(),nextCall:socialState.nextCall,keepNext,
+    rosterVersion:socialState.rosterVersion,contacts:socialState.contacts.map(c=>({lastTopic:c.lastTopic,love:c.love,kin:c.kin,nickname:c.nickname,customTraits:c.customTraits,personality:{...personalityOf(c)},personalityBond:{gain:c.personalityBond?.gain||0,days:[...(c.personalityBond?.days||[])]},parentVisitRoll:c.parentVisitRoll||null,parentLastVisit:c.parentLastVisit??null,bedTalkSeen:c.bedTalkSeen||[],contactCounts:Object.fromEntries(SOCIAL_CHANNELS.map(k=>[k,c.contactCounts?.[k]||0])),personalityTalks:c.personalityTalks||0,personalitySeen:c.personalitySeen||[],personalityTextSeen:c.personalityTextSeen||{},id:c.id,name:c.name,family:c.family||null,affinity:c.affinity,look:doll.normalize(c.look),lastContact:c.lastContact??null,gainDay:c.gainDay??null,dailyGain:c.dailyGain||0,memories:c.memories||[],metAt:c.metAt??null,lastSeen:c.lastSeen??null,forgotten:!!c.forgotten,lastIncoming:c.lastIncoming??null,rejectDay:c.rejectDay??null,rejectLoss:c.rejectLoss||0,farewellTried:!!c.farewellTried,farewellPending:!!c.farewellPending,byPlayer:!!c.byPlayer,lastVisitOffer:c.lastVisitOffer??null}))};
+}
+function socialSnapshot(){return {...socialLifeSnapshot(),...phoneBookSnapshot()};}
 function restoreSocial(data,sourceIsDesktop=!!TAURI){
   hidePeerSay(true);
-  giftCalls=(Array.isArray(data?.giftCalls)?data.giftCalls:[]).filter(q=>data.contacts?.some(c=>c.id===q?.id)&&Array.isArray(q.lines)&&q.lines.every(l=>typeof l==='string'));
+  restorePhoneBook(data,sourceIsDesktop);
+  restoreSocialLife(data);
+}
+function restorePhoneBook(data,sourceIsDesktop){
   clearTimeout(phoneCall.timeout);clearTimeout(phoneCall.exitTimer);phoneCall.phase='idle';phoneCall.contactId=null;incomingCall.hidden=true;moodTalk.classList.remove('phone-active');remoteSocial=null;
-  const stored=Array.isArray(data?.contacts)?data.contacts:DEFAULT_CONTACTS;
+  const ownBook=/^p[1-9]\d*$/.test(data?.householdMember);
+  const stored=Array.isArray(data?.contacts)?data.contacts:ownBook?[]:DEFAULT_CONTACTS;
   // Retire the browser testing roster once. Existing desktop saves keep every contact.
   const list=!sourceIsDesktop&&(data?.rosterVersion||0)<2?stored.filter(c=>DEFAULT_CONTACTS.some(p=>p.id===c?.id)):stored;
   const seen=new Set();socialState.contacts=[];
@@ -383,7 +407,14 @@ function restoreSocial(data,sourceIsDesktop=!!TAURI){
     seen.add(c.id);socialState.contacts.push({id:c.id,name:c.name.slice(0,24),family:c.id==='dad'?'dad':c.id==='mom'?'mom':null,affinity:Number.isFinite(c.affinity)?clamp(c.affinity):50,look:doll.normalize(c.look||doll.PRESETS.m),lastContact:Number.isFinite(c.lastContact)?c.lastContact:null,gainDay:Number.isInteger(c.gainDay)?c.gainDay:null,dailyGain:Number.isFinite(c.dailyGain)?Math.max(0,Math.min(10,c.dailyGain)):0});
   }
   // New saves start with two friends; never re-add a friend removed by later gameplay.
-  const additions=data?.rosterVersion>=2?DEFAULT_CONTACTS.slice(0,2):DEFAULT_CONTACTS;
+  const additions=ownBook?[]:data?.rosterVersion>=2?DEFAULT_CONTACTS.slice(0,2):DEFAULT_CONTACTS;
   for(const c of additions)if(!seen.has(c.id))socialState.contacts.push({...c,look:doll.normalize(c.look)});
-  socialState.rosterVersion=2;socialState.nextCall=Number.isFinite(data?.nextCall)?data.nextCall:null;contactsSig='';selectedContact=null;restoreSocialLife(data);
+  socialState.rosterVersion=2;socialState.nextCall=Number.isFinite(data?.nextCall)?data.nextCall:null;contactsSig='';selectedContact=null;
+  keepNext=Number.isFinite(data?.keepNext)?data.keepNext:0;
+  giftCalls=(Array.isArray(data?.giftCalls)?data.giftCalls:[]).filter(q=>
+    seen.has(q?.id)&&Array.isArray(q.lines)&&q.lines.every(l=>typeof l==='string'));
+  const call=data?.waitingCall;
+  if(seen.has(call?.id)&&['call','video','visit','friend_home','farewell','heartCall'].includes(call.kind)){
+    Object.assign(phoneCall,{phase:'waiting',contactId:call.id,kind:call.kind});
+  }
 }

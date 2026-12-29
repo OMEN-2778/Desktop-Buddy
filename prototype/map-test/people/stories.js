@@ -7,6 +7,7 @@ const peopleStories=(()=>{
       '还记得集市上那箱梨吗？你一个个挑，把有磕碰的全买走了。说是要熬梨膏，好的留给别人。',
       '我是卖梨的桑禾。下个月我得去县里学修农机，果园贴了半个月告示，来问的全是想摘梨的。你愿不愿意来接手？收成归你，就一件事，东头那棵歪脖子树先别砍。',
       '机票夹在信封里。到茵菲谷后沿着小溪往右走，我在农舍门前等你。']};
+    if(!contactFor('mom'))return null;
     if(contactFor('mom').kin&&group(contactFor('mom'))==='plain')return {from:'mom',title:'农庄的地址',springFarm:true,lines:['今年农庄忙，想请你来搭把手。机票买好了。','到了沿溪往右走，我在农舍门口等你。']};
     if(group(contactFor('mom'))==='tense')return {from:'mom',title:'茵菲谷的钥匙',springFarm:true,lines:['农庄今年缺人手。想来看看就来，车票和机票都买过了。','上回话没说好。这次先说地里的事，别的等你想聊再聊。','沿溪往右走，我在农舍门口。']};
     if(group(contactFor('mom'))==='distant')return {from:'mom',title:'茵菲谷缺人手',springFarm:true,lines:['不知道你有没有空。农庄缺人，机票夹在信里。','要是来，沿溪往右走。我在农舍门口等。']};

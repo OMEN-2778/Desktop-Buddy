@@ -39,6 +39,8 @@ clip-path:polygon(0 12px,2px 12px,2px 8px,4px 8px,4px 4px,8px 4px,8px 2px,12px 2
 .contact-actions.court-menu button:focus-visible,.kin-ask button:focus-visible,.fu-pc button:focus-visible{outline:2px dashed #95504b;outline-offset:1px}
 @media(prefers-reduced-motion:no-preference){
  .social-sheet:not(.ios-keep,.ios-out),.social-sheet.fu-pc.fu-pc:not(.ios-keep,.ios-out),.contact-actions.court-menu.on,dialog.kin[open]:not(.kin-out){animation-duration:var(--ui-arrive);animation-timing-function:var(--ui-spring)}
+ /* Visit and contact panels can fill the view. A spring overshoots both edges. */
+ section.social-sheet:not(.fu-sheet,.fu-big-sheet,.ios-keep,.ios-out){animation-timing-function:var(--ui-ease)}
  .social-sheet.ios-out{animation-duration:var(--ui-leave)!important}
  .social-sheet .ios-swap{animation-duration:240ms;animation-timing-function:var(--ui-ease)}
  .contact-actions.court-menu.on button,.kin-ask button{filter:drop-shadow(0 2px #86676b66)}
