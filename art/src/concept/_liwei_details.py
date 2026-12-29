@@ -86,9 +86,175 @@ def railway(c,x0,x1,y):
             c.box(x,yy+1,1,1,P.steel[4])
 
 
+def mine_outcrop(c, x, y):
+    """A single weathered cut, with tilted beds exposed around the shaft.
+
+    Coordinates are local to the existing mine cover. The timbers, lamps,
+    rails and their interaction point stay in front of this layer.
+    """
+    rock = Image.new('RGBA', (201,108))
+    d = ImageDraw.Draw(rock)
+    ink, core, cool, face, top, sun = P.liwei_shale if c.clean else P.liwei_soot
+    moss = P.liwei_lawn if c.clean else P.sage
+    grass = P.liwei_straw if c.theme == 'autumn' else moss
+
+    # Each exposed edge is a separate contour, with a split between the
+    # sun-facing shelf and the more vertical, shaded side below it.
+    def bed(edge, lip, foot, shade=face, light=top):
+        d.polygon(edge + foot[::-1], shade)
+        d.polygon(edge + lip[::-1], light)
+        d.line(foot, core)
+        d.line(edge, ink)
+        d.line([edge[0],foot[0]], ink)
+        d.line([edge[-1],foot[-1]], ink)
+
+    def seam(points, tone=core):
+        d.line(points, tone)
+
+    # Back wall. The tall spur is left of center, behind the arch. Low
+    # ledges on the right expose a second fracture behind the mine sign.
+    d.polygon([(11,91),(29,52),(41,27),(65,14),(105,8),(141,16),
+               (171,39),(185,89),(167,102),(30,103)],core)
+    bed([(38,36),(40,24),(51,21),(52,15),(65,14),(75,9),(80,4),(92,3),
+         (94,1),(109,1),(114,5),(119,6),(122,11),(137,12),(149,25)],
+        [(38,36),(58,27),(72,23),(77,17),(92,15),(99,11),(112,12),(126,10),(149,25)],
+        [(39,49),(62,40),(88,35),(109,32),(136,34),(153,40)],cool,face)
+    d.polygon([(102,12),(111,9),(126,10),(141,18),(142,31),(113,34),(109,24)],core)
+    seam([(79,8),(87,7),(92,5),(103,5)],top)
+    seam([(102,13),(97,17),(97,24),(93,29),(93,32)])
+    seam([(73,23),(71,28),(53,33),(49,39)])
+    seam([(56,27),(64,24),(69,24)],top)
+    bed([(101,33),(111,24),(126,24),(132,17),(145,17),(150,14),(156,16),(159,20),(159,27),(167,36)],
+        [(101,33),(126,29),(137,23),(153,24),(160,29),(167,36)],
+        [(110,50),(139,47),(154,46),(165,52)],cool,face)
+    seam([(143,25),(139,32),(141,36),(137,40)])
+    seam([(151,28),(154,29),(154,34)])
+    bed([(28,52),(35,42),(40,39),(57,38),(62,34),(69,34),(76,28),(91,27),(97,33)],
+        [(28,52),(48,43),(65,42),(79,34),(93,33),(97,33)],
+        [(31,68),(53,62),(82,58),(98,53)],cool,face)
+    seam([(43,41),(55,40)],top)
+    d.polygon([(70,40),(78,36),(83,36),(86,45),(67,61),(59,60)],core)
+
+    # Left side: a broken shelf stepping down towards the market, with a
+    # separate piece that has come to rest in front of the vertical seam.
+    bed([(17,71),(18,57),(24,50),(31,49),(32,46),(46,48),(51,43),(57,44),(62,55)],
+        [(17,71),(26,60),(40,58),(46,53),(54,54),(62,55)],
+        [(17,86),(38,81),(49,78),(60,81)],face,top)
+    d.polygon([(46,54),(54,54),(61,56),(59,80),(45,77),(42,68)],cool)
+    seam([(37,60),(34,65),(29,65),(27,69)])
+    seam([(25,54),(31,51),(40,51)],sun)
+    seam([(52,57),(54,61),(51,65),(50,72)])
+    bed([(9,87),(10,76),(16,71),(24,71),(26,68),(33,70),(41,66),(49,67),(52,73)],
+        [(9,87),(17,77),(30,76),(39,72),(47,72),(52,73)],
+        [(14,96),(32,94),(52,91)],cool,face)
+    seam([(18,78),(28,78),(32,76)],top)
+    bed([(34,88),(38,81),(44,80),(51,72),(58,72),(62,78)],
+        [(34,88),(47,84),(54,78),(62,78)],
+        [(36,101),(43,99),(56,100),(60,94)],face,top)
+    d.polygon([(53,79),(61,78),(59,93),(54,98),(51,93)],cool)
+    seam([(42,89),(47,87),(46,93)],cool)
+    bed([(4,93),(11,88),(22,87),(27,83),(31,83),(38,90)],
+        [(4,93),(17,92),(26,89),(30,88),(38,90)],
+        [(6,100),(13,103),(28,101),(35,98)],face,top)
+    seam([(22,94),(25,93),(26,99)])
+    seam([(10,91),(17,90)],sun)
+
+    # Right side: a long diagonal fault and pockets of softer material.
+    bed([(136,57),(145,36),(154,34),(160,29),(170,29),(176,35),(175,50)],
+        [(136,57),(149,43),(155,42),(164,36),(171,39),(175,50)],
+        [(138,79),(149,72),(176,65)],face,top)
+    d.polygon([(158,41),(164,37),(171,40),(174,52),(162,52),(155,61)],cool)
+    seam([(146,48),(152,45),(154,47),(146,56),(145,63)])
+    seam([(148,37),(155,36)],sun)
+    bed([(151,66),(159,52),(170,50),(177,44),(184,45),(187,50),(185,56),(188,65)],
+        [(151,66),(164,58),(169,58),(179,51),(188,65)],
+        [(152,81),(179,79),(189,86)],cool,face)
+    seam([(177,55),(174,64),(169,68)])
+    bed([(137,81),(139,69),(150,65),(154,60),(163,60),(166,65)],
+        [(137,81),(144,72),(152,71),(159,66),(166,65)],
+        [(138,99),(155,92),(165,91)],face,top)
+    seam([(143,70),(150,68)],sun)
+    d.polygon([(158,67),(165,66),(162,89),(150,92)],cool)
+    bed([(157,91),(164,75),(177,73),(185,65),(191,69),(195,81)],
+        [(157,91),(170,80),(176,80),(185,73),(195,81)],
+        [(159,102),(179,100),(191,97)],face,top)
+    seam([(181,78),(179,88),(172,91)])
+    seam([(167,78),(175,77)],sun)
+
+    # The two diagonal joints continue across adjacent blocks.
+    seam([(35,38),(38,34),(46,33),(56,29)],core)
+    seam([(75,18),(83,17),(88,14)],top)
+    seam([(99,21),(104,20),(107,16)])
+    seam([(108,9),(113,10),(116,13)],cool)
+    seam([(115,23),(118,19),(124,19)],cool)
+    seam([(117,24),(120,21),(123,21)],face)
+    seam([(129,33),(132,30),(136,30)],face)
+    seam([(136,42),(141,38),(141,35)])
+    seam([(159,32),(166,31)],sun)
+    seam([(163,43),(168,41),(169,38)],face)
+    seam([(178,61),(179,57),(185,53)],face)
+    seam([(24,61),(30,59),(36,59)],top)
+    seam([(22,65),(28,63)],cool)
+    seam([(48,69),(47,73),(42,75)],core)
+    seam([(37,88),(38,86),(45,85)],sun)
+    seam([(22,89),(28,86)],sun)
+    seam([(10,97),(13,96),(16,96)],cool)
+
+    # Fine chips, sparse glints on the fracture planes and a few loose
+    # stones at the feet. No scattering on the road or in the doorway.
+    for u,v in [(46,31),(84,22),(118,16),(128,34),(34,56),(19,82),
+                (30,94),(51,84),(149,51),(168,60),(144,80),(173,87)]:
+        seam([(u,v),(u+3,v)],cool)
+        seam([(u+1,v-1),(u+2,v-1)],top)
+        d.point((u+5,v+2),core)
+    for u,v,w,h in [(1,102,5,3),(13,105,8,4),(24,104,5,2),(29,102,3,2),
+                    (48,98,7,3),(164,101,12,6),(178,104,5,3),(190,100,9,4)]:
+        d.polygon([(u,v),(u+1,v-h+1),(u+w-2,v-h),(u+w,v-1),(u+w-1,v)],cool)
+        seam([(u+1,v-h+1),(u+w-3,v-h)],top)
+        seam([(u,v),(u+w-1,v)],core)
+
+    # Pale grass on the dry ledges, trailing moss in the deeper fissures.
+    for u,v,w,rise in [(43,27,11,3),(56,17,21,7),(86,6,8,1),(123,26,17,4),
+                       (30,51,14,1),(12,77,14,2),(34,73,5,2),(47,80,10,5),
+                       (146,42,8,4),(164,56,10,5),(169,78,16,6)]:
+        dark,mid,pale = (P.snow[1:4] if c.snowy else (moss[0],moss[1],grass[3]))
+        for j in range(w):
+            if not c.snowy and (j+v)%13==2:
+                continue
+            h = (1,1,2,2,3,2,2,1,2,2,1)[(j+u)%11]
+            yy=v-round(j*rise/w)
+            if c.snowy:
+                h+=min(j,w-j,3) if w>=13 else 0
+            d.line([(u+j,yy),(u+j,yy-h)],mid)
+            if c.snowy or (j+u)%5<2:
+                d.point((u+j,yy-h),pale)
+            if (j+v)%5:
+                d.point((u+j,yy+1),dark)
+        if w>9 and not c.snowy:
+            seam([(u+5,v-3),(u+4,v-5)],grass[2])
+            seam([(u+6,v-3),(u+8,v-6)],grass[1])
+            seam([(u+2,v+1),(u+2,v+3+u%4)],moss[1])
+            if w>15:
+                seam([(u+5,v),(u+5,v+4)],moss[0])
+                d.point((u+4,v+2),moss[2])
+    if c.snowy:
+        d.polygon([(75,10),(81,3),(98,0),(108,1),(113,6),(102,4),(84,8)],P.snow[2])
+        seam([(78,7),(82,4),(99,1),(107,1)],P.snow[3])
+        seam([(6,93),(12,89),(21,89),(29,85)],P.snow[2])
+    elif c.theme=='autumn':
+        for u,v in [(22,76),(25,77),(32,95),(53,82),(70,15),(68,14),(131,26),(154,42),(145,74)]:
+            seam([(u,v),(u+1,v)],P.liwei_maple[2])
+            d.point((u,v-1),P.liwei_ginkgo[3])
+    # Keep a one-pixel silhouette and the old cover bounds in every season.
+    mask = rock.getchannel('A')
+    outline = ImageChops.subtract(mask.filter(ImageFilter.MaxFilter(3)),mask)
+    rock.paste(ink,(0,0,*rock.size),outline)
+    c.im.alpha_composite(rock,(x-99,y-108))
+
+
 def mine_portal(c,x,y):
     # Stone cheeks and timber sets sit against broken, layered bedrock.
-    c.crag(x-91,y-65,50,60,22);c.crag(x+41,y-63,52,60,33)
+    mine_outcrop(c,x,y)
     c.oval(x,y-35,39,44,P.pave[0]);c.box(x-39,y-35,79,35,P.pave[0])
     for j in range(12):
         a,b=j*math.pi/12,(j+1)*math.pi/12
@@ -122,8 +288,6 @@ def mine_portal(c,x,y):
     c.sign(x-30,y-72,61,'旧矿道',10)
     if c.snowy:
         c.box(x-37,y-53,72,2,P.snow[3])
-        c.line([(x-72,y-26),(x-56,y-29),(x-45,y-24)],P.snow[2],2)
-        c.line([(x+43,y-30),(x+61,y-31),(x+76,y-28)],P.snow[2],2)
 
 
 def waterfront(c,rectangles):

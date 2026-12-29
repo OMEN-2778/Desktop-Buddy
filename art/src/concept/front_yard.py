@@ -465,7 +465,7 @@ def draw_branch(s, x0, y0, x1, y1, th, R):
             s.set(math.floor(x - th / 2 + k + 0.5) if th % 2 else int(round(x - th / 2 + k)), int(round(y)), c)   # (odd widths: no banker's rounding gaps)
 
 
-def tree(kind, season, frame, at=None, *, ramps=None):
+def tree(kind, season, frame, at=None, *, ramps=None, bark=P.walnut):
     s = Sprite(W, H)
     if at:
         tx, cy, base, rx, ry = at
@@ -474,7 +474,7 @@ def tree(kind, season, frame, at=None, *, ramps=None):
         base = BASE
         rx, ry = (19, 16) if kind != "cherry" else (17, 15)
     segs = branches(kind, bare=season == "winter", at=at)
-    BARK = P.walnut
+    BARK = bark
     inside = lambda x, y, k=0.8: ((x - tx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= k * k
     for x0, y0, x1, y1, th in segs:                                   # trunk and boughs (in leaf: only what the crown hides)
         if season == "winter" or th >= 4 or (inside(x0, y0) and inside(x1, y1)):

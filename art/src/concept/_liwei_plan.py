@@ -426,7 +426,6 @@ def draw(theme, frame):
     # The abandoned adit opens directly onto the north–south haul road.
     mx,my=678,1438
     def adit(c):
-        c.cliff(mx-88,mx+91,my-108,my-3,10)
         mine_portal(c,mx,my)
         streetscape.portal_trim(c,mx,my)
         c.crate(mx+43,my-11,16,12)
