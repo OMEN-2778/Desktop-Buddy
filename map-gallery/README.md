@@ -2,7 +2,7 @@
 
 [溪桥视差动图](valley-walk.gif)　·　[茵菲谷确认稿](spring.png)　·　[整套场景总览](overview.png)
 
-[栗尾市全景](city-map.png)　·　[草帽湾原版 · 14 张近景与海域全图](bay/README.md)
+[栗尾市全景](city-map.png)　·　[旧矿道前后对照](mine.png)　·　[草帽湾原版 · 14 张近景与海域全图](bay/README.md)
 
 ![走过茵菲谷的溪桥](valley-walk.gif)
 
