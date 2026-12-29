@@ -1,5 +1,7 @@
 # Desktop Buddy · 场景与住宅图册
 
+[界面与街坊总览](ui.md)　·　[播放器切歌动图](listen.gif)　·　[航天设置](flight-deck.png)
+
 [地图双语招牌](signs.png)　·　[栗尾市英文全景](city-map-en.png)
 
 [溪桥视差动图](valley-walk.gif)　·　[茵菲谷确认稿](spring.png)　·　[整套场景总览](overview.png)
