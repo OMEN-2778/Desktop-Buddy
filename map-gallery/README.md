@@ -1,0 +1,29 @@
+# Desktop Buddy · 场景与住宅图册
+
+点图名可以查看原尺寸 PNG。
+
+[局部修改对照](details.png)　·　[治理后的栗尾市](city-main.png)　·　[栗尾市四季](city-seasons.png)　·　[茵菲谷树木](trees.png)
+
+![总览](overview.png)
+
+## 局部调整
+
+左边是调整前，右边是调整后。楼梯和植物取自不同阶段的游戏画面，春季树木与治理后的街景则对比了本轮调整前后的画面。
+
+![阳光房、楼梯、樱花与街景对照](details.png)
+
+## 日常与旅行
+
+[公园、码头、商场、餐饮、酒吧和机场](daily.png)　·　[茵菲谷与草帽湾](spring-summer.png)
+
+[栗尾市局部](city.png)　·　[治理后的全图](city-map.png)　·　[主街高清](city-main.png)　·　[同一地点的四季](city-seasons.png)
+
+[茵菲谷景观树前后对比](trees.png)　·　[与雪松镇的树并排看](tree-style.png)
+
+## 固定住宅和家具
+
+[四处季节住处与 17 件自家可用的家具](interiors.png)　·　[30 套好友家日景](homes.png)　·　[30 套好友家夜景](homes-night.png)
+
+![四处季节住处与新增家具](interiors.png)
+
+住宅和家具取自 PC 测试页面的渲染结果。外景是游戏场景图层的静态拼图，未叠加全部角色、动态天气和操作界面。家门口、雪松镇和航天场景保留原样。
