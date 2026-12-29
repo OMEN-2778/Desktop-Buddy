@@ -7,7 +7,8 @@
 .bay-wardrobe,.autumn-panel{
  box-sizing:border-box;position:absolute;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
  color:var(--ui-ink);background:none;border:2px solid transparent;image-rendering:pixelated;
- border-image:var(--ui-shell) 12 fill / 12px / 0 stretch
+ /* Match the 12px key, 8px inset, two-pixel border and scaled key margin. */
+ border-image:var(--ui-shell-xl) 24 fill / calc(22px + var(--u)) / 0 stretch
 }
 .bay-wardrobe{
  z-index:1800;inset:auto 0 0;height:var(--house-h);display:flex;flex-direction:column;
@@ -19,13 +20,22 @@
 .bay-wardrobe div{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;flex:none}
 .bay-wardrobe button,.autumn-actions button,.autumn-close,.airport-controls button{
  font:inherit;font-size:max(12px,var(--ui-font-control));line-height:1.2;min-width:0;
- padding:5px 11px;background:none;color:var(--ui-ink);border:2px solid transparent;
+ padding:5px 11px;background:none;color:var(--ui-ink);border:2px solid transparent;box-shadow:none;
  border-image:var(--ui-pill) 12 fill / 12px / 0 stretch;image-rendering:pixelated;
  cursor:pointer;overflow-wrap:anywhere;appearance:none
 }
 .bay-wardrobe button[data-suit]:not([data-suit=clothes]){border-image-source:var(--ui-primary)}
 .bay-wardrobe button[data-cancel]{border-image-source:var(--ui-warm)}
-.bay-wardrobe button:focus-visible,.autumn-close:focus-visible{outline-offset:-5px}
+/* Short labels leave no room for an inset outline. Trace the pixel edge
+   on the outside of the focused key, keeping native high-contrast focus. */
+@media (forced-colors:none){
+ :is(.bay-wardrobe,.autumn-panel) button:focus-visible,
+ .social-sheet:is(.fu-sheet,.fu-big-sheet) button.social-sheet-close:focus-visible{
+  outline:none;
+  filter:drop-shadow(-2px 0 var(--focus)) drop-shadow(2px 0 var(--focus))
+         drop-shadow(0 -2px var(--focus)) drop-shadow(0 2px var(--focus))
+ }
+}
 @container (max-width:400px){
  .bay-wardrobe div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 5px}
  .bay-wardrobe button{padding:4px;font-size:13px}
@@ -35,10 +45,10 @@
 .autumn-panel{min-width:0;display:grid;gap:5px;text-align:center;z-index:1810;left:50%;bottom:calc(var(--house-h) / 2);translate:-50% 50%;width:min(318px,calc(100vw - 24px),max(188px,calc(100% - 12px)));max-height:calc(var(--house-h) - 8px);padding:7px 9px 8px}
 .autumn-panel .autumn-panel-body[hidden]{display:none}
 .autumn-panel[hidden]{display:none}.autumn-panel h2{flex:none;margin:0;font-size:max(16px,var(--ui-font-heading));line-height:1.35;padding-inline:27px;overflow-wrap:anywhere}.autumn-panel-body{flex:1;min-height:0;overflow:auto;display:flex;align-items:safe center;justify-content:center;font-size:max(13px,var(--ui-font-body));line-height:1.65}.autumn-panel p{margin:0;max-width:42em;overflow-wrap:anywhere}.autumn-actions{display:flex;flex:none;gap:8px;justify-content:center;flex-wrap:wrap}.autumn-actions button{padding:6px 12px;max-width:100%}
-.autumn-actions button:focus-visible{outline:2px dashed var(--focus);outline-offset:-5px}@media(prefers-reduced-motion:reduce){.autumn-panel{animation:none}}
+@media(prefers-reduced-motion:reduce){.autumn-panel{animation:none}}
 
 .autumn-panel[data-scene-confirm] .autumn-actions button{padding:4px 9px}
-.autumn-close{position:absolute;right:8px;top:8px;width:25px;height:25px;padding:0;font-size:18px;line-height:20px;border-image-source:var(--ui-rose)}
+.autumn-close{position:absolute;right:8px;top:8px;width:25px;height:25px;padding:0;font:18px/1 Arial,sans-serif;border-image-source:var(--ui-rose)}
 .airport-flight-overlay{position:absolute;z-index:1900;image-rendering:pixelated;pointer-events:auto}.airport-flight-overlay[hidden],.airport-controls[hidden]{display:none}.airport-controls{display:flex;flex-wrap:wrap;gap:8px;padding:8px}.airport-controls button{font:inherit;padding:6px 12px}.ring button:disabled{opacity:.55;cursor:default}
 
 /* click-to-walk feedback in the season maps (owner 2026-11-03): a small pixel ring on the ground, drawn by adapter.js */

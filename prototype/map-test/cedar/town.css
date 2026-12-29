@@ -25,10 +25,10 @@
 .cedar-sheet .cedar-grid .fu-btn { justify-content:flex-start;text-align:left; }
 /* Use the same pixel frames, focus treatment and motion as the other town
    sheets. No viewport overlay or absolute-positioned controls on the map. */
-.social-sheet.cedar-sheet { --cedar-frame:var(--ui-shell);padding:8px;color:var(--ui-ink); }
+.social-sheet.cedar-sheet { padding:8px;color:var(--ui-ink); }
 .cedar-sheet .fu-btn,.cedar-sheet .social-sheet-close { --cedar-frame:var(--ui-pill);color:var(--ui-ink); }
 .cedar-sheet .cedar-round .fu-btn { --cedar-frame:var(--ui-primary);color:#365654; }
-.social-sheet.cedar-sheet,.cedar-sheet .fu-btn,.cedar-sheet .social-sheet-close {
+.cedar-sheet .fu-btn,.cedar-sheet .social-sheet-close {
  background:none!important;border-color:transparent!important;border-radius:0!important;
  border-image:var(--cedar-frame) 12 fill / 12px / 0 stretch!important;box-shadow:none!important;clip-path:none!important;image-rendering:pixelated;
 }

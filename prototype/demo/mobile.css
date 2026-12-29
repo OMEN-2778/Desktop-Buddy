@@ -75,7 +75,7 @@ html.m #studio { max-height: calc(var(--app-h, 100vh) - var(--sat) - var(--sab) 
 html.m .moodrow .network-trigger { left: 58px; top: -58px; transform: none !important; opacity: 1; visibility: visible; transition: none; }
 html.m .moodrow::before { display: none; }
 html.m .diary { left: 114px; right: 0; width: auto; translate: none; }   /* (a transform would trap the fixed list inside it) */
-html.m .contacts-panel { padding: 14px; }
+html.m .contacts-panel { --contacts-inset: 14px; }
 html.m .contacts-tail { display: none; }
 html.m .moodrow.contacts-open > .settings, html.m .moodrow.contacts-open > .diary, html.m .moodrow.contacts-open > .mood-face, html.m .moodrow.contacts-open > .mood-talk { visibility: visible; pointer-events: auto; }
 
@@ -349,7 +349,8 @@ html.m :is(.diary-box,.set-gear,.moodrow .network-trigger,.quest-trigger):is(:ac
 html.m .needs .needs-panel,html.m .needs.open .needs-panel {
   background:none; box-shadow:none; border-radius:0;
 }
-html.m .needs-panel::before { display:block !important; }
+html.m #needsPanel { --needs-glass-corner:16px; }
+html.m #needsPanel::before { display:block !important; }
 html.m .need-well,html.m .needs.open .need-well {
   background:#e8e4eb; border-radius:0; clip-path:var(--needs-fill-clip); box-shadow:none;
 }

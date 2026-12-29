@@ -30,7 +30,9 @@
 .social-sheet:is(.fu-sheet,.fu-big-sheet):not(.fu-pc) {
   color:var(--ui-ink);background:none;border-color:transparent;clip-path:none;
   border-radius:0;box-shadow:none;image-rendering:pixelated;
-  border-image:var(--ui-shell) 12 fill / 12px / 0 stretch;
+  /* The close key sits at --ui-padding inside the border on both axes. */
+  border-width:var(--fu-rim,2px);
+  border-image:var(--ui-shell-xl) 24 fill / calc(12px + var(--ui-padding,6px) + var(--fu-rim,2px)) / 0 stretch;
 }
 .social-sheet:is(.fu-sheet,.fu-big-sheet) :is(.fu-actions button,.fu-tabs button,.fu-btn,.social-sheet-close) {
   min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;

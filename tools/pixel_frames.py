@@ -22,6 +22,11 @@ def _frame(radius, width, colors):
     return 'url(data:image/png;base64,'+png+')'
 
 
+def _glass_rim(radius):
+    # Clear center lets CSS sample the real backdrop beneath the panel.
+    return _frame(radius, 2, 'ffffffd8 00000000 ffffff85 ffffff58')
+
+
 def theme_frames():
     # One source tile per state, common to the full, trial and mobile UIs.
     # Two-pixel rims, a light top edge and one recessed lower step.
@@ -35,8 +40,10 @@ def theme_frames():
         'glass':'ffffffe0 ffffff72 ffffffee ffffff9a',
     }
     tiles = ''.join(f'--ui-{name}:{_frame(12,2,ramp)};' for name,ramp in colors.items())
-    # Flight deck sits 10 logical pixels outside its 12-pixel preview corners.
-    return tiles + f"--ui-shell-lg:{_frame(22,2,colors['shell'])};"
+    # Radius = 12px control corner + the inset of the containing panel.
+    for size, radius in [('md', 18), ('lg', 22), ('xl', 24)]:
+        tiles += f"--ui-shell-{size}:{_frame(radius, 2, colors['shell'])};"
+    return tiles + f'--ui-glass-rim:{_glass_rim(22)};'
 
 
 def frames():
@@ -85,5 +92,5 @@ def listening_shapes():
         coords=[xy(x,r)+' '+xy(y,b) for r,b in ((0,0),(0,1),(1,1),(1,0))
                 for x,y in (reversed(path) if r!=b else path)]
         return 'polygon('+','.join(coords)+')'
-    frame = _frame(34,2,'ffffffd8 00000000 ffffff85 ffffff58')
+    frame = _glass_rim(34)
     return f'#idleStage{{--glass-outline:{stairs(34)};--glass-inset:{stairs(18)};--glass-rim:{frame};--clock-inner:{stairs(16)};--clock-key:{stairs(10)};--clock-small:{stairs(6)}}}'

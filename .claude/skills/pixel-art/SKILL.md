@@ -376,6 +376,12 @@ Use `tools/pixel_frames.py` with `prototype/demo/theme.css`. Let only
 the straight edges stretch. Keep the main game in Source Han Sans /
 Noto Sans SC. The music player and timer use their own licensed subsets
 and white translucent rims, with track-driven accents (see docs/IDLE.md).
+- Rewrite Fate uses 24px outer corners around 12px buttons inset by 12px
+  (2px rim plus 10px padding). For other nested windows, use the measured
+  inset at each scale and keep keyboard focus clear of the button text.
+- The expanded needs HUD shares the player's translucent white material
+  and transparent-center pixel rim. Preserve the colored fills and staggered
+  bounce. Use near-opaque white with reduced transparency or no blur support.
 - The ring-menu buttons and Buddy's speech bubble get BIG
   round corners — pixel-stepped quarter circles in 2px steps with 2px
   outlines (`roundClip()` in the demo, clip-path on an outline layer + a

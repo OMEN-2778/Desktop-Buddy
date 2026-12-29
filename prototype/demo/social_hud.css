@@ -40,7 +40,7 @@
 /* This bridge joins the two circles without stealing the settings/diary hit areas. */
 .moodrow.network-ready::before,.moodrow.contacts-open::before { content:""; position:absolute; left:-66px; top:calc(-1 * var(--buddy-lift,0px)); width:70px; height:calc(52px + var(--buddy-lift,0px)); z-index:21; }
 
-.contacts-panel { position:absolute; z-index:25; inset:-60px 0 0; padding:12px; opacity:0; visibility:hidden; pointer-events:none; transform:translateX(-10px) scale(.97); transform-origin:0 75%; transition:transform .42s var(--hud-spring),opacity .2s,visibility 0s .42s; }
+.contacts-panel { position:absolute; z-index:25; inset:-60px 0 0; --contacts-inset:12px; padding:var(--contacts-inset); opacity:0; visibility:hidden; pointer-events:none; transform:translateX(-10px) scale(.97); transform-origin:0 75%; transition:transform .42s var(--hud-spring),opacity .2s,visibility 0s .42s; }
 .contacts-tail { position:absolute; z-index:0; left:-12px; bottom:calc(24px + var(--buddy-lift,0px)); width:14px; height:20px; background:var(--edge); clip-path:polygon(100% 0,10px 0,10px 2px,8px 2px,8px 4px,6px 4px,6px 6px,4px 6px,4px 8px,2px 8px,2px 12px,4px 12px,4px 14px,6px 14px,6px 16px,8px 16px,8px 18px,10px 18px,10px 20px,100% 20px); }
 .contacts-tail::after { content:""; position:absolute; inset:2px -2px 2px 2px; background:var(--panel); clip-path:inherit; }
 .moodrow.contacts-open { z-index:50; }
@@ -231,7 +231,7 @@ html[lang=en] .incoming-call.friend-home-invite .caller-copy span {
 .friend-stay-sheet.friend-stay-tiny > button:last-child { display:none; }
 
 /* 人脉 full page (owner 2026-11-12): like the 丢丢平板电脑; the affinity bar right under the name */
-.contacts-panel.full { inset:auto; padding:14px; }
+.contacts-panel.full { inset:auto; --contacts-inset:14px; }
 .contacts-panel.full .contacts-tail { display:none; }
 .contacts-panel.full .contacts-list { grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); grid-auto-rows:max-content; align-content:start; gap:10px; }
 .contacts-panel.full .contact-card { height:auto; min-height:96px; grid-template-columns:40px minmax(0,1fr); grid-template-rows:auto 10px auto; align-content:start; padding:10px 10px 12px; }
@@ -240,7 +240,7 @@ html[lang=en] .incoming-call.friend-home-invite .caller-copy span {
 .contacts-panel.full .contact-traits { grid-row:3; }
 /* Keep the full panel, but use the compact portrait grid when the window is narrow.
    Let rows grow for discovered traits and large fonts instead of covering the next row. */
-.contacts-panel.full.compact { padding:8px; }
+.contacts-panel.full.compact { --contacts-inset:8px; }
 .contacts-panel.full.compact .contacts-list { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
 .contacts-panel.full.compact.two-columns .contacts-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .contacts-panel.full.compact .contact-card { grid-template-columns:20px minmax(0,1fr); gap:3px 4px; padding:7px; }

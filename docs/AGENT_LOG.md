@@ -5,6 +5,11 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-29 · Codex · 同心圆角与需求毛玻璃（开发分支）
+- 命运重来器外框半径 24px，内距和按钮半径各 12px。调整人脉、社交、商场、装修、宠物和季节弹窗，清除按钮方底和压字的键盘焦点框。
+- 需求面板与播放器共用半透明白色材质和像素描边，保留需求色和错峰回弹。减少透明度或不支持模糊时提高底色不透明度。[截图](https://github.com/OMEN-2778/Desktop-Buddy/blob/bc7df02eaf499f5da12caad6c1af7f0f10b64ba3/map-gallery/ui.md)
+- 已构建桌面和手机页面。Chromium 验证命运重来器 60 个常规和 36 个短窗状态、52 组装修与地图面板、双语四档需求、任务、语言切换、播放器和模拟手机横竖屏。未测原生窗口与系统桌面的合成或手机真机。未发布。
+
 ## 2026-12-29 · Codex · 英文覆盖核查（开发分支）
 - 新增 tools/audit_english.js，在 Chromium 英文模式下统计五组已润色对白与机会卡。915 组对白中 712 组仍有中文，1,167 张卡中 1,155 张仍有中文，分项和范围见 docs/I18N.md。
 - 已按实际展示内容生成漏译明细。此检查不衡量用语质量，未覆盖全部剧情、其他渠道和日记，本次未改动对白。

@@ -15,7 +15,7 @@ body.idle-mode.idle-hide .desk #view{visibility:visible!important}
  position:fixed;z-index:99999;container-type:inline-size;user-select:none;
  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
  --safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);
- --paper:rgba(255,255,255,.64);--ink:#343434;--dim:#515151;--soft:#ffffff70;--track:#5553;--line:#ffffffa8;
+ --paper:var(--ui-glass-paper);--ink:#343434;--dim:#515151;--soft:#ffffff70;--track:#5553;--line:#ffffffa8;
  --brand:var(--song,#655790);--tint:#e6e0ef;--hot:#b73149;--cool:#087365;--accent:var(--brand);--clock:var(--dim);
  --song:#655790;--bloom:#d79795;
  --cut:polygon(0 16%,4% 16%,4% 9%,9% 9%,9% 4%,16% 4%,16% 0,84% 0,84% 4%,91% 4%,91% 9%,96% 9%,96% 16%,100% 16%,100% 84%,96% 84%,96% 91%,91% 91%,91% 96%,84% 96%,84% 100%,16% 100%,16% 96%,9% 96%,9% 91%,4% 91%,4% 84%,0 84%);
@@ -54,14 +54,13 @@ body.idle-mode.idle-hide .desk #view{visibility:visible!important}
  position:absolute;inset:0;overflow:hidden;clip-path:var(--glass-outline);
  -webkit-backdrop-filter:blur(calc(4 * var(--g))) saturate(.72);
  backdrop-filter:blur(calc(4 * var(--g))) saturate(.72);
- background:linear-gradient(155deg,#ffffff40,transparent 55%),var(--paper);
+ background:var(--ui-glass-sheen),var(--paper);
  font-size:calc(14 * var(--f));line-height:1.4;
 }
 #idlePlayer::after,#idleDrawer::after{
  content:"";position:absolute;inset:0;pointer-events:none;
  border-image:var(--glass-rim) 34 / calc(34 * var(--unit));
 }
-@media(prefers-reduced-transparency:reduce){#idleStage{--paper:rgba(255,255,255,.96)}}
 #idleDrawer header{color:var(--ink)}
 #idleStage #idleDrawer header small{padding-right:calc(1.5 * var(--g))}
 #idleFace{display:flex;align-items:center;position:absolute;inset:0 0 var(--extra);padding-inline:calc(4 * var(--g));gap:calc(3 * var(--g));transition:bottom .25s ease}

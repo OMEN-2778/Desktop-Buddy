@@ -4,14 +4,14 @@
  width:var(--shop-w);height:var(--shop-h);
  left:calc(var(--pick-left) + (var(--pick-w) - var(--shop-w))/2);
  top:calc(var(--pick-top) + (var(--pick-h) - var(--shop-h))/2);
- --shop-frame:var(--ui-shell);padding:9px;color:var(--ui-ink);container-type:size;
+ --fu-rim:3px;padding:9px;color:var(--ui-ink);container-type:size;
 }
 .town-shop h3{display:flex;flex-wrap:wrap;overflow-wrap:anywhere;align-items:center;gap:6px;margin:0 50px 4px 5px;color:var(--ui-ink)}
 .town-shop .social-sheet-content{padding:2px 4px 6px;overscroll-behavior:contain;touch-action:pan-y}
 .town-shop button{--shop-frame:var(--ui-pill);color:var(--ui-ink)}
 .town-shop .social-sheet-close{--shop-frame:var(--ui-rose)}
 .town-shop button:is(.fu-primary,.town-owned){--shop-frame:var(--ui-primary);color:#355b50}
-.social-sheet.town-shop,.social-sheet.town-shop button,.town-sample,.social-sheet.fu-pc.fu-pc .fu-main button:is(.fu-cell,.fu-tabs button){
+.social-sheet.town-shop button,.town-sample,.social-sheet.fu-pc.fu-pc .fu-main button:is(.fu-cell,.fu-tabs button){
  background:none!important;border:3px solid transparent!important;border-radius:0!important;border-image:var(--shop-frame) 12 fill / 12px / 0 stretch!important;
  box-shadow:none!important;clip-path:none!important;image-rendering:pixelated;
 }

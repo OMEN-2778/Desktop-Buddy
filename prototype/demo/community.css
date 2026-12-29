@@ -1,19 +1,47 @@
 /* The HUD's measured boxes, scroll regions and spring transforms stay put.
    Paint the nine-slice on the existing backdrop, not over the portraits. */
-:is(.needs-panel,.contacts-panel,.contact-card,.incoming-call,.incoming-call button,.pet-card,.contact-actions:not(.court-menu) button) {
+:is(.contacts-panel,.contact-card,.incoming-call,.incoming-call button,.pet-card,.contact-actions:not(.court-menu) button) {
   color:var(--ui-ink);
 }
-:is(.needs-panel,.contacts-panel,.contact-card,.incoming-call,.incoming-call button,.pet-card,.contact-actions:not(.court-menu) button)::before {
+:is(.contacts-panel,.contact-card,.incoming-call,.incoming-call button,.pet-card,.contact-actions:not(.court-menu) button)::before {
   inset:0; clip-path:none; background:none; border:0 solid transparent;
-  border-image:var(--social-skin,var(--ui-shell)) 12 fill / 12px / 0 stretch; image-rendering:pixelated;
+  border-image:var(--social-plate,var(--social-skin,var(--ui-shell)) 12 fill / 12px); image-rendering:pixelated;
 }
-:is(.needs-panel,.contacts-panel,.contact-card,.incoming-call,.incoming-call button,.pet-card,.contact-actions:not(.court-menu) button)::after {
+:is(.contacts-panel,.contact-card,.incoming-call,.incoming-call button,.pet-card,.contact-actions:not(.court-menu) button)::after {
   content:none;
 }
-:is(.needs-panel,.contacts-panel,.pet-card,.incoming-call) { filter:drop-shadow(0 3px #58476040); }
-:is(.need img,.pc-icon) { background:#eeeaf0; }
+:is(.contacts-panel,.pet-card,.incoming-call) { filter:drop-shadow(0 3px #58476040); }
+.contacts-panel::before { --social-plate:var(--ui-shell-xl) 24 fill / calc(12px + var(--contacts-inset)); }
+.incoming-call::before,.pet-card::before { --social-plate:var(--ui-shell-md) 18 fill / 18px; }
+.pc-icon { background:#eeeaf0; }
 :is(.need-label,.pc-label) { color:var(--ui-muted); font-weight:600; }
-.need-well { background:#e8e4eb; clip-path:var(--needs-fill-clip); }
+/* Sample the backdrop on the panel itself. Filtering its parent or painting
+   a solid nine-slice below it would hide the scenery behind the frosted pane. */
+#needsPanel {
+  --needs-glass-corner:22px;
+  clip-path:var(--needs-pane-clip); filter:none;
+  background:var(--ui-glass-sheen),var(--ui-glass-paper);
+  -webkit-backdrop-filter:blur(16px) saturate(.72);
+  backdrop-filter:blur(16px) saturate(.72);
+}
+#needsPanel::before {
+  inset:0; z-index:1; background:none; clip-path:none; pointer-events:none;
+  border-image:var(--ui-glass-rim) 22 / var(--needs-glass-corner); image-rendering:pixelated;
+}
+#needsPanel::after { content:none; }
+#needsPanel .need-label { color:#343434; }
+#needsPanel .need img {
+  background:linear-gradient(#ffffffda,#ffffff85);
+  box-shadow:inset 0 2px #fff9,inset 0 -2px #0001;
+}
+#needsPanel .need-well {
+  background:#34343426; clip-path:var(--needs-fill-clip);
+  box-shadow:inset 0 2px #0001,inset 0 -2px #fff7;
+}
+#needsPanel .fill {
+  background-image:linear-gradient(125deg,#ffffff20,transparent 60%);
+  box-shadow:inset 2px 2px #fff5,inset -2px -2px #0002;
+}
 .pc-well::before { content:""; position:absolute; inset:0; clip-path:var(--pc-bar-clip); background:#e8e4eb; }
 .pc-val { color:var(--ui-ink); padding-inline:2px; background:#fffcf3; }
 
@@ -70,7 +98,7 @@
    their own artwork and transitions independent of these everyday dialogs. */
 .social-sheet:not(.fu-sheet,.fu-big-sheet,.fu-pc,.cedar-sheet,.infei-ui) {
   color:var(--ui-ink); background:none; border:2px solid transparent; border-radius:0; box-shadow:none;
-  border-image:var(--ui-shell) 12 fill / 12px / 0 stretch; image-rendering:pixelated;
+  border-image:var(--ui-shell-lg) 22 fill / calc(14px + var(--ui-padding,8px)); image-rendering:pixelated;
 }
 .social-sheet:not(.fu-sheet,.fu-big-sheet,.fu-pc,.cedar-sheet,.infei-ui) button {
   color:var(--ui-ink); background:none; border:2px solid transparent; border-radius:0; clip-path:none; box-shadow:none;
@@ -94,7 +122,7 @@
 /* The pet HUD follows the pet outside #widget. The sky buttons and the
    concentric feeder keep their existing measured rounded clips. */
 #petPanel,#petMini { color:var(--ui-ink); }
-#petPanel::before,#petMini[data-kind=mat]::before { border-image:var(--ui-shell) 12 fill / 12px / 0 stretch; }
+#petPanel::before,#petMini[data-kind=mat]::before { border-image:var(--ui-shell-md) 18 fill / 18px; }
 #petPanel button::before,#petMini .pet-mat-colors button::before {
   border-width:0; border-image:var(--ui-pill) 12 fill / 12px / 0 stretch;
 }
@@ -206,12 +234,27 @@ dialog.kin .studio :is(.st-tabs button,.st-chips button,.st-thumb)::after { cont
 :root:lang(en) dialog.kin .studio button.st-thumb { height:auto; min-height:64px; }
 :root:lang(en) dialog.kin .studio button.st-thumb span { line-height:1.15; white-space:normal; overflow-wrap:anywhere; }
 
-/* Rewrite Fate. Two levels, one scroll surface. The dialog stays anchored
+/* Rewrite Fate. The 2px rim plus 10px gutter centers the outer 24px
+   pixel arcs on the 12px header and action corners at every scale. */
+dialog.kin:is(.album,.ink,.kin-ask)[open] {
+  --frame:var(--ui-shell-xl) 24 fill / 24px / 0 stretch;
+  border-width:2px; border-image:var(--frame); padding:10px;
+}
+dialog.kin.kin-ask[open] .ask-head,dialog.kin.ink[open] header { margin-inline:0; }
+dialog.kin.ink[open] { display:flex; flex-direction:column; overflow:hidden; }
+dialog.kin.ink[open] header { flex:none; }
+dialog.kin.ink[open] .ink-body { min-height:0; padding:2px; overflow:auto; scrollbar-width:thin; }
+.kin-small dialog.kin.ink[open] .ink-body>div { top:0; }
+/* Keep the selected button's mint nine-slice clear of the old square fill. */
+dialog.kin:is(.album,.ink) button:is([aria-pressed=true],.mint):not(.studio *,[data-color]) {
+  background:none; border-color:transparent; box-shadow:none;
+}
+/* Two levels, one scroll surface. The dialog stays anchored
    to the house; only the list/editor scrolls, never Save or Back. */
 dialog.kin.album[open] {
   --book-gap:12px; --book-line:#dcd8e0;
   width:min(722px,var(--kin-width)); max-height:min(690px,calc((100dvh - 20px) / var(--kin-scale,1)));
-  display:flex; flex-direction:column; margin-block:auto; padding:var(--book-gap);
+  display:flex; flex-direction:column; margin-block:auto;
   gap:var(--book-gap); overflow:hidden; filter:drop-shadow(0 3px #52415e38);
 }
 dialog.kin.album[data-page=list] { width:min(620px,var(--kin-width)); }
@@ -272,7 +315,7 @@ dialog.kin.album .kin-index button[data-id]:is(:hover,:focus-visible) { border-i
 }
 .kin.album .kin-index button[data-id] i {
   font-size:11px; line-height:1.5; font-style:normal; padding:0 6px; color:#335c51;
-  position:absolute; right:4px; top:5px; border-image:var(--ui-primary) 12 fill / 8px / 0 stretch;
+  position:absolute; right:2px; top:2px; border-image:var(--ui-primary) 12 fill / 8px / 0 stretch;
 }
 .kin.album .kin-avatar { display:grid; width:64px; height:61px; place-items:center; position:relative; }
 .kin.album .kin-avatar::before {
