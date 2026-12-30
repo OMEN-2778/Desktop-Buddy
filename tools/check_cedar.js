@@ -60,7 +60,7 @@ const {chromium}=require('playwright');
   await ev(()=>{springFarm.state.unlocked=false;});
   await ring('storage');
   assert(await page.locator('.fu-cell[title="松果"]').isVisible());
-  assert.equal(await page.locator('.fu-nav button').count(),1);
+  assert.deepEqual(await page.locator('.fu-nav button').allTextContents(),['丢丢币','仓库与礼物']);
   assert.equal(await ev(()=>new Set(Object.keys(FARM_UI_ART.icons).filter(k=>k.startsWith('cedar_')).map(k=>FARM_UI_ART.icons[k])).size),42);
   assert.deepEqual(await ev(()=>[20,21].map(i=>springFarm.X.ITEMS['cedar_'+i].line)),
    ['雪松镇 · 极速滑雪','雪松镇 · 滑冰摘星']);

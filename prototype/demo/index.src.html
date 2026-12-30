@@ -5809,6 +5809,7 @@ function frame(now) {
   const fast = sim.mode === "act" && sim.act === "sleep" && !sleepoverChatAwake() ? 8 : 1, run = cardHolds() || wiping ? 0 : speed;   // a chance card (or a scene change) stops the clock
   const petFrom=sim.t;
   step(dt * run * fast, dt * (run ? 1 : 0));
+  if(Math.floor(sim.t/1440)!==Math.floor(petFrom/1440))window.springFarm?.X?.syncFund?.();
   tickPets(petFrom,sim.t);
   tickFriendOuting(run ? dt : 0);
   tickStorm(run ? dt : 0);

@@ -7,7 +7,7 @@
 //   themselves; in winter they stay in the barn and want hay (free). Products every 4 / 6 / 4 fed days;
 //   a daily pat builds friendship (5 hearts) and with 4+ hearts the product is the better kind.
 // - 爸妈帮忙: some days 妈妈 or 爸爸 drops by and waters one dry bed (never pays, buys or sells).
-// - 每日操盘: one made-up fund, a new price each day, in/out at most 10 a day, 60 at most, no debt.
+// - 每日操盘: one 10-coin position, settled once per game day on every map.
 // - 仓库/礼物/藏品: everything gathered is kept until sold or given; first finds fill the 藏品.
 const infeiFarm=(()=>{
  const X=springFarm.X,D=SPRING_FARM_DATA,C=X.C,ICON=FARM_UI_ART.icons;
@@ -24,7 +24,8 @@ const infeiFarm=(()=>{
   milk:{name:'一桶牛奶',icon:'milk',price:2,line:'早上刚挤的。'},
   milk_rich:{name:'一桶浓牛奶',icon:'milk',price:3,line:'奶香特别浓，牛心情好的时候才有。'},
  });
- X.blank=()=>({trees:{},animals:[],fund:{held:0,locked:0,inDay:-1,inToday:0,outDay:-1,outToday:0,amount:1,pct:0,history:[]},help:null,gifts:{}});
+ const emptyFund=()=>({version:2,held:0,bought:-1,settled:-1,nextBuy:0,history:[],seed:0});
+ X.blank=()=>({trees:{},animals:[],fund:emptyFund(),help:null,gifts:{}});
  const S=()=>{const f=X.F,b=X.blank();for(const k in b)if(f[k]==null)f[k]=b[k];return f;};
  const se=()=>X.seasonAt(today()),inSpring=X.inSpring,ripeTree=t=>t.grown>=MATURE;
  const walk=(x,then)=>{closeRing();C().target(Math.round(x),103,then);};
@@ -167,13 +168,74 @@ const infeiFarm=(()=>{
   ctx.drawImage(npcCanvas(parent.n,f,walking?(ph===1?'walkL':ph===3?'walkR':'stand'):'stand'),Math.round(parent.x)-10,76);}
  withHeroHooks.push(id=>parent.on&&id===parent.who&&inSpring());
  // ================================================================ 每日操盘
- // owner 2026-11-06: 波动太平滑 → every day moves (never 0), mostly 1-4 %, now and then a big day of 6-9 %
- const MOVES=[[-8,3],[-6,6],[-4,11],[-3,13],[-2,11],[-1,6],[1,6],[2,11],[3,13],[4,11],[6,6],[8,3]];
- function fundDay(d){const f=S().fund;let r=Math.random()*100,pct=0;for(const [p,w]of MOVES){if((r-=w)<0){pct=p;break;}}
-  pct=Math.round((pct+(Math.random()-.5)*(Math.abs(pct)>1?1.6:.8))*10)/10||(Math.random()<.5?-.5:.5);   // a decimal, like a real price
-  f.pct=pct;f.held=Math.round(f.held*(1+pct/100)*100)/100;f.locked=0;const last=f.history.at(-1)??10;f.history.push(Math.round(last*(1+pct/100)*100)/100);if(f.history.length>14)f.history.shift();}
- function fundLeft(){const f=S().fund,d=today();if(f.inDay!==d){f.inDay=d;f.inToday=0;}if(f.outDay!==d){f.outDay=d;f.outToday=0;}
-  return {inLeft:Math.max(0,Math.floor(Math.min(10-f.inToday,60-f.held,X.F.coins))),outLeft:Math.max(0,Math.floor(Math.min(10-f.outToday,f.held-f.locked)*10)/10)};}
+ // One position per save. Persist the next draw with the position so that
+ // reloading yesterday's save and advancing a day cannot reroll the move.
+ const PRINCIPAL=10, FLOOR=5, CEILING=15;
+ function fundDay(){
+  const farm=X.F,d=today();
+  if(!farm.fund)farm.fund=emptyFund();
+  if(farm.fund.version!==2){
+   // The old wallet uses tenths but a legacy fund could hold hundredths.
+   // Replace the old position first so a second sync can never pay twice.
+   const value=Number(farm.fund.held);
+   farm.fund=emptyFund();
+   if(Number.isFinite(value)&&value>0){
+    const refund=Math.ceil(Math.round(value*100)/10)/10;
+    if(refund>0)X.record('chart','旧版操盘退回',refund,'fund');
+   }
+  }
+  const f=farm.fund;
+  if(!f.held)return f;
+  while(f.settled<d){
+   // Choose only valid moves. Clamping at an endpoint would yield a flat day.
+   const moves=[-2,-1,1,2].filter(v=>f.held+v>=FLOOR&&f.held+v<=CEILING);
+   f.seed=f.seed*48271%2147483647;
+   f.held+=moves[Math.floor(f.seed/2147483647*moves.length)];
+   f.settled++;
+   f.history.push(f.held);
+   if(f.history.length>14)f.history.shift();
+  }
+  return f;
+ }
+ X.syncFund=fundDay;
+ function fundPanel(f,refresh){
+  const d=today(),account=X.F;
+  // Bind callbacks to the displayed position and day. A stale button cannot
+  // affect a later purchase, or a different save restored into the same tab.
+  const current=()=>X.F===account&&account.fund===f&&today()===d;
+  const buy=()=>{
+   if(!current()||!account.unlocked||f.held||d<f.nextBuy||account.coins<PRINCIPAL)return;
+   account.fund={...emptyFund(),held:PRINCIPAL,bought:d,settled:d,history:[PRINCIPAL],
+    seed:1+Math.floor(Math.random()*2147483646)};
+   X.record('chart','投入每日操盘',-PRINCIPAL,'fund');
+   autoSave();refresh();
+  };
+  const sell=()=>{
+   if(!current()||!f.held||d<=f.bought)return;
+   const value=f.held;
+   account.fund={...emptyFund(),nextBuy:d+2,history:f.history.slice(),settled:d};
+   X.record('chart','赎回每日操盘',value,'fund');
+   autoSave();refresh();
+  };
+  return {held:f.held,history:f.history.slice(),principal:PRINCIPAL,min:FLOOR,max:CEILING,
+   change:f.held&&f.history.length>1?f.held-f.history.at(-2):0,day:d+1,
+   bought:f.bought+1,nextBuy:f.nextBuy+1,onIn:buy,onOut:sell};
+ }
+ // Desktop allowance follows local civil dates, independent of game speed.
+ function localDate(){
+  const now=new Date();
+  return now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
+ }
+ X.desktopWallet=typeof MOBILE==='undefined';
+ X.canClaimDaily=()=>X.desktopWallet&&localDate()>(X.F.lastPcCoinDate||0);
+ function claimDaily(account){
+  const date=localDate();
+  if(!X.desktopWallet||account!==X.F||date<=(account.lastPcCoinDate||0))return;
+  account.lastPcCoinDate=date;
+  X.record('coin','电脑端每日领取',1,'pc_daily');
+  autoSave();
+  FarmUI.computer('coin',pcState());
+ }
  // ================================================================ 仓库 / 礼物 / 藏品
  const contactOf=id=>socialState.contacts.find(c=>c.id===id);
  function sell(k,n){n=Math.min(n,S().inv[k]||0);if(!n)return;S().inv[k]-=n;if(!S().inv[k])delete S().inv[k];const it=X.ITEMS[k];X.record(it.icon,`卖掉${n>1?n+' 份':''}${it.name}`,r2(it.price*n),it.place);}
@@ -205,20 +267,17 @@ const infeiFarm=(()=>{
   log(`把${it.name}送给了${name}。`);if(typeof addSocialMemory==='function')addSocialMemory(c,it.origin?'收到'+it.origin+'的礼物':k.startsWith('cedar_')?'收到雪松镇的礼物':'收到茵菲谷的礼物',`收到了${it.name}`);
   if(contactRelation(c)!==before)log(`和${name}从${before}成为了${contactRelation(c)}。`);queueGiftThanks(id, giftThanksLines(group,it.name,S()));}
  // ================================================================ 丢丢平板电脑
- function pcState(){const f=S(),left=fundLeft(),fund=f.fund;if(!fund.history.length||fund.history.length>=14&&fund.history.every(v=>v===fund.history[0])){let v=10;fund.history=Array.from({length:14},()=>v=Math.round(v*(1+((Math.random()-.5)*8)/100)*100)/100);}   // no flat line before the first real day
+ function pcState(){
+  const f=S(),fund=fundDay();
   const base=X.pcStateBase(),inv=Object.entries(f.inv).filter(([,n])=>n>0),value=r2(inv.reduce((a,[k,n])=>a+(X.ITEMS[k]?.price||0)*n,0));
   const animals=Object.keys(ANIMAL).map(k=>`${ANIMAL[k].name} ${f.animals.filter(a=>a.kind===k).length}`).join(' · ');
   base.farm.trees=Object.keys(f.trees).length;base.farm.animals=animals;base.farm.animalsSub=f.animals.length?`最亲的：${[...f.animals].sort((a,b)=>b.love-a.love)[0].name}`:'去牧场的粮仓看看';
   base.farm.assets=f.open.length*3+Object.keys(f.trees).length*TREE_COST+f.animals.reduce((a,x)=>a+ANIMAL[x.kind].cost,0);
   base.farm.more=[['仓库',`${inv.reduce((a,[,n])=>a+n,0)} 份`,`约值 ${value} 币`],['季节',`${SN[se()]}天`,`还有 ${SEASON_DAYS-today()%SEASON_DAYS} 天换季`]];
   const refresh=tab=>()=>FarmUI.computer(tab,pcState());
-  base.fund={held:r2(fund.held),pct:fund.pct,inLeft:left.inLeft,outLeft:left.outLeft,amount:fund.amount,history:fund.history,
-   inOff:left.inLeft<fund.amount?(fund.held>=60?'最多 60 币':X.F.coins<fund.amount?'丢丢币不够':'今天投满了'):'',outOff:left.outLeft<fund.amount?(fund.locked>0&&fund.held-fund.locked<fund.amount?'今天投的明天才能赎':'今天赎不了这么多'):'',
-   note:`一只虚构的基金，每天变一次价。今天 ${fund.pct>0?'+':''}${fund.pct}%。每天投入、赎回各最多 10 币，最多持有 60 币；今天投的明天才能赎回。不会欠钱。`,
-   onStep:d=>{fund.amount=Math.max(1,Math.min(10,fund.amount+d));refresh('fund')();},
-   onIn:()=>{const a=fund.amount;if(fundLeft().inLeft<a)return;fund.held+=a;fund.locked+=a;fund.inToday+=a;X.record('chart','投入每日操盘',-a);refresh('fund')();},
-   onOut:()=>{const a=fund.amount;if(fundLeft().outLeft<a)return;fund.held-=a;fund.outToday+=a;X.record('chart','赎回每日操盘',a);refresh('fund')();}};
-  base.warehouseOnly=!f.unlocked&&(sim.place==='winter_test'||!!window.townMarket?.hasGoods());
+  base.fund=fundPanel(fund,refresh('fund'));
+  if(X.desktopWallet)base.account.daily={available:X.canClaimDaily,claim:()=>claimDaily(f)};
+  base.warehouseOnly=!f.unlocked&&(X.desktopWallet||sim.place==='winter_test'||!!window.townMarket?.hasGoods());
   base.gifts={tab:'gift',sel:0,tabs:[['gift','仓库'],['keep','藏品']],empty:sim.place==='winter_test'?'去捡点松果吧，采到的东西都会放在这里。':'仓库是空的，去地里、果园、牧场收点什么吧。',
    items:inv.filter(([k])=>X.ITEMS[k]).map(([k,n])=>{const it=X.ITEMS[k];
     if(k.startsWith('cedar_')&&window.cedarTown){
@@ -238,7 +297,7 @@ const infeiFarm=(()=>{
   return base;}
  X.pcState=pcState;
  // ================================================================ hooks into the farm
- X.hooks.day.push(d=>{helpOff(d);treeDay(d);animalDay(d);fundDay(d);planHelp(d+1);});
+ X.hooks.day.push(d=>{helpOff(d);treeDay(d);animalDay(d);planHelp(d+1);});
  X.hooks.draw.push((ctx,info)=>{C().state.noHerd=true;drawTrees(ctx,info);drawAnimals(ctx,info);drawParent(ctx,info);});
  X.hooks.click.push((x,y,s)=>{if(s.inside)return false;
   const target=yardHit(x,y,s.scene);

@@ -207,9 +207,15 @@ const springFarm=(()=>{
   }
   if(!F.letter&&festName()==='写信日'&&sim.t%1440>=9*60&&!asleep())sendLetter();return oldMail();};
  const oldRead=readMail;readMail=function(){const l=lifeFlags.mail?.box?.[0],r=oldRead();if(l?.springFarm&&!F.unlocked){F.unlocked=true;setTimeout(()=>showHint('机场的「茵菲谷」航班开通了'),1200);}return r;};
+ // Only farm work should advance the welcome, even if the wallet has other transactions.
+ const farmLedgerCount=()=>(F.ledger||[]).filter(r=>!['winter_test','mall','park','pc_daily','fund'].includes(r.place)).length;
  const oldOpen=openRing;openRing=function(which,at){
-  // the pad wherever she is once 茵菲谷 is open: at home, out, on the farm, in 草帽湾 (owner 2026-11-11)
-  if(['away','buddy','bar','park_seated','mall_room'].includes(which)&&RINGS[which]&&(F.unlocked||(sim.place!=='winter_test'&&window.townMarket?.hasGoods()))){const keep=RINGS[which];RINGS[which]=[keep[0],['sf:pc','丢丢平板电脑'],...keep.slice(1)];try{return oldOpen(which,at);}finally{RINGS[which]=keep;}}
+  // Desktop has a wallet from day one. Cedar supplies its own button before the farm unlocks.
+  if(['away','buddy','bar','park_seated','mall_room'].includes(which)&&RINGS[which]&&
+     (F.unlocked||(sim.place!=='winter_test'&&(X.desktopWallet||window.townMarket?.hasGoods())))){
+   const keep=RINGS[which];RINGS[which]=[keep[0],['sf:pc','丢丢平板电脑'],...keep.slice(1)];
+   try{return oldOpen(which,at);}finally{RINGS[which]=keep;}
+  }
   const r=oldOpen(which,at);
   if(which==='airportFlights'){const b=ringEl.querySelector('button');if(b){b.textContent='茵菲谷';if(!F.unlocked){b.classList.add('sf-wait');b.title=orchard()?'等桑禾来信':'等家里的消息';b.append(Object.assign(document.createElement('small'),{className:'fu-why',textContent:orchard()?'等桑禾来信':'等家里的消息'}));}}}
   return r;
@@ -217,7 +223,7 @@ const springFarm=(()=>{
  // ---------------------------------------------------------------- arrival
  const oldArrive=arriveAt;arriveAt=function(place){const r=oldArrive(place);
   if(place==='spring_test'&&!F.unlocked){F.unlocked=true;F.letter=Math.max(1,F.letter||0);}
-  if(place==='spring_test'&&F.phase!=='done'&&(Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).filter(r=>!['winter_test','mall','park'].includes(r.place)).length>1||F.work>1))F.phase='done';   // the farm was run before (owner 2026-11-10: the welcome replayed on a farm she had)   // here without the letter on record (a player 2026-11-10: no 妈妈的农庄, beds dead): she is here, so it is unlocked
+  if(place==='spring_test'&&F.phase!=='done'&&(Object.keys(F.beds||{}).length||F.firstHarvest||farmLedgerCount()>1||F.work>1))F.phase='done';   // the farm was run before (owner 2026-11-10: the welcome replayed on a farm she had)   // here without the letter on record (a player 2026-11-10: no 妈妈的农庄, beds dead): she is here, so it is unlocked
   if(place==='spring_test'&&F.unlocked&&F.phase!=='done'){
    if(['sow','water','talk'].includes(F.phase)){C().go(4,90);Object.assign(mom,{on:true,scene:4,inside:false,x:150,y:103,tx:null,facing:-1});quiet();afterWater();}   // an old save mid-tutorial: she is at the field, that is enough
    else setTimeout(arrive,700);
@@ -326,7 +332,7 @@ const springFarm=(()=>{
   const dayStart=today()*1440,todayV=F.ledger.filter(r=>r.t>=dayStart).reduce((a,r)=>a+r.v,0),next=MORE.find(m=>!F.open.includes(m[0]));
   return {farm:{fields:F.open.length,nextField:next?(F.work>=next[1]?`可以整理第 ${F.open.length+1} 块（${next[2]} 币）`:`再经营 ${next[1]-F.work} 天可整理第 ${F.open.length+1} 块（${next[2]} 币）`):'今年的田都整理好了',trees:0,animals:'还没有',assets:F.open.length*3},
    account:{balance:F.coins,today:Math.round(todayV*10)/10,ledger:F.ledger.slice(0,8)},
-   fund:{held:0,pct:0,inLeft:0,outLeft:0,amount:0,history:[10,10,10,10,10,10,10,10,10,10,10,10,10,10]},gifts:{tab:'gift',sel:0,items:[],keep:[{locked:1},{locked:1},{locked:1}]}};
+   gifts:{tab:'gift',sel:0,items:[],keep:[{locked:1},{locked:1},{locked:1}]}};
  }
  const oldPick=ringPick;ringPick=function(id){
   if(id==='airport:spring'&&!F.unlocked){closeRing();showHint('还没收到家里的消息');return;}
@@ -369,12 +375,13 @@ const springFarm=(()=>{
  const oldCan=canReceiveCall;canReceiveCall=function(){return oldCan()&&!speech.open;};
  const oldReq=requestIncomingCall;requestIncomingCall=function(id,kind='call'){if(inSpring()&&['friend_home','visit'].includes(kind))kind='call';return oldReq(id,kind);};   // nobody can be visited from the farm
  // ---------------------------------------------------------------- saves
- const oldSnap=snapshot;snapshot=function(){const s=oldSnap();s.springFarm=JSON.parse(JSON.stringify(F));return s;};
+ const oldSnap=snapshot;snapshot=function(){X.syncFund?.();const s=oldSnap();s.springFarm=JSON.parse(JSON.stringify(F));return s;};
  const oldRestore=restore;restore=function(save){waterRound=null;const r=oldRestore(save);F=Object.assign(blank(),X.blank?.()||{},save?.springFarm||{});if(!(F.coins>=0))F.coins=0;   // the stale-farm bug left some saves below zero (owner 2026-11-04)
+ X.syncFund?.();
  // an unfinished welcome replays on the next landing; a farm that already has crops / takings is past it (a player after an
  // update: the save said 'field' with beds planted, so the beds and her own life in 茵菲谷 never switched on, 2026-11-10)
  if(inSpring()&&!F.unlocked){F.unlocked=true;F.letter=Math.max(1,F.letter||0);}
- const worked=Object.keys(F.beds||{}).length||F.firstHarvest||(F.ledger||[]).filter(r=>!['winter_test','mall','park'].includes(r.place)).length||F.work>0;
+ const worked=Object.keys(F.beds||{}).length||F.firstHarvest||farmLedgerCount()||F.work>0;
  if(F.phase!=='done'&&F.unlocked&&(worked||F.welcomed))F.phase='done';
  if(window.peopleBook&&['room','field'].includes(F.phase))F.resumeAt=F.phase;
  if(['arrive','room','field'].includes(F.phase))F.phase='none';

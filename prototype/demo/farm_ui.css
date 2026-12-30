@@ -97,9 +97,15 @@
 .fu-stats span { color: var(--muted); font-size: var(--ui-font-caption); }
 .fu-stats div.fu-up b { color: #2c6e52; } .fu-stats div.fu-down b { color: #a03c3c; }
 .fu-chart { display: block; image-rendering: pixelated; border: 2px solid var(--bevel-lo); flex: none; align-self: flex-start; }
-.fu-trade { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.fu-step { display: inline-flex; align-items: center; gap: 6px; }
-.fu-step b { min-width: 3.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.fu-balance .fu-sub { margin: 0 0 0 auto; }
+.fu-trade { display:flex; align-items:center; justify-content:space-between; gap:6px 10px; flex-wrap:wrap; font-size:var(--ui-font-label); }
+.fu-trade > span, .fu-trade > div { flex:1 1 10em; }
+.fu-trade button { flex:none; margin-left:auto; }
+.fu-daily { background:var(--accent-soft); border-radius:12px; padding:8px 10px; }
+.fu-daily small { display:block; margin-top:2px; color:var(--muted); font-size:var(--ui-font-caption); }
+.fu-fund-title { display:flex; justify-content:space-between; font-size:var(--ui-font-caption); color:var(--muted); }
+.fu-fund-stats { grid-template-columns:repeat(auto-fit,minmax(min(5.3em,100%),1fr)); font-size:var(--ui-font-label); }
+.fu-chart { width:100%; box-sizing:border-box; }
 .fu-gifts { display: flex; gap: var(--fu-gap); min-height: 0; }
 .fu-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(16px * var(--fu-k) + 18px), 1fr)); gap: 4px; align-content: start; }
 .social-sheet .fu-cell { position: relative; display: grid; place-items: center; padding: 4px; aspect-ratio: 1; }

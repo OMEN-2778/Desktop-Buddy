@@ -34,7 +34,8 @@ const farmPreview = (() => {
       { icon: "egg", text: "卖掉一篮鸡蛋", when: "第 5 天 18:05", v: 1 },
       { icon: "chart", text: "操盘赎回", when: "第 5 天 10:12", v: 4.6 },
       { icon: "cabbage", text: "买白菜种子", when: "第 4 天 08:31", v: -2 } ] },
-    fund: { held: 24.6, pct: 1.2, inLeft: 10, outLeft: 6, amount: 5, history: [20, 20.2, 19.8, 20.4, 21, 20.7, 21.3, 22, 21.6, 22.8, 23.1, 22.6, 24.3, 24.6] },
+    fund: { held: 12, change: 2, principal: 10, min: 5, max: 15, day: 14, bought: 1, nextBuy: 1,
+      history: [10, 11, 9, 10, 8, 9, 11, 12, 13, 11, 9, 8, 10, 12] },
     gifts: { tab: "gift", sel: 0, items: [
       { icon: "carrot", name: "自家胡萝卜", n: 3, line: "刚从地里拔的，还带着泥。送朋友正合适。" },
       { icon: "egg", name: "一篮鸡蛋", n: 1, line: "自家母鸡下的。" },

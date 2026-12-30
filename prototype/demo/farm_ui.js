@@ -150,13 +150,14 @@ const FarmUI = (() => {
   // ---------------------------------------------------------------- 丢丢平板电脑
   const PC_TABS = [["farm", "农庄", "farm"], ["coin", "丢丢币", "coin"], ["fund", "每日操盘", "chart"], ["gift", "仓库与礼物", "gift"]];
   function computer(tab, st) {
-    if (st.warehouseOnly) tab = "gift";
+    const visible = id => !st.warehouseOnly || id === "gift" || (id === "coin" && st.account?.daily);
+    if (!visible(tab)) tab = st.account?.daily ? "coin" : "gift";
     const s = sheet("丢丢平板电脑", "fu-pc"), c = socialContent(s);
     const nav = el("nav", "fu-nav"); nav.setAttribute("role", "tablist");
     for (const [id, name, ic] of PC_TABS) {
-      if (st.warehouseOnly && id !== "gift") continue;
+      if (!visible(id)) continue;
       const b = el("button", id === tab ? "on" : ""); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", id === tab);
-      b.append(icon(ic), el("span", null, name)); b.onclick = () => computer(id, st); nav.append(b);
+      b.dataset.app = id; b.append(icon(ic), el("span", null, name)); b.onclick = () => computer(id, st); nav.append(b);
     }
     const main = el("div", "fu-main");
     ({ farm: pcFarm, coin: pcCoin, fund: pcFund, gift: pcGift })[tab](main, st);
@@ -183,35 +184,83 @@ const FarmUI = (() => {
         el("b", r.v >= 0 ? "fu-up" : "fu-down", signed(r.v)));
       list.append(li);
     }
-    m.append(big, today, el("h5", null, "最近记录"), list);
+    big.append(today);
+    m.append(big);
+    if (a.daily) {
+      const row = el("div", "fu-trade fu-daily"), copy = el("div");
+      copy.append(el("b", null, "电脑端每日赠币"), el("small", null, "按电脑时间，每天零点刷新，过期不补。"));
+      const claim = el("button", "fu-btn fu-primary");
+      claim.type = "button";
+      claim.dataset.dailyCoin = "";
+      syncDailyCoin(claim, a.daily.available());
+      claim.onclick = a.daily.claim;
+      row.append(copy,claim);
+      m.append(row);
+    }
+    m.append(el("h5", null, "最近记录"), list);
+  }
+  function syncDailyCoin(button,available) {
+    const label = available ? "领取 1 币" : "今天已领";
+    if (button.textContent === label) return;
+    button.disabled = !available;
+    button.textContent = label;
   }
   function pcFund(m, st) {
-    const f = st.fund;
-    const head = el("div", "fu-stats fu-mini");
-    for (const [name, v] of [["持有", `${coins(f.held)} 币`], ["今天", `${f.pct > 0 ? "+" : ""}${f.pct}%`], ["还可投入", `${f.inLeft} 币`], ["还可赎回", `${f.outLeft} 币`]]) {
-      const d = el("div"); d.append(el("small", null, name), el("b", null, v)); if (name === "今天") d.classList.add(f.pct >= 0 ? "fu-up" : "fu-down"); head.append(d);
+    const f = st.fund, holding = f.held > 0, last = f.history.at(-1);
+    const waiting = f.nextBuy > f.day, locked = holding && f.day <= f.bought;
+    const enough = st.account.balance >= f.principal;
+    const stats = el("div", "fu-stats fu-mini fu-fund-stats");
+    function stat(label,value,change=0) {
+      const box = el("div", change > 0 ? "fu-up" : change < 0 ? "fu-down" : "");
+      box.append(el("small", null, label), el("b", null, value));
+      stats.append(box);
     }
-    const chart = el("canvas", "fu-chart"); chart.setAttribute("role", "img"); chart.setAttribute("aria-label", "最近 14 天的走势");
-    const step = el("div", "fu-step");
-    const minus = el("button", "fu-btn", "−"), plus = el("button", "fu-btn", "+"), amt = el("b", null, `${f.amount} 币`);
-    minus.type = plus.type = "button"; minus.setAttribute("aria-label", "少一点"); plus.setAttribute("aria-label", "多一点");
-    step.append(minus, amt, plus);
-    if (f.onStep) { minus.onclick = () => f.onStep(-1); plus.onclick = () => f.onStep(1); }
-    const row = el("div", "fu-trade"); row.append(step, actions([{ label: "投入", primary: true, off: f.inOff ?? (f.inLeft ? "" : "今天投满了"), on: f.onIn },
-      { label: "赎回", off: f.outOff ?? (f.outLeft ? "" : "今天赎满了"), on: f.onOut }]));
-    m.append(head, chart, row, el("p", "fu-note", f.note || "满仓一天最多涨跌 3 币。今天投入的部分明天才能赎回。"));
-    requestAnimationFrame(() => drawChart(chart, f.history));
+    const gain = n => (n > 0 ? "+" : "") + n + " 币";
+    stat("钱包", coins(st.account.balance) + " 币");
+    if (holding) {
+      stat("持有", f.held + " 币");
+      stat("今日涨跌", locked ? "—" : gain(f.change), f.change);
+      stat("本次盈亏", gain(f.held - f.principal), f.held - f.principal);
+    } else if (last) {
+      stat("上次赎回", last + " 币");
+      stat("上次盈亏", gain(last - f.principal), last - f.principal);
+    } else {
+      stat("每笔投入", f.principal + " 币");
+      stat("赎回范围", f.min + "～" + f.max + " 币");
+    }
+    m.append(stats);
+    const row = el("div", "fu-trade");
+    const hint = holding ? (locked ? `游戏第 ${f.bought + 1} 天可赎回` : "赎回后立即回到钱包")
+      : waiting ? `游戏第 ${f.nextBuy} 天可再投入`
+      : enough ? "从钱包扣除，明天起可赎回" : `还差 ${coins(f.principal - st.account.balance)} 币`;
+    const button = el("button", "fu-btn fu-primary", holding ? `全部赎回 ${f.held} 币` : `投入 ${f.principal} 币`);
+    button.type = "button";
+    button.dataset.fundAction = holding ? "out" : "in";
+    button.disabled = holding ? locked : waiting || !enough;
+    button.onclick = holding ? f.onOut : f.onIn;
+    row.append(el("span", null, hint), button);
+    m.append(row);
+    if (f.history.length) {
+      const title = el("div", "fu-fund-title"), chart = el("canvas", "fu-chart");
+      title.append(el("b", null, holding ? "本次走势" : "上次走势"), el("span", null, "虚线为本金 " + f.principal + " 币"));
+      chart.setAttribute("role", "img");
+      chart.setAttribute("aria-label", title.firstChild.textContent + "，最近 " + f.history.length + " 天，" + f.history.join("、") + " 币");
+      m.append(title,chart);
+      requestAnimationFrame(() => { if (chart.isConnected) drawChart(chart, f); });
+    }
+    m.append(el("p", "fu-note", `每次只投 ${f.principal} 币，不能追加。每个游戏日涨或跌 1～2 币，持有金额在 ${f.min}～${f.max} 币之间。次日起可整笔赎回，赎回后隔一个完整游戏日才能再投。`));
   }
   // The trend on the house pixel grid: integer points, stair-step joins,
   // drawn in house pixels and scaled by whole numbers (no smooth lines).
-  function drawChart(cv, hist) {
-    const k = Math.max(1, Math.round(scale)), w = Math.max(60, Math.floor(cv.parentElement.clientWidth / k)), h = Math.max(24, Math.min(40, Math.round(w * .13)));
+  function drawChart(cv, {history:hist, min:lo, max:hi, principal}) {
+    const k = Math.max(1, Math.round(scale)), w = Math.max(60, Math.floor(cv.clientWidth / k)), h = Math.max(24, Math.min(40, Math.round(w * .13)));
     cv.width = w; cv.height = h; cv.style.width = w * k + "px"; cv.style.height = h * k + "px";
-    const x = cv.getContext("2d"), lo = Math.min(...hist), hi = Math.max(...hist), pad = 3;
+    const x = cv.getContext("2d"), pad = 3;
     const py = v => Math.round(h - pad - (v - lo) / Math.max(.01, hi - lo) * (h - pad * 2));
-    const px = i => Math.round(pad + i * (w - pad * 2 - 1) / (hist.length - 1));
+    const px = i => Math.round(pad + i * (w - pad * 2 - 1) / Math.max(1, hist.length - 1));
     x.fillStyle = "#eceaf2"; x.fillRect(0, 0, w, h);
     x.fillStyle = "#dedce7"; for (let gy = pad; gy < h; gy += 6) x.fillRect(0, gy, w, 1);
+    x.fillStyle = "#9a96ab"; for (let i = pad; i < w-pad; i += 5) x.fillRect(i, py(principal), 3, 1);
     for (let i = 1; i < hist.length; i++) {
       const a = [px(i - 1), py(hist[i - 1])], b = [px(i), py(hist[i])], up = hist[i] >= hist[i - 1];
       x.fillStyle = up ? "#337a78" : "#b94b4b";
@@ -259,5 +308,5 @@ const FarmUI = (() => {
     body.append(grid,side);m.append(tabs,body);
   }
 
-  return { ring, shop, plant, ranch, computer, icon, coinPill, sheet, meter, actions, bar, img, el };
+  return { ring, shop, plant, ranch, computer, syncDailyCoin, icon, coinPill, sheet, meter, actions, bar, img, el };
 })();

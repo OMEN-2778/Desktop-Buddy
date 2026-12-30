@@ -66,7 +66,7 @@ const assert=require('node:assert/strict');
   assert.equal(await ev(()=>springFarm.X.F.coins),8);
   await tile('milk').click();await buy.evaluate(b=>{b.click();b.click();});
   assert.deepEqual(await ev(()=>[springFarm.X.F.coins,springFarm.X.F.inv.town_milk]),[6,1]);
-  await buy.click();assert.equal(await p.locator('.fu-nav button').count(),1);
+  await buy.click();assert.deepEqual(await p.locator('.fu-nav button').allTextContents(),['丢丢币','仓库与礼物']);
   assert.match(await p.locator('.fu-detail').textContent(),/黑糖珍奶/);
   await p.getByRole('button',{name:'卖一份',exact:true}).click();
   assert.deepEqual(await ev(()=>[springFarm.X.F.coins,!!springFarm.X.F.inv.town_milk,springFarm.X.F.unlocked]),[7,false,false]);
@@ -106,6 +106,7 @@ const assert=require('node:assert/strict');
   });
   assert.deepEqual(checks,[53,15,5,[],28,25]);
   await p.locator('.ring button').filter({hasText:'丢丢平板电脑'}).first().click();
+  await p.locator('.fu-nav button[data-app=gift]').click();
   await p.locator('.fu-grid .fu-cell').last().click();
   assert(await p.locator('.fu-detail button').first().evaluate(b=>{
     const main=b.closest('.fu-main').getBoundingClientRect(),r=b.getBoundingClientRect();
