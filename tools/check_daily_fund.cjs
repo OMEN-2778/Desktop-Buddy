@@ -17,7 +17,16 @@ async function checkFundArt(p){
     prefs.scale=75;fit();
     const st=springFarm.X.pcState();
     st.fund={...st.fund,history,held:history.at(-1),change:1,bought:1,day:history.length};
-    FarmUI.computer('fund',st);
+    // Each day boundary has a straight vertical section and two rounded elbows.
+    const proto=CanvasRenderingContext2D.prototype,arcTo=proto.arcTo,corners=[];
+    proto.arcTo=function(...args){
+      if(this.canvas.matches('.fu-chart'))corners.push(args);
+      return arcTo.apply(this,args);
+    };
+    try{
+      FarmUI.computer('fund',st);
+      await new Promise(requestAnimationFrame);
+    }finally{proto.arcTo=arcTo;}
     const tabs=[...document.querySelectorAll('.fu-pc .fu-nav button')];
     await Promise.all(tabs.map(b=>b.querySelector('.fu-ic').decode()));
     await new Promise(requestAnimationFrame);
@@ -36,11 +45,18 @@ async function checkFundArt(p){
       }
       return xs.size>w*.15&&ys.size>3;
     }
-    return {nav,label:cv.getAttribute('aria-label'),visible:cv.clientWidth>0&&cv.clientHeight>0,
+    return {nav,corners,label:cv.getAttribute('aria-label'),visible:cv.clientWidth>0&&cv.clientHeight>0,
       blue:extent((r,g,b)=>b>r+100&&b>g+20),yellow:extent((r,g,b)=>r>b+120&&g>b+75&&r>g)};
   },history);
   assert.deepEqual(art.nav.map(v=>v.label),['农庄','丢丢币','每日操盘','仓库与礼物']);
   for(const tab of art.nav)assert.ok(tab.intact&&tab.size>=24&&tab.clip==='none',JSON.stringify(tab));
+  assert.equal(art.corners.length,2*(history.length-1));
+  for(let i=0;i<history.length-1;i++){
+    const [x,from,x2,to,r]=art.corners[2*i], [x3,y3,x4,y4,r2]=art.corners[2*i+1];
+    assert.equal(x,x2);assert.equal(x,x3);assert.equal(to,y3);assert.equal(to,y4);
+    assert.ok(x4>x&&r===r2&&r>0&&2*r<Math.abs(to-from),'Lost straight part of step '+i);
+    assert.equal(Math.sign(from-to),Math.sign(history[i+1]-history[i]));
+  }
   assert.ok(art.visible&&art.label.includes(history.join('、')),'Missing accessible chart history');
   assert.ok(art.blue&&art.yellow,'Missing blue or yellow curve '+JSON.stringify(art));
 }

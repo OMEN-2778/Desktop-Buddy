@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-30 · Codex · 电脑版 0.5.3 每日操盘走势图
+- 在 0.5.2 上只调整走势和说明排版。按玩家示意保留水平与竖直段，仅在直角处倒圆。蓝色上涨，金黄下跌。余额、领币、赎回与存档格式不变。
+- Chromium 检查阶梯圆角、颜色、14 天历史、交易及旧仓退款。未在 Windows 和 macOS 客户端上实测。
+
 ## 2026-12-30 · Codex · 0.5.2 发布前平板微调
 - 修复固定 20 像素裁剪导致侧栏图标只剩左上角，按按钮空间放大。操盘改用蓝涨、金黄跌的渐变曲线，保留本金虚线和实际日值。
 - 第 333 次构建在发布前取消，0.5.2 对应第 334 次构建，desktop.yml 调整计算基准。Chromium 检查缩放及截图，未在原生窗口实测。

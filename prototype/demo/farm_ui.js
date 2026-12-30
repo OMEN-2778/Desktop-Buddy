@@ -248,35 +248,34 @@ const FarmUI = (() => {
       m.append(title,chart);
       requestAnimationFrame(() => { if (chart.isConnected) drawChart(chart, f); });
     }
-    m.append(el("p", "fu-note", `每次只投 ${f.principal} 币，不能追加。每个游戏日涨或跌 1～2 币，持有金额在 ${f.min}～${f.max} 币之间。次日起可整笔赎回，赎回后隔一个完整游戏日才能再投。`));
+    m.append(el("p", "fu-note", `每笔 ${f.principal} 币，不能追加。每个游戏日涨跌 1～2 币，总额 ${f.min}～${f.max} 币。次日起可整笔赎回，赎回后隔一个完整游戏日可再投。`));
   }
   function drawChart(cv, {history:hist, min:lo, max:hi, principal}) {
     const w = cv.clientWidth;
     if (!w || !hist.length) return;
-    const h = Math.round(Math.max(48, Math.min(126, w * .27, cv.parentElement.clientHeight * .23)));
+    const h = Math.round(Math.max(48, Math.min(156, w * .38, cv.parentElement.clientHeight * .38)));
     const density = Math.min(3, window.devicePixelRatio || 1);
     cv.width = Math.round(w * density); cv.height = Math.round(h * density);
     cv.style.height = h + "px";
     const ctx = cv.getContext("2d");
     ctx.scale(cv.width / w, cv.height / h);
-    const inset = 9, dx = (w - 2 * inset) / Math.max(1, hist.length - 1);
+    const inset = 9, dx = (w - 2 * inset) / hist.length;
     const x = i => inset + dx * i;
-    const y = v => inset + (hi - v) * (h - 2 * inset) / (hi - lo);
-    const line = Math.max(2.5, Math.min(4, h / 24));
+    // Include the principal and at least two coins on either side of 10.
+    const bottom = Math.max(lo, Math.min(principal - 2, ...hist));
+    const top = Math.min(hi, Math.max(principal + 2, ...hist));
+    const y = v => inset + (top - v) * (h - 2 * inset) / (top - bottom);
+    const line = Math.max(2.5, Math.min(3.5, h / 32));
     ctx.fillStyle = "#f2f2f9"; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#dfdfec";
-    for (const v of [lo, (lo + principal) / 2, (hi + principal) / 2, hi]) ctx.fillRect(0, Math.round(y(v)), w, 1);
+    for (const v of [bottom, (bottom + principal) / 2, (top + principal) / 2, top]) ctx.fillRect(0, Math.round(y(v)), w, 1);
     ctx.strokeStyle = "#9695ae"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
     ctx.beginPath(); ctx.moveTo(0, y(principal)); ctx.lineTo(w, y(principal)); ctx.stroke();
     ctx.setLineDash([]); ctx.lineCap = ctx.lineJoin = "round";
 
-    // Use one gradient per run. Horizontal tangents at turning points keep
-    // the curve inside each day's range without inventing peaks or troughs.
+    // A day is a flat step. Round only the two corners of each vertical move.
+    // Limiting the radius on both axes preserves straight runs even at 14 days.
     const ys = hist.map(y);
-    const tangent = ys.map((v, i) => {
-      const left = v - ys[i - 1], right = ys[i + 1] - v;
-      return left * right > 0 ? 2 * left * right / (left + right) : 0;
-    });
     let tip = "#77728e";
     for (let a = 0, b; a < hist.length - 1; a = b) {
       const up = hist[a + 1] > hist[a];
@@ -286,16 +285,19 @@ const FarmUI = (() => {
       tip = up ? "#396bde" : "#ea9619";
       gradient.addColorStop(0, up ? "#43bde8" : "#ffda48");
       gradient.addColorStop(1, tip);
-      ctx.beginPath(); ctx.moveTo(x(a), ys[a]);
-      for (let i = a; i < b; i++) {
-        ctx.bezierCurveTo(x(i) + dx / 3, ys[i] + tangent[i] / 3,
-          x(i + 1) - dx / 3, ys[i + 1] - tangent[i + 1] / 3, x(i + 1), ys[i + 1]);
+      ctx.beginPath(); ctx.moveTo(a ? x(a + .5) : inset, ys[a]);
+      for (let i = a + 1; i <= b; i++) {
+        const mid = x(i), from = ys[i - 1], to = ys[i];
+        const radius = Math.min(8, dx * .23, Math.abs(to - from) * .3);
+        ctx.arcTo(mid, from, mid, to, radius);
+        ctx.arcTo(mid, to, mid + dx / 2, to, radius);
       }
-      ctx.lineWidth = line + 1.5;
+      ctx.lineTo(b === hist.length - 1 ? w - inset : x(b + .5), ys[b]);
+      ctx.lineWidth = line + 1.25;
       ctx.strokeStyle = up ? "#2963c339" : "#be750d52"; ctx.stroke();
       ctx.lineWidth = line; ctx.strokeStyle = gradient; ctx.stroke();
     }
-    ctx.beginPath(); ctx.arc(x(hist.length - 1), ys.at(-1), line + 1, 0, 2 * Math.PI);
+    ctx.beginPath(); ctx.arc(hist.length === 1 ? inset : w - inset, ys.at(-1), line + 1, 0, 2 * Math.PI);
     ctx.fillStyle = "white"; ctx.fill(); ctx.strokeStyle = tip; ctx.lineWidth = 2.5; ctx.stroke();
   }
   function pcGift(m, st) {
