@@ -3,7 +3,8 @@
 # macOS (one universal .app for Intel and Apple chips, in a .dmg, ad-hoc
 # signed: not notarized, so players allow it once in 隐私与安全性).
 #
-# Updates: 0.5.0 (run 331) opens 雪松镇 and 航天中心. Each subsequent run increments the patch.
+# Updates: 0.5.0 (run 331) opens 雪松镇 and 航天中心. Run 333 was cancelled before release.
+# Resume at 0.5.2 (run 334), then increment the patch for each subsequent run.
 # Earlier releases used 0.4.<run number - 300> from 栗尾市. With the signing key in
 # the repo's secrets (TAURI_SIGNING_PRIVATE_KEY), the installer and the bare
 # exe are signed and published as a GitHub release (v0.2.N) with latest.json
@@ -39,7 +40,7 @@ permissions:
 
 env:
   DESKTOP_VERSION_SERIES: "0.5"
-  DESKTOP_VERSION_BASE_RUN: "331"
+  DESKTOP_VERSION_BASE_RUN: "332"
 
 jobs:
   web:

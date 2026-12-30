@@ -15,7 +15,7 @@ const FarmUI = (() => {
   // icons at a whole 1x/2x; farm-map art (stages, animals) at one art pixel per house pixel
   function img(src, cls = "fu-ic", k = k2) {
     const i = new Image(); i.alt = ""; i.className = cls; i.src = src || "";
-    i.onload = () => { const m = k(); i.style.width = i.naturalWidth * m + "px"; i.style.height = i.naturalHeight * m + "px"; };
+    if (k) i.onload = () => { const m = k(); i.style.width = i.naturalWidth * m + "px"; i.style.height = i.naturalHeight * m + "px"; };
     return i;
   }
   const icon = name => img(IC.icons[name]);
@@ -157,7 +157,7 @@ const FarmUI = (() => {
     for (const [id, name, ic] of PC_TABS) {
       if (!visible(id)) continue;
       const b = el("button", id === tab ? "on" : ""); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", id === tab);
-      b.dataset.app = id; b.append(icon(ic), el("span", null, name)); b.onclick = () => computer(id, st); nav.append(b);
+      b.dataset.app = id; b.append(img(IC.icons[ic], "fu-ic", null), el("span", null, name)); b.onclick = () => computer(id, st); nav.append(b);
     }
     const main = el("div", "fu-main");
     ({ farm: pcFarm, coin: pcCoin, fund: pcFund, gift: pcGift })[tab](main, st);
@@ -250,27 +250,53 @@ const FarmUI = (() => {
     }
     m.append(el("p", "fu-note", `每次只投 ${f.principal} 币，不能追加。每个游戏日涨或跌 1～2 币，持有金额在 ${f.min}～${f.max} 币之间。次日起可整笔赎回，赎回后隔一个完整游戏日才能再投。`));
   }
-  // The trend on the house pixel grid: integer points, stair-step joins,
-  // drawn in house pixels and scaled by whole numbers (no smooth lines).
   function drawChart(cv, {history:hist, min:lo, max:hi, principal}) {
-    const k = Math.max(1, Math.round(scale)), w = Math.max(60, Math.floor(cv.clientWidth / k)), h = Math.max(24, Math.min(40, Math.round(w * .13)));
-    cv.width = w; cv.height = h; cv.style.width = w * k + "px"; cv.style.height = h * k + "px";
-    const x = cv.getContext("2d"), pad = 3;
-    const py = v => Math.round(h - pad - (v - lo) / Math.max(.01, hi - lo) * (h - pad * 2));
-    const px = i => Math.round(pad + i * (w - pad * 2 - 1) / Math.max(1, hist.length - 1));
-    x.fillStyle = "#eceaf2"; x.fillRect(0, 0, w, h);
-    x.fillStyle = "#dedce7"; for (let gy = pad; gy < h; gy += 6) x.fillRect(0, gy, w, 1);
-    x.fillStyle = "#9a96ab"; for (let i = pad; i < w-pad; i += 5) x.fillRect(i, py(principal), 3, 1);
-    for (let i = 1; i < hist.length; i++) {
-      const a = [px(i - 1), py(hist[i - 1])], b = [px(i), py(hist[i])], up = hist[i] >= hist[i - 1];
-      x.fillStyle = up ? "#337a78" : "#b94b4b";
-      const mid = Math.round((a[0] + b[0]) / 2);
-      x.fillRect(a[0], a[1], mid - a[0] + 1, 1);
-      x.fillRect(mid, Math.min(a[1], b[1]), 1, Math.abs(b[1] - a[1]) + 1);
-      x.fillRect(mid, b[1], b[0] - mid + 1, 1);
+    const w = cv.clientWidth;
+    if (!w || !hist.length) return;
+    const h = Math.round(Math.max(48, Math.min(126, w * .27, cv.parentElement.clientHeight * .23)));
+    const density = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * density); cv.height = Math.round(h * density);
+    cv.style.height = h + "px";
+    const ctx = cv.getContext("2d");
+    ctx.scale(cv.width / w, cv.height / h);
+    const inset = 9, dx = (w - 2 * inset) / Math.max(1, hist.length - 1);
+    const x = i => inset + dx * i;
+    const y = v => inset + (hi - v) * (h - 2 * inset) / (hi - lo);
+    const line = Math.max(2.5, Math.min(4, h / 24));
+    ctx.fillStyle = "#f2f2f9"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#dfdfec";
+    for (const v of [lo, (lo + principal) / 2, (hi + principal) / 2, hi]) ctx.fillRect(0, Math.round(y(v)), w, 1);
+    ctx.strokeStyle = "#9695ae"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(0, y(principal)); ctx.lineTo(w, y(principal)); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineCap = ctx.lineJoin = "round";
+
+    // Use one gradient per run. Horizontal tangents at turning points keep
+    // the curve inside each day's range without inventing peaks or troughs.
+    const ys = hist.map(y);
+    const tangent = ys.map((v, i) => {
+      const left = v - ys[i - 1], right = ys[i + 1] - v;
+      return left * right > 0 ? 2 * left * right / (left + right) : 0;
+    });
+    let tip = "#77728e";
+    for (let a = 0, b; a < hist.length - 1; a = b) {
+      const up = hist[a + 1] > hist[a];
+      b = a + 1;
+      while (b < hist.length - 1 && (hist[b + 1] > hist[b]) === up) b++;
+      const gradient = ctx.createLinearGradient(0, ys[a], 0, ys[b]);
+      tip = up ? "#396bde" : "#ea9619";
+      gradient.addColorStop(0, up ? "#43bde8" : "#ffda48");
+      gradient.addColorStop(1, tip);
+      ctx.beginPath(); ctx.moveTo(x(a), ys[a]);
+      for (let i = a; i < b; i++) {
+        ctx.bezierCurveTo(x(i) + dx / 3, ys[i] + tangent[i] / 3,
+          x(i + 1) - dx / 3, ys[i + 1] - tangent[i + 1] / 3, x(i + 1), ys[i + 1]);
+      }
+      ctx.lineWidth = line + 1.5;
+      ctx.strokeStyle = up ? "#2963c339" : "#be750d52"; ctx.stroke();
+      ctx.lineWidth = line; ctx.strokeStyle = gradient; ctx.stroke();
     }
-    const last = [px(hist.length - 1), py(hist.at(-1))];
-    x.fillStyle = "#22182a"; x.fillRect(last[0] - 1, last[1] - 1, 3, 3); x.fillStyle = "#f7f6fb"; x.fillRect(last[0], last[1], 1, 1);
+    ctx.beginPath(); ctx.arc(x(hist.length - 1), ys.at(-1), line + 1, 0, 2 * Math.PI);
+    ctx.fillStyle = "white"; ctx.fill(); ctx.strokeStyle = tip; ctx.lineWidth = 2.5; ctx.stroke();
   }
   function pcGift(m, st) {
     const g = st.gifts, tabs = el("div", "fu-tabs"); tabs.setAttribute("role", "tablist");

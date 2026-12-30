@@ -11,6 +11,40 @@ function checkPrices(values){
   });
 }
 
+async function checkFundArt(p){
+  const history=[10,12,13,11,9,7,6,8,10,11,13,11,9,10];
+  const art=await p.evaluate(async history=>{
+    prefs.scale=75;fit();
+    const st=springFarm.X.pcState();
+    st.fund={...st.fund,history,held:history.at(-1),change:1,bought:1,day:history.length};
+    FarmUI.computer('fund',st);
+    const tabs=[...document.querySelectorAll('.fu-pc .fu-nav button')];
+    await Promise.all(tabs.map(b=>b.querySelector('.fu-ic').decode()));
+    await new Promise(requestAnimationFrame);
+    const nav=tabs.map(b=>{
+      const img=b.querySelector('.fu-ic'),label=b.querySelector('span');
+      return {label:label.innerText,intact:label.clientWidth>0&&label.scrollWidth<=label.clientWidth+1,
+        size:Math.min(img.clientWidth,img.clientHeight),clip:getComputedStyle(img).clipPath};
+    });
+    const cv=document.querySelector('.fu-pc canvas.fu-chart[role="img"]');
+    const {width:w,height:h}=cv,pixels=cv.getContext('2d').getImageData(0,0,w,h).data;
+    // Count distinct columns and rows so a marker or a flat baseline cannot pass.
+    function extent(matches){
+      const xs=new Set(),ys=new Set();
+      for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]&&matches(pixels[i],pixels[i+1],pixels[i+2])){
+        xs.add(i/4%w);ys.add(Math.floor(i/4/w));
+      }
+      return xs.size>w*.15&&ys.size>3;
+    }
+    return {nav,label:cv.getAttribute('aria-label'),visible:cv.clientWidth>0&&cv.clientHeight>0,
+      blue:extent((r,g,b)=>b>r+100&&b>g+20),yellow:extent((r,g,b)=>r>b+120&&g>b+75&&r>g)};
+  },history);
+  assert.deepEqual(art.nav.map(v=>v.label),['农庄','丢丢币','每日操盘','仓库与礼物']);
+  for(const tab of art.nav)assert.ok(tab.intact&&tab.size>=24&&tab.clip==='none',JSON.stringify(tab));
+  assert.ok(art.visible&&art.label.includes(history.join('、')),'Missing accessible chart history');
+  assert.ok(art.blue&&art.yellow,'Missing blue or yellow curve '+JSON.stringify(art));
+}
+
 async function exercise(browser,file){
   const phone=/phone|mobile|h5/i.test(file);
   const context=await browser.newContext({isMobile:phone,hasTouch:phone,reducedMotion:'reduce',
@@ -142,6 +176,7 @@ async function exercise(browser,file){
       await reload();
       assert.deepEqual(await state(),converted,'Refund repeated after restore');
     }
+    if(!phone)await checkFundArt(p);
     assert.deepEqual(errors,[]);
     console.log('Daily fund OK',file,{price,history:month.history,legacy:legacy.length});
   }finally{await context.close();}

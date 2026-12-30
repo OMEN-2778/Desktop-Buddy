@@ -5,6 +5,10 @@ date, who, what changed (files/systems), state (done / half done / waiting on ow
 owner decisions made, what was not tested. Keep older entries; trim beyond ~40 entries.
 
 ---
+## 2026-12-30 · Codex · 0.5.2 发布前平板微调
+- 修复固定 20 像素裁剪导致侧栏图标只剩左上角，按按钮空间放大。操盘改用蓝涨、金黄跌的渐变曲线，保留本金虚线和实际日值。
+- 第 333 次构建在发布前取消，0.5.2 对应第 334 次构建，desktop.yml 调整计算基准。Chromium 检查缩放及截图，未在原生窗口实测。
+
 ## 2026-12-30 · Codex · 电脑版 0.5.2 每日操盘与赠币
 - 从 0.5.1 单独更新。加载旧存档时把全部操盘余额退回钱包，向上取整至 0.1 币。新仓固定 10 币，每游戏日涨跌 1～2 币，持有 5～15 币，次日起全额赎回，隔一个完整游戏日可再投。
 - 电脑版新档可在丢丢平板的丢丢币页手领 1 币，按电脑本地日期每天刷新，过期不补。农庄与操盘仍按剧情解锁。见 DIDI_CURRENCY.md。
